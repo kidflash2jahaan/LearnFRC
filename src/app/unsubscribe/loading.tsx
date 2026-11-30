@@ -17,11 +17,8 @@ export default function UnsubscribeLoading() {
     <div className="wrap page" aria-busy="true">
       <div className="max-w-[36rem]">
         <div className="card">
-          {/* "Learning reminders" */}
-          <Skeleton className="h-3.5 w-36" />
-
           {/* the headline, one line at this measure */}
-          <Skeleton className="mt-4 h-9 w-4/5" />
+          <Skeleton className="h-9 w-4/5" />
 
           {/* the body, three lines */}
           <div className="mt-5">

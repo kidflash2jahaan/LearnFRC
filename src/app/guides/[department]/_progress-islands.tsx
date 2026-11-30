@@ -96,7 +96,7 @@ export function DeptWeekGoal({
     : `/guides/${deptSlug}`;
 
   return (
-    <div className="mb-14 grid gap-4">
+    <div className="mb-16 grid gap-4 lg:mb-20">
       <WeekGoalCard rhythm={rhythm} accent={ACCENT} ink={ACCENT} />
 
       {/* Hidden once the department is finished: "pick up where you left off"

@@ -45,8 +45,7 @@ export default async function UnsubscribePage({
       <div className="max-w-[36rem]">
         {ok ? (
           <div className="card">
-            <p className="label">Learning reminders</p>
-            <h1 className="h2 mt-3">{optIn ? "You\u2019re back on the list" : "You\u2019re off the list"}</h1>
+            <h1 className="h2">{optIn ? "You\u2019re back on the list" : "You\u2019re off the list"}</h1>
             <p className="mt-4 leading-relaxed text-muted">
               {optIn
                 ? "Learning reminders will start again: your next lesson, picked up from where you left off. You can turn them off again from any of those emails, or in your settings."
@@ -74,8 +73,7 @@ export default async function UnsubscribePage({
           </div>
         ) : (
           <div className="card">
-            <p className="label">Unsubscribe link</p>
-            <h1 className="h2 mt-3">{"This link didn\u2019t match anything"}</h1>
+            <h1 className="h2">{"This link didn\u2019t match anything"}</h1>
             <p className="mt-4 leading-relaxed text-muted">
               It&rsquo;s either expired or was copied incompletely, so nothing was changed. Email
               preferences live in your account settings, and you can switch reminders off there in

@@ -55,7 +55,7 @@ export default function DashboardLoading() {
                 {Array.from({ length: 6 }).map((_, i) => (
                   <div
                     key={i}
-                    className={`px-4 py-5 sm:px-6 ${i % 3 !== 0 ? "border-l border-line" : ""} ${
+                    className={`px-5 py-5 ${i % 3 !== 0 ? "border-l border-line" : ""} ${
                       i >= 3 ? "border-t border-line" : ""
                     }`}
                   >
@@ -64,18 +64,18 @@ export default function DashboardLoading() {
                   </div>
                 ))}
               </div>
-              <div className="border-t border-line px-4 py-5 sm:px-6">
+              <div className="border-t border-line px-5 py-5">
                 <Skeleton className="h-4 w-20" />
                 <Skeleton className="mt-3 h-2 w-full rounded-full" />
                 <Skeleton className="mt-3 h-3.5 w-32" />
               </div>
             </div>
-            <div className="border-b border-line px-4 py-5 sm:px-6 md:border-b-0 lg:border-l">
+            <div className="border-b border-line px-5 py-5 md:border-b-0 lg:border-l">
               <Skeleton className="h-[52px] w-full rounded-[12px]" />
               <Skeleton className="mt-4 h-12 w-full rounded-[12px]" />
               <Skeleton className="mt-3 h-4 w-3/4" />
             </div>
-            <div className="px-4 py-5 sm:px-6 md:border-l md:border-line">
+            <div className="px-5 py-5 md:border-l md:border-line">
               <Skeleton className="h-4 w-28" />
               <Skeleton className="mt-6 h-4 w-40" />
               <Skeleton className="mt-3 h-2 w-full rounded-full" />
@@ -86,7 +86,7 @@ export default function DashboardLoading() {
       </section>
 
       {/* ===================== DEPARTMENTS ===================== */}
-      <section className="wrap mt-[clamp(64px,8vw,112px)]">
+      <section className="wrap mt-[clamp(64px,8vw,112px)] pb-[clamp(64px,8vw,120px)]">
         <Skeleton className="h-6 w-56" />
         <div className="mt-10 grid gap-x-[var(--col-gap)] border-t border-line lg:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (

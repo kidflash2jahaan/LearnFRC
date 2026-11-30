@@ -115,12 +115,16 @@ export default function PathsPage() {
             </div>
           </div>
 
+          {/* 4:3 rather than square: the wide field needs its width, or the
+              robot ends up pinned to the frame's edge. Cover overflows the
+              frame by a third, so sizes asks for that much more. */}
           <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
             <Still
               name="fieldWide"
-              ratio="1 / 1"
+              ratio="4 / 3"
+              focus="4% 80%"
               preload
-              sizes="(min-width: 1024px) 40vw, 100vw"
+              sizes="(min-width: 1024px) 48vw, (min-width: 640px) 700px, 120vw"
             />
           </div>
         </div>

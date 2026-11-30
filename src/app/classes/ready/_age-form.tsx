@@ -135,7 +135,7 @@ export function AgeForm({ years }: { years: number[] }) {
           <p
             ref={confirmRef}
             tabIndex={-1}
-            className="h3 rounded-s outline-none"
+            className="h3 rounded-[var(--r-s)] outline-none"
           >
             You picked {monthYearLabel(Number(month), Number(year))}. Is that right?
           </p>

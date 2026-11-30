@@ -305,7 +305,7 @@ export default async function TeachingPage() {
         {/* ---- the code -------------------------------------------------- */}
         {desk.isTeacher && (
           <details className="group mt-16 max-w-[66ch] border-t border-line pt-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-s text-[16px] font-medium [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[var(--r-s)] text-[16px] font-medium [&::-webkit-details-marker]:hidden">
               The teacher code you agreed to
               <Caret className="transition-transform duration-200 ease-pit group-open:rotate-180" />
             </summary>

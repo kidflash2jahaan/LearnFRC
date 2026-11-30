@@ -187,9 +187,9 @@ export default async function ClassesPage() {
           </div>
 
           {upcoming.length > 0 ? (
-            <div className="max-w-[1040px]">
-              <ClassDayList classes={upcoming} showTeacher={signedIn} />
-            </div>
+            // Full-width rows, like every other scanned list: the sechead
+            // above spans the wrap, so the rows meet both of its edges.
+            <ClassDayList classes={upcoming} showTeacher={signedIn} />
           ) : (
             <EmptyState
               title={configured ? "Nothing on the calendar yet" : "Classes open soon"}

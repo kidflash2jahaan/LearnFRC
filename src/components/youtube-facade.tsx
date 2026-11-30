@@ -14,8 +14,10 @@ import { PlayIcon } from "@/components/ui/icons";
  * keyboard user lands on its controls instead of on a button that is gone.
  *
  * Drawn as a .still: a rounded frame, the poster zooming 1.03 inside it on
- * hover, the green play badge in the middle and the label in a small ink
- * pill. No caption under it.
+ * hover, and the label in a small ink pill. Over our own poster the green
+ * play badge sits in the middle; over YouTube's thumbnail (which has the
+ * video's title burned in across the middle) the play icon moves into the
+ * pill instead. No caption under it.
  */
 export function YouTubeFacade({
   videoId,
@@ -44,6 +46,8 @@ export function YouTubeFacade({
   }, [playing]);
 
   const src = poster ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  // YouTube's own thumbnails carry their title across the middle
+  const centreBadge = poster !== undefined;
 
   return (
     <div className="still" style={{ "--ratio": "16 / 9" } as React.CSSProperties}>
@@ -65,10 +69,13 @@ export function YouTubeFacade({
           className="still--link group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-offset-[-4px]"
         >
           <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
-          <span className="still__play group-hover:scale-[1.08] group-active:scale-[0.94]" aria-hidden="true">
-            <PlayIcon />
-          </span>
-          <span aria-hidden="true" className="chip chip--ink absolute bottom-4 left-4">
+          {centreBadge ? (
+            <span className="still__play group-hover:scale-[1.08] group-active:scale-[0.94]" aria-hidden="true">
+              <PlayIcon />
+            </span>
+          ) : null}
+          <span aria-hidden="true" className="chip chip--ink absolute bottom-4 left-4 gap-1.5">
+            {centreBadge ? null : <PlayIcon className="size-[14px]" />}
             {label}
           </span>
         </button>

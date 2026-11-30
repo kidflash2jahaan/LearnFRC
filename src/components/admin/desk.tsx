@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Still } from "@/components/ui/still";
+import { ArrowBack } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 
 /**
  * The shared furniture of the staff desks (/admin and everything under it),
@@ -190,11 +192,15 @@ export function DeskError({
 }) {
   return (
     <div className="wrap page">
-      <div role="alert" className="max-w-[640px] rounded-l border border-stop bg-stop-soft p-[var(--card-pad)]">
-        <p className="h4">This page didn&rsquo;t load</p>
-        <p className="error mt-2">{message}</p>
+      <div role="alert" className="card max-w-[640px]">
+        <h1 className="h3 flex items-center gap-3">
+          <Led on tone="stop" />
+          This page didn&rsquo;t load
+        </h1>
+        <p className="error mt-3">{message}</p>
         {back ? (
-          <Link href={back.href} className="tlink mt-3">
+          <Link href={back.href} className="tlink mt-4">
+            <ArrowBack />
             <span>{back.label}</span>
           </Link>
         ) : null}

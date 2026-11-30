@@ -28,7 +28,7 @@ import {
 import { getProfileSetupState } from "@/lib/onboarding-server";
 import { needsUsernameStep, usernameStepHref } from "@/lib/usernames";
 import { createClient } from "@/lib/supabase/server";
-import { clampPct, pluralize } from "@/lib/utils";
+import { clampPct, cn, pluralize } from "@/lib/utils";
 import type { Achievement } from "@/lib/types";
 import { homeClasses } from "@/lib/classes/static-pages";
 import { getTeacher } from "@/lib/app/class-teachers";
@@ -42,7 +42,7 @@ import { WhatsNew } from "./_whats-new";
  *
  *  - The hero: the greeting, one line of where you are, the one green action.
  *    Beside it, the lesson to open next (or, with nothing to resume yet, the
- *    wide empty field from the trailer).
+ *    trailer still of a phone open on a lesson).
  *  - The day-one gates, when they apply: the team-number ask and the
  *    first-run plan.
  *  - One frame of progress: the figures, the leaderboard switch, the next
@@ -396,7 +396,9 @@ export default async function DashboardPage() {
     : null;
 
   return (
-    <>
+    // The bottom padding holds a section's worth of ground above the footer,
+    // whichever section happens to be last for this learner.
+    <div className="pb-[clamp(64px,8vw,120px)]">
       {/* Migrate any guest (pre-signup) progress into this account, once. */}
       <GuestMigration />
 
@@ -404,13 +406,21 @@ export default async function DashboardPage() {
       <section className="wrap page enter pb-0" aria-labelledby="dash-h">
         <div className="g12 items-center">
           <div className="col-span-12 lg:col-span-7">
-            <div className="flex items-center gap-5">
+            {/* The avatar sits over the greeting on a phone, so a long
+                username gets the whole line instead of breaking mid-word. */}
+            <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
               <Avatar
                 name={displayName}
                 seed={user.id}
-                className="h-16 w-16 shrink-0 text-[19px]"
+                className="h-16 w-16 shrink-0 text-[19px] max-sm:h-14 max-sm:w-14 max-sm:text-[17px]"
               />
-              <EnterTitle id="dash-h" className="h1 min-w-0 [overflow-wrap:anywhere]">
+              <EnterTitle
+                id="dash-h"
+                className={cn(
+                  "h1 min-w-0 [overflow-wrap:anywhere]",
+                  firstName.length > 12 && "max-sm:text-[clamp(28px,8.2vw,34px)]"
+                )}
+              >
                 {`Hey, ${firstName}`}
               </EnterTitle>
             </div>
@@ -483,12 +493,15 @@ export default async function DashboardPage() {
                 )}
               </div>
             ) : (
+              // The phone open on a lesson, leaning on the robot: day one is
+              // about opening that first lesson. (The wide field left two
+              // thirds of this frame as empty dark wall.) A 16:9 still in a
+              // 4:3 frame renders 1.33 times the frame's width.
               <Still
-                name="fieldWide"
-                focus="20% 80%"
+                name="robotWithPhone"
                 ratio="4 / 3"
                 preload
-                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+                sizes="(min-width: 1280px) 700px, (min-width: 1024px) 54vw, 120vw"
               />
             )}
           </div>
@@ -613,7 +626,9 @@ export default async function DashboardPage() {
           Rows, not cards: this is a list you scan for the one you're in. Each
           row carries its meter AND its figure. */}
       <section className="wrap mt-[clamp(64px,8vw,112px)]" aria-labelledby="depts-h">
-        <div className="sechead">
+        {/* Last-baseline alignment: the heading sits on the same line as the
+            link's words, not on the bottom of the link's 44px target. */}
+        <div className="sechead lg:[align-items:last_baseline]">
           <h2 id="depts-h" className="h3">
             Your {departments.length} departments
           </h2>
@@ -637,7 +652,11 @@ export default async function DashboardPage() {
                   href={`/guides/${dept.slug}`}
                   className="group grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_8rem_3.5rem_18px]"
                 >
-                  <span className="min-w-0">
+                  {/* Both cells of the first line are pinned on a phone: an item
+                      with only a row set is placed before the others, so the
+                      figure used to take the name's cell and push the name
+                      right. Name and figure on one line, the meter under. */}
+                  <span className="col-start-1 row-start-1 min-w-0">
                     <span className="uline font-medium group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px] group-focus-visible:[background-size:100%_1.5px]">
                       {dept.name}
                     </span>
@@ -650,7 +669,7 @@ export default async function DashboardPage() {
                     value={pct}
                     label={`${pct}% of ${dept.name} finished`}
                   />
-                  <span className="num row-start-1 text-right text-[16px] sm:row-start-auto">
+                  <span className="num col-start-2 row-start-1 text-right text-[16px] sm:col-start-auto sm:row-start-auto">
                     {pct}%
                   </span>
                   <Arrow className="hidden text-muted transition-transform duration-[var(--m-out)] ease-pit group-hover:translate-x-[3px] group-hover:text-ink sm:block" />
@@ -713,19 +732,23 @@ export default async function DashboardPage() {
                 <span className="num num--l">{achievementsEarned}</span>
                 <span className="text-[18px] text-muted"> of {achievements.length}</span>
               </p>
+              {/* A set width: in the right-aligned column a percentage
+                  width shrank the meter to the width of "0 of 11". */}
               <Progress
-                className="mt-3 w-[min(100%,16rem)] lg:ml-auto"
+                className="mt-3 w-64 max-w-full lg:ml-auto"
                 value={achievementsPct}
                 label={`${achievementsEarned} of ${achievements.length} badges earned`}
               />
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {/* Rows in two columns, like the departments above: a list you
+              read down, not a wall of locked cards. */}
+          <ul className="grid gap-x-[var(--col-gap)] border-t border-line lg:grid-cols-2">
             {achievements.map((a) => (
               <AchievementBadge key={a.slug} achievement={a} />
             ))}
-          </div>
+          </ul>
         </section>
       )}
 
@@ -736,6 +759,6 @@ export default async function DashboardPage() {
       {inviteNode && completedCount === 0 && (
         <section className="wrap mt-[clamp(64px,8vw,112px)]">{inviteNode}</section>
       )}
-    </>
+    </div>
   );
 }

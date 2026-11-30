@@ -34,7 +34,7 @@ export function ProgressRing({
   const k = size / 64;
   return (
     <svg
-      className={cn("ring", className)}
+      className={cn("pring", className)}
       width={size}
       height={size}
       viewBox={`0 0 ${size} ${size}`}

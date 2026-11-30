@@ -48,15 +48,17 @@ export function IdentityCard({
   ];
 
   return (
-    <div className="g12 items-end">
+    <div className="g12 items-start">
       <div className="col-span-12 lg:col-span-7">
-        <div className="flex flex-wrap items-center gap-5">
+        {/* The avatar sits over the name on a phone, so a long username
+            gets the whole line instead of breaking mid-word. */}
+        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
           <Avatar
             name={displayName}
             seed={avatarSeed}
-            className="h-20 w-20 text-[24px]"
+            className="h-20 w-20 shrink-0 text-[24px] max-sm:h-16 max-sm:w-16 max-sm:text-[20px]"
           />
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 sm:w-auto sm:flex-1">
             <EnterTitle className="h2 [overflow-wrap:anywhere]">{displayName}</EnterTitle>
             <p className="small mt-1.5">@{handle}</p>
           </div>
@@ -86,7 +88,9 @@ export function IdentityCard({
           {figures.map((f, i) => (
             <div
               key={f.unit}
-              className={`flex min-w-0 flex-col-reverse px-4 py-6 sm:px-6 ${i > 0 ? "border-l border-line" : ""}`}
+              // justify-end is the top in a reversed column, so the three
+              // figures line up even when "Lessons cleared" wraps.
+              className={`flex min-w-0 flex-col-reverse justify-end px-4 py-6 sm:px-6 ${i > 0 ? "border-l border-line" : ""}`}
             >
               <dt className="label mt-2.5">{f.unit}</dt>
               <dd className="num text-[clamp(26px,3.2vw,42px)]">{f.value}</dd>

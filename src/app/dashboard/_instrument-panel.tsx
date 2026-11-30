@@ -111,8 +111,10 @@ export function ProgressLedger({
             {readings.map((r, i) => (
               <div
                 key={r.label}
+                // justify-end is the top in a reversed column: the figures in
+                // a row line up even when one label wraps to two lines.
                 className={cn(
-                  "flex min-w-0 flex-col-reverse px-4 py-5 sm:px-6",
+                  "flex min-w-0 flex-col-reverse justify-end px-5 py-5",
                   i % 3 !== 0 && "border-l border-line",
                   i >= 3 && "border-t border-line"
                 )}
@@ -133,7 +135,7 @@ export function ProgressLedger({
             ))}
           </dl>
 
-          <div className="border-t border-line px-4 py-5 sm:px-6">
+          <div className="border-t border-line px-5 py-5">
             <p className="flex items-baseline justify-between gap-3">
               <span className="font-medium">Level {level}</span>
               <span className="label">
@@ -153,7 +155,7 @@ export function ProgressLedger({
         </div>
 
         {/* ---- the boards ---- */}
-        <div className="border-b border-line px-4 py-5 sm:px-6 md:border-b-0 lg:border-l">
+        <div className="border-b border-line px-5 py-5 md:border-b-0 lg:border-l">
           <BoardTabs
             xp={xp}
             weekLessons={weekLessons}
@@ -163,7 +165,7 @@ export function ProgressLedger({
         </div>
 
         {/* ---- the next certificate ---- */}
-        <div className="px-4 py-5 sm:px-6 md:border-l md:border-line">
+        <div className="px-5 py-5 md:border-l md:border-line">
           <p className="flex items-baseline justify-between gap-3">
             <span className="font-medium">Certificates</span>
             <span className="label">

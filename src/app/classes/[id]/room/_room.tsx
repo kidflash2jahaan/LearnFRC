@@ -45,7 +45,7 @@ import type { MeetingHandle } from "./_meeting";
 const Meeting = dynamic(() => import("./_meeting"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[22rem] items-center justify-center rounded-l border border-line bg-surface p-6">
+    <div className="flex h-full min-h-[22rem] items-center justify-center rounded-[var(--r-l)] border border-line bg-surface p-6">
       <p className="flex items-center gap-3 text-[15px] font-medium text-muted">
         <Led on pulse size="sm" />
         Loading the room

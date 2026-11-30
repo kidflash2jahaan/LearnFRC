@@ -131,7 +131,14 @@ export default async function PublicProfilePage({
       <section className="wrap page enter pb-0" aria-labelledby="who-h">
         <div className="g12 items-start">
           <div className="col-span-12 lg:col-span-7">
-            <EnterTitle id="who-h" className="h1 [overflow-wrap:anywhere]">
+            {/* The longest handles step down a size on a phone so they stay
+                on one line instead of breaking mid-word. */}
+            <EnterTitle
+              id="who-h"
+              className={`h1 [overflow-wrap:anywhere] ${
+                displayName.length > 17 ? "max-sm:text-[clamp(28px,8vw,34px)]" : ""
+              }`}
+            >
               {`@${displayName}`}
             </EnterTitle>
 
@@ -191,6 +198,7 @@ export default async function PublicProfilePage({
         {achievements.length === 0 ? (
           <EmptyState
             title="No badges yet"
+            className="[&>div]:max-w-[62ch]"
             action={
               <Link href="/guides" className="tlink">
                 <span>Browse the same lessons</span>
@@ -223,7 +231,9 @@ export default async function PublicProfilePage({
           first. */}
       {!isOwn && (
         <section aria-labelledby="safety-h" className="wrap mt-[clamp(56px,7vw,88px)]">
-          <div className="border-t border-line pt-6">
+          {/* Its own rule only after the empty state: under the badge list
+              the list's last rule is already right above it. */}
+          <div className={achievements.length > 0 ? undefined : "border-t border-line pt-6"}>
             <h2 id="safety-h" className="h4">
               Something wrong with this profile?
             </h2>

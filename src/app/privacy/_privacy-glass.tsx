@@ -19,6 +19,12 @@ import Link from "next/link";
 
 type Row = { what: string; detail: string; why: string; remove: ReactNode };
 
+/* Phones get one block per row instead of a four-column scroller cut off
+   mid-word: the row's name, then each cell under its column head, which
+   comes from data-label as a small muted line. */
+const CELL =
+  "py-4 align-top leading-[1.55] max-sm:block max-sm:border-0 max-sm:p-0 max-sm:pt-3 max-sm:before:block max-sm:before:pb-0.5 max-sm:before:text-[13px] max-sm:before:font-medium max-sm:before:text-muted max-sm:before:content-[attr(data-label)]";
+
 export function DataLedger({
   contactHref,
   classesHref = null,
@@ -117,11 +123,11 @@ export function DataLedger({
   return (
     <div className="card card--flush">
       <div className="scroll-x">
-        <table className="table table--boxed min-w-[46rem] [&_td]:py-4 [&_td]:align-top [&_td]:leading-[1.55]">
+        <table className="table table--boxed max-sm:block sm:min-w-[46rem]">
           <caption className="sr-only">
             Everything LearnFRC holds, why it is kept, and how to get rid of it
           </caption>
-          <thead>
+          <thead className="max-sm:hidden">
             <tr>
               <th scope="col" className="w-[9rem]">
                 What
@@ -131,20 +137,29 @@ export function DataLedger({
               <th scope="col">How to remove it</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="max-sm:block">
             {rows.map((r) => (
-              <tr key={r.what}>
+              <tr
+                key={r.what}
+                className="max-sm:block max-sm:border-b max-sm:border-line max-sm:px-5 max-sm:py-5 max-sm:last:border-b-0"
+              >
                 {/* A row header, so it reads as a label rather than taking the
                     column heads' muted size and stronger rule. */}
                 <th
                   scope="row"
-                  className="whitespace-normal border-line py-4 align-top text-[15px] font-medium text-[var(--text)]"
+                  className="whitespace-normal border-line py-4 align-top text-[15px] font-medium text-[var(--text)] max-sm:block max-sm:border-0 max-sm:p-0 max-sm:text-[16px]"
                 >
                   {r.what}
                 </th>
-                <td>{r.detail}</td>
-                <td className="text-muted">{r.why}</td>
-                <td>{r.remove}</td>
+                <td data-label="What it is" className={CELL}>
+                  {r.detail}
+                </td>
+                <td data-label="Why it is kept" className={`${CELL} text-muted`}>
+                  {r.why}
+                </td>
+                <td data-label="How to remove it" className={CELL}>
+                  {r.remove}
+                </td>
               </tr>
             ))}
           </tbody>

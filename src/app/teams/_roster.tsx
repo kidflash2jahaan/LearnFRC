@@ -57,7 +57,7 @@ export function Roster({
           <caption className="label px-5 pb-3 pt-4 text-left">Ranked by lessons finished</caption>
           <thead>
             <tr>
-              <th scope="col" className="w-[4.5rem]">
+              <th scope="col" className="w-14 sm:w-[4.5rem]">
                 Rank
               </th>
               <th scope="col">Member</th>
@@ -82,11 +82,10 @@ export function Roster({
 
               return (
                 <tr key={m.userId} className={m.isYou ? "bg-sunk/60" : undefined}>
+                  {/* Flush under its "Rank" head; your row's light is the
+                      You chip beside your name. */}
                   <td>
-                    <span className="flex items-center gap-2.5">
-                      <Led on={m.isYou} size="sm" className={m.isYou ? undefined : "invisible"} />
-                      <span className="num text-[16px]">{i + 1}</span>
-                    </span>
+                    <span className="num text-[16px]">{i + 1}</span>
                   </td>
 
                   <td>
@@ -96,9 +95,9 @@ export function Roster({
                         {m.username && !m.isYou ? (
                           <Link
                             href={`/u/${m.username}`}
-                            className="link link--ink -my-3 inline-block max-w-full truncate py-3"
+                            className="-my-3 block w-fit max-w-full truncate py-3 font-medium"
                           >
-                            {m.name}
+                            <span className="uline">{m.name}</span>
                           </Link>
                         ) : (
                           <span className="block truncate font-medium">{m.name}</span>
@@ -119,9 +118,11 @@ export function Roster({
                   </td>
 
                   <td>
+                    {/* "Done" drops to screen readers on a phone so the
+                        figure stays on one line in the narrow column. */}
                     <span className="flex items-baseline justify-between gap-2 text-[14px]">
-                      <span className="text-muted">Done</span>
-                      <b className="font-medium">
+                      <span className="text-muted max-sm:sr-only">Done</span>
+                      <b className="whitespace-nowrap font-medium">
                         {m.completed} of {totalLessons}
                       </b>
                     </span>

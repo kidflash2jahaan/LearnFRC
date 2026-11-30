@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Caret } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
-import { Fact, NoteColumn, SectionHead, ToolHeader } from "@/components/tools/tool-ui";
+import { Fact, NoteColumn, RESULT_BAR, RESULT_FRAME, SectionHead, ToolHeader } from "@/components/tools/tool-ui";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED CONSTANTS: every value below is primary-sourced.
@@ -886,8 +886,8 @@ export default function BudgetCalculator({ authed }: { authed: boolean }) {
           {/* The total, in view while you edit, because it's the one number
               every visitor came here for. */}
           <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:row-start-1 max-lg:mb-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
-            <div className="frame" aria-live="polite">
-              <div className="frame__bar">
+            <div className={RESULT_FRAME} aria-live="polite">
+              <div className={RESULT_BAR}>
                 <b>Estimated season total</b>
                 <span>{isRookie ? "Rookie" : "Veteran"}, {programModel === "regional" ? "Regional" : "District"}</span>
               </div>
@@ -980,7 +980,7 @@ export default function BudgetCalculator({ authed }: { authed: boolean }) {
                   </p>
                   <p className="mt-1 text-muted">
                     The AM14U6 KOP drive base comes with your registration, so the{" "}
-                    {fmt0.format(calc.rookieBenefit)} retail value is a zero on this sheet
+                    {fmt0.format(calc.rookieBenefit)}{" "}retail value is a zero on this sheet
                     rather than a cost. It&rsquo;s real money you aren&rsquo;t spending,
                     and it&rsquo;s worth saying out loud in a sponsor letter.
                   </p>

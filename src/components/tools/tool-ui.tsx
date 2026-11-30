@@ -143,6 +143,23 @@ export function ToolHeader({
 }
 
 /* ------------------------------------------------------------------ */
+/*  The result column                                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The result frame beside a calculator's inputs. Its column is sticky at
+ * 1024 and up; on a short laptop screen the frame can be taller than the
+ * room under the header, so it caps at the screen and scrolls inside itself
+ * with its bar pinned, and the last rows never sit out of reach.
+ *
+ *   <div className="... lg:sticky lg:top-[calc(var(--nav)+24px)]">
+ *     <div className={RESULT_FRAME}><div className={RESULT_BAR}>...</div>...</div>
+ *   </div>
+ */
+export const RESULT_FRAME = "frame lg:max-h-[calc(100dvh-var(--nav)-48px)] lg:overflow-y-auto";
+export const RESULT_BAR = "frame__bar lg:sticky lg:top-0 lg:z-[1] lg:bg-[var(--surface)]";
+
+/* ------------------------------------------------------------------ */
 /*  Readouts                                                           */
 /* ------------------------------------------------------------------ */
 
@@ -286,8 +303,10 @@ export function SourceLink({ href, children }: { href: string; children: React.R
 
 /**
  * Every formula a calculator uses, with the entered numbers substituted in,
- * in a frame with the sheet's actions in its bar. It scrolls inside itself
- * rather than widening the page.
+ * in a frame with the sheet's actions in its bar. From 640 up it's a
+ * three-column table that scrolls inside itself rather than widening the
+ * page; on a phone each row stacks (name, formula, your numbers) so nothing
+ * hides off the right edge.
  *
  * `tabIndex` on the scroller because the table is 46rem wide and holds no
  * links: below that width the scroller is reachable by pointer only, and the
@@ -304,21 +323,27 @@ export function WorkingTable({
 }) {
   return (
     <div className="frame">
-      <div className="frame__bar">
-        <b>The working</b>
-        {actions ? <div className="flex flex-wrap items-center justify-end gap-1">{actions}</div> : null}
+      {/* On a phone the actions become their own toolbar row under the title
+          rather than squeezing it. */}
+      <div className="frame__bar max-sm:flex-col max-sm:items-stretch max-sm:gap-0 max-sm:px-0">
+        <b className="shrink-0 max-sm:flex max-sm:min-h-[52px] max-sm:items-center max-sm:px-5">The working</b>
+        {actions ? (
+          <div className="flex flex-wrap items-center justify-end gap-1 max-sm:justify-start max-sm:border-t max-sm:border-line max-sm:px-2 max-sm:py-1">
+            {actions}
+          </div>
+        ) : null}
       </div>
       <div className="scroll-x" tabIndex={0}>
-        <table className="table table--boxed min-w-[46rem]">
+        <table className="table table--boxed max-sm:block sm:min-w-[46rem]">
           <caption className="sr-only">{caption}</caption>
-          <thead>
+          <thead className="max-sm:sr-only">
             <tr>
               <th scope="col">What</th>
               <th scope="col">Formula</th>
               <th scope="col">With your numbers</th>
             </tr>
           </thead>
-          <tbody>{children}</tbody>
+          <tbody className="max-sm:block">{children}</tbody>
         </table>
       </div>
     </div>
@@ -335,21 +360,23 @@ export function MathRow({
   formula: React.ReactNode;
   work: React.ReactNode;
 }) {
+  // Under 640 the row is a small stack with the frame's phone padding.
+  const cell = "align-top max-sm:block max-sm:border-0 max-sm:p-0";
   return (
-    <tr>
+    <tr className="max-sm:grid max-sm:gap-1.5 max-sm:border-b max-sm:border-line max-sm:px-[18px] max-sm:py-4 max-sm:last:border-b-0">
       {/* A row header, set back to running type so it wraps. */}
       <th
         scope="row"
-        className="w-[15rem] !whitespace-normal !border-b-line !py-3 align-top !text-[15px] !font-medium leading-snug !text-[var(--text)]"
+        className={`w-[15rem] whitespace-normal border-b-line py-3 text-[15px] font-medium leading-snug text-[var(--text)] max-sm:w-auto ${cell}`}
       >
         {title}
       </th>
-      <td className="align-top">
+      <td className={cell}>
         <code className="block break-words font-code text-[13px] leading-relaxed text-[var(--text)]">
           {formula}
         </code>
       </td>
-      <td className="align-top">
+      <td className={cell}>
         <code className="block break-words font-code text-[13px] leading-relaxed tabular-nums text-muted">
           {work}
         </code>

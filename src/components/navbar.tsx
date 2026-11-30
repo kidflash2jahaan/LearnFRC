@@ -372,7 +372,9 @@ export function Navbar({ classesVisible = false }: { classesVisible?: boolean } 
                 <Link href="/login" className="site-link wide-only">
                   Sign in
                 </Link>
-                <Link href="/signup" className="btn btn--go btn--sm wide-only">
+                {/* Ink, not green: the header is on every screen, and green
+                    belongs to the page's own one main action. */}
+                <Link href="/signup" className="btn btn--ink btn--sm wide-only">
                   Get started
                 </Link>
               </>

@@ -160,9 +160,9 @@ export function PauseForm({ paused, reason }: { paused: boolean; reason: string 
             className="input"
           />
         </div>
-      ) : (
-        <p className="hint">Paused{reason ? `: ${reason}` : ""}.</p>
-      )}
+      ) : reason ? (
+        <p className="hint">Why: {reason}</p>
+      ) : null}
       <button
         type={!paused && !armed ? "button" : "submit"}
         onClick={() => {
@@ -170,7 +170,7 @@ export function PauseForm({ paused, reason }: { paused: boolean; reason: string 
         }}
         disabled={pending}
         aria-busy={pending}
-        className={paused ? "btn btn--ink btn--sm mt-3" : "btn btn--danger btn--sm mt-3"}
+        className={paused ? `btn btn--ink btn--sm${reason ? " mt-3" : ""}` : "btn btn--danger btn--sm mt-3"}
         {...armScope}
       >
         {pending ? "Saving" : paused ? "Open joins" : armed ? "Yes, pause and end live classes" : "Pause all classes"}
@@ -273,7 +273,8 @@ export function ConsentLookup() {
   return (
     <div className="max-w-3xl">
       <form action={action} className="flex flex-wrap items-end gap-3">
-        <div className="field min-w-0 flex-1">
+        {/* The field stops at 20rem, so Look up sits right beside the input. */}
+        <div className="field min-w-0 flex-1 sm:max-w-[20rem]">
           <label className="field-label" htmlFor={`${uid}-handle`}>
             Student&rsquo;s username
           </label>
@@ -283,7 +284,7 @@ export function ConsentLookup() {
             placeholder="@username"
             autoComplete="off"
             disabled={pending}
-            className="input max-w-[20rem]"
+            className="input"
           />
         </div>
         <button type="submit" disabled={pending} aria-busy={pending} className="btn btn--ink btn--sm min-h-12">

@@ -187,15 +187,17 @@ function OpenReport({ r, canBan }: { r: DeskReport; canBan: boolean }) {
 
 function ClosedLine({ r }: { r: DeskReport }) {
   return (
-    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 px-5 py-3.5">
+    // On a phone the chip and the time share the first line and the words take
+    // the full width under them; from 640 it's one row.
+    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-2 px-[var(--card-pad)] py-3.5">
       <span className="chip">{sentence(r.statusWord)}</span>
-      <span className="min-w-0 flex-1 text-[15px] leading-snug">
+      <span className="min-w-0 flex-1 text-[15px] leading-snug max-sm:order-last max-sm:min-w-full">
         <b className="font-medium">{who(r)}</b> <span className="text-muted">{r.reasonLabel}</span>
         {r.resolutionNote ? (
           <span className="mt-0.5 block break-words text-[14px] text-muted">{r.resolutionNote}</span>
         ) : null}
       </span>
-      <span className="shrink-0 text-[14px] tabular-nums text-muted">{utcStamp(r.resolvedAt)}</span>
+      <span className="ml-auto shrink-0 text-[14px] tabular-nums text-muted">{utcStamp(r.resolvedAt)}</span>
     </li>
   );
 }
@@ -228,7 +230,7 @@ export default async function ReportsDeskPage() {
         title="What members flagged, and what was done"
       >
         <p className="lead">
-          Every report gets an answer within {desk.answerWithinHours} hours of coming in. Close it
+          Every report gets an answer within {desk.answerWithinHours}{"\u00a0"}hours of coming in. Close it
           when there&rsquo;s nothing to take down, remove the content when there is, and ban the
           account when it shouldn&rsquo;t be here at all. The person reported is never told who
           sent it.
@@ -259,7 +261,11 @@ export default async function ReportsDeskPage() {
         <DeskSection
           id="closed-h"
           title="Recently answered"
-          lead={`The last ${desk.closed.length}, newest first. Each one is in the moderation log too.`}
+          lead={
+            desk.closed.length === 1
+              ? "The last one answered. It's in the moderation log too."
+              : `The last ${desk.closed.length}, newest first. Each one is in the moderation log too.`
+          }
         >
           <ul className="card card--flush divide-y divide-line">
             {desk.closed.map((r) => (

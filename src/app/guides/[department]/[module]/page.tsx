@@ -21,6 +21,7 @@ import { Led } from "@/components/ui/led";
 import { Still } from "@/components/ui/still";
 import { EmptyState } from "@/components/ui/empty-state";
 import { deptStill } from "@/components/guides/dept-visuals";
+import { undash } from "@/components/guides/undash";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -795,10 +796,10 @@ export default async function ModulePage({
               </ol>
             </nav>
 
-            <EnterTitle className="h1 mt-4 max-w-[18ch]">{mod.title}</EnterTitle>
+            <EnterTitle className="h1 mt-4 max-w-[18ch]">{undash(mod.title)}</EnterTitle>
 
             <p className="lead mt-6" data-enter-item="2">
-              {overview}
+              {undash(overview)}
             </p>
 
             <p
@@ -867,11 +868,11 @@ export default async function ModulePage({
                 <Link href={lessonHref(l.slug)} className="group items-start py-5">
                   <div className="min-w-0">
                     <h3 className="text-[18px] font-medium leading-snug">
-                      <span className="uline">{l.title}</span>
+                      <span className="uline">{undash(l.title)}</span>
                     </h3>
                     {l.summary && (
                       <p className="small mt-1.5 max-w-[66ch] text-[15px] font-normal">
-                        {l.summary}
+                        {undash(l.summary)}
                       </p>
                     )}
                   </div>
@@ -910,7 +911,7 @@ export default async function ModulePage({
               {prev ? "Previous module" : "Up to the department"}
             </span>
             <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
-              {prev ? prev.title : dept.name}
+              {prev ? undash(prev.title) : undash(dept.name)}
             </span>
           </Link>
           <Link
@@ -923,7 +924,7 @@ export default async function ModulePage({
               <Arrow className="size-[15px]" />
             </span>
             <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
-              {next ? next.title : dept.name}
+              {next ? undash(next.title) : undash(dept.name)}
             </span>
           </Link>
         </nav>
@@ -966,7 +967,7 @@ export default async function ModulePage({
                   </Link>
                 </dt>
                 <dd className="small m-0 max-w-[46ch] text-[15px]">
-                  {shortDefinition(t.definition)}
+                  {undash(shortDefinition(t.definition))}
                 </dd>
               </div>
             ))}
@@ -1035,10 +1036,10 @@ export default async function ModulePage({
                 <Link href={`/blog/${a.slug}`} className="group items-start py-5">
                   <div className="min-w-0">
                     <h3 className="text-[18px] font-medium leading-snug">
-                      <span className="uline">{a.title}</span>
+                      <span className="uline">{undash(a.title)}</span>
                     </h3>
                     <p className="small mt-1.5 max-w-[66ch] text-[15px] font-normal">
-                      {a.description}
+                      {undash(a.description)}
                     </p>
                   </div>
                   <span className="flex shrink-0 items-center gap-4 pt-0.5">
@@ -1062,7 +1063,7 @@ export default async function ModulePage({
             <h2 id="index-heading" className="h2">
               All {modules.length} modules in {dept.name}
             </h2>
-            <p className="lead text-[17px]">{fit}</p>
+            <p className="lead text-[17px]">{undash(fit)}</p>
           </div>
 
           <div className="card card--flush">
@@ -1074,7 +1075,7 @@ export default async function ModulePage({
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="w-[7rem]">
+                    <th scope="col" className="w-[7rem] max-sm:w-[4.5rem]">
                       Module
                     </th>
                     <th scope="col">Title</th>
@@ -1093,19 +1094,25 @@ export default async function ModulePage({
                           {m.is_prerequisite ? "Start here" : labels[mi]}
                         </td>
                         <td>
+                          {/* The LED keeps its own column, so a title that wraps
+                              (on a phone, most of them) wraps under itself. */}
                           {current ? (
-                            <span className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 font-medium">
+                            <span className="grid min-h-11 grid-cols-[12px_minmax(0,1fr)] items-center gap-x-3 font-medium">
                               <Led on />
-                              {m.title}
-                              <span className="chip chip--go">You&rsquo;re here</span>
+                              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                {undash(m.title)}
+                                <span className="chip chip--go">You&rsquo;re here</span>
+                              </span>
                             </span>
                           ) : (
                             <Link
                               href={`/guides/${dept.slug}/${m.slug}`}
-                              className="inline-flex min-h-11 items-center gap-3"
+                              className="grid min-h-11 grid-cols-[12px_minmax(0,1fr)] items-center gap-x-3"
                             >
                               <Led />
-                              <span className="uline">{m.title}</span>
+                              <span>
+                                <span className="uline">{undash(m.title)}</span>
+                              </span>
                             </Link>
                           )}
                         </td>
@@ -1132,7 +1139,7 @@ export default async function ModulePage({
         </section>
       ) : (
         <section className="wrap pb-[clamp(80px,10vw,120px)]" aria-label="Where this module sits">
-          <p className="lead max-w-[60ch] text-[17px]">{fit}</p>
+          <p className="lead max-w-[60ch] text-[17px]">{undash(fit)}</p>
         </section>
       )}
     </>

@@ -11,9 +11,11 @@ import { Segmented } from "@/components/ui/segmented";
 import {
   Disclosure,
   Fact,
-  NoteColumn,
-  SectionHead,
   MathRow,
+  NoteColumn,
+  RESULT_BAR,
+  RESULT_FRAME,
+  SectionHead,
   SourceLink,
   Stat,
   ToolHeader,
@@ -644,12 +646,12 @@ export default function GearRatioCalculator({
                     return (
                       <li
                         key={s.id}
-                        className="grid items-end gap-x-4 gap-y-3 border-b border-line py-5 md:grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,8.5rem)_2.75rem]"
+                        className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 border-b border-line py-5 md:grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,8.5rem)_2.75rem]"
                       >
-                        <p className="label md:pb-3.5">Stage {i + 1}</p>
+                        <p className="label col-span-2 md:col-span-1 md:pb-3.5">Stage {i + 1}</p>
 
                         {stageInput === "teeth" ? (
-                          <div className="grid grid-cols-2 gap-3">
+                          <div className="col-span-2 grid grid-cols-2 gap-3 md:col-span-1">
                             <div className="field">
                               <label className="field-label" htmlFor={`gr-driving-${i}`}>
                                 Driving (T)
@@ -682,7 +684,7 @@ export default function GearRatioCalculator({
                             </div>
                           </div>
                         ) : (
-                          <div className="field">
+                          <div className="field col-span-2 md:col-span-1">
                             <label className="field-label" htmlFor={`gr-ratio-${i}`}>
                               Reduction (x:1)
                             </label>
@@ -713,7 +715,7 @@ export default function GearRatioCalculator({
                           type="button"
                           onClick={() => removeStage(s.id)}
                           disabled={stages.length <= 1}
-                          className="btn btn--line btn--icon justify-self-start md:mb-0.5 md:justify-self-end"
+                          className="btn btn--line btn--icon justify-self-end md:mb-0.5"
                         >
                           <MinusIcon />
                           <span className="sr-only">Remove stage {i + 1}</span>
@@ -762,8 +764,8 @@ export default function GearRatioCalculator({
           </div>
 
           <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
-            <div className="frame">
-              <div className="frame__bar">
+            <div className={RESULT_FRAME}>
+              <div className={RESULT_BAR}>
                 <b>Overall reduction</b>
                 <span>Every mesh multiplied</span>
               </div>
@@ -918,14 +920,14 @@ export default function GearRatioCalculator({
                 />
                 <dl className="m-0 mt-6 border-t border-line">
                   <Fact term="Torque out">
-                    {fmt(r.tauOut, 2)} N&middot;m, {fmt(r.tauOut * NM_TO_FTLB, 2)} ft&middot;lbf
+                    {fmt(r.tauOut, 2)} N&middot;m, {fmt(r.tauOut * NM_TO_FTLB, 2)}{" "}ft&middot;lbf
                   </Fact>
                   {isDrive ? (
                     <>
                       <Fact term="Wheels could push">{fmt(r.fPushLb, 1)} lbf</Fact>
                       <Fact term="Carpet allows">{fmt(r.fTracLb, 1)} lbf</Fact>
                       <Fact term="Acceleration">
-                        {fmt(r.accelG, 2)} g, {fmt(r.accelFtS2, 1)} ft/s&sup2;
+                        {fmt(r.accelG, 2)} g, {fmt(r.accelFtS2, 1)}{" "}ft/s&sup2;
                       </Fact>
                     </>
                   ) : (
@@ -948,7 +950,7 @@ export default function GearRatioCalculator({
                         label={`Using ${fmt(r.usableLb, 1)} of ${fmt(Math.max(r.fPushLb, r.fTracLb), 1)} lbf available`}
                       />
                       <p className="small mt-2.5">
-                        Using {fmt(r.usableLb, 1)} of {fmt(Math.max(r.fPushLb, r.fTracLb), 1)} lbf
+                        Using {fmt(r.usableLb, 1)} of {fmt(Math.max(r.fPushLb, r.fTracLb), 1)}{" "}lbf
                         available, so you&rsquo;re{" "}
                         <strong className="font-medium text-[var(--text)]">
                           {r.tractionLimited ? "traction-limited" : "torque-limited"}
@@ -1044,7 +1046,7 @@ export default function GearRatioCalculator({
                 </>
               ) : r.power === "warn" ? (
                 <>
-                  You&rsquo;re close to the {MAIN_BREAKER_A} A main breaker before you&rsquo;ve
+                  You&rsquo;re close to the {MAIN_BREAKER_A}{" "}A main breaker before you&rsquo;ve
                   added an intake, a shooter or an elevator.{" "}
                 </>
               ) : (

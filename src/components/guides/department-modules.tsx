@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { Arrow, Caret } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { EmptyState } from "@/components/ui/empty-state";
+import { undash } from "@/components/guides/undash";
 
 type Lesson = {
   id: string;
@@ -92,7 +93,7 @@ export function DepartmentModules({
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <span className="font-display text-[19px] font-medium leading-[1.25] tracking-[-0.01em]">
-                      {m.title}
+                      {undash(m.title)}
                     </span>
                     {isPre && <span className="chip chip--go">Start here</span>}
                     {moduleComplete && <span className="sr-only">, module complete</span>}
@@ -128,7 +129,7 @@ export function DepartmentModules({
               <div className="overflow-hidden">
                 <div className="pb-6 sm:pl-7">
                   {m.overview && (
-                    <p className="small max-w-[62ch] text-[15px]">{m.overview}</p>
+                    <p className="small max-w-[62ch] text-[15px]">{undash(m.overview)}</p>
                   )}
 
                   {/* The accordion header can't be this link, because it is the
@@ -156,7 +157,7 @@ export function DepartmentModules({
                             className="justify-start"
                           >
                             <span className="min-w-0 leading-snug">
-                              {l.title}
+                              {undash(l.title)}
                               {isDone && <span className="sr-only"> (done)</span>}
                             </span>
                             <Led on={isDone} size="sm" className="order-first" />

@@ -154,8 +154,8 @@ export default async function StartPage({
               </EnterTitle>
 
               <p className="lead mt-6" data-enter-item="1">
-                Everything below follows the {plan.pathTitle} path. Start at the top and work
-                down: that&rsquo;s the whole plan.
+                Everything below follows the {plan.pathTitle}{" "}
+                path. Start at the top and work down: that&rsquo;s the whole plan.
               </p>
 
               <div className="mt-10" data-enter-item="2">

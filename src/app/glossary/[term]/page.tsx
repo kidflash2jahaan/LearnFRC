@@ -10,6 +10,7 @@ import {
 } from "@/lib/glossary-data";
 import { getAllDepartmentSlugs, getDepartmentBySlug, flattenLessons } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
+import { undash } from "@/components/guides/undash";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow, ArrowOut } from "@/components/ui/icons";
 
@@ -322,7 +323,7 @@ export default async function GlossaryTermPage({
               </p>
 
               <p className="mt-6 max-w-[60ch] text-[clamp(19px,1.5vw,22px)] leading-[1.55]" data-enter-item="3">
-                {t.definition}
+                {undash(t.definition)}
               </p>
 
               {t.alsoCalled && t.alsoCalled.length > 0 && (
@@ -368,7 +369,7 @@ export default async function GlossaryTermPage({
                 <h2 id="in-match-h" className="h4">
                   Where you actually meet {shortName}
                 </h2>
-                <p className="mt-2.5 text-[16px] leading-[1.65]">{t.inMatch}</p>
+                <p className="mt-2.5 text-[16px] leading-[1.65]">{undash(t.inMatch)}</p>
               </section>
             )}
 
@@ -392,16 +393,16 @@ export default async function GlossaryTermPage({
                       >
                         <span className="min-w-0">
                           <span className="label block">
-                            {l.departmentName}, {l.moduleTitle}
+                            {l.departmentName}, {undash(l.moduleTitle)}
                           </span>
                           <h3 className="mt-1 text-[17px] font-medium leading-snug">
                             <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
-                              {l.title}
+                              {undash(l.title)}
                             </span>
                           </h3>
                           {l.summary && (
                             <span className="mt-1.5 block max-w-[62ch] text-[15px] leading-[1.5] text-muted">
-                              {l.summary}
+                              {undash(l.summary)}
                             </span>
                           )}
                         </span>
@@ -413,21 +414,6 @@ export default async function GlossaryTermPage({
               </section>
             )}
 
-            {/* ===================== WAYS OUT ===================== */}
-            <div className="mt-16 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line pt-6">
-              <p className="small mr-auto max-w-[46ch]">
-                {t.term} is one of {GLOSSARY.length.toLocaleString()} terms in the
-                glossary. The lessons are where these words get used in order,
-                instead of one at a time.
-              </p>
-              <Link href="/glossary" className="tlink">
-                <span>Back to the glossary</span>
-              </Link>
-              <Link href="/guides" className="tlink">
-                <span>Browse the lessons</span>
-                <Arrow />
-              </Link>
-            </div>
           </article>
 
           {/* ===================== FILED NEXT TO IT =====================
@@ -464,6 +450,26 @@ export default async function GlossaryTermPage({
               </div>
             </aside>
           )}
+
+          {/* ===================== WAYS OUT =====================
+              Its own grid cell after the aside, so on a phone the related
+              terms come before the page's way out instead of after it. At
+              1024 and up it sits under the article, the aside's column
+              beside it left empty. */}
+          <div className="col-span-12 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line pt-6 lg:col-span-8">
+            <p className="small mr-auto max-w-[46ch]">
+              {t.term} is one of {GLOSSARY.length.toLocaleString()} terms in the
+              glossary. The lessons are where these words get used in order,
+              instead of one at a time.
+            </p>
+            <Link href="/glossary" className="tlink">
+              <span>Back to the glossary</span>
+            </Link>
+            <Link href="/guides" className="tlink">
+              <span>Browse the lessons</span>
+              <Arrow />
+            </Link>
+          </div>
         </div>
       </div>
     </>

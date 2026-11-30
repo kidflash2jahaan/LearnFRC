@@ -73,7 +73,7 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
           <li key={row.slug}>
             <Link
               href={`/guides/${row.slug}`}
-              className="nudge group grid min-h-[76px] grid-cols-[12px_minmax(0,1fr)_18px] items-center gap-x-4 gap-y-3 border-b border-line py-4 text-[var(--text)] no-underline transition-colors duration-[var(--m-out)] hover:bg-sunk/40 sm:grid-cols-[12px_minmax(0,1fr)_minmax(0,9rem)_10rem_18px] sm:gap-x-6"
+              className="nudge group grid min-h-[76px] grid-cols-[12px_auto_minmax(0,1fr)_18px] items-center gap-x-4 gap-y-3 border-b border-line py-4 text-[var(--text)] no-underline transition-colors duration-[var(--m-out)] hover:bg-sunk/40 sm:grid-cols-[12px_minmax(0,1fr)_minmax(0,9rem)_10rem_18px] sm:gap-x-6"
               aria-label={
                 gap
                   ? `${label}, nobody on your team has started it, 0 of ${row.lessonCount} lessons`
@@ -82,8 +82,10 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
             >
               <Led on={!gap} />
 
-              {/* who the line is for */}
-              <h3 className="h4 min-w-0 truncate">
+              {/* who the line is for. On a phone the name spans the first
+                  line and who's on it sits beside the meter on the second,
+                  so eleven rows don't run three lines each. */}
+              <h3 className="h4 col-span-2 min-w-0 truncate sm:col-span-1">
                 <span className={DRAW}>{label}</span>
               </h3>
 
@@ -120,7 +122,7 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
               </span>
 
               {/* how far the team has got */}
-              <span className="col-span-2 col-start-2 block sm:col-span-1 sm:col-start-auto">
+              <span className="col-span-2 col-start-3 row-start-2 block min-w-0 sm:col-span-1 sm:col-start-auto sm:row-start-auto">
                 <span className="flex items-baseline justify-between gap-2 text-[13px]">
                   <span className="text-muted">{done ? "All done" : "Lessons"}</span>
                   <b className="font-medium tabular-nums">
@@ -132,7 +134,7 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
                 </span>
               </span>
 
-              <Arrow className="col-start-3 row-start-1 text-muted sm:col-start-auto sm:row-start-auto" />
+              <Arrow className="col-start-4 row-start-1 text-muted sm:col-start-auto sm:row-start-auto" />
             </Link>
           </li>
         );

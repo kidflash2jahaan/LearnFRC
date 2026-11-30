@@ -32,7 +32,7 @@ export default function BookmarksLoading() {
         </div>
       </section>
 
-      <section className="wrap mt-[clamp(64px,8vw,112px)]">
+      <section className="wrap mt-[clamp(64px,8vw,112px)] pb-[clamp(64px,8vw,120px)]">
         <div className="g12 items-start">
           <div className="col-span-12 lg:col-span-8">
             <Skeleton className="h-6 w-44" />

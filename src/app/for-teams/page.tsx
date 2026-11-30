@@ -3,7 +3,6 @@ import Link from "next/link";
 import { getDepartments, getOverviewStats } from "@/lib/queries";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Still } from "@/components/ui/still";
-import { PhotoBand } from "@/components/ui/photo-band";
 import { Arrow } from "@/components/ui/icons";
 import { OnboardingStrip, type OnboardingStep } from "./_onboarding-rail";
 import { RosterSheet } from "./_team-panel";
@@ -103,7 +102,7 @@ export default async function ForTeamsPage() {
             <Still
               name="robotOnField"
               ratio="4 / 3"
-              sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+              sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
               preload
             />
           </div>
@@ -160,9 +159,10 @@ export default async function ForTeamsPage() {
                 Hand a new member this list on day one
               </h2>
               <p className="lead mt-5">
-                The first {track.length} departments, in catalogue order. It&rsquo;s the order
-                that assumes nothing, so a rookie who works down it can be useful in the shop
-                before they&rsquo;ve picked a job.
+                The first {track.length}{" "}
+                departments, in catalogue order. It&rsquo;s the order that assumes nothing, so a
+                rookie who works down it can be useful in the shop before they&rsquo;ve picked a
+                job.
               </p>
             </div>
             <div className="split__ui">
@@ -185,26 +185,41 @@ export default async function ForTeamsPage() {
       )}
 
       {/* ===================== THE ASK =====================
-          The one dark band, spent on the single step a mentor has to take. */}
-      <PhotoBand name="fieldWide" labelledBy="ask-h" focus="20% 60%" flushFoot>
-        <h2 className="h2" id="ask-h">
-          Add your team number, then tell everyone else to
-        </h2>
-        <p className="lead mt-5">
-          That&rsquo;s the entire setup, and it&rsquo;s free: no seats, no upgrade, no ads.
-          Reading needs no account at all, so a rookie can start on the shop floor tonight and
-          sign up later for the quizzes and the certificate.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <Link href="/teams" className="btn btn--go max-sm:w-full">
-            Go to your team
-            <Arrow />
-          </Link>
-          <Link href="/paths" className="btn btn--night max-sm:w-full">
-            Pick a path for them
-          </Link>
+          The one dark band, spent on the single step a mentor has to take.
+          The wide field is framed beside the words rather than full bleed:
+          full bleed, its railing runs straight through the buttons. No
+          bottom padding: the ink footer carries on under it. */}
+      <section className="section band-night pb-0" aria-labelledby="ask-h" data-flush-foot>
+        <div className="wrap split">
+          <div className="split__text">
+            <h2 className="h2" id="ask-h">
+              Add your team number, then tell everyone else to
+            </h2>
+            <p className="lead mt-5">
+              That&rsquo;s the entire setup, and it&rsquo;s free: no seats, no upgrade, no ads.
+              Reading needs no account at all, so a rookie can start on the shop floor tonight
+              and sign up later for the quizzes and the certificate.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="/teams" className="btn btn--go max-sm:w-full">
+                Go to your team
+                <Arrow />
+              </Link>
+              <Link href="/paths" className="btn btn--night max-sm:w-full">
+                Pick a path for them
+              </Link>
+            </div>
+          </div>
+          <div className="split__ui max-lg:mt-10">
+            <Still
+              name="fieldWide"
+              ratio="4 / 3"
+              focus="18% 80%"
+              sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
+            />
+          </div>
         </div>
-      </PhotoBand>
+      </section>
     </>
   );
 }

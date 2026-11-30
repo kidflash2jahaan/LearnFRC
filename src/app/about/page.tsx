@@ -195,7 +195,7 @@ export default async function AboutPage() {
             <Still
               name="robotOnField"
               ratio="4 / 3"
-              sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+              sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
               preload
             />
           </div>
@@ -220,7 +220,7 @@ export default async function AboutPage() {
           </ul>
         </nav>
 
-        <div className="col-span-8 row-start-1 max-lg:col-span-12">
+        <div className="col-span-7 row-start-1 max-lg:col-span-12">
           {/* ---- what it is ---- */}
           <section id="what" aria-labelledby="what-h">
             <h2 className="h2" id="what-h">
@@ -249,7 +249,7 @@ export default async function AboutPage() {
             </div>
 
             {/* the catalogue today, counted live */}
-            <dl className="mt-10 grid grid-cols-4 gap-6 border-t border-line pt-6 max-sm:grid-cols-2">
+            <dl className="mt-10 grid grid-cols-4 items-start gap-6 border-t border-line pt-6 max-sm:grid-cols-2">
               {tally.map((t) => (
                 <div key={t.label} className="flex flex-col-reverse">
                   {/* The note lives inside the <dt>: a <dl>'s grouping <div>
@@ -367,10 +367,10 @@ export default async function AboutPage() {
             <h2 className="h2" id="trust-h">
               Four things LearnFRC won&rsquo;t pretend to be
             </h2>
-            <dl className="mt-8 max-w-[68ch] border-t border-line">
+            <dl className="mt-8 border-t border-line">
               <div className="border-b border-line py-5">
                 <dt className="h4">Not the rulebook</dt>
-                <dd className="mt-2 text-[16px] leading-relaxed text-muted">
+                <dd className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-muted">
                   LearnFRC explains the game, but the{" "}
                   <a className="link" href={MANUAL} target="_blank" rel="noopener noreferrer">
                     official FIRST game manual
@@ -381,21 +381,21 @@ export default async function AboutPage() {
               </div>
               <div className="border-b border-line py-5">
                 <dt className="h4">Not affiliated with FIRST</dt>
-                <dd className="mt-2 text-[16px] leading-relaxed text-muted">
+                <dd className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-muted">
                   LearnFRC is an independent educational project and is not affiliated with,
                   sponsored by, or endorsed by FIRST®. FIRST® and FRC® are trademarks of FIRST.
                 </dd>
               </div>
               <div className="border-b border-line py-5">
                 <dt className="h4">Not a substitute for building</dt>
-                <dd className="mt-2 text-[16px] leading-relaxed text-muted">
+                <dd className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-muted">
                   Reading about swerve is not the same as assembling one. The lessons are written
                   to get you to the shop faster, not to replace it.
                 </dd>
               </div>
               <div className="border-b border-line py-5">
                 <dt className="h4">Not finished</dt>
-                <dd className="mt-2 text-[16px] leading-relaxed text-muted">
+                <dd className="mt-2 max-w-[62ch] text-[16px] leading-relaxed text-muted">
                   Content is added and revised all the time, and a lesson written for one season
                   may need updating for the next.
                 </dd>
@@ -428,7 +428,8 @@ export default async function AboutPage() {
                 , where anyone can see what&rsquo;s open, what was merged, and who sent it.
               </p>
               <p>
-                <strong>Or just describe it.</strong> If it&rsquo;s faster to say what&rsquo;s
+                <strong>Or just describe it.</strong>{" "}
+                If it&rsquo;s faster to say what&rsquo;s
                 wrong than to write the fix, use the{" "}
                 <Link className="link" href={CONTACT_PATH}>
                   contact form

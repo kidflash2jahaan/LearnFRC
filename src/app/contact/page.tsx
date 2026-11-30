@@ -62,12 +62,9 @@ export default function ContactPage() {
           className="mt-12 border-t border-line pt-8"
           data-enter-item="2"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id="send" className="h3">
-              Send a message
-            </h2>
-            <p className="small">Nothing sent here is published.</p>
-          </div>
+          <h2 id="send" className="h3">
+            Send a message
+          </h2>
           <div className="mt-6">
             <ReportForm
               kind="contact"
@@ -130,7 +127,7 @@ export default function ContactPage() {
       {/* ---- beside it: a still, and what the form is for ---- */}
       <aside className="col-span-4 col-start-9 self-start max-lg:col-span-12 max-lg:col-start-1 lg:sticky lg:top-[calc(var(--nav)+24px)]">
         <div className="max-lg:hidden" data-enter-media>
-          <Still name="robotMechanism" ratio="4 / 3" sizes="(min-width: 1280px) 410px, 32vw" preload />
+          <Still name="robotMechanism" ratio="4 / 3" sizes="(min-width: 1280px) 547px, 43vw" preload />
         </div>
         <section aria-labelledby="uses" className="lg:mt-8">
           <h2 id="uses" className="h4">

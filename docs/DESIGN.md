@@ -217,7 +217,7 @@ import { Field } from "@/components/ui/field";
 </Field>
 ```
 
-- `.field`: the stack (6px gap). `.field-label`: 14px 500, above the control, always visible. `.hint`: 14px muted. `.error`: 14px 500 in `--stop-text`, under its own field, with `role="alert"` and `aria-invalid` on the control.
+- `.field`: the stack (6px gap), packed to the top, so two fields side by side stay level when only one has a hint. `.field-label`: 14px 500, above the control, always visible. `.hint`: 14px muted. `.error`: 14px 500 in `--stop-text`, under its own field, with `role="alert"` and `aria-invalid` on the control.
 - `.input`: inputs, textareas and selects. 48px, 14px radius, 1px line; green border plus a soft green halo on focus; red border with `aria-invalid="true"`. `.select` (or `select.input`) adds the chevron. Components: `Input`, `Textarea`, `Select`.
 - `.check` inside a `.choice` row (44px): a custom checkbox or radio that fills green with an ink tick. `<Choice name="opt_in" defaultChecked>Email me new lessons</Choice>`.
 - `.switch` (`role="switch"`, `aria-checked`) inside `.switch-row`: the knob slides and the track turns green. Say On/Off in words beside it.
@@ -302,6 +302,8 @@ import { PhotoBand } from "@/components/ui/photo-band";
 <Still name="fieldWide" href="https://youtu.be/Si9IBfL8tNQ" play label="Watch the 2-minute trailer on YouTube" />
 ```
 
+`sizes` is the width the photo renders at, not the width of the frame: `cover` makes a 16:9 still wider than any frame narrower than 16 / 9. For those, multiply the frame's width by (16 / 9) divided by the ratio: a 520px frame at 4 / 3 asks for 694px (`sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"`), a square one for 925px.
+
 **Never put a caption, credit or description under an image.**
 
 ### Hero entrance
@@ -360,9 +362,9 @@ The trailer stills are 3D renders from LearnFRC's own trailer (`public/images/tr
 
 | Still | What it is | Suits |
 |---|---|---|
-| `robotOnField` | the lit 5835 robot on a dark field | the home close, `<PhotoBand>`, About, For teams, signup. The best one |
+| `robotOnField` | the lit 5835 robot on a dark field | the home hero's path card, `<PhotoBand>`, About, For teams, signup. The best one |
 | `robotMechanism` | dark close-up of frame, motors, tubing | Guides index, Mechanical and CAD departments, Tools, login |
-| `fieldWide` | a wide dark field, the robot small at the left | 404, Paths, Classes, Drive Team and Scouting departments, anywhere words sit beside it |
+| `fieldWide` | a wide dark field, the robot small at the left | the home close (framed, linked to the trailer), 404, Paths, Classes, Drive Team and Scouting departments, anywhere words sit beside it. Motion-blurred, so never zoom into the robot. Full bleed, its railing runs through any text that reaches the middle of the band, so keep the words high (`lg:items-start`) or frame it |
 | `robotWithPhone` | a phone with an article, leaning on the robot | Dashboard empty state, Start, Bookmarks, the app section |
 | `canWiring` | CAN wires in a lever connector | Electrical department, wire-gauge tool, a blog article's next step. Has a "can bus" label burned in at top left: crop it out with `zoom` (`focus="45% 50%" zoom={1.45} origin="50% 100%"` is clean at 4/5, 4/3 and 16/10) or a square crop held right |
 | `quizAndGear` | a phone quiz beside a blue gear | only zoomed to the gear on the gear-ratio tool (`ratio="16 / 10" zoom={1.9} origin="82% 100%"`). A banner, handwriting and a marker ring are burned in everywhere else |
@@ -380,6 +382,7 @@ Rules: never the same still twice on a page; one `preload` per page at most (the
 - No invented users, quotes, testimonials or numbers. Empty states say they are empty.
 - Only team 5835 may be named.
 - Sentence case everywhere, including column heads and labels. No all-caps, no tracked-out eyebrows, no lowercase "slug" labels like `dept / cad-design`.
+- **A toolchain trap that eats spaces.** In this Next (16.2, SWC), a JSX text run that spans more than one line AND holds an HTML entity (`&rsquo;`, `&middot;`, `&sup2;`...) loses its leading space after a `{expression}` or a closing tag: `{n} departments, in order. It&rsquo;s...` (wrapping onto a second line) renders as "6departments", and `{x} ft&middot;lbf` followed by a line break renders "7.80ft·lbf". Single-line runs are fine. Fix it with `{" "}` at the end of the previous line, or write the real character (’ · ²) instead of the entity.
 
 ## 7. The compat layer (the old `nb-*` classes)
 
@@ -428,7 +431,7 @@ What the compat layer can't fix, and you must when you convert: `border-2 border
 
 ## 8. Shared chrome (already built, don't rebuild)
 
-- **Header** (`components/navbar.tsx`): sticky, 72px, on the ground with a hairline once you scroll. Wordmark; Learn, Classes (while visible), Paths, Tools; More (Videos, Articles, Glossary, Resources, Leaderboard, For teams or My team); Search (the ⌘K palette); Sign in and Get started, or the account menu. Under 1024 everything folds into one full-screen menu. z-index 40; menus 50; the phone menu and the palette 60.
+- **Header** (`components/navbar.tsx`): sticky, 72px, on the ground with a hairline once you scroll. Wordmark; Learn, Classes (while visible), Paths, Tools; More (Videos, Articles, Glossary, Resources, Leaderboard, For teams or My team); Search (the ⌘K palette); Sign in and Get started (an ink button, so the page's own main action stays the only green on the screen), or the account menu. Under 1024 everything folds into one full-screen menu. z-index 40; menus 50; the phone menu and the palette 60.
 - **Footer** (`components/footer.tsx`): one ink band with every link, the newsletter, the live counts, the accuracy note and FIRST's trademark notice word for word (`FirstTrademarkNotice`). It has a top margin; a page that ends in a dark band sets `data-flush-foot` (or `<PhotoBand flushFoot>`) on it so the two join.
 - **Search** (`components/search/command-palette.tsx`): open it from anywhere with `window.dispatchEvent(new Event("open-search"))`.
 - Toasts (`sonner`), the 404, the error pages and the link preview image are styled.

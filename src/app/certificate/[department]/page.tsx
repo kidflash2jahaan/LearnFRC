@@ -122,8 +122,10 @@ export default async function CertificatePage({
                 </div>
               </div>
               {next && (
-                <div className="frame__foot py-3">
-                  <p className="small min-w-0 truncate">Next: {next.title}</p>
+                // Wraps on a phone, so the next lesson's title is read in
+                // full instead of cut to "What Is ..." beside the button.
+                <div className="frame__foot flex-wrap gap-y-2 py-3">
+                  <p className="small min-w-0 flex-[1_1_10rem]">Next: {next.title}</p>
                   <Link
                     href={`/guides/${dept.slug}/${next.moduleSlug}/${next.slug}`}
                     className="btn btn--go btn--sm shrink-0"

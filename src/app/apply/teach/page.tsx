@@ -149,7 +149,7 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
   return (
     <div className="well mt-5">
       <p className="font-medium">Before you can schedule a class</p>
-      <ul className="prose mt-2 text-[15px]">{items}</ul>
+      <div className="prose mt-2 text-[15px]"><ul>{items}</ul></div>
     </div>
   );
 }
@@ -450,11 +450,13 @@ export default async function TeachApplyPage() {
             <h2 id="code" className="h2">
               The teacher code
             </h2>
-            <ul className="prose mt-8 text-[17px]">
-              {TEACHER_CODE.map((rule) => (
-                <li key={rule}>{rule}</li>
-              ))}
-            </ul>
+            <div className="prose mt-8 text-[17px]">
+              <ul>
+                {TEACHER_CODE.map((rule) => (
+                  <li key={rule}>{rule}</li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
       ) : null}

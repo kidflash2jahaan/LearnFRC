@@ -318,7 +318,9 @@
   }
 
   ::selection { background: var(--go-soft); color: var(--ink); }
-  ::placeholder { color: var(--muted); opacity: 1; }
+  /* lighter than --muted (still over 3:1) so an empty field never reads as filled in;
+     .band-night re-points both tokens, so dark inputs follow */
+  ::placeholder { color: color-mix(in srgb, var(--muted) 72%, var(--surface)); opacity: 1; }
 
   input, textarea, select, button { font: inherit; color: inherit; caret-color: var(--go-ink); }
   button { cursor: pointer; }
@@ -502,6 +504,8 @@
   background:
     linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat,
     linear-gradient(color-mix(in srgb, currentColor 32%, transparent), color-mix(in srgb, currentColor 32%, transparent)) left 100% / 100% 1px no-repeat;
+  /* the line hugs the words even when a .link gets padding for a 44px target */
+  background-origin: content-box;
   padding-bottom: 1px;
   transition: background-size var(--m-out) var(--ease);
 }
@@ -625,6 +629,9 @@
   border-bottom: 1px solid var(--line);
   font-size: 13px; color: var(--muted);
 }
+/* the title never wraps; a long note on the right wraps under itself instead */
+.frame__bar > :first-child { flex-shrink: 0; max-width: 100%; }
+.frame__bar > :last-child:not(:first-child) { min-width: 0; text-align: right; text-wrap: balance; }
 .frame__bar b, .frame__bar strong { font-weight: 500; color: var(--text); }
 /* a real heading in the bar (for screen-reader navigation) stays bar-sized */
 .frame__bar :is(h2, h3, h4) {
@@ -683,8 +690,14 @@
 .photo-band__text { grid-column: 8 / span 5; }
 .photo-band[data-side="left"] .photo-band__text { grid-column: 1 / span 5; }
 .photo-band .lead { color: #DCE4DF; }
+/* labels over a lit floor stay readable at the default tint */
+@media (min-width: 1024px) {
+  .photo-band .label { color: #DCE4DF; }
+}
 @media (max-width: 1023px) {
   .photo-band { display: block; min-height: 0; padding-block: 0 var(--padb); }
+  /* joined to the footer: its own top padding is the gap, so don't double it */
+  .photo-band[data-flush-foot] { padding-bottom: 16px; }
   .photo-band__media { position: relative; inset: auto; z-index: 0; aspect-ratio: 16 / 10; }
   .photo-band__media::after { display: none; }
   .photo-band__text, .photo-band[data-side="left"] .photo-band__text { grid-column: 1 / -1; padding-top: 48px; }
@@ -825,7 +838,9 @@ button.chip[aria-pressed="true"], a.chip[aria-current], .chip--btn[aria-pressed=
 
 /* ---- Forms ------------------------------------------------------- */
 /* .field: label, control, hint and error stacked with a 6px gap */
-.field { display: grid; gap: 6px; min-width: 0; }
+.field { display: grid; gap: 6px; min-width: 0; align-content: start; }
+/* (align-content: start, so a field stretched by a taller neighbour in a row,
+   one with a hint under it, keeps its label and control together on top) */
 /* .field-label: the visible label above a control. Never a placeholder. */
 .field-label { font: 500 14px/1.35 var(--f-text); color: var(--text); }
 .field-label .opt-tag { font-weight: 400; color: var(--muted); }
@@ -1013,12 +1028,13 @@ textarea.input { min-height: 8rem; line-height: 1.55; resize: vertical; }
 .meter__bar { display: block; height: 100%; border-radius: inherit; background: var(--go); transition: width 600ms var(--ease-enter); }
 .meter--l { height: 12px; }
 
-/* .ring: a progress ring (use <ProgressRing />) */
-.ring { display: block; flex: none; }
-.ring circle { fill: none; }
-.ring .ring__track { stroke: var(--sunk); }
-.ring .ring__fill { stroke: var(--go); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 900ms var(--ease-enter); }
-.ring .ring__check { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+/* .pring: a progress ring (use <ProgressRing />). Not ".ring", which is
+   also Tailwind's ring utility and drew a 1px square around every ring. */
+.pring { display: block; flex: none; }
+.pring circle { fill: none; }
+.pring .ring__track { stroke: var(--sunk); }
+.pring .ring__fill { stroke: var(--go); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 900ms var(--ease-enter); }
+.pring .ring__check { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---- Lists, rows, tables ----------------------------------------- */
 /* .rows: a list of links as full-width rows (calculators, sources, modules).
@@ -1455,7 +1471,9 @@ details[open] > .disclosure .caret { rotate: 180deg; }
 @media (max-width: 639px) { .palette__foot { display: none; } }
 
 /* the footer: one ink band */
-.site-foot { margin-top: clamp(64px, 8vw, 120px); padding-block: 80px 8px; }
+/* A small top margin: pages already end in .page or .section bottom padding,
+   so the light gap above the footer stays near one section's worth. */
+.site-foot { margin-top: clamp(16px, 2vw, 24px); padding-block: 80px 8px; }
 body:has([data-flush-foot]) .site-foot { margin-top: 0; }
 .site-foot__top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); row-gap: 40px; }
 .site-foot__brand { grid-column: 1 / span 4; }
@@ -1817,3 +1835,11 @@ html[data-perf="on"] .led--pulse.is-on::after { display: none; }
 .hljs-deletion { color: var(--muted); text-decoration: line-through; }
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: 600; }
+
+/* Tailwind also reads rounded-l / rounded-s as its own left-side and
+   start-side utilities (.25rem), which overwrote two corners of the Pit Lane
+   radii. Restated here, after the generated utilities, in the same layer. */
+@layer utilities {
+  .rounded-l { border-radius: var(--r-l); }
+  .rounded-s { border-radius: var(--r-s); }
+}

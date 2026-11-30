@@ -1,5 +1,6 @@
 import type { ResourceLink } from "@/lib/app/resources";
 import { ArrowOut } from "@/components/ui/icons";
+import { undash } from "@/components/guides/undash";
 
 /** A toolbox link with its printed host. The host label comes from hostLabel
     in src/lib/app/resources.ts, the one copy the citations table and the app
@@ -42,14 +43,14 @@ export function ShelfBin({
           {links.length} {links.length === 1 ? "link" : "links"}
         </p>
       </div>
-      {blurb && <p className="small mt-1.5 max-w-[60ch] text-[15px]">{blurb}</p>}
+      {blurb && <p className="small mt-1.5 max-w-[60ch] text-[15px]">{undash(blurb)}</p>}
 
       <ul className="rows mt-5">
         {links.map((link) => (
           <li key={link.url}>
             <a href={link.url} target="_blank" rel="noopener noreferrer">
               <span>
-                {link.title}
+                {undash(link.title)}
                 <span className="vh"> (opens in a new tab)</span>
               </span>
               <span className="flex shrink-0 items-center gap-3">

@@ -24,7 +24,10 @@ export type AchievementView = {
 };
 
 /**
- * One badge, as a small card in the badge grid.
+ * One badge, as a row in the badge list (the dashboard renders it inside a
+ * `<ul>`): the LED, the name and what earns it, and the state on the right.
+ * Rows, not cards, because eleven identical locked cards read as a wall,
+ * and on a phone they stacked into a screen and a half of boxes.
  *
  * No hover popover: the description is printed, because a phone has no hover.
  * STATE IS MARKED TWICE, never by colour alone: an earned badge's LED is lit
@@ -65,39 +68,37 @@ export function AchievementBadge({
     : null;
 
   return (
-    <article className="card flex h-full flex-col p-5">
-      <div className="flex items-start gap-3">
-        <Led on={earned} className="mt-1.5" />
+    <li className="grid grid-cols-[12px_minmax(0,1fr)_auto] items-start gap-x-4 border-b border-line py-4">
+      <Led on={earned} className="mt-1.5" />
+
+      <div className="min-w-0">
         <h3 className={cn("font-sans text-[16px] font-medium leading-snug tracking-normal", !earned && "text-muted")}>
           {name}
         </h3>
-      </div>
-
-      <p className="small mt-2 pl-[24px]">{description}</p>
-
-      <div className="mt-auto pl-[24px] pt-4">
+        <p className="small mt-0.5">{description}</p>
         {meter ? (
           <>
-            <p className="label flex items-baseline justify-between gap-2">
-              <span>
-                {remaining} more {unit}
-              </span>
-              <span className="text-ink">
-                {meter.current} of {meter.target}
-              </span>
-            </p>
             <Progress
-              className="mt-2"
+              className="mt-2.5 max-w-[16rem]"
               value={meterPct}
               label={`${meter.current} of ${meter.target} ${meter.unit} toward ${name}`}
             />
+            <p className="label mt-1.5">
+              {remaining} more {unit}
+            </p>
           </>
-        ) : (
-          <p className="label">
-            {earned ? (earnedLabel ? `Earned ${earnedLabel}` : "Earned") : "Locked"}
-          </p>
-        )}
+        ) : null}
       </div>
-    </article>
+
+      <p className={cn("label pt-0.5 text-right", (earned || meter) && "text-ink")}>
+        {meter
+          ? `${meter.current} of ${meter.target}`
+          : earned
+            ? earnedLabel
+              ? `Earned ${earnedLabel}`
+              : "Earned"
+            : "Locked"}
+      </p>
+    </li>
   );
 }

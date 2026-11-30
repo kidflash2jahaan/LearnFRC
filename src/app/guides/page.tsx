@@ -127,11 +127,11 @@ export default async function GuidesPage() {
             </p>
 
             <div className="mt-10 flex flex-wrap gap-3" data-enter-item="2">
-              <Link href="/guides/getting-started" className="btn btn--go">
+              <Link href="/guides/getting-started" className="btn btn--go max-sm:w-full">
                 Start with the basics
                 <Arrow />
               </Link>
-              <Link href="/glossary" className="btn btn--line">
+              <Link href="/glossary" className="btn btn--line max-sm:w-full">
                 Decode the acronyms
               </Link>
             </div>
@@ -211,7 +211,9 @@ export default async function GuidesPage() {
           The lit 5835 robot as the page's one dark band, flush with the
           footer. It says the one thing left worth saying once the reader has
           seen every department: none of this costs anything. */}
-      <PhotoBand name="robotOnField" labelledBy="free-h" flushFoot>
+      {/* tint 0.4: the words and figures sit over the lit floor, and the
+          default 0.2 leaves the small labels under 3:1 there. */}
+      <PhotoBand name="robotOnField" labelledBy="free-h" flushFoot tint={0.4}>
         <h2 className="h2" id="free-h">
           Free to read, all of it
         </h2>
@@ -220,18 +222,19 @@ export default async function GuidesPage() {
           keeps your progress. A free account carries it to every device and adds
           XP, a leaderboard rank and the department certificate.
         </p>
+        {/* A figure over its label, the site's stat. */}
         <dl className="mt-10 grid max-w-[28rem] grid-cols-3 gap-6">
-          <div>
-            <dt className="label">Departments</dt>
-            <dd className="num num--l mt-2">{departments.length}</dd>
+          <div className="flex flex-col-reverse gap-1.5">
+            <dt className="label text-[#DCE4DF]">Departments</dt>
+            <dd className="num num--l">{departments.length}</dd>
           </div>
-          <div>
-            <dt className="label">Modules</dt>
-            <dd className="num num--l mt-2">{totalModules.toLocaleString()}</dd>
+          <div className="flex flex-col-reverse gap-1.5">
+            <dt className="label text-[#DCE4DF]">Modules</dt>
+            <dd className="num num--l">{totalModules.toLocaleString()}</dd>
           </div>
-          <div>
-            <dt className="label">Lessons</dt>
-            <dd className="num num--l mt-2">{totalLessons.toLocaleString()}</dd>
+          <div className="flex flex-col-reverse gap-1.5">
+            <dt className="label text-[#DCE4DF]">Lessons</dt>
+            <dd className="num num--l">{totalLessons.toLocaleString()}</dd>
           </div>
         </dl>
       </PhotoBand>

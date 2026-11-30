@@ -64,53 +64,65 @@ export default async function PlaybookPage() {
         <p className="lead">{PLAYBOOK_INTRO}</p>
       </DeskHead>
 
+      {/* Each case is one card: what it looks like on the left, what to do on
+          the right from 1024, stacked under it on smaller screens. */}
       <ol className="mt-12 grid gap-4 lg:mt-16">
         {PLAYBOOK_SECTIONS.map((s) => (
           <li
             key={s.id}
             id={s.id}
-            className={s.urgent ? "card border-stop" : "card"}
+            className={s.urgent ? "card grid gap-4 border-stop lg:grid-cols-12 lg:gap-x-6" : "card grid gap-4 lg:grid-cols-12 lg:gap-x-6"}
           >
-            <h2 className="h3 flex items-center gap-3">
-              {s.urgent ? <Led on tone="stop" /> : null}
-              {s.title}
-            </h2>
-            {s.examples ? <p className="small mt-2 max-w-[66ch]">{s.examples}</p> : null}
-            {s.paragraphs?.map((p, i) => (
-              <p key={i} className="mt-4 max-w-[66ch] text-[16px] leading-[1.65]">
-                <Sentence text={p} />
-              </p>
-            ))}
-            {s.steps ? (
-              <ol className="prose mt-4 text-[16px]">
-                {s.steps.map((step, i) => (
-                  <li key={i}>
-                    <Sentence text={step} />
-                  </li>
-                ))}
-              </ol>
-            ) : null}
+            <div className="min-w-0 lg:col-span-5">
+              <h2 className="h3 flex items-start gap-3">
+                {s.urgent ? <Led on tone="stop" className="mt-[0.4em] shrink-0" /> : null}
+                <span>{s.title}</span>
+              </h2>
+              {s.examples ? <p className="small mt-2 max-w-[66ch]">{s.examples}</p> : null}
+            </div>
+            <div className="min-w-0 lg:col-span-7">
+              {s.paragraphs?.map((p, i) => (
+                <p key={i} className="mt-4 max-w-[66ch] text-[16px] leading-[1.65] first:mt-0">
+                  <Sentence text={p} />
+                </p>
+              ))}
+              {s.steps ? (
+                <div className={s.paragraphs?.length ? "prose mt-4 text-[16px]" : "prose text-[16px]"}>
+                  <ol>
+                    {s.steps.map((step, i) => (
+                      <li key={i}>
+                        <Sentence text={step} />
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ) : null}
+            </div>
           </li>
         ))}
       </ol>
 
       <DeskSection id="always-h" title="Every time">
-        <div className="card">
-          <ul className="prose text-[16px]">
-            {PLAYBOOK_ALWAYS.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-          <p className="small mt-6 max-w-[64ch]">
-            <Sentence text={PLAYBOOK_HOLDS_NOTE} /> The holds are on{" "}
-            <Link href="/admin/classes/holds" className="link">
-              /admin/classes/holds
-            </Link>
-            .
-          </p>
-          <p className="mt-6 border-t border-line pt-4 text-[15px] font-medium">
-            {COORDINATOR.name}, <span className="font-normal text-muted">{COORDINATOR.title}</span>
-          </p>
+        <div className="card grid gap-6 lg:grid-cols-12 lg:gap-x-6">
+          <div className="prose text-[16px] lg:col-span-5">
+            <ul>
+              {PLAYBOOK_ALWAYS.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="min-w-0 lg:col-span-7">
+            <p className="small max-w-[64ch]">
+              <Sentence text={PLAYBOOK_HOLDS_NOTE} /> The holds are on{" "}
+              <Link href="/admin/classes/holds" className="link">
+                /admin/classes/holds
+              </Link>
+              .
+            </p>
+            <p className="mt-6 border-t border-line pt-4 text-[15px] font-medium">
+              {COORDINATOR.name}, <span className="font-normal text-muted">{COORDINATOR.title}</span>
+            </p>
+          </div>
         </div>
       </DeskSection>
     </div>

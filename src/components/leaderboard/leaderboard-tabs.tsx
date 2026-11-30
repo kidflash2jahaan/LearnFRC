@@ -3,7 +3,6 @@
 import * as React from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Led } from "@/components/ui/led";
 import { Podium, LeaderTable, YouChip, type PodiumEntry } from "./podium";
 
 export type TeamRow = {
@@ -27,6 +26,12 @@ const BOARD_TITLE: Record<TabKey, string> = {
   team: "Every team on the board",
 };
 
+/** What the open individual board is ranked by, printed under the switch. */
+const BOARD_NOTE: Record<Exclude<TabKey, "team">, string> = {
+  week: "Ranked by XP earned in the last 7 days, so a week of work beats a year of it.",
+  all: "Ranked by every point of XP earned since the account was made.",
+};
+
 const TEAM_VIEWS = [
   { key: "total", label: "Total XP" },
   { key: "avg", label: "XP per member" },
@@ -46,6 +51,7 @@ type TeamViewKey = (typeof TEAM_VIEWS)[number]["key"];
  * same as before (`lb-tab-week`, `lb-panel-week`, `lb-team-tab-total`...).
  */
 export function LeaderboardTabs({
+  head,
   weekly,
   allTime,
   teams,
@@ -53,6 +59,8 @@ export function LeaderboardTabs({
   minTeamMembers,
   userTeam = null,
 }: {
+  /** The section's heading and lead, set in the rail above the switch. */
+  head?: React.ReactNode;
   weekly: PodiumEntry[];
   allTime: PodiumEntry[];
   /** Teams by combined XP. Both boards arrive already ranked from the server. */
@@ -65,60 +73,64 @@ export function LeaderboardTabs({
 }) {
   const [tab, setTab] = React.useState<TabKey>("week");
 
+  // At 1280+ the heading and the switch are a rail on columns 1 to 4 that
+  // stays in view down a 50-row board, and the board fills 5 to 12, so the
+  // section meets both edges of the wrap. Below that they stack.
   return (
-    <div>
-      <Segmented
-        id="lb-tab"
-        label="Leaderboard views"
-        className="max-w-[440px]"
-        value={tab}
-        onChange={(v) => setTab(v as TabKey)}
-        options={TABS.map((t) => ({ value: t.key, label: t.label, controls: `lb-panel-${t.key}` }))}
-      />
+    <div className="g12 items-start gap-y-10">
+      <div className="col-span-4 max-xl:col-span-12 xl:sticky xl:top-[calc(var(--nav)+24px)]">
+        {head}
+        <Segmented
+          id="lb-tab"
+          label="Leaderboard views"
+          className={head ? "mt-8 max-w-[440px]" : "max-w-[440px]"}
+          value={tab}
+          onChange={(v) => setTab(v as TabKey)}
+          options={TABS.map((t) => ({ value: t.key, label: t.label, controls: `lb-panel-${t.key}` }))}
+        />
+        {tab !== "team" && <p className="small mt-4 max-w-[46ch]">{BOARD_NOTE[tab]}</p>}
+      </div>
 
-      {tab === "team" ? (
-        <div
-          role="tabpanel"
-          id="lb-panel-team"
-          aria-labelledby="lb-tab-team"
-          tabIndex={0}
-          className="mt-8 rounded-m"
-        >
-          <TeamBoard
-            teams={teams}
-            teamsPerMember={teamsPerMember}
-            minTeamMembers={minTeamMembers}
-            userTeam={userTeam}
-          />
-        </div>
-      ) : (
-        <div
-          role="tabpanel"
-          id={`lb-panel-${tab}`}
-          aria-labelledby={`lb-tab-${tab}`}
-          tabIndex={0}
-          className="mt-8 rounded-m"
-        >
-          <IndividualBoard
-            key={tab}
-            title={BOARD_TITLE[tab]}
-            note={
-              tab === "week"
-                ? "Ranked by XP earned in the last 7 days, so a week of work beats a year of it."
-                : "Ranked by every point of XP earned since the account was made."
-            }
-            entries={tab === "week" ? weekly : allTime}
-            empty={
-              tab === "week"
-                ? {
-                    title: "Nobody has earned XP this week yet",
-                    body: "Finish one lesson and the top of this board is yours.",
-                  }
-                : { title: "No learners on the board yet", body: "Finish a lesson to be the first." }
-            }
-          />
-        </div>
-      )}
+      <div className="col-span-8 col-start-5 min-w-0 max-xl:col-span-12 max-xl:col-start-1">
+        {tab === "team" ? (
+          <div
+            role="tabpanel"
+            id="lb-panel-team"
+            aria-labelledby="lb-tab-team"
+            tabIndex={0}
+            className="rounded-m"
+          >
+            <TeamBoard
+              teams={teams}
+              teamsPerMember={teamsPerMember}
+              minTeamMembers={minTeamMembers}
+              userTeam={userTeam}
+            />
+          </div>
+        ) : (
+          <div
+            role="tabpanel"
+            id={`lb-panel-${tab}`}
+            aria-labelledby={`lb-tab-${tab}`}
+            tabIndex={0}
+            className="rounded-m"
+          >
+            <IndividualBoard
+              key={tab}
+              title={BOARD_TITLE[tab]}
+              entries={tab === "week" ? weekly : allTime}
+              empty={
+                tab === "week"
+                  ? {
+                      title: "Nobody has earned XP this week yet",
+                      body: "Finish one lesson and the top of this board is yours.",
+                    }
+                  : { title: "No learners on the board yet", body: "Finish a lesson to be the first." }
+              }
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -127,12 +139,10 @@ function IndividualBoard({
   entries,
   empty,
   title,
-  note,
 }: {
   entries: PodiumEntry[];
   empty: { title: string; body: string };
   title: string;
-  note: string;
 }) {
   if (!entries.length) return <EmptyState title={empty.title}>{empty.body}</EmptyState>;
   const podium = entries.slice(0, 3);
@@ -140,10 +150,7 @@ function IndividualBoard({
 
   return (
     <>
-      <p className="small">{note}</p>
-      <div className="mt-6">
-        <Podium entries={podium} />
-      </div>
+      <Podium entries={podium} />
       {rest.length > 0 && (
         <div className="mt-6">
           <LeaderTable entries={rest} caption={title} />
@@ -199,7 +206,7 @@ function TeamBoard({
         id={`lb-team-panel-${view}`}
         aria-labelledby={`lb-team-tab-${view}`}
         tabIndex={0}
-        className="mt-6 rounded-l"
+        className="mt-6 rounded-[var(--r-l)]"
       >
         {rows.length === 0 ? (
           <EmptyState title="Nothing to rank yet">
@@ -214,7 +221,7 @@ function TeamBoard({
                 </caption>
                 <thead>
                   <tr>
-                    <th scope="col" className="w-[4.5rem]">
+                    <th scope="col" className="w-14 sm:w-[4.5rem]">
                       Rank
                     </th>
                     <th scope="col">Team</th>
@@ -231,11 +238,10 @@ function TeamBoard({
                     const mine = t.team_number === userTeam;
                     return (
                       <tr key={t.team_number} className={mine ? "bg-sunk/60" : undefined}>
+                        {/* Flush under "Rank"; your team's light is the
+                            Yours chip beside its number. */}
                         <td>
-                          <span className="flex items-center gap-2.5">
-                            <Led on={mine} size="sm" className={mine ? undefined : "invisible"} />
-                            <span className="num text-[16px]">{t.rank}</span>
-                          </span>
+                          <span className="num text-[16px]">{t.rank}</span>
                         </td>
                         <td>
                           <span className="flex flex-wrap items-center gap-2">

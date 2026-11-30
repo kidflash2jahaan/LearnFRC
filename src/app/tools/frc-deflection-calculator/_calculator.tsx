@@ -11,6 +11,8 @@ import {
   Fact,
   MathRow,
   NoteColumn,
+  RESULT_BAR,
+  RESULT_FRAME,
   SectionHead,
   SourceLink,
   Stat,
@@ -806,8 +808,8 @@ export default function DeflectionCalculator({
 
           {/* The verdict. It stays in view while you edit the member. */}
           <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
-            <div className="frame">
-              <div className="frame__bar">
+            <div className={RESULT_FRAME}>
+              <div className={RESULT_BAR}>
                 <b>Verdict</b>
                 <span>
                   {support === "cantilever" ? "Cantilever" : "Simply supported"},{" "}
@@ -877,18 +879,18 @@ export default function DeflectionCalculator({
             }
           />
 
-          <div className="g12 items-start">
-            <div className="frame col-span-7 max-lg:col-span-12">
+          <div className="g12 items-stretch">
+            <div className="frame flex flex-col col-span-7 max-lg:col-span-12">
               <div className="frame__bar">
                 <b>Load case</b>
                 <span>Sag drawn far larger than it is</span>
               </div>
-              <div className="bg-sunk px-4 py-6">
+              <div className="flex flex-1 items-center bg-sunk px-4 py-6">
                 <BeamDiagram support={support} loadType={loadType} />
               </div>
               <div className="frame__foot">
-                <span className="small">Changed too much?</span>
-                <button type="button" onClick={resetAll} className="btn btn--ghost btn--sm">
+                <span className="small max-sm:hidden">Changed too much?</span>
+                <button type="button" onClick={resetAll} className="btn btn--ghost btn--sm max-sm:-ml-3">
                   Back to the 1x1 default
                 </button>
               </div>

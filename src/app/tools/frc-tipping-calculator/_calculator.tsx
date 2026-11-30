@@ -11,6 +11,8 @@ import {
   Fact,
   MathRow,
   NoteColumn,
+  RESULT_BAR,
+  RESULT_FRAME,
   SectionHead,
   SourceLink,
   Stat,
@@ -528,8 +530,8 @@ export default function TippingCalculator({
 
           {/* The verdict. It stays in view while you edit the robot. */}
           <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
-            <div className="frame">
-              <div className="frame__bar">
+            <div className={RESULT_FRAME}>
+              <div className={RESULT_BAR}>
                 <b>Verdict</b>
                 <span>{stability}</span>
               </div>
@@ -579,13 +581,13 @@ export default function TippingCalculator({
             lead="The dashed line is the restoring lever. Shorten the track or raise the center of gravity and it swings upright. Once it passes vertical, the robot is already going over."
           />
 
-          <div className="g12 items-start">
-            <div className="frame col-span-6 max-lg:col-span-12">
+          <div className="g12 items-stretch">
+            <div className="frame flex flex-col col-span-6 max-lg:col-span-12">
               <div className="frame__bar">
                 <b>Front view</b>
                 <span>To scale with your numbers</span>
               </div>
-              <div className="bg-sunk px-4 py-6">
+              <div className="flex flex-1 items-center bg-sunk px-4 py-6">
                 <svg
                   viewBox={`0 0 ${diagram.W} ${diagram.H}`}
                   className="mx-auto h-auto w-full max-w-[520px]"
@@ -717,7 +719,7 @@ export default function TippingCalculator({
                 <b>What gives out first</b>
               </div>
               <div className="frame__body">
-                <dl className="m-0 border-t border-line">
+                <dl className="m-0 [&>div:first-child]:pt-0">
                   <FailureRow
                     label="On a cross-slope"
                     slides={r.sideSlides}
@@ -746,8 +748,8 @@ export default function TippingCalculator({
                 </div>
               </div>
               <div className="frame__foot">
-                <span className="small">Changed too much?</span>
-                <button type="button" onClick={resetAll} className="btn btn--ghost btn--sm">
+                <span className="small max-sm:hidden">Changed too much?</span>
+                <button type="button" onClick={resetAll} className="btn btn--ghost btn--sm max-sm:-ml-3">
                   Back to the defaults
                 </button>
               </div>

@@ -10,6 +10,8 @@ import {
   Disclosure,
   Fact,
   NoteColumn,
+  RESULT_BAR,
+  RESULT_FRAME,
   SectionHead,
   Stat,
   ToolHeader,
@@ -361,7 +363,7 @@ export default function CurrentBudgetCalculator({
       if (over.length === 1) {
         const x = over[0];
         callouts.push(
-          `A ${p.mech.name} motor pulls ${fmt(x.current, 0)} A through a ${x.mm.branch} A branch breaker. It trips on a sustained pull.`,
+          `${p.mech.name}: one motor pulls ${fmt(x.current, 0)} A through a ${x.mm.branch} A branch breaker. It trips on a sustained pull.`,
         );
       } else if (over.length > 1) {
         const maxA = Math.max(...over.map((x) => x.current));
@@ -375,7 +377,7 @@ export default function CurrentBudgetCalculator({
       if (warn.length === 1) {
         const x = warn[0];
         callouts.push(
-          `A ${p.mech.name} motor at ${fmt(x.current, 0)} A sits within 15% of its ${x.mm.branch} A branch breaker. There is almost no headroom left.`,
+          `${p.mech.name}: one motor at ${fmt(x.current, 0)} A sits within 15% of its ${x.mm.branch} A branch breaker. There is almost no headroom left.`,
         );
       } else if (warn.length > 1) {
         const avgA = warn.reduce((s, x) => s + x.current, 0) / warn.length;
@@ -671,8 +673,8 @@ export default function CurrentBudgetCalculator({
                   const current = p ? p.current : 0;
                   return (
                     <div key={m.id} className="frame @container">
-                      <div className="grid items-end gap-4 border-b border-line px-6 py-5 max-sm:px-[18px] @md:grid-cols-[minmax(0,1fr)_auto_auto]">
-                        <div className="field">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-3 border-b border-line px-6 py-5 max-sm:px-[18px] @md:grid-cols-[minmax(0,1fr)_auto_auto] @md:gap-4">
+                        <div className="field col-span-2 @md:col-span-1">
                           <label className="field-label" htmlFor={`cb-name-${m.id}`}>
                             Mechanism
                           </label>
@@ -697,7 +699,7 @@ export default function CurrentBudgetCalculator({
                         <button
                           type="button"
                           onClick={() => removeMechanism(m.id)}
-                          className="btn btn--line btn--icon justify-self-start @md:mb-0.5 @md:justify-self-end"
+                          className="btn btn--line btn--icon justify-self-end @md:mb-0.5"
                         >
                           <CloseIcon className="size-[18px]" />
                           <span className="sr-only">Remove {m.name}</span>
@@ -711,9 +713,10 @@ export default function CurrentBudgetCalculator({
                           return (
                             <li
                               key={mm.id}
-                              className="grid items-end gap-3 border-b border-line px-6 py-4 max-sm:px-[18px] @md:grid-cols-2 @2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,0.75fr)_auto]"
+                              className="grid grid-cols-2 items-end gap-3 border-b border-line px-6 py-4 max-sm:px-[18px] @md:grid-cols-[minmax(0,1.3fr)_minmax(0,0.85fr)_minmax(0,0.85fr)_auto] @min-[44rem]:grid-cols-[minmax(0,1.9fr)_minmax(0,1.05fr)_minmax(0,0.65fr)_minmax(0,0.7fr)_auto]"
                             >
-                              <div className="field">
+                              {/* The motor name is the long one: it gets the widest cell, and its own row until the frame is wide enough for all four. */}
+                              <div className="field col-span-2 @md:col-span-3 @min-[44rem]:col-span-1">
                                 <label className="field-label" htmlFor={`cb-motor-${mm.id}`}>
                                   Motor
                                 </label>
@@ -810,7 +813,7 @@ export default function CurrentBudgetCalculator({
                               <button
                                 type="button"
                                 onClick={() => removeMotor(m.id, mm.id)}
-                                className="btn btn--ghost btn--icon justify-self-start @2xl:mb-0.5 @2xl:justify-self-end"
+                                className="btn btn--ghost btn--icon justify-self-end @md:col-start-4 @md:row-start-1 @md:mb-0.5 @min-[44rem]:col-start-auto @min-[44rem]:row-start-auto"
                               >
                                 <MinusIcon />
                                 <span className="sr-only">Remove this motor from {m.name}</span>
@@ -867,8 +870,8 @@ export default function CurrentBudgetCalculator({
 
           {/* The verdict, in view while you edit the whole list. */}
           <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:row-start-1 max-lg:mb-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
-            <div className="frame">
-              <div className="frame__bar">
+            <div className={RESULT_FRAME}>
+              <div className={RESULT_BAR}>
                 <b>Verdict</b>
                 <span>
                   {runningCount} of {mechanisms.length} mechanisms running

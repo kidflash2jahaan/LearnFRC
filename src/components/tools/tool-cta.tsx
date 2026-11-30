@@ -8,23 +8,27 @@ import type { StillName } from "@/components/ui/stills";
 export type RelatedLink = { href: string; label: string };
 
 /**
- * The foot of every /tools page: one dark photo band that joins the footer.
+ * The foot of every /tools page: the related reading as plain rows, then one
+ * dark photo band that joins the footer.
  *
- * Two jobs: the account pitch (the tools are the top of the funnel for search
- * traffic), and the keyword-bearing links to related reading, which is what
- * feeds link equity to the lessons. A signed-in reader already has the
- * account, so the pitch turns into the way back to their dashboard. Every
- * tool page reads the session anyway (it hands `authed` to its calculator),
- * so this costs nothing extra.
+ * Two jobs, so two sections: the keyword-bearing links to related reading
+ * (what feeds link equity to the lessons), and the account pitch in the band
+ * (the tools are the top of the funnel for search traffic). The rows sit on
+ * the light ground so they never run across the photo. A signed-in reader
+ * already has the account, so the pitch turns into the way back to their
+ * dashboard. Every tool page reads the session anyway (it hands `authed` to
+ * its calculator), so this costs nothing extra.
  *
- * The still is the wide field by default: the robot sits small at the left
- * and the words go on the dark wall to its right. A page whose header
- * already uses that still passes another one.
+ * The still is the lit robot by default: it sits left of centre and the
+ * words go on the quiet floor to its right. A page whose header already uses
+ * it passes "fieldWide", where the words have to stay on the dark wall above
+ * the field fence, so that band sits its words at the top instead of the
+ * middle and crops the photo to keep the fence low.
  */
 export async function ToolCTA({
   related,
   authed = false,
-  still = "fieldWide",
+  still = "robotOnField",
 }: {
   related: RelatedLink[];
   authed?: boolean;
@@ -39,50 +43,70 @@ export async function ToolCTA({
     lessonCount > 0 && deptCount > 0
       ? `${lessonCount.toLocaleString()} lessons across all ${deptCount} departments`
       : "Every lesson on the site";
+  // fieldWide: words high on the wall, photo held low so the fence clears them.
+  const wall = still === "fieldWide";
 
   return (
-    <PhotoBand name={still} labelledBy="tool-cta-h" tint={0.3} flushFoot className="print:hidden">
-      <h2 className="h2" id="tool-cta-h">
-        Every tool here is free, and so are the lessons
-      </h2>
-      <p className="lead mt-5">
-        {catalogue}, plus every calculator on this site.{" "}
-        {authed
-          ? "Your account keeps track of what you've finished."
-          : "You only need an account to save your work and track what you've finished."}
-      </p>
-      <div className="mt-9 flex flex-wrap gap-3">
-        {authed ? (
-          <Link href="/dashboard" className="btn btn--go">
-            Open your dashboard
-            <Arrow />
-          </Link>
-        ) : (
-          <Link href="/signup" className="btn btn--go">
-            Create a free account
-            <Arrow />
-          </Link>
-        )}
-        <Link href="/guides" className="btn btn--night">
-          Browse the guides
-        </Link>
-      </div>
-
+    <>
       {related.length > 0 && (
-        <div className="mt-14">
-          <h3 className="h4">Keep reading</h3>
-          <ul className="rows mt-4">
-            {related.map((r) => (
-              <li key={r.href}>
-                <Link href={r.href}>
-                  <span>{r.label}</span>
-                  <Arrow />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <section className="pb-[var(--padb)] print:hidden" aria-labelledby="tool-related-h">
+          <div className="wrap g12 items-start gap-y-5">
+            <h2 className="h3 col-span-5 max-md:col-span-12" id="tool-related-h">
+              Keep reading
+            </h2>
+            <ul className="rows col-span-7 max-md:col-span-12">
+              {related.map((r) => (
+                <li key={r.href}>
+                  <Link href={r.href}>
+                    <span>{r.label}</span>
+                    <Arrow />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
       )}
-    </PhotoBand>
+
+      <PhotoBand
+        name={still}
+        labelledBy="tool-cta-h"
+        tint={0.35}
+        focus={wall ? "20% 62%" : undefined}
+        flushFoot
+        className={
+          wall
+            ? // From 1024 to 1279 the words get two more columns, so the buttons stay on one row above the fence.
+              "print:hidden lg:items-start lg:pt-[clamp(64px,6vw,88px)] lg:max-xl:[&>.wrap>div]:[grid-column:6/span_7]"
+            : "print:hidden"
+        }
+      >
+        <h2 className="h2" id="tool-cta-h">
+          Every tool here is free, and so are the lessons
+        </h2>
+        <p className="lead mt-5">
+          {catalogue}.{" "}
+          {authed
+            ? "Your account keeps track of what you've finished."
+            : "You only need an account to save your work and track what you've finished."}
+        </p>
+        <div className="mt-9 flex flex-wrap gap-3">
+          {authed ? (
+            <Link href="/dashboard" className="btn btn--go">
+              Open your dashboard
+              <Arrow />
+            </Link>
+          ) : (
+            <Link href="/signup" className="btn btn--go">
+              Create a free account
+              <Arrow />
+            </Link>
+          )}
+          <Link href="/guides" className="btn btn--night">
+            Browse the guides
+          </Link>
+        </div>
+      </PhotoBand>
+    </>
   );
 }

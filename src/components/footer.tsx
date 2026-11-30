@@ -187,9 +187,14 @@ export async function Footer({ classesVisible = false }: { classesVisible?: bool
                       rel="noopener noreferrer"
                       className={`${COL_LINK} nudge`}
                     >
+                      {/* the arrow is glued to the last word, so it never
+                          wraps onto a line of its own in a narrow column */}
                       <span>
-                        {l.label}
-                        <ArrowOut className="inline-block align-middle" />
+                        {l.label.split(" ").slice(0, -1).join(" ")}{" "}
+                        <span className="whitespace-nowrap">
+                          {l.label.split(" ").at(-1)}
+                          <ArrowOut className="inline-block align-middle" />
+                        </span>
                       </span>
                     </a>
                   </li>

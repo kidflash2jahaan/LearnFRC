@@ -25,7 +25,7 @@ const MANUAL = "https://www.firstinspires.org/robotics/frc/game-and-season";
 /** The contact address as a link, for the running text below. */
 function Email() {
   return (
-    <a href={MAILTO} className="[overflow-wrap:anywhere]">
+    <a href={MAILTO} className="link [overflow-wrap:anywhere]">
       {PUBLIC_CONTACT_EMAIL}
     </a>
   );

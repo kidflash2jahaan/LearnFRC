@@ -126,8 +126,8 @@ export default async function LetterPage({ params }: { params: Promise<{ code: s
           <div className="well mb-6 print:hidden" role="status">
             <p className="font-medium text-stop">Withdrawn</p>
             <p className="mt-1">
-              This letter was withdrawn on {longDate(letter.revokedOn ?? letter.issuedOn)} and isn&rsquo;t valid any
-              more. Its verify page says so.
+              This letter was withdrawn on {longDate(letter.revokedOn ?? letter.issuedOn)}{" "}
+              and isn&rsquo;t valid any more. Its verify page says so.
               {letter.revokedReason ? ` Why: ${letter.revokedReason}` : ""}
             </p>
           </div>

@@ -119,6 +119,7 @@ export function ReadingRailIsland({
   currentId,
   lessonIds,
   lessonPath,
+  toc,
 }: {
   deptName: string;
   deptSlug: string;
@@ -128,6 +129,8 @@ export function ReadingRailIsland({
   currentId: string;
   lessonIds: string[];
   lessonPath: string;
+  /** "On this page" for the 1024 to 1279 rail, rendered by the page. */
+  toc?: React.ReactNode;
 }) {
   const { authed, guest, done, total, pct } = useDeptCounts(lessonIds);
   // Server-computed (see /api/me/progress): the rail never derives a day
@@ -149,6 +152,7 @@ export function ReadingRailIsland({
       totalInDept={total}
       lessonPath={lessonPath}
       rhythm={rhythm}
+      toc={toc}
     />
   );
 }

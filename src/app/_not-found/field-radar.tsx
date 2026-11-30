@@ -12,7 +12,7 @@ export function MissingSheet() {
     <Still
       name="fieldWide"
       ratio="4 / 3"
-      sizes="(min-width: 1024px) 40vw, 100vw"
+      sizes="(min-width: 1024px) 54vw, 134vw"
     />
   );
 }

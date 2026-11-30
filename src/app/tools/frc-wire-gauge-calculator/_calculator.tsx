@@ -8,6 +8,8 @@ import {
   Disclosure,
   Fact,
   NoteColumn,
+  RESULT_BAR,
+  RESULT_FRAME,
   SectionHead,
   SourceLink,
   Stat,
@@ -564,8 +566,8 @@ export default function WireGaugeCalculator({
 
           {/* The verdict. It stays in view while you edit the run. */}
           <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
-            <div className="frame">
-              <div className="frame__bar">
+            <div className={RESULT_FRAME}>
+              <div className={RESULT_BAR}>
                 <b>Verdict</b>
                 <span>{derived.compliant ? "Passes the gauge rule" : "Fails the gauge rule"}</span>
               </div>
@@ -618,14 +620,14 @@ export default function WireGaugeCalculator({
 
               <dl className="m-0 border-t border-line px-7 py-2 max-sm:px-[18px]">
                 <Fact term="Conductor">
-                  {gauge} AWG, {fmt(derived.diameterIn, 4)} in dia, {fmt(derived.areaMm2, 2)} mm&sup2;
+                  {gauge} AWG, {fmt(derived.diameterIn, 4)} in dia, {fmt(derived.areaMm2, 2)}{" "}mm&sup2;
                 </Fact>
                 <Fact term="Resistance">
-                  {fmt(derived.rBase, derived.rBase < 1 ? 4 : 3)} &#8486;/1000 ft, solid Cu at 20&deg;C
+                  {fmt(derived.rBase, derived.rBase < 1 ? 4 : 3)}{" "}&#8486;/1000 ft, solid Cu at 20&deg;C
                 </Fact>
                 <Fact term="Circuit">
                   {fmt(derived.low.rCircuit * 1000, 1)}
-                  {rangeMode ? ` to ${fmt(derived.high.rCircuit * 1000, 1)}` : ""} m&#8486; round trip
+                  {rangeMode ? ` to ${fmt(derived.high.rCircuit * 1000, 1)}` : ""}{" "}m&#8486; round trip
                 </Fact>
                 <Fact term="Electrical length">
                   {fmt(derived.Lft * ROUND_TRIP_FACTOR, 2)} ft, {fmt(derived.Lft, 2)} ft each way
@@ -773,8 +775,8 @@ export default function WireGaugeCalculator({
                   <sup>((36&minus;n)/39)</sup>, area A = (&pi;/4)d&sup2;.
                 </li>
                 <li>
-                  Round-trip resistance: R = 2 &times; L<sub>one-way (ft)</sub> &times; R
-                  <sub>/1000ft</sub> / 1000. The &times;2 is not optional.
+                  Round-trip resistance: R = 2 &times; L<sub>one-way (ft)</sub>{" "}&times; R
+                  <sub>/1000ft</sub>{" "}/ 1000. The &times;2 is not optional.
                 </li>
                 <li>Voltage drop, Ohm&rsquo;s law: V = I &times; R.</li>
                 <li>Percent drop: V / 12 V nominal &times; 100.</li>
@@ -821,7 +823,7 @@ export default function WireGaugeCalculator({
                   , reproduced from R = &rho;/A.
                 </li>
                 <li>
-                  Copper resistivity &rho; = 1.7241&times;10<sup>&minus;8</sup> &#8486;&middot;m
+                  Copper resistivity &rho; = 1.7241&times;10<sup>&minus;8</sup>{" "}&#8486;&middot;m
                   at 20&deg;C, 100% IACS ({COPPER_RESISTIVITY_OHM_M.toExponential(4)}), IEC
                   60028.
                 </li>

@@ -181,9 +181,11 @@ function Issued({ l }: { l: DeskLetter }) {
 function Closed({ l }: { l: DeskLetter }) {
   const revoked = l.status === "revoked";
   return (
-    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 px-[var(--card-pad)] py-3.5">
+    // On a phone the chip and the date share the first line and the words take
+    // the full width under them; from 640 it's one row.
+    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-2 px-[var(--card-pad)] py-3.5">
       <span className="chip">{revoked ? "Withdrawn" : "Declined"}</span>
-      <span className="min-w-0 flex-1 text-[15px] leading-snug">
+      <span className="min-w-0 flex-1 text-[15px] leading-snug max-sm:order-last max-sm:min-w-full">
         <b className="font-medium">{who(l)}</b>{" "}
         <span className="text-muted">
           {l.letterName}
@@ -193,7 +195,7 @@ function Closed({ l }: { l: DeskLetter }) {
           {revoked ? l.revokedReason : l.declineReason}
         </span>
       </span>
-      <span className="shrink-0 text-[14px] tabular-nums text-muted">{revoked ? when(l.revokedAt) : when(l.requestedAt)}</span>
+      <span className="ml-auto shrink-0 text-[14px] tabular-nums text-muted">{revoked ? when(l.revokedAt) : when(l.requestedAt)}</span>
     </li>
   );
 }
@@ -247,7 +249,7 @@ export default async function LettersDeskPage() {
         )}
       </DeskSection>
 
-      <DeskSection id="signed-h" title="Signed" count={desk.issued.length}>
+      <DeskSection id="signed-h" title="Signed" count={desk.issued.length} countLabel="signed">
         {desk.issued.length === 0 ? (
           <EmptyState title="No letters signed yet" />
         ) : (
@@ -263,7 +265,7 @@ export default async function LettersDeskPage() {
         <DeskSection
           id="closed-h"
           title="Declined and withdrawn"
-          lead={`The last ${desk.closed.length}, newest first.`}
+          lead={desk.closed.length > 1 ? `The last ${desk.closed.length}, newest first.` : undefined}
         >
           <ul className="card card--flush divide-y divide-line">
             {desk.closed.map((l) => (

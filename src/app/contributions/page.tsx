@@ -304,7 +304,9 @@ export default async function ContributionsPage() {
               stays on the record too.
             </p>
 
-            <ul className="mt-8 grid gap-x-12 lg:grid-cols-2">
+            {/* One column: a short receipt list read newest first, which two
+                columns turned into a zigzag. */}
+            <ul className="mt-8 max-w-[840px] border-t border-line">
               {resolved.map((c) => (
                 <ResolvedLine key={`${c.kind}-${c.id}`} c={c} />
               ))}

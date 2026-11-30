@@ -230,33 +230,42 @@ export function ProfileSetupForm({
   }
 
   return (
-    <section aria-labelledby="profile-setup-title" className="card">
-      <h2 id="profile-setup-title" className="h3">
-        Add your team number
-      </h2>
+    // Words on the left and the one field on the right at 1024+, so a
+    // single short input doesn't sit in a full-width card of empty space.
+    <section
+      aria-labelledby="profile-setup-title"
+      className="card lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-center lg:gap-x-12"
+    >
+      <div>
+        <h2 id="profile-setup-title" className="h3">
+          Add your team number
+        </h2>
 
-      <p className="mt-2 max-w-[56ch] text-muted">
-        Put your FRC team number in and you show up alongside your teammates on
-        the team page and on the leaderboard.
-      </p>
+        <p className="mt-2 max-w-[56ch] text-muted">
+          Put your FRC team number in and you show up alongside your teammates on
+          the team page and on the leaderboard.
+        </p>
+      </div>
 
-      {fields}
+      <div className="lg:[&>:first-child]:mt-0">
+        {fields}
 
-      {/* The actions sit outside the save form so the skip button can own its
-          own form. The save button reaches back to it by id. */}
-      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
-        <button
-          type="submit"
-          form={SAVE_FORM_ID}
-          className="btn btn--ink btn--sm"
-          disabled={busy}
-          aria-busy={busy}
-        >
-          {busy ? "Saving" : "Save it"}
-        </button>
-        <form action={skipProfileSetup}>
-          <SkipButton disabled={busy} />
-        </form>
+        {/* The actions sit outside the save form so the skip button can own
+            its own form. The save button reaches back to it by id. */}
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+          <button
+            type="submit"
+            form={SAVE_FORM_ID}
+            className="btn btn--ink btn--sm"
+            disabled={busy}
+            aria-busy={busy}
+          >
+            {busy ? "Saving" : "Save it"}
+          </button>
+          <form action={skipProfileSetup}>
+            <SkipButton disabled={busy} />
+          </form>
+        </div>
       </div>
     </section>
   );

@@ -10,6 +10,7 @@ import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
 import type { StillName } from "@/components/ui/stills";
 import { RouteStopRow } from "./_route-line";
+import { undash } from "@/components/guides/undash";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -211,7 +212,7 @@ export default async function PathPage({
               {path.title}
             </EnterTitle>
             <p className="lead mt-6" data-enter-item="1">
-              {path.description}
+              {undash(path.description)}
             </p>
 
             {/* How big the path is, in one quiet line rather than a row of
@@ -243,13 +244,26 @@ export default async function PathPage({
             </div>
           </div>
 
+          {/* Square for the close-ups. The wide field gets 4:3 so the robot
+              isn't pinned to the edge. Cover overflows a square frame by
+              16/9, so sizes asks for that much more than the frame. */}
           <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
-            <Still
-              name={heroStill}
-              ratio="1 / 1"
-              preload
-              sizes="(min-width: 1024px) 40vw, 100vw"
-            />
+            {heroStill === "fieldWide" ? (
+              <Still
+                name="fieldWide"
+                ratio="4 / 3"
+                focus="4% 80%"
+                preload
+                sizes="(min-width: 1024px) 48vw, (min-width: 640px) 700px, 120vw"
+              />
+            ) : (
+              <Still
+                name={heroStill}
+                ratio="1 / 1"
+                preload
+                sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
+              />
+            )}
           </div>
         </div>
       </section>
@@ -275,8 +289,8 @@ export default async function PathPage({
               last={i === path.steps.length - 1}
               deptSlug={step.deptSlug}
               deptName={nameBySlug.get(step.deptSlug) ?? step.label}
-              label={step.label}
-              note={step.note}
+              label={undash(step.label)}
+              note={undash(step.note)}
             />
           ))}
         </ol>
@@ -322,23 +336,34 @@ export default async function PathPage({
       {/* ===================== THE WAY IN =====================
           The one dark band, last before the footer, so they join. */}
       {firstStep && (
-        <PhotoBand name={bandStill} labelledBy="start-h" flushFoot>
-          <h2 id="start-h" className="h2">
-            It starts in {firstName}
-          </h2>
-          <p className="lead mt-5">
-            {firstStep.note} From there the path works down to {lastName}, and
-            you can stop at any step and stay in that department for the rest of
-            the season.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
-              Start step 1
-              <Arrow />
-            </Link>
-            <Link href="/paths" className="btn btn--night">
-              Compare the other paths
-            </Link>
+        // The wide field's rail runs across the band's lower half, so that
+        // still sits higher and darker, and the words are lifted off the
+        // rail at 1024 and up, keeping them on the plain wall.
+        <PhotoBand
+          name={bandStill}
+          labelledBy="start-h"
+          flushFoot
+          {...(bandStill === "fieldWide" ? { focus: "20% 0%", tint: 0.45 } : {})}
+        >
+          <div className={bandStill === "fieldWide" ? "lg:pb-20" : undefined}>
+            <h2 id="start-h" className="h2">
+              It starts in {firstName}
+            </h2>
+            {/* Step one's own note is already on its card above, so the band
+                says where the path goes instead of repeating it. */}
+            <p className="lead mt-5">
+              {path.steps.length} steps, ending in {lastName}. Stop at any step
+              and stay in that department for the rest of the season.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
+                Start step 1
+                <Arrow />
+              </Link>
+              <Link href="/paths" className="btn btn--night">
+                Compare the other paths
+              </Link>
+            </div>
           </div>
         </PhotoBand>
       )}

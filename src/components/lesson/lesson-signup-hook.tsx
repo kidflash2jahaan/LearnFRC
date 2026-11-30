@@ -143,11 +143,10 @@ export function LessonSignupHook({
     // This is also the server-rendered variant, the HTML a crawler and a cold
     // visitor get, so it says the true thing: the quiz works right now,
     // signed in or not.
-    headline = `Lesson ${position} of ${count} in ${department}. Finish it right here.`;
+    headline = `Lesson ${position} of ${count} in ${department}.`;
     body =
-      `The quiz is open to everyone. Pass it and this lesson is marked done, ` +
-      `saved in this browser, with no sign-up. Do a few and we'll offer you ` +
-      `somewhere permanent to put them.`;
+      `Pass the quiz and it's marked done, saved in this browser. ` +
+      `No sign-up needed.`;
     cta = "Take the quiz";
   }
 

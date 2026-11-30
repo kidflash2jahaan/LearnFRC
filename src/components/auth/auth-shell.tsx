@@ -53,12 +53,15 @@ export function AuthShell({
             className="hidden lg:sticky lg:top-[calc(var(--nav)+24px)] lg:col-span-5 lg:col-start-8 lg:block xl:col-span-6 xl:col-start-7"
             data-enter-media
           >
+            {/* A 16:9 still cropped to 4:5 renders about 2.2 times wider than
+                its frame (the frame's height times 16/9), so `sizes` asks for
+                that width, not the frame's, or the photo is upscaled soft. */}
             <Still
               name={still}
               focus={focus}
               ratio="4 / 5"
               preload
-              sizes="(min-width: 1280px) 640px, (min-width: 1024px) 36vw, 1px"
+              sizes="(min-width: 1280px) 1400px, (min-width: 1024px) 80vw, 1px"
               className="max-h-[calc(100svh-var(--nav)-48px)] w-full"
             />
           </div>

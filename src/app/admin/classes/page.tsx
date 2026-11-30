@@ -77,7 +77,8 @@ function StatusChip({ status }: { status: string }) {
 function ClassLine({ c, extra }: { c: DeskClass; extra?: React.ReactNode }) {
   return (
     <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-[var(--card-pad)] py-4">
-      <div className="min-w-0 flex-1">
+      {/* Full width on a phone, so Join and End drop under the words instead of squeezing them. */}
+      <div className="min-w-0 flex-1 max-sm:min-w-full">
         <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
           <Link
             href={`/admin/classes/${c.id}`}
@@ -118,18 +119,21 @@ function Section({
   title,
   count,
   empty,
+  emptyHint,
   children,
 }: {
   id: string;
   title: string;
   count: number;
   empty: string;
+  /** How the list fills, under the empty title. */
+  emptyHint?: string;
   children: React.ReactNode;
 }) {
   return (
     <DeskSection id={id} title={title} count={count}>
       {count === 0 ? (
-        <EmptyState title={empty} />
+        <EmptyState title={empty}>{emptyHint}</EmptyState>
       ) : (
         <ul className="card card--flush divide-y divide-line">{children}</ul>
       )}
@@ -193,7 +197,7 @@ export default async function ClassesDeskPage() {
         >
           <p className="flex items-center gap-2.5 font-medium">
             <Led on tone="stop" size="sm" />
-            {d.emailFailures.length === 1 ? "A class email" : `${d.emailFailures.length} class emails`} didn&rsquo;t go out in the last 7 days.
+            {d.emailFailures.length === 1 ? "A class email" : `${d.emailFailures.length} class emails`}{" "}didn&rsquo;t go out in the last 7 days.
           </p>
           <ul className="mt-3 grid gap-1.5 text-[15px]">
             {d.emailFailures.slice(0, 5).map((f, i) => (
@@ -222,7 +226,7 @@ export default async function ClassesDeskPage() {
         <section aria-label="Unknown meetings" className="well mt-6">
           <p className="font-medium">Unknown meetings</p>
           <p className="mt-1.5">
-            Cloudflare sent events for {d.unknownMeetings.length === 1 ? "a meeting" : `${d.unknownMeetings.length} meetings`} LearnFRC
+            Cloudflare sent events for {d.unknownMeetings.length === 1 ? "a meeting" : `${d.unknownMeetings.length} meetings`}{" "}LearnFRC
             didn&rsquo;t create this week. It could be a breakout room.
           </p>
           <ul className="mt-2 grid gap-1 text-[14px] text-muted">
@@ -278,7 +282,7 @@ export default async function ClassesDeskPage() {
             </div>
             {!d.configured ? (
               <p className="hint mt-5">
-                RealtimeKit isn&rsquo;t set up on this server ({d.app} app), so classes say &ldquo;Classes open soon&rdquo; and no one can join.
+                RealtimeKit isn&rsquo;t set up on this server ({d.app}{" "}app), so classes say &ldquo;Classes open soon&rdquo; and no one can join.
               </p>
             ) : null}
           </div>
@@ -309,7 +313,7 @@ export default async function ClassesDeskPage() {
         </section>
       </div>
 
-      <Section id="live-h" title="Live now" count={d.live.length} empty="No class is live.">
+      <Section id="live-h" title="Live now" count={d.live.length} empty="No class is live">
         {d.live.map((c) => (
           <ClassLine
             key={c.id}
@@ -333,19 +337,19 @@ export default async function ClassesDeskPage() {
         ))}
       </Section>
 
-      <Section id="waiting-h" title="Waiting on review" count={d.waiting.length} empty="Nothing is waiting. Notes arrive about half an hour after a class ends.">
+      <Section id="waiting-h" title="Waiting on review" count={d.waiting.length} empty="Nothing is waiting" emptyHint="Notes arrive about half an hour after a class ends.">
         {d.waiting.map((c) => (
           <ClassLine key={c.id} c={c} />
         ))}
       </Section>
 
-      <Section id="upcoming-h" title="Upcoming" count={d.upcoming.length} empty="No classes are scheduled.">
+      <Section id="upcoming-h" title="Upcoming" count={d.upcoming.length} empty="No classes are scheduled">
         {d.upcoming.map((c) => (
           <ClassLine key={c.id} c={c} />
         ))}
       </Section>
 
-      <Section id="decided-h" title="Recently decided" count={d.decided.length} empty="Nothing decided in the last 30 days.">
+      <Section id="decided-h" title="Recently decided" count={d.decided.length} empty="Nothing decided in the last 30 days">
         {d.decided.map((c) => (
           <ClassLine key={c.id} c={c} />
         ))}

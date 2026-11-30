@@ -5,6 +5,7 @@ import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { EmptyState } from "@/components/ui/empty-state";
+import { undash } from "@/components/guides/undash";
 import { getPublicContributions } from "@/lib/queries";
 import {
   formatLogDate,
@@ -69,7 +70,7 @@ function Entry({ c }: { c: Correction }) {
   return (
     <li
       id={c.id}
-      className="grid scroll-mt-[calc(var(--nav)+24px)] gap-x-8 gap-y-4 border-b border-line py-8 lg:grid-cols-12"
+      className="grid scroll-mt-[calc(var(--nav)+24px)] gap-x-8 gap-y-4 border-b border-line py-8 last:border-b-0 lg:grid-cols-12"
     >
       {/* left: when, and what state it is in */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 lg:col-span-3 lg:block">
@@ -84,7 +85,7 @@ function Entry({ c }: { c: Correction }) {
             {c.affects.map((t, i) => (
               <span key={t.path}>
                 <Link href={t.path} className="link">
-                  {t.title}
+                  {undash(t.title)}
                 </Link>
                 {i < c.affects.length - 1 && <span aria-hidden="true">, </span>}
               </span>
@@ -97,25 +98,25 @@ function Entry({ c }: { c: Correction }) {
       <div className="min-w-0 lg:col-span-8 lg:col-start-5">
         <h3 className="h4">
           <a href={`#${c.id}`} className="text-[var(--text)] no-underline hover:text-go-ink">
-            {c.summary}
+            {undash(c.summary)}
           </a>
         </h3>
 
         <dl className="mt-4 grid max-w-[68ch] gap-4">
           <div>
             <dt className="text-[14px] font-medium">{raisedLabel}</dt>
-            <dd className="mt-1 text-[16px] leading-[1.6] text-muted">{c.raised}</dd>
+            <dd className="mt-1 text-[16px] leading-[1.6] text-muted">{undash(c.raised)}</dd>
           </div>
           <div>
             <dt className="text-[14px] font-medium">{outcomeLabel}</dt>
-            <dd className="mt-1 text-[16px] leading-[1.6] text-muted">{c.outcome}</dd>
+            <dd className="mt-1 text-[16px] leading-[1.6] text-muted">{undash(c.outcome)}</dd>
           </div>
         </dl>
 
         {c.quote && (
           <figure className="mt-5 max-w-[68ch]">
             <figcaption className="label">What the page says now</figcaption>
-            <blockquote className="well mt-2 text-[16px] leading-[1.6]">{c.quote}</blockquote>
+            <blockquote className="well mt-2 text-[16px] leading-[1.6]">{undash(c.quote)}</blockquote>
           </figure>
         )}
 
@@ -125,7 +126,7 @@ function Entry({ c }: { c: Correction }) {
               <li key={s.url} className="text-[14px] text-muted">
                 Source:{" "}
                 <a href={s.url} target="_blank" rel="noopener noreferrer" className="link">
-                  {s.title}
+                  {undash(s.title)}
                 </a>
               </li>
             ))}
@@ -138,7 +139,7 @@ function Entry({ c }: { c: Correction }) {
                   rel="noopener noreferrer"
                   className="link"
                 >
-                  {c.reportedAt.title}
+                  {undash(c.reportedAt.title)}
                 </a>
               </li>
             )}
@@ -340,7 +341,7 @@ export default async function CorrectionsPage() {
               {merged.map((m) => (
                 <li
                   key={m.id}
-                  className="grid gap-x-8 gap-y-3 border-b border-line py-6 lg:grid-cols-12"
+                  className="grid gap-x-8 gap-y-3 border-b border-line py-6 last:border-b-0 lg:grid-cols-12"
                 >
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:col-span-3 lg:block">
                     <time dateTime={m.date} className="block text-[15px] font-medium">

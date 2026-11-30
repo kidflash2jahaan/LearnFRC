@@ -44,16 +44,16 @@ export function ChampionPanel({ top3 }: { top3: PodiumEntry[] }) {
                     {e.username ? (
                       <Link
                         href={`/u/${e.username}`}
-                        className="link link--ink -my-3 truncate py-3 text-[17px]"
+                        className="-my-3 truncate py-3 text-[17px] font-medium"
                       >
-                        {e.name}
+                        <span className="uline">{e.name}</span>
                       </Link>
                     ) : (
                       <span className="truncate text-[17px] font-medium">{e.name}</span>
                     )}
                     {e.isYou && <Led on size="sm" />}
                   </span>
-                  <span className="small block truncate">{memberLine(e)}</span>
+                  <span className="small block">{memberLine(e)}</span>
                 </div>
                 <span className="num shrink-0 text-[20px]">
                   {e.xp.toLocaleString()}

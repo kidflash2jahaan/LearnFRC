@@ -32,6 +32,9 @@ import {
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow, ArrowBack, Caret } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
+import { stills, type StillName } from "@/components/ui/stills";
+import { deptStill } from "@/components/guides/dept-visuals";
+import { undash } from "@/components/guides/undash";
 import { OnThisPage, type RailLesson } from "./_reading-rail";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
@@ -190,8 +193,8 @@ export default async function LessonPage({
     slug: string;
     moduleSlug?: string;
   }): NextStepLink => ({
-    title: l.title,
-    summary: l.summary,
+    title: undash(l.title),
+    summary: undash(l.summary),
     href: `/guides/${dept.slug}/${l.moduleSlug ?? mod.slug}/${l.slug}`,
   });
 
@@ -221,7 +224,7 @@ export default async function LessonPage({
   // article's own headings. All derived from data already loaded.
   const railLessons: RailLesson[] = mod.lessons.map((l) => ({
     id: l.id,
-    title: l.title,
+    title: undash(l.title),
     href: `/guides/${dept.slug}/${mod.slug}/${l.slug}`,
   }));
   const tocExtras = [
@@ -230,6 +233,13 @@ export default async function LessonPage({
     { id: "sources", text: resources.length > 0 ? "Sources" : "Corrections" },
   ];
 
+  // The video's poster. YouTube's own thumbnails were drawn in the old
+  // notebook look (graph paper, tape, marker), so the poster is the trailer
+  // still that suits the department instead. The stills with words or an old
+  // screen burned in fall back to the lit robot.
+  const deptPick = deptStill(dept.slug).name;
+  const posterName: StillName =
+    deptPick === "canWiring" || deptPick === "robotWithPhone" ? "robotOnField" : deptPick;
 
   return (
     <MyProgressProvider>
@@ -300,7 +310,7 @@ export default async function LessonPage({
         <div className="g12 items-start">
           <article
             id={ARTICLE_ID}
-            className="col-span-12 row-start-1 min-w-0 max-w-[720px] lg:col-span-9 lg:col-start-4 lg:max-w-none xl:col-span-6 xl:col-start-5"
+            className="col-span-12 row-start-1 min-w-0 max-w-[680px] lg:col-span-9 lg:col-start-4 xl:col-span-6 xl:col-start-5 xl:max-w-none"
           >
             {/* ---- the head: trail, title, meta, lede, the two controls ---- */}
             <header className="enter">
@@ -316,19 +326,19 @@ export default async function LessonPage({
                       href={`/guides/${dept.slug}`}
                       className="inline-flex min-h-11 items-center hover:text-ink"
                     >
-                      <span className="uline">{dept.name}</span>
+                      <span className="uline">{undash(dept.name)}</span>
                     </Link>
                   </li>
                   <li className="flex items-center">
                     <Link href={moduleHref} className="inline-flex min-h-11 items-center hover:text-ink">
-                      <span className="uline">{mod.title}</span>
+                      <span className="uline">{undash(mod.title)}</span>
                     </Link>
                   </li>
                 </ol>
               </nav>
 
               <EnterTitle className="h1 mt-2.5 text-[clamp(34px,3.7vw,52px)] leading-[1.05] tracking-[-0.028em]">
-                {les.title}
+                {undash(les.title)}
               </EnterTitle>
 
               <div
@@ -378,7 +388,7 @@ export default async function LessonPage({
                   className="mt-3 max-w-[60ch] text-[20px] leading-[1.5] text-ink max-sm:text-[18px]"
                   data-enter-item="3"
                 >
-                  {les.summary}
+                  {undash(les.summary)}
                 </p>
               )}
 
@@ -415,6 +425,7 @@ export default async function LessonPage({
                 </p>
                 <YouTubeFacade
                   videoId={body.youtube_id}
+                  poster={stills[posterName].src}
                   title={`${les.title}, the LearnFRC video`}
                   sizes="(min-width: 1280px) 628px, (min-width: 1024px) 66vw, 100vw"
                   label="Play the video"
@@ -423,7 +434,9 @@ export default async function LessonPage({
               </section>
             )}
 
-            <div className="mt-10 border-t border-line pt-10 max-sm:mt-7 max-sm:pt-7">
+            {/* The prose fills the column, so its right edge is the same edge
+                every box below it ends on. */}
+            <div className="mt-10 border-t border-line pt-10 max-sm:mt-7 max-sm:pt-7 [&_.prose]:max-w-none">
               <Markdown content={content} />
             </div>
 
@@ -441,7 +454,7 @@ export default async function LessonPage({
                   {takeaways.map((t, i) => (
                     <li key={i} className="grid grid-cols-[12px_minmax(0,1fr)] gap-4">
                       <Led on className="mt-[0.5em]" />
-                      <span>{t}</span>
+                      <span>{undash(t)}</span>
                     </li>
                   ))}
                 </ul>
@@ -473,11 +486,11 @@ export default async function LessonPage({
             <LessonNextStep
               deptName={dept.name}
               deptHref={`/guides/${dept.slug}`}
-              moduleTitle={mod.title}
+              moduleTitle={undash(mod.title)}
               moduleHref={moduleHref}
               moduleLessonCount={mod.lessons.length}
               positionInModule={posInModule}
-              next={next ? { title: next.title, summary: next.summary, href: nextHref } : null}
+              next={next ? { title: undash(next.title), summary: undash(next.summary), href: nextHref } : null}
               nextIsNewModule={!!next && next.moduleSlug !== mod.slug}
               related={related}
               relatedLabel={relatedLabel}
@@ -506,7 +519,9 @@ export default async function LessonPage({
 
             {/* ---- previous and next ---- */}
             <nav aria-label="Lesson pagination" className="mt-14 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-              {prev ? (
+              {/* The first lesson has nothing before it, so its next tile
+                  keeps the right-hand cell on its own. */}
+              {prev && (
                 <Link
                   href={`/guides/${dept.slug}/${prev.moduleSlug}/${prev.slug}`}
                   className="card lift nudge flex min-w-0 flex-col gap-1.5"
@@ -517,21 +532,14 @@ export default async function LessonPage({
                     Previous lesson
                   </span>
                   <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
-                    {prev.title}
+                    {undash(prev.title)}
                   </span>
                 </Link>
-              ) : (
-                <div className="flex min-w-0 flex-col gap-1.5 rounded-l border border-dashed border-line-strong p-[var(--card-pad)]">
-                  <span className="label">The start of the department</span>
-                  <span className="text-[16px] leading-snug text-muted">
-                    This is the first lesson in {dept.name}
-                  </span>
-                </div>
               )}
 
               <Link
                 href={next ? `/guides/${dept.slug}/${next.moduleSlug}/${next.slug}` : `/guides/${dept.slug}`}
-                className="card lift nudge flex min-w-0 flex-col gap-1.5 text-right max-sm:text-left"
+                className="card lift nudge col-start-2 flex min-w-0 flex-col gap-1.5 text-right max-sm:col-start-1 max-sm:text-left"
                 {...(next ? { rel: "next" } : {})}
               >
                 <span className="label flex items-center justify-end gap-1.5 max-sm:justify-start">
@@ -539,7 +547,7 @@ export default async function LessonPage({
                   <Arrow className="size-[15px]" />
                 </span>
                 <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
-                  {next ? next.title : dept.name}
+                  {next ? undash(next.title) : undash(dept.name)}
                 </span>
               </Link>
             </nav>
@@ -551,8 +559,8 @@ export default async function LessonPage({
                 aria-current, never colour alone. It opens instantly. */}
             <details className="group card card--flush mt-12">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[var(--card-pad)] py-3 font-medium [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 truncate">
-                  All {flat.length} lessons in {dept.name}
+                <span className="min-w-0 sm:truncate">
+                  All {flat.length} lessons in {undash(dept.name)}
                 </span>
                 <Caret className="transition-[rotate] duration-[260ms] ease-spring group-open:rotate-180" />
               </summary>
@@ -560,7 +568,7 @@ export default async function LessonPage({
               <div className="border-t border-line px-[var(--card-pad)] pb-[var(--card-pad)] pt-2 sm:columns-2 sm:gap-x-10">
                 {dept.modules.map((m) => (
                   <div key={m.id} className="mt-5 break-inside-avoid">
-                    <p className="label border-b border-line pb-2">{m.title}</p>
+                    <p className="label border-b border-line pb-2">{undash(m.title)}</p>
                     <ul className="m-0 mt-1 list-none p-0">
                       {m.lessons.map((l) => {
                         const active = l.id === les.id;
@@ -576,7 +584,7 @@ export default async function LessonPage({
                               }
                             >
                               <LessonStatusDot lessonId={l.id} />
-                              <span className="min-w-0 flex-1">{l.title}</span>
+                              <span className="min-w-0 flex-1">{undash(l.title)}</span>
                             </Link>
                           </li>
                         );
@@ -592,22 +600,25 @@ export default async function LessonPage({
               Beside the article at 1024+, sticky; after it below that. */}
           <aside
             aria-label={`Lessons in ${mod.title}`}
-            className="col-span-12 row-start-2 mt-14 max-w-[720px] border-t border-line pt-8 lg:sticky lg:top-[calc(var(--nav)+24px)] lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:max-h-[calc(100svh-var(--nav)-48px)] lg:overflow-y-auto lg:overflow-x-hidden lg:max-w-none lg:border-t-0 lg:pt-1.5"
+            className="col-span-12 row-start-2 mt-14 max-w-[680px] border-t border-line pt-8 lg:sticky lg:top-[calc(var(--nav)+24px)] lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:-ml-2.5 lg:mt-0 lg:max-h-[calc(100svh-var(--nav)-48px)] lg:max-w-none lg:overflow-y-auto lg:overflow-x-hidden lg:border-t-0 lg:pl-2.5 lg:pt-1.5"
           >
             <ReadingRailIsland
-              deptName={dept.name}
+              deptName={undash(dept.name)}
               deptSlug={dept.slug}
-              moduleTitle={mod.title}
+              moduleTitle={undash(mod.title)}
               moduleHref={moduleHref}
               moduleLessons={railLessons}
               currentId={les.id}
               lessonIds={flatIds}
               lessonPath={lessonPath}
+              toc={
+                // 1024 to 1279: the contents live in the rail, straight under
+                // the module's lessons, above the progress readouts.
+                <div className="mt-8 hidden border-t border-line pt-6 lg:block xl:hidden">
+                  <OnThisPage headings={headings} extras={tocExtras} labelId="toc-rail-h" />
+                </div>
+              }
             />
-            {/* 1024 to 1279: the contents live in the rail. */}
-            <div className="mt-8 hidden border-t border-line px-2.5 pt-6 lg:block xl:hidden">
-              <OnThisPage headings={headings} extras={tocExtras} labelId="toc-rail-h" />
-            </div>
           </aside>
 
           {/* ---- on this page (1280+) ---- */}

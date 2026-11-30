@@ -59,9 +59,13 @@ export function CatalogueWall({
           href="/guides/getting-started"
           className="tile tile--ink h-full min-h-[168px]"
         >
-          <Led on className="mt-1" />
+          {/* The LED stands in the pictogram's 52px slot, so this tile's
+              words start on the same line as every other tile's name. */}
+          <span className="flex h-[52px] shrink-0 items-start pt-1 max-sm:h-11">
+            <Led on />
+          </span>
           <Arrow className="absolute right-5 top-[22px] max-sm:hidden" />
-          <span className="mt-auto pt-4 text-[17px] font-medium leading-[1.25] max-sm:text-[15.5px] sm:pr-6">
+          <span className="pt-5 text-[17px] font-medium leading-[1.25] max-sm:pt-4 max-sm:text-[15.5px] sm:pr-6">
             Not sure where you fit?
           </span>
           <span className="small mt-0.5">

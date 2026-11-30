@@ -102,7 +102,8 @@ export function ArticleNextStep({ slug }: { slug: string }) {
             name={still.name}
             focus={still.focus}
             ratio="1 / 1"
-            sizes="(min-width: 1024px) 40vw, 100vw"
+            // cover overflows a square frame by 16/9, so ask for that much more
+            sizes="(min-width: 1024px) 64vw, 750px"
           />
         </div>
       </div>

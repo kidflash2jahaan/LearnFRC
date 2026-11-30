@@ -26,7 +26,7 @@ export default function DepartmentLoading() {
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i} className={TITLE_BLOCK_CELL}>
                   <Skeleton className="h-3.5 w-20" />
-                  <Skeleton className="mt-2 h-[30px] w-14" />
+                  <Skeleton className="h-[30px] w-14" />
                 </div>
               ))}
             </div>

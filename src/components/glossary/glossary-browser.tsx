@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { Arrow, SearchIcon } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { EmptyState } from "@/components/ui/empty-state";
+import { undash } from "@/components/guides/undash";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
@@ -90,7 +91,7 @@ export function GlossaryBrowser({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="A term, an acronym, or a phrase from a definition"
+            placeholder="A term, an acronym or a phrase"
             className="input pl-11"
           />
         </div>
@@ -184,7 +185,7 @@ export function GlossaryBrowser({
                   {t.abbr && t.abbr !== t.term && <span className="chip">{t.abbr}</span>}
                 </span>
                 <span className="line-clamp-2 text-[15px] leading-[1.55] text-muted lg:col-span-6">
-                  {t.definition}
+                  {undash(t.definition)}
                 </span>
                 <span className="flex items-center justify-between gap-4 text-[14px] text-muted lg:col-span-2 lg:justify-end">
                   {t.category}

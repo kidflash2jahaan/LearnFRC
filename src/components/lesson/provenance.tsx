@@ -4,6 +4,7 @@ import { formatLogDate, lastCorrectionForPath } from "@/lib/corrections";
 import type { Resource } from "@/lib/types";
 import { ArrowOut } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
+import { undash } from "@/components/guides/undash";
 
 /**
  * The colophon at the foot of the page: where the facts came from, when the
@@ -110,7 +111,7 @@ export function Provenance({
             <li key={r.url}>
               <a href={r.url} target="_blank" rel="noopener noreferrer" className="nudge">
                 <span className="min-w-0 leading-snug">
-                  {r.title}
+                  {undash(r.title)}
                   <span className="sr-only"> (opens in a new tab)</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-4">

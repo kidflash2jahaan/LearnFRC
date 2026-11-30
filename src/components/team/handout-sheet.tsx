@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { InviteQr } from "./invite-qr";
 import { teamInviteUrl, teamInviteDisplayUrl } from "./invite-link";
 
@@ -49,7 +50,7 @@ export function HandoutSheet({
   return (
     <div
       id="sheet"
-      className="rounded-l border border-line bg-white p-[clamp(24px,4vw,44px)] text-ink print:border-0 print:p-8"
+      className="rounded-[var(--r-l)] border border-line bg-white p-[clamp(24px,4vw,44px)] text-ink print:border-0 print:p-8"
     >
       {/* Masthead */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line pb-5">
@@ -89,7 +90,16 @@ export function HandoutSheet({
             />
           </div>
           <p className="label mt-4">Or type this in</p>
-          <p className="mt-1 break-all text-[15px] font-medium">{shownUrl}</p>
+          {/* Someone copies this by hand, so it breaks after a slash, a ? or
+              an &, never mid-word unless one piece is wider than the column. */}
+          <p className="mt-1 text-[15px] font-medium [overflow-wrap:anywhere]">
+            {shownUrl.split(/(?<=[/?&])/).map((part, i) => (
+              <Fragment key={i}>
+                {i > 0 && <wbr />}
+                {part}
+              </Fragment>
+            ))}
+          </p>
         </div>
 
         <ol className="flex flex-col gap-6">
@@ -145,7 +155,7 @@ function Step({ n, title, body }: { n: number; title: string; body: string }) {
   return (
     <li className="flex gap-4">
       <span
-        className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-s border border-line-strong text-[17px]"
+        className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--r-s)] border border-line-strong text-[17px]"
         aria-hidden="true"
       >
         {n}

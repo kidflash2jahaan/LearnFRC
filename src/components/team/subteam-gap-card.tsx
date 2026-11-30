@@ -107,7 +107,9 @@ export function SubteamGapCard({
         <h3 className="h3">{heading}</h3>
         <p className="mt-3 max-w-[62ch] text-[15px] leading-[1.55] text-muted">{body}</p>
 
-        {gaps.length > 0 && (
+        {/* Fresh, every subteam is open and the board below lists all of
+            them, so eleven chips would only repeat it. */}
+        {gaps.length > 0 && state !== "fresh" && (
           <ul className="mt-5 flex flex-wrap gap-2" aria-label="Subteams nobody is on yet">
             {gaps.map((g) => (
               <li key={g}>

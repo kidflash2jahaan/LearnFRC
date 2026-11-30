@@ -171,7 +171,7 @@ export default async function HoldPage({ params }: { params: Promise<{ id: strin
           <p className="lead">
             This hold is restricted: its transcript, chat and recording open for the safety lead only,
             until he releases them.
-            {h.class ? ` It's about the class "${h.class.title}" on ${utcDay(h.class.startsAt)}.` : ""} It&rsquo;s
+            {h.class ? ` It's about the class "${h.class.title}" on ${utcDay(h.class.startsAt)}.` : ""}{" "}It&rsquo;s
             kept until {utcDay(h.expiresAt)}.
           </p>
         </DeskHead>

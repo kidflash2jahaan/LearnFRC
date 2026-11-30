@@ -7,6 +7,7 @@ import { Led } from "@/components/ui/led";
 import { rhythmMicrocopy, type Rhythm } from "@/lib/streaks";
 import type { TocHeading } from "@/components/markdown";
 import { cn } from "@/lib/utils";
+import { undash } from "@/components/guides/undash";
 
 export type RailLesson = { id: string; title: string; href: string };
 
@@ -44,6 +45,7 @@ export function ReadingRail({
   totalInDept,
   lessonPath,
   rhythm = null,
+  toc,
 }: {
   deptName: string;
   deptSlug: string;
@@ -63,15 +65,19 @@ export function ReadingRail({
   lessonPath: string;
   /** Server-computed week rhythm. Null means the week block is simply absent. */
   rhythm?: Rhythm | null;
+  /** "On this page", when the page shows it in the rail (1024 to 1279). */
+  toc?: React.ReactNode;
 }) {
+  // The rows hang 10px into the gutter, so their LEDs line up with the
+  // labels above them and only the current row's fill reaches past the edge.
   const row =
-    "grid min-h-11 grid-cols-[12px_minmax(0,1fr)] items-start gap-3 rounded-[12px] px-2.5 py-2.5 text-[15px] leading-[1.35]";
+    "-ml-2.5 grid min-h-11 grid-cols-[12px_minmax(0,1fr)] items-start gap-3 rounded-[12px] px-2.5 py-2.5 text-[15px] leading-[1.35]";
 
   return (
     <div>
       {/* ---- 1. this module ---- */}
-      <p className="label px-2.5">Module</p>
-      <p className="mt-1 px-2.5">
+      <p className="label">Module</p>
+      <p className="mt-1">
         <Link
           href={moduleHref}
           className="font-display text-[19px] font-medium leading-[1.25] tracking-[-0.01em] hover:text-go-ink"
@@ -119,14 +125,16 @@ export function ReadingRail({
         })}
       </ol>
 
-      <p className="mt-3 px-2.5">
+      <p className="mt-3">
         <Link href={`/guides/${deptSlug}`} className="link text-[15px]">
           All {totalInDept} {deptName} lessons
         </Link>
       </p>
 
+      {toc}
+
       {/* ---- 2. this department (desktop) ---- */}
-      <div className="mt-8 border-t border-line px-2.5 pt-6 max-lg:hidden">
+      <div className="mt-8 border-t border-line pt-6 max-lg:hidden">
         <p className="label">Your progress</p>
         {authed || guest ? (
           <>
@@ -167,7 +175,7 @@ export function ReadingRail({
           nothing in it and a day that hasn't happened yet look the same,
           because they mean the same thing. */}
       {rhythm && (
-        <div className="mt-6 border-t border-line px-2.5 pt-6 max-lg:hidden">
+        <div className="mt-6 border-t border-line pt-6 max-lg:hidden">
           <div className="flex items-baseline justify-between gap-2">
             <p className="label">
               {rhythm.windowKind === "first-week" ? "Your first week" : "This week"}
@@ -268,7 +276,7 @@ export function OnThisPage({
                       className="absolute -left-4 top-2 bottom-2 w-0.5 -translate-x-[0.5px] rounded-full bg-ink"
                     />
                   )}
-                  <span className="line-clamp-2">{h.text}</span>
+                  <span className="line-clamp-2">{undash(h.text)}</span>
                 </a>
               </li>
             );

@@ -1,5 +1,5 @@
 export type DeskCount = {
-  /** What the desk is called, e.g. "In the Pit". */
+  /** What the desk is called, e.g. "In the pit". */
   label: string;
   /** Anchor id of that desk's group further down the page. */
   slug: string;

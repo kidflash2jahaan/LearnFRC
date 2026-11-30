@@ -438,7 +438,7 @@ export default async function TeacherDeskPage() {
       <div className="mt-12 grid gap-4 lg:mt-16">
         <CollapsiblePanel
           title="Applications"
-          badge={pending.length > 0 ? `${pending.length} waiting` : undefined}
+          badge={`${pending.length} waiting`}
           defaultOpen={pending.length > 0}
         >
           {pending.length === 0 ? (

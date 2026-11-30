@@ -316,13 +316,16 @@ async function renderTeam(
       </section>
 
       {/* ===================== ROSTER ===================== */}
+      {/* The heading is a rail on columns 1 to 4 at 1280+ and the sheet
+          fills 5 to 12, so the table meets the wrap's right edge without
+          stretching its figures a hand's width from the names. */}
       <section className="section--tight" aria-labelledby="roster-h">
-        <div className="wrap">
-          <div className="sechead">
+        <div className="wrap g12 items-start gap-y-10">
+          <div className="col-span-4 max-xl:col-span-12 xl:sticky xl:top-[calc(var(--nav)+24px)]">
             <h2 id="roster-h" className="h2">
               {solo ? "Where you're at" : "Who is furthest along"}
             </h2>
-            <div>
+            <div className="mt-5">
               <p className="lead">
                 {solo
                   ? `One row, for now. Anyone who signs up with ${teamNumber} lands here on their own, ranked by lessons finished.`
@@ -342,18 +345,16 @@ async function renderTeam(
             </div>
           </div>
 
-          {members.length === 0 ? (
-            <EmptyState title="You're the first one here" className="max-w-[46rem]">
-              Tell your teammates to sign up with team {teamNumber} and they
-              appear on this sheet on their own.
-            </EmptyState>
-          ) : (
-            // Capped: a five-column sheet stretched to the full wrap puts the
-            // XP figure a hand's width from the name it belongs to.
-            <div className="max-w-[920px]">
+          <div className="col-span-8 col-start-5 min-w-0 max-xl:col-span-12 max-xl:col-start-1">
+            {members.length === 0 ? (
+              <EmptyState title="You're the first one here">
+                Tell your teammates to sign up with team {teamNumber} and they
+                appear on this sheet on their own.
+              </EmptyState>
+            ) : (
               <Roster members={rosterMembers} totalLessons={totalLessons} />
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 
@@ -362,17 +363,17 @@ async function renderTeam(
           fold per teammate, your own open. */}
       {members.length > 0 && (
         <section id="progress" className="section--tight" aria-labelledby="progress-h">
-          <div className="wrap">
-            <div className="sechead">
+          <div className="wrap g12 items-start gap-y-10">
+            <div className="col-span-4 max-xl:col-span-12 xl:sticky xl:top-[calc(var(--nav)+24px)]">
               <h2 id="progress-h" className="h2">
                 Each person&rsquo;s progress
               </h2>
-              <p className="lead">
+              <p className="lead mt-5">
                 Each little bar is one department. Open a name to see where they
                 are and what&rsquo;s next.
               </p>
             </div>
-            <div className="max-w-[920px]">
+            <div className="col-span-8 col-start-5 min-w-0 max-xl:col-span-12 max-xl:col-start-1">
               <MemberProgress members={progressMembers} />
             </div>
           </div>

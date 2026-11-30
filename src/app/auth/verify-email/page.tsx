@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Led } from "@/components/ui/led";
+import { Arrow } from "@/components/ui/icons";
 import { ResendConfirmation } from "./_resend-form";
 
 export const metadata: Metadata = {
@@ -57,8 +58,7 @@ export default async function VerifyEmailPage({
             and signs you in, with no code to copy.
           </p>
         }
-        still="fieldWide"
-        focus="18% 70%"
+        still="robotWithPhone"
       >
         <div className="card">
           <p className="label flex items-center gap-2.5">
@@ -84,7 +84,7 @@ export default async function VerifyEmailPage({
         </p>
       </AuthShell>
 
-      <section className="wrap" aria-labelledby="checks-h">
+      <section className="wrap pb-[clamp(64px,8vw,120px)]" aria-labelledby="checks-h">
         <div className="split">
           <div className="split__text">
             <h2 id="checks-h" className="h3">
@@ -107,8 +107,9 @@ export default async function VerifyEmailPage({
             </h2>
             <div className="mt-4 flex flex-col items-start gap-3">
               <ResendConfirmation email={email} />
-              <Link href="/login" className="btn btn--ghost">
-                Already confirmed? Sign in
+              <Link href="/login" className="tlink">
+                <span>Already confirmed? Sign in</span>
+                <Arrow />
               </Link>
             </div>
 

@@ -62,7 +62,7 @@ export default function PublicProfileLoading() {
         </div>
       </section>
 
-      <section className="wrap mt-[clamp(64px,8vw,112px)]">
+      <section className="wrap mt-[clamp(64px,8vw,112px)] pb-[clamp(64px,8vw,120px)]">
         <Skeleton className="h-6 w-40" />
         <Skeleton className="mt-3 h-4 w-full max-w-[46ch]" />
         <div className="mt-10 border-t border-line">

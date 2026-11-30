@@ -5,6 +5,7 @@ import { YouTubeFacade } from "@/components/youtube-facade";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
 import { EmptyState } from "@/components/ui/empty-state";
+import { undash } from "@/components/guides/undash";
 
 const SITE =
   process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
@@ -103,15 +104,15 @@ export default async function VideosPage() {
                   <li key={v.lessonId} className="min-w-0">
                     <YouTubeFacade
                       videoId={v.youtubeId}
-                      title={`${v.title}, the LearnFRC video`}
+                      title={`${undash(v.title)}, the LearnFRC video`}
                       sizes="(min-width: 1024px) 30vw, (min-width: 768px) 50vw, 100vw"
                       label="Watch"
-                      playLabel={`Play ${v.title}`}
+                      playLabel={`Play ${undash(v.title)}`}
                     />
                     <p className="label mt-4">
-                      <span className="tabular-nums">{i + 1}.</span> {v.moduleTitle}
+                      <span className="tabular-nums">{i + 1}.</span> {undash(v.moduleTitle)}
                     </p>
-                    <h3 className="h4 mt-1">{v.title}</h3>
+                    <h3 className="h4 mt-1">{undash(v.title)}</h3>
                     <Link href={v.href} className="tlink tlink--go -mb-2 mt-0.5 text-[15px]">
                       <span>Open the lesson</span>
                       <Arrow />

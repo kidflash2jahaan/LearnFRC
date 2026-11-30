@@ -78,7 +78,8 @@ function NowRow({
       <span className="num min-w-[3ch] shrink-0 text-[28px]">{value.toLocaleString()}</span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2 text-[15px] leading-snug font-medium">
-          {live ? <Led on={value > 0} pulse size="sm" /> : null}
+          {/* Hung in the gap before the label, so every label in the frame starts on one edge. */}
+          {live ? <Led on={value > 0} pulse size="sm" className="-ml-4" /> : null}
           <span className={href ? "uline" : undefined}>{label}</span>
         </span>
         {hint ? <span className="small mt-0.5 block">{hint}</span> : null}

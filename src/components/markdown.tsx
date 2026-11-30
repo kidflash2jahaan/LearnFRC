@@ -7,6 +7,7 @@ import {
   GLOSSARY_AUTOLINK_MAX,
   rehypeGlossaryLinks,
 } from "@/lib/glossary-link";
+import { rehypeUndash, undash } from "@/components/guides/undash";
 
 /* ================================================================== */
 /*  The markdown renderer                                               */
@@ -88,7 +89,7 @@ function HeadingAnchor({ id, text }: { id?: string; text?: string }) {
   return (
     <a
       href={`#${id}`}
-      aria-label={`Link to the "${text ?? ""}" section`}
+      aria-label={`Link to the "${undash(text ?? "")}" section`}
       className="ml-2 inline-flex align-middle font-display text-[0.7em] text-transparent no-underline transition-colors duration-[var(--m-out)] group-hover:text-line-strong group-focus-within:text-go-ink hover:!text-go-ink focus-visible:text-go-ink"
     >
       #
@@ -121,8 +122,11 @@ export function Markdown({
   const nextHeading = () => headings[hIdx++];
 
   // Glossary linking runs last so it sees the final tree (and therefore
-  // skips code blocks that rehype-highlight has already claimed).
+  // skips code blocks that rehype-highlight has already claimed). Dashes come
+  // out of the text first (display only: heading ids still come from the raw
+  // content above, so every anchor stays where it was).
   const rehypePlugins: RehypePlugins = [
+    rehypeUndash,
     [rehypeHighlight, { detect: true, ignoreMissing: true }],
   ];
   if (glossaryLinks) {

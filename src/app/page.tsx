@@ -9,7 +9,7 @@ import { homeClasses } from "@/lib/classes/static-pages";
 import { HomeClassesSection } from "@/components/classes/home-section";
 import { SocialProof } from "@/components/social-proof";
 import { EnterTitle } from "@/components/motion/primitives";
-import { PhotoBand } from "@/components/ui/photo-band";
+import { Still } from "@/components/ui/still";
 import { Arrow, ArrowOut, CheckCircle, PlayIcon } from "@/components/ui/icons";
 import type { StillName } from "@/components/ui/stills";
 import { HeroPanel, type HeroPath } from "./_hero-panel";
@@ -42,8 +42,8 @@ const HERO_PATHS: {
     answer: "I just joined a team",
     cta: "Start the beginner path",
     first: "5 steps, starting with how FRC works",
-    still: "fieldWide",
-    focus: "16% 84%",
+    still: "robotOnField",
+    focus: "32% 12%",
   },
   {
     slug: "become-a-robot-programmer",
@@ -87,7 +87,7 @@ const TRAILER_URL = "https://youtu.be/Si9IBfL8tNQ";
  *   3. One real quiz question that checks itself
  *   4. Six calculators, with a working gear ratio one
  *   5. A free account, shown as its honest day-one dashboard
- *   Close: the lit 5835 robot full bleed, joined to the ink footer
+ *   Close: who made it, on the ink band, with the trailer still framed
  *
  * Live classes slot in under the hero while they're visible (their own
  * section, src/components/classes/home-section.tsx). Nothing animates on
@@ -341,7 +341,7 @@ export default async function HomePage() {
             <Link className="btn btn--line max-sm:w-full" href="/for-teams">
               Share it with your team
             </Link>
-            <p className="small sm:ml-3">
+            <p className="small lg:ml-3">
               No ads, nothing to buy. iPhone, iPad and Mac apps are in App Store review.
             </p>
           </div>
@@ -350,44 +350,57 @@ export default async function HomePage() {
       </section>
 
       {/* ===================== CLOSE =====================
-          The lit 5835 robot, full bleed, the words top right over the dark
-          wall (a flat 40% ink tint keeps the lead past 4.5:1 where it meets
-          the floor). It joins the ink footer with no gap. */}
-      <PhotoBand
-        name="robotOnField"
-        labelledBy="close-h"
-        tint={0.4}
-        focus="32% 40%"
-        className="lg:items-start"
-        flushFoot
+          On the ink band, as in the mockup: the words on the left, the wide
+          field framed on the right and linked to the trailer (the lit robot
+          is already the hero card's photo, and a still never shows twice on
+          a page). No bottom padding: the ink footer carries on under it. */}
+      <section
+        className="section band-night pb-0"
+        aria-labelledby="close-h"
+        data-flush-foot
       >
-        <h2 className="h2" id="close-h">
-          Started by a student on FRC team 5835
-        </h2>
-        <p className="lead mt-5">
-          Jahaan couldn&rsquo;t find every job on an FRC team explained in one place, so he
-          started writing it down. It&rsquo;s free for every team.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <Link className="btn btn--go max-sm:w-full" href="/paths/new-member-onboarding">
-            Start the beginner path
-            <Arrow />
-          </Link>
-          <a className="btn btn--night max-sm:w-full" href={TRAILER_URL}>
-            Watch the 2-minute trailer
-            <PlayIcon />
-          </a>
+        <div className="wrap split">
+          <div className="split__text">
+            <h2 className="h2" id="close-h">
+              Started by a student on FRC team 5835
+            </h2>
+            <p className="lead mt-5">
+              Jahaan couldn&rsquo;t find every job on an FRC team explained in one place, so he
+              started writing it down. It&rsquo;s free for every team.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link className="btn btn--go max-sm:w-full" href="/paths/new-member-onboarding">
+                Start the beginner path
+                <Arrow />
+              </Link>
+              <a className="btn btn--night max-sm:w-full" href={TRAILER_URL}>
+                Watch the 2-minute trailer
+                <PlayIcon />
+              </a>
+            </div>
+            <a
+              className="tlink mt-4"
+              href={TOUR_VIDEO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>See a rookie season in 60 seconds</span>
+              <ArrowOut />
+            </a>
+          </div>
+          <div className="split__ui max-lg:mt-10">
+            <Still
+              name="fieldWide"
+              ratio="4 / 3"
+              focus="18% 80%"
+              href={TRAILER_URL}
+              play
+              label="Watch the 2-minute trailer on YouTube"
+              sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
+            />
+          </div>
         </div>
-        <a
-          className="tlink mt-4"
-          href={TOUR_VIDEO_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>See a rookie season in 60 seconds</span>
-          <ArrowOut />
-        </a>
-      </PhotoBand>
+      </section>
     </>
   );
 }

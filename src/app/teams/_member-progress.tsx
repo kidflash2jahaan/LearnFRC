@@ -38,9 +38,12 @@ export function MemberProgress({ members }: { members: ProgressMember[] }) {
         const untouched = m.depts.filter((d) => d.completed === 0);
         return (
           <li key={m.userId}>
-            <details open={m.isYou} className="group rounded-l border border-line bg-surface">
-              <summary className="flex min-h-[72px] rounded-l cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-3 px-[var(--card-pad)] py-4 [&::-webkit-details-marker]:hidden">
-                <span className="flex min-w-0 flex-1 items-center gap-3">
+            <details open={m.isYou} className="group rounded-[var(--r-l)] border border-line bg-surface">
+              <summary className="flex min-h-[72px] rounded-[var(--r-l)] cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-3 px-[var(--card-pad)] py-4 [&::-webkit-details-marker]:hidden">
+                {/* A 14rem basis, not 0: on a phone the department strip and
+                    the Open control wrap under the name instead of crushing it
+                    to one letter. */}
+                <span className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
                   <Avatar name={m.name} seed={m.userId} className="h-10 w-10 shrink-0 text-[13px]" />
                   <span className="min-w-0">
                     <span className="flex min-w-0 flex-wrap items-center gap-2">
@@ -77,7 +80,7 @@ export function MemberProgress({ members }: { members: ProgressMember[] }) {
                     );
                   })}
                 </span>
-                <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-2 text-[14px] font-medium text-muted">
+                <span aria-hidden="true" className="ml-auto inline-flex shrink-0 items-center gap-2 text-[14px] font-medium text-muted">
                   <span className="group-open:hidden">Open</span>
                   <span className="hidden group-open:inline">Close</span>
                   <Caret className="transition-transform duration-200 ease-pit group-open:rotate-180" />

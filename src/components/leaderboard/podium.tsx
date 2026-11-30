@@ -66,11 +66,14 @@ export function Podium({ entries }: { entries: PodiumEntry[] }) {
             <Avatar name={e.name} seed={e.username ?? e.id} className="h-12 w-12 text-[14px]" />
             <div className="min-w-0">
               {e.username ? (
+                // A name in a board, not a link in running text: its
+                // underline draws on hover (.uline) rather than sitting under
+                // every name at rest.
                 <Link
                   href={`/u/${e.username}`}
-                  className="link link--ink -my-3 inline-block max-w-full truncate py-3 text-[17px]"
+                  className="-my-3 block w-fit max-w-full truncate py-3 text-[17px] font-medium"
                 >
-                  {e.name}
+                  <span className="uline">{e.name}</span>
                 </Link>
               ) : (
                 <span className="block truncate text-[17px] font-medium">{e.name}</span>
@@ -113,7 +116,7 @@ export function LeaderTable({
           <caption className="label px-5 pb-3 pt-4 text-left">{caption}</caption>
           <thead>
             <tr>
-              <th scope="col" className="w-[4.5rem]">
+              <th scope="col" className="w-14 sm:w-[4.5rem]">
                 Rank
               </th>
               <th scope="col">Learner</th>
@@ -131,11 +134,10 @@ export function LeaderTable({
           <tbody>
             {entries.map((e) => (
               <tr key={e.id} className={e.isYou ? "bg-sunk/60" : undefined}>
+                {/* The figure sits flush under its "Rank" head. Your row's
+                    light is the You chip beside your name. */}
                 <td>
-                  <span className="flex items-center gap-2.5">
-                    <Led on={e.isYou} size="sm" className={e.isYou ? undefined : "invisible"} />
-                    <span className="num text-[16px]">{e.rank}</span>
-                  </span>
+                  <span className="num text-[16px]">{e.rank}</span>
                 </td>
                 <td>
                   <span className="flex min-w-0 items-center gap-3">
@@ -147,9 +149,9 @@ export function LeaderTable({
                           // to a 44px tap target without changing the row height.
                           <Link
                             href={`/u/${e.username}`}
-                            className="link link--ink -my-3 min-w-0 truncate py-3"
+                            className="-my-3 min-w-0 truncate py-3 font-medium"
                           >
-                            {e.name}
+                            <span className="uline">{e.name}</span>
                           </Link>
                         ) : (
                           <span className="min-w-0 truncate font-medium">{e.name}</span>

@@ -17,11 +17,13 @@ export function CodeAgreeForm({ codeVersion }: { codeVersion: string }) {
   const [agreed, setAgreed] = React.useState(false);
   return (
     <form action={formAction} className="mt-5">
-      <ul className="prose text-[16px]">
-        {TEACHER_CODE.map((rule) => (
-          <li key={rule}>{rule}</li>
-        ))}
-      </ul>
+      <div className="prose text-[16px]">
+        <ul>
+          {TEACHER_CODE.map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+      </div>
       <label className="choice mt-5 font-medium">
         <input
           type="checkbox"

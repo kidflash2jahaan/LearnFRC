@@ -209,7 +209,7 @@ export function HeroPanel({
                   name={p.still}
                   ratio="16 / 7.2"
                   focus={p.focus}
-                  sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, (min-width: 640px) 38vw, 1px"
+                  sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, (min-width: 640px) 100vw, 1px"
                   preload={i === 0}
                 />
               </div>

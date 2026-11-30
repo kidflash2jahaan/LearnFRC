@@ -24,6 +24,7 @@ import {
 } from "@/lib/guest-progress";
 import { sendFunnelEvent } from "@/lib/funnel-client";
 import { cn } from "@/lib/utils";
+import { undash } from "@/components/guides/undash";
 import type { QuizQuestion } from "@/lib/types";
 
 /**
@@ -507,8 +508,8 @@ export function LessonComplete({
                 {quiz.map((q, qi) =>
                   q.explanation ? (
                     <li key={qi} className="text-[15px] leading-relaxed">
-                      <p className="font-medium">{q.question}</p>
-                      <p className="mt-1 text-muted">{q.explanation}</p>
+                      <p className="font-medium">{undash(q.question)}</p>
+                      <p className="mt-1 text-muted">{undash(q.explanation)}</p>
                     </li>
                   ) : null
                 )}
@@ -595,7 +596,7 @@ export function LessonComplete({
                   return (
                     <li key={qi} className="q is-done">
                       <p className="label">Question {qi + 1}</p>
-                      <p className="mt-1 font-medium leading-snug">{q.question}</p>
+                      <p className="mt-1 font-medium leading-snug">{undash(q.question)}</p>
                       <div
                         className={cn(
                           "opt mt-3",
@@ -607,7 +608,7 @@ export function LessonComplete({
                         </span>
                         <span>
                           <span className="sr-only">Your answer: </span>
-                          {pick !== undefined ? q.options[pick] : ""}
+                          {pick !== undefined ? undash(q.options[pick]) : ""}
                           <span className="sr-only">
                             {revealed ? (right ? ", correct" : ", not right") : ", checking"}
                           </span>
@@ -617,7 +618,7 @@ export function LessonComplete({
                       {revealed && showExplain && (
                         <p className="q__why is-in">
                           <strong>Here&rsquo;s the idea. </strong>
-                          {q.explanation}
+                          {undash(q.explanation)}
                         </p>
                       )}
                     </li>
@@ -688,7 +689,7 @@ export function LessonComplete({
                     tabIndex={-1}
                     className="q__text mt-2 outline-none"
                   >
-                    {q.question}
+                    {undash(q.question)}
                   </p>
 
                   <div className="q__opts" role="radiogroup" aria-labelledby={`quiz-q-${qi}`}>
@@ -701,20 +702,26 @@ export function LessonComplete({
                           role="radio"
                           aria-checked={isSelected}
                           aria-label={
-                            isSelected && isLocked ? `${opt}, your answer, correct` : opt
+                            isSelected && isLocked
+                              ? `${undash(opt)}, your answer, correct`
+                              : undash(opt)
                           }
                           disabled={graded || isLocked}
                           onClick={() => setAnswers((a) => ({ ...a, [qi]: oi }))}
                           className={cn(
                             "opt",
                             isLocked && isSelected && "is-right",
-                            !isLocked && isSelected && "is-picked"
+                            // Picked but not checked yet: the ink edge, and
+                            // the key turns ink so the choice reads at a glance.
+                            !isLocked &&
+                              isSelected &&
+                              "is-picked [&>span:first-child]:bg-ink [&>span:first-child]:text-surface"
                           )}
                         >
                           <span className="opt__key" aria-hidden="true">
                             {String.fromCharCode(65 + oi)}
                           </span>
-                          <span>{opt}</span>
+                          <span>{undash(opt)}</span>
                           <OptMark />
                         </button>
                       );
@@ -724,7 +731,7 @@ export function LessonComplete({
                   {showExplain && (
                     <p className="q__why is-in">
                       <strong>Here&rsquo;s the idea. </strong>
-                      {q.explanation}
+                      {undash(q.explanation)}
                     </p>
                   )}
 
@@ -825,5 +832,12 @@ function DoneRing({ animate }: { animate: boolean }) {
       cancelAnimationFrame(inner);
     };
   }, [animate]);
-  return <ProgressRing value={full ? 1 : 0} max={1} size={64} label="Lesson complete" />;
+  return (
+    <ProgressRing
+      value={full ? 1 : 0}
+      max={1}
+      size={64}
+      label="Lesson complete"
+    />
+  );
 }

@@ -11,6 +11,7 @@ import { Led } from "@/components/ui/led";
 import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
 import { deptCloseStill, deptStill } from "@/components/guides/dept-visuals";
+import { undash } from "@/components/guides/undash";
 import { TITLE_BLOCK_CELL, TITLE_BLOCK_FIGURE } from "./_mastery-panel";
 import {
   DeptMastery,
@@ -22,6 +23,15 @@ import {
 } from "./_progress-islands";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
+
+/** A source's host, minus www., shown beside it. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
 
 // Static/ISR: the catalog is identical for everyone and crawlers, so this page
 // is prerendered and revalidated on the catalog window. Per-user progress
@@ -167,8 +177,10 @@ export default async function DepartmentPage({
   const tools = (dept.tools ?? []) as string[];
   const prereqs = (dept.prerequisites ?? []) as string[];
   const sources = (dept.sources ?? []) as Resource[];
-  const hasMargin =
-    learn.length > 0 || tools.length > 0 || prereqs.length > 0 || sources.length > 0;
+  // The notes beside the modules. The sources sit under the modules instead,
+  // so the two columns end near each other rather than the notes running on
+  // for a screen past the last module.
+  const hasMargin = learn.length > 0 || tools.length > 0 || prereqs.length > 0;
 
   // Estimated total time across every lesson, surfaced as an at-a-glance stat.
   const totalMinutes = flat.reduce((sum, l) => sum + (l.estimated_minutes ?? 0), 0);
@@ -257,7 +269,7 @@ export default async function DepartmentPage({
 
             {dept.tagline && (
               <p className="lead mt-6" data-enter-item="2">
-                {dept.tagline}
+                {undash(dept.tagline)}
               </p>
             )}
 
@@ -315,8 +327,11 @@ export default async function DepartmentPage({
           The modules in order, with the notes that don't belong in the path
           beside them. */}
       <section className="wrap pb-[var(--padb)] pt-[clamp(40px,5vw,64px)]" aria-labelledby="path-h">
-        <div className="g12 gap-y-16">
-          <div className="col-span-8 flex min-w-0 flex-col max-lg:col-span-12">
+        {/* Rows at 1024+: the modules, then the sources straight under them.
+            The notes span both, and a long set of notes stretches only the
+            second (1fr) row, so it never opens a gap above the sources. */}
+        <div className="g12 gap-y-16 lg:grid-rows-[auto_1fr]">
+          <div className="col-span-8 flex min-w-0 flex-col max-lg:col-span-12 lg:row-start-1">
             {/* Week rhythm, resume, next badge. Renders nothing for a reader
                 with no tracked progress, so the static HTML is untouched. */}
             <DeptWeekGoal
@@ -329,7 +344,7 @@ export default async function DepartmentPage({
               Modules and lessons
             </h2>
             {dept.description && (
-              <p className="lead mt-5 max-w-[60ch]">{dept.description}</p>
+              <p className="lead mt-5 max-w-[60ch] max-sm:text-[17px]">{undash(dept.description)}</p>
             )}
 
             <div className="mt-10">
@@ -347,13 +362,48 @@ export default async function DepartmentPage({
             </div>
           </div>
 
+          {/* Where the department's facts come from: rows with the host
+              beside each one, the way a lesson lists its sources. Under 1024
+              they come last, after the notes. */}
+          {sources.length > 0 && (
+            <section
+              aria-labelledby="dept-src-h"
+              className="col-span-8 min-w-0 max-lg:order-last max-lg:col-span-12 lg:row-start-2"
+            >
+              <h3 className="h3" id="dept-src-h">
+                Where this comes from
+              </h3>
+              <ul className="rows mt-4">
+                {sources.slice(0, 8).map((s, i) => (
+                  <li key={i}>
+                    <a
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="nudge text-[15px]"
+                    >
+                      <span className="min-w-0 leading-snug">
+                        {undash(s.title)}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-4">
+                        <span className="row-meta max-sm:hidden">{hostOf(s.url)}</span>
+                        <ArrowOut />
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* The notes. Not sticky: on a real department this runs taller
               than the viewport, and a sticky element taller than the window
               pins its own tail out of reach. */}
           {hasMargin && (
             <aside
               aria-label="About this department"
-              className="col-start-10 col-span-3 grid content-start gap-10 max-lg:col-span-12 max-lg:col-start-1 max-lg:border-t max-lg:border-line max-lg:pt-10 lg:pt-3"
+              className="col-start-10 col-span-3 grid content-start gap-10 max-lg:col-span-12 max-lg:col-start-1 max-lg:border-t max-lg:border-line max-lg:pt-10 lg:row-span-2 lg:row-start-1 lg:pt-3"
             >
               {learn.length > 0 && (
                 <section aria-labelledby="learn-h">
@@ -364,7 +414,7 @@ export default async function DepartmentPage({
                     {learn.map((item, i) => (
                       <li key={i} className="flex gap-3">
                         <CheckCircle className="mt-px size-[18px] shrink-0 text-go-ink" />
-                        <span className="min-w-0">{item}</span>
+                        <span className="min-w-0">{undash(item)}</span>
                       </li>
                     ))}
                   </ul>
@@ -382,7 +432,7 @@ export default async function DepartmentPage({
                   <ul className="mt-4 grid list-none gap-2 p-0 text-[15px] leading-snug text-muted">
                     {tools.map((t, i) => (
                       <li key={i} className="break-words">
-                        {t}
+                        {undash(t)}
                       </li>
                     ))}
                   </ul>
@@ -398,38 +448,13 @@ export default async function DepartmentPage({
                     {prereqs.map((p, i) => (
                       <li key={i} className="flex gap-3">
                         <Led size="sm" className="mt-[6px]" />
-                        <span className="min-w-0">{p}</span>
+                        <span className="min-w-0">{undash(p)}</span>
                       </li>
                     ))}
                   </ul>
                 </section>
               )}
 
-              {sources.length > 0 && (
-                <section aria-labelledby="dept-src-h">
-                  <h3 className="h4" id="dept-src-h">
-                    Where this comes from
-                  </h3>
-                  <ul className="rows mt-3">
-                    {sources.slice(0, 8).map((s, i) => (
-                      <li key={i}>
-                        <a
-                          href={s.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="nudge text-[15px]"
-                        >
-                          <span className="min-w-0 leading-snug">
-                            {s.title}
-                            <span className="sr-only"> (opens in a new tab)</span>
-                          </span>
-                          <ArrowOut />
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
             </aside>
           )}
         </div>
@@ -439,7 +464,9 @@ export default async function DepartmentPage({
           The one dark band: a trailer still full bleed, the line that tracks
           the reader's progress, and the button that starts or resumes it.
           Joins the ink footer with no gap. */}
-      <PhotoBand name={closeStill} labelledBy="dept-close-h" flushFoot>
+      {/* tint 0.4 keeps the lead readable where the field's rail and floor
+          run behind it. */}
+      <PhotoBand name={closeStill} labelledBy="dept-close-h" flushFoot tint={0.4}>
         <DeptFooterHeading deptName={dept.name} lessons={lessons} />
 
         <p className="lead mt-5">

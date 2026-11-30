@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getLessonBridge } from "@/lib/lesson-bridge";
 import { Arrow } from "@/components/ui/icons";
+import { undash } from "@/components/guides/undash";
 
 /**
  * Articles that go further on this lesson's topic.
@@ -42,10 +43,10 @@ export function LessonReadNext({ lessonId }: { lessonId: string }) {
             <Link href={a.href} className="group items-start py-4">
               <div className="min-w-0">
                 <p className="font-medium leading-snug">
-                  <span className="uline">{a.title}</span>
+                  <span className="uline">{undash(a.title)}</span>
                 </p>
                 {a.description && (
-                  <p className="small mt-1 line-clamp-2 font-normal">{a.description}</p>
+                  <p className="small mt-1 line-clamp-2 font-normal">{undash(a.description)}</p>
                 )}
               </div>
               <span className="flex shrink-0 items-center gap-4 pt-0.5">

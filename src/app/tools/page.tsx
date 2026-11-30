@@ -33,37 +33,37 @@ export const metadata: Metadata = {
 const TOOLS = [
   {
     href: "/tools/frc-gear-ratio-calculator",
-    title: "Gear Ratio",
+    title: "Gear ratio",
     ask: "Is this ratio fast enough, and can it still push?",
     body: "Overall reduction, free and adjusted speed, torque at the wheel, pushing force against the traction limit, and whether the draw browns you out.",
   },
   {
     href: "/tools/frc-wire-gauge-calculator",
-    title: "Wire Gauge & Voltage Drop",
+    title: "Wire gauge & voltage drop",
     ask: "Is this wire thick enough, and is it legal?",
     body: "Round-trip voltage drop from Ohm's law, checked against the minimum gauge the manual sets for each breaker size.",
   },
   {
     href: "/tools/frc-current-budget",
-    title: "Current Budget & Brownout",
+    title: "Current budget & brownout",
     ask: "Will it brown out when everything runs at once?",
     body: "Every motor against its own branch breaker, the total against the 120 A main, and the estimated bus voltage against the roboRIO brownout line.",
   },
   {
     href: "/tools/frc-tipping-calculator",
-    title: "Tip-Over & Stability",
+    title: "Tip-over & stability",
     ask: "How hard can we turn before two wheels lift?",
     body: "Track width, wheelbase and center-of-gravity height give the tipping acceleration, the ramp angle, and whether you slide or tip first.",
   },
   {
     href: "/tools/frc-deflection-calculator",
-    title: "Structural Deflection",
+    title: "Structural deflection",
     ask: "Will this arm sag, or bend for good?",
     body: "Material, cross-section, span and load give the tip or center sag, the bending stress, and a safety factor against yield.",
   },
   {
     href: "/tools/frc-budget-calculator",
-    title: "Team Budget",
+    title: "Team budget",
     ask: "What will the season actually cost?",
     body: "Itemize registration, the drive base, the control system, tools and travel, then print the sheet a sponsor will read.",
   },

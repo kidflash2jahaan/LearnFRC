@@ -191,37 +191,35 @@ export default async function LeaderboardPage() {
               </div>
             )}
 
-            <div className="sechead">
-              <h2 id="board-h" className="h2">
-                The full board
-              </h2>
-              <div>
-                <p className="lead">
-                  The week that&rsquo;s running now, everything ever earned,
-                  or the team standing. Your own row has the green light.
-                </p>
-                {hiddenCount > 0 && (
-                  <p className="small mt-3">
-                    {hiddenCount === 1
-                      ? "1 account you blocked is left off, so a rank can skip a number."
-                      : `${hiddenCount} accounts you blocked are left off, so a rank can skip a number.`}
+            {/* The heading, lead and switch are one rail beside the board
+                at 1280+, so the board runs to the wrap's right edge instead
+                of stopping short under an empty column. */}
+            <LeaderboardTabs
+              head={
+                <>
+                  <h2 id="board-h" className="h2">
+                    The full board
+                  </h2>
+                  <p className="lead mt-5">
+                    The week that&rsquo;s running now, everything ever earned,
+                    or the team standing. Your own row has the green light.
                   </p>
-                )}
-              </div>
-            </div>
-
-            {/* A capped measure: a five-column standing stretched to 1280px
-                strands the XP figure a hand's width from its name. */}
-            <div className="max-w-[920px]">
-              <LeaderboardTabs
-                weekly={weeklyEntries}
-                allTime={allTimeEntries}
-                teams={teams.byTotal}
-                teamsPerMember={teams.byMember}
-                minTeamMembers={TEAM_MIN_MEMBERS}
-                userTeam={profile?.team_number ?? null}
-              />
-            </div>
+                  {hiddenCount > 0 && (
+                    <p className="small mt-3">
+                      {hiddenCount === 1
+                        ? "1 account you blocked is left off, so a rank can skip a number."
+                        : `${hiddenCount} accounts you blocked are left off, so a rank can skip a number.`}
+                    </p>
+                  )}
+                </>
+              }
+              weekly={weeklyEntries}
+              allTime={allTimeEntries}
+              teams={teams.byTotal}
+              teamsPerMember={teams.byMember}
+              minTeamMembers={TEAM_MIN_MEMBERS}
+              userTeam={profile?.team_number ?? null}
+            />
           </div>
         </section>
       )}

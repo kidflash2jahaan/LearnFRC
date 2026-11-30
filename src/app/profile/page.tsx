@@ -204,12 +204,17 @@ export default async function ProfilePage() {
           {/* Wrapped, because a table is the one thing on this site that can be
               wider than the page it is on. */}
           <div className="scroll-x">
-            <table className="table table--boxed min-w-[34rem]">
+            {/* Under 640 the third column folds into the second (the note
+                prints under its value), so the sheet fits a phone without
+                sideways scrolling and nothing is cut off at the card edge. */}
+            <table className="table table--boxed sm:min-w-[34rem]">
               <thead>
                 <tr>
                   <th scope="col">Figure</th>
                   <th scope="col">Value</th>
-                  <th scope="col">Where it comes from</th>
+                  <th scope="col" className="max-sm:hidden">
+                    Where it comes from
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -217,12 +222,17 @@ export default async function ProfilePage() {
                   <tr key={r.label}>
                     <th
                       scope="row"
-                      className="border-b border-line py-3 text-[15px] font-normal text-muted"
+                      className="border-b border-line py-3 text-[15px] font-normal text-muted max-sm:align-top"
                     >
                       {r.label}
                     </th>
-                    <td className="font-medium">{r.value}</td>
-                    <td className="text-[14px] text-muted">{r.note}</td>
+                    <td className="font-medium [overflow-wrap:anywhere] max-sm:pr-5 max-sm:align-top">
+                      {r.value}
+                      <span className="mt-1 block text-[14px] font-normal text-muted sm:hidden">
+                        {r.note}
+                      </span>
+                    </td>
+                    <td className="text-[14px] text-muted max-sm:hidden">{r.note}</td>
                   </tr>
                 ))}
               </tbody>
@@ -234,7 +244,7 @@ export default async function ProfilePage() {
       {/* ===================== BADGES =====================
           A list you read down, not a wall you scan. State is marked twice on
           every line: the LED is lit or off AND the line says which. */}
-      <section className="wrap mt-[clamp(64px,8vw,112px)]" aria-labelledby="badges-h">
+      <section className="wrap mt-[clamp(64px,8vw,112px)] pb-[clamp(64px,8vw,120px)]" aria-labelledby="badges-h">
         <div className="sechead">
           <div>
             <h2 id="badges-h" className="h3">

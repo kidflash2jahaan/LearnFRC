@@ -136,18 +136,20 @@ export default async function BookmarksPage() {
           </div>
 
           <div className="split__ui" data-enter-media>
+            {/* A 16:9 still in a 4:3 frame renders 1.33 times the frame's
+                width, so `sizes` asks for that or the photo goes soft. */}
             <Still
               name="robotWithPhone"
               ratio="4 / 3"
               preload
-              sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+              sizes="(min-width: 1280px) 700px, (min-width: 1024px) 54vw, 120vw"
             />
           </div>
         </div>
       </section>
 
       {/* ===================== THE LIST ===================== */}
-      <section className="wrap mt-[clamp(64px,8vw,112px)]" aria-labelledby="list-h">
+      <section className="wrap mt-[clamp(64px,8vw,112px)] pb-[clamp(64px,8vw,120px)]" aria-labelledby="list-h">
         {total === 0 ? (
           <>
             <h2 id="list-h" className="vh">
@@ -155,7 +157,7 @@ export default async function BookmarksPage() {
             </h2>
             {/* No action of its own: the hero's green button right above is
                 the way to fill it, and one action twice on a screen is noise. */}
-            <EmptyState title="No bookmarks yet">
+            <EmptyState title="No bookmarks yet" className="[&>div]:max-w-[62ch]">
               Every lesson page has a bookmark button. Saving one isn&rsquo;t a
               commitment, it&rsquo;s a note to come back, and this is where the
               notes pile up. There are 11 departments to save from.

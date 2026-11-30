@@ -68,7 +68,7 @@ export default async function ForgotPasswordPage({
         <ForgotForm defaultEmail={email} />
       </AuthShell>
 
-      <section className="wrap" aria-labelledby="snags-h">
+      <section className="wrap pb-[clamp(64px,8vw,120px)]" aria-labelledby="snags-h">
         <h2 id="snags-h" className="h3">
           Nothing in your inbox?
         </h2>

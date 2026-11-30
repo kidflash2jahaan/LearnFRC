@@ -144,7 +144,6 @@ export function SettingsForm({
             name="full_name"
             type="text"
             autoComplete="name"
-            placeholder="Jane Builder"
             defaultValue={profile?.full_name ?? ""}
             onChange={(e) => setFullName(e.target.value)}
             disabled={isPending}
@@ -204,14 +203,16 @@ export function SettingsForm({
               inputMode="numeric"
               min={1}
               max={99999}
-              placeholder="5835"
               defaultValue={profile?.team_number ?? ""}
               aria-describedby="team-help"
               disabled={isPending}
               className="input"
             />
+            {/* No example placeholder: on an edit form an empty field that
+                shows "5835" reads as a saved team. The example is here. */}
             <p id="team-help" className="hint">
-              It groups you with teammates who entered the same number.
+              Like 5835. It groups you with teammates who entered the same
+              number.
             </p>
           </div>
         </div>

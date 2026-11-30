@@ -26,7 +26,7 @@ const MAILTO = `mailto:${PUBLIC_CONTACT_EMAIL}`;
 /** The contact address as a link, for the running text below. */
 function Email() {
   return (
-    <a href={MAILTO} className="[overflow-wrap:anywhere]">
+    <a href={MAILTO} className="link [overflow-wrap:anywhere]">
       {PUBLIC_CONTACT_EMAIL}
     </a>
   );

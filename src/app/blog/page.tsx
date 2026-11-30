@@ -10,6 +10,7 @@ import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DeskIndex, type DeskCount } from "./_desk-index";
+import { undash } from "@/components/guides/undash";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -39,7 +40,7 @@ function fmtDate(d: string) {
 
 /**
  * Editorial "desks", the real shelves the library is filed on. Ordered by
- * reading order, not size: someone landing here cold should meet "Start Here"
+ * reading order, not size: someone landing here cold should meet "Start here"
  * and the competition-day troubleshooting shelf before the deep technical ones.
  *
  * Rules are matched against the slug FIRST (deterministic, every one of the
@@ -49,19 +50,19 @@ function fmtDate(d: string) {
  */
 const DESKS: { label: string; slug: string; blurb: string; test: RegExp }[] = [
   {
-    label: "Start Here",
+    label: "Start here",
     slug: "start-here",
     blurb: "What FRC is, how a season runs, and how to get on a team.",
     test: /^what-is-frc|start-an-frc|joining-your-first|vs-ftc-vs-vex|rookie-mistakes|kickoff|how-frc-competitions-work|game-manual|team-structure|mentor-guide|gracious/i,
   },
   {
-    label: "In the Pit",
+    label: "In the pit",
     slug: "in-the-pit",
     blurb: "Competition-day failures, and how to diagnose them fast.",
     test: /troubleshoot|inspection|pit-checklist|status-lights|no-robot-code|bumpers|robot-rules|battery|first-frc-competition|radio-networking|module-offsets/i,
   },
   {
-    label: "Drivetrain & Mechanisms",
+    label: "Drivetrain & mechanisms",
     slug: "drivetrain-mechanisms",
     blurb: "Swerve, gearing, intakes, elevators, shooters, and how to build them.",
     test: /swerve|drivetrain|gear-ratio|wheels|chain-vs-belt|intake|elevator|shooter|manufacturing|pneumatics|robot-design-process/i,
@@ -73,44 +74,44 @@ const DESKS: { label: string; slug: string; blurb: string; test: RegExp }[] = [
     test: /program|wpilib|code|software|pid|simulation|pathplanner|choreo|odometry|dashboards|advantagescope|java-vs/i,
   },
   {
-    label: "Electrical & Power",
+    label: "Electrical & power",
     slug: "electrical-power",
     blurb: "Wiring, the control system, motors, and the vendor ecosystems.",
     test: /wire|electrical|can-bus|pdh|roborio|motors|control-system|power|ctre|rev-robotics|phoenix|spark|talon/i,
   },
   {
-    label: "Vision & Sensors",
+    label: "Vision & sensors",
     slug: "vision-sensors",
     blurb: "AprilTags, Limelight, PhotonVision, encoders and gyros.",
     test: /apriltag|limelight|photonvision|vision|sensors/i,
   },
   {
-    label: "CAD & Design",
+    label: "CAD & design",
     slug: "cad-design",
     blurb: "Choosing a CAD package, and modelling your first parts.",
     test: /cad|onshape|solidworks/i,
   },
   {
-    label: "Scouting & Strategy",
+    label: "Scouting & strategy",
     slug: "scouting-strategy",
     blurb: "Match data, picklists, alliance selection, and drive team.",
     test: /scout|picklist|opr|epa|statbotics|blue-alliance|alliance-selection|defense|ranking-points|districts|world-championship|drive-team/i,
   },
   {
-    label: "Awards, Money & Outreach",
+    label: "Awards, money & outreach",
     slug: "awards-money-outreach",
     blurb: "Impact Award, sponsorship, grants, budgets and scholarships.",
     test: /impact|award|sponsor|grant|scholarship|budget|fund/i,
   },
   {
-    label: "Season & Events",
+    label: "Season & events",
     slug: "season-events",
     blurb: "Calendars, kickoff, the offseason, and what is coming in 2027.",
     test: /2027|calendar|offseason|biocore|systemcore|kit-of-parts|build-season/i,
   },
 ];
 const FALLBACK_DESK = {
-  label: "Field Notes",
+  label: "Field notes",
   slug: "field-notes",
   blurb: "Everything else worth writing down.",
 };
@@ -221,12 +222,14 @@ export default async function BlogPage() {
             </div>
           </div>
 
+          {/* Cover overflows a square frame by 16/9, so sizes asks for that
+              much more than the frame, or the phone's screen goes soft. */}
           <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
             <Still
               name="robotWithPhone"
               ratio="1 / 1"
               preload
-              sizes="(min-width: 1024px) 40vw, 100vw"
+              sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
             />
           </div>
         </div>
@@ -257,9 +260,9 @@ export default async function BlogPage() {
               <li key={a.slug} className="flex">
                 <Link href={`/blog/${a.slug}`} className="tile group w-full p-[var(--card-pad)]">
                   <span className="label">{a.readMins} min read</span>
-                  <h3 className="h3 mt-2">{a.title}</h3>
+                  <h3 className="h3 mt-2">{undash(a.title)}</h3>
                   <span className="mt-3 line-clamp-3 text-[15px] leading-[1.55] text-muted">
-                    {a.description}
+                    {undash(a.description)}
                   </span>
                   <span className="mt-auto inline-flex items-center gap-2 pt-6 font-medium">
                     <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
@@ -328,11 +331,11 @@ export default async function BlogPage() {
                     <span className="min-w-0 lg:col-span-9">
                       <span className="block text-[18px] font-medium leading-snug">
                         <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
-                          {a.title}
+                          {undash(a.title)}
                         </span>
                       </span>
                       <span className="mt-1.5 block max-w-[72ch] text-[15px] leading-[1.55] text-muted">
-                        {a.description}
+                        {undash(a.description)}
                       </span>
                     </span>
                     <span className="flex items-center justify-between gap-4 text-[14px] text-muted lg:col-span-3 lg:justify-end">
@@ -353,16 +356,22 @@ export default async function BlogPage() {
       {/* ===================== THE NEWSLETTER =====================
           One ask, at the bottom, after the reader has seen everything on
           offer. The page's one dark band, joined to the footer. */}
-      <PhotoBand name="fieldWide" labelledBy="news-h" tint={0.25} flushFoot>
-        <h2 id="news-h" className="h2">
-          One email when a new article goes up
-        </h2>
-        <p className="lead mt-5">
-          Nothing else gets sent. The articles stay free and readable without an
-          account either way, so this is only for people who would rather not
-          check back.
-        </p>
-        <NewsletterForm className="mt-8" />
+      {/* The wide field, high and dark: its plain wall is the darkest quiet
+          side of any still, so the form's small hint stays readable. The
+          bottom padding lifts the words off the rail at 1024 and up. The
+          form's own hint already promises one email and nothing else, so
+          the lead doesn't say it twice. */}
+      <PhotoBand name="fieldWide" labelledBy="news-h" focus="20% 0%" tint={0.45} flushFoot>
+        <div className="lg:pb-20">
+          <h2 id="news-h" className="h2">
+            One email when a new article goes up
+          </h2>
+          <p className="lead mt-5">
+            The articles stay free and readable without an account either way.
+            This is only for people who would rather not check back.
+          </p>
+          <NewsletterForm className="mt-8" />
+        </div>
       </PhotoBand>
     </>
   );

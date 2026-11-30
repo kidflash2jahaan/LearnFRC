@@ -65,7 +65,9 @@ export function RankStamp({
           {figures.map((f, i) => (
             <div
               key={f.label}
-              className={`flex min-w-0 flex-col-reverse px-4 py-5 sm:px-6 ${i > 0 ? "border-l border-line" : ""}`}
+              // justify-end is the top in a reversed column, so the figures
+              // line up if a label wraps; the side padding matches the body's.
+              className={`flex min-w-0 flex-col-reverse justify-end px-[18px] py-5 sm:px-7 ${i > 0 ? "border-l border-line" : ""}`}
             >
               <dt className="label mt-2">{f.label}</dt>
               <dd className="num text-[clamp(24px,2.4vw,32px)]">{f.value}</dd>

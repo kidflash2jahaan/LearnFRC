@@ -699,11 +699,13 @@ export function TeachForm({
           Nothing you write here is shown to students or on your profile. Only LearnFRC&rsquo;s reviewers read it.
         </p>
         <p className="mt-5 font-medium">Have these ready:</p>
-        <ul className="prose mt-2 text-[16px]">
-          <li>The FRC seasons you&rsquo;ve done, your team number each year, and the official events you went to.</li>
-          <li>One LearnFRC lesson you know well enough to teach.</li>
-          <li>If you like, the name and email of a mentor or coach on your team.</li>
-        </ul>
+        <div className="prose mt-2 text-[16px]">
+          <ul>
+            <li>The FRC seasons you&rsquo;ve done, your team number each year, and the official events you went to.</li>
+            <li>One LearnFRC lesson you know well enough to teach.</li>
+            <li>If you like, the name and email of a mentor or coach on your team.</li>
+          </ul>
+        </div>
 
         <div className="well mt-6">
           <p className="label">What the reviewer sees</p>
@@ -1159,11 +1161,13 @@ export function TeachForm({
                   <SectionLegend title="Two situations" />
                   <div className="well">
                     <p className="font-medium">The teacher code</p>
-                    <ul className="prose mt-2.5 text-[15px]">
-                      {TEACHER_CODE.map((rule) => (
-                        <li key={rule}>{rule}</li>
-                      ))}
-                    </ul>
+                    <div className="prose mt-2.5 text-[15px]">
+                      <ul>
+                        {TEACHER_CODE.map((rule) => (
+                          <li key={rule}>{rule}</li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
                   <p className="max-w-[64ch] text-[16px] leading-[1.6]">
                     There&rsquo;s no single right answer. Tell us what you&rsquo;d actually do and say.

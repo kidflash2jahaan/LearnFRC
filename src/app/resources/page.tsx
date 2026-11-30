@@ -5,6 +5,7 @@ import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
 import { Still } from "@/components/ui/still";
 import { EmptyState } from "@/components/ui/empty-state";
+import { undash } from "@/components/guides/undash";
 import { ShelfBin } from "./_toolbox-panel";
 import { ShelfRail, type RailItem } from "./_shelf-rail";
 
@@ -75,12 +76,14 @@ export default async function ResourcesPage() {
             </div>
           </div>
 
+          {/* Cover overflows a square frame by 16/9, so sizes asks for that
+              much more than the frame, or the close-up goes soft. */}
           <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
             <Still
               name="robotMechanism"
               ratio="1 / 1"
               preload
-              sizes="(min-width: 1024px) 40vw, 100vw"
+              sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
             />
           </div>
         </div>
@@ -157,11 +160,14 @@ export default async function ResourcesPage() {
               </p>
               <div className="card card--flush">
                 <div className="scroll-x">
-                  <table className="table table--boxed min-w-[34rem]">
+                  {/* Under 640 the table stacks into a plain list, each
+                      host printed under its title, rather than a scroller
+                      that hides the host column off to the right. */}
+                  <table className="table table--boxed max-sm:block sm:min-w-[34rem]">
                     <caption className="sr-only">
                       Sources cited by the LearnFRC lessons, grouped by department
                     </caption>
-                    <thead>
+                    <thead className="max-sm:hidden">
                       <tr>
                         <th scope="col">Source</th>
                         <th scope="col">Host</th>
@@ -169,18 +175,18 @@ export default async function ResourcesPage() {
                     </thead>
 
                     {withSources.map((dept) => (
-                      <tbody key={dept.slug}>
-                        <tr>
+                      <tbody key={dept.slug} className="max-sm:block">
+                        <tr className="max-sm:block">
                           {/* A grouping header row, so a screen reader
                               announces the department once for the block
                               instead of repeating it into every line. */}
                           <th
                             scope="colgroup"
                             colSpan={2}
-                            className="whitespace-normal border-line pt-7 text-[16px] font-medium text-[var(--text)]"
+                            className="whitespace-normal border-line pt-7 text-[16px] font-medium text-[var(--text)] max-sm:block"
                           >
                             {dept.name}
-                            <span className="ml-3 text-[14px] font-normal text-muted">
+                            <span className="ml-3 inline-block whitespace-nowrap text-[14px] font-normal text-muted">
                               {dept.sources.length > SOURCES_PER_DEPT
                                 ? `first ${SOURCES_PER_DEPT} of ${dept.sources.length}`
                                 : `${dept.sources.length} cited`}
@@ -189,24 +195,29 @@ export default async function ResourcesPage() {
                         </tr>
 
                         {dept.sources.slice(0, SOURCES_PER_DEPT).map((source, i) => (
-                          <tr key={`${dept.slug}-${i}`}>
+                          <tr key={`${dept.slug}-${i}`} className="max-sm:block">
                             {/* The cell padding is zeroed and the height
                                 carried by the link, so the 44px target and the
                                 table's own padding don't stack. */}
-                            <td className="py-0 align-middle">
+                            <td className="py-0 align-middle max-sm:block">
                               <a
                                 href={source.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="group flex min-h-11 items-center font-medium text-[var(--text)] no-underline"
+                                className="group flex min-h-11 items-center font-medium text-[var(--text)] no-underline max-sm:py-2.5"
                               >
-                                <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
-                                  {source.title}
+                                <span>
+                                  <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                                    {undash(source.title)}
+                                  </span>
+                                  <span className="vh"> (opens in a new tab)</span>
+                                  <span className="mt-0.5 block text-[13px] font-normal text-muted sm:hidden">
+                                    {source.host}
+                                  </span>
                                 </span>
-                                <span className="vh"> (opens in a new tab)</span>
                               </a>
                             </td>
-                            <td className="whitespace-nowrap py-0 align-middle text-[14px] text-muted">
+                            <td className="whitespace-nowrap py-0 align-middle text-[14px] text-muted max-sm:hidden">
                               {source.host}
                             </td>
                           </tr>
