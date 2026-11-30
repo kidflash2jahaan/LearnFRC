@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { MissingSheet } from "./_not-found/field-radar";
 import { RouteRecovery } from "./_not-found/route-recovery";
 import { Arrow } from "@/components/ui/icons";
 
 /**
- * The 404. One job: get the reader to the page they meant. Words on the
- * left, the wide empty field on the right, then the four ways out as rows.
+ * The 404. One job: get the reader to the page they meant. The words on
+ * eight columns, then the four ways out as rows. No picture: no still has
+ * anything to do with a missing page.
  *
  * Server Component. The only client code on the page is the recovery list,
  * which has to read the URL that was actually requested.
@@ -36,8 +36,8 @@ const ROUTES = [
 export default function NotFound() {
   return (
     <div className="wrap page">
-      <div className="split items-center">
-        <div className="split__text">
+      <div className="g12">
+        <div className="col-span-8 max-lg:col-span-12">
           <h1 className="h1">We can&rsquo;t find that page</h1>
           <p className="lead mt-5">
             That&rsquo;s a 404: the link points at something this site has never had, or at
@@ -55,10 +55,6 @@ export default function NotFound() {
           </div>
 
           <RouteRecovery />
-        </div>
-
-        <div className="split__ui">
-          <MissingSheet />
         </div>
       </div>
 

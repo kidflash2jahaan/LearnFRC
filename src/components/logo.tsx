@@ -4,12 +4,13 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { signedInHref } from "@/lib/signed-in-routes";
 import { useViewerSignedIn } from "@/lib/signed-in-viewer";
+import { Wordmark } from "@/components/wordmark";
 
 /**
- * The LearnFRC wordmark: "learn" in Funnel Display 700, then "FRC" in ink
- * inside the rounded green box, the robot-enabled light switched on. The box
- * springs a little on hover. Size it with a font-size on `className` (the
- * header uses 23px, the footer the same) or on `textClassName`.
+ * The LearnFRC wordmark as the home link: "learn", then "FRC" in ink inside
+ * the rounded green box (drawn in components/wordmark.tsx). The box springs a
+ * little on hover. Size it with a font-size on `className` (the header uses
+ * 23px, the footer the same) or on `textClassName`.
  *
  * Home is the dashboard for a signed-in reader (src/lib/signed-in-routes.ts).
  * The middleware would redirect "/" there anyway; pointing straight at it once
@@ -36,10 +37,7 @@ export function Logo({
       aria-label="LearnFRC, home"
       className={cn("wordmark text-[23px]", className)}
     >
-      <span className={cn("inline-flex items-center gap-[5px]", textClassName)}>
-        <span className="wordmark__learn">learn</span>
-        <span className="wordmark__frc">FRC</span>
-      </span>
+      <Wordmark className={textClassName} />
     </Link>
   );
 }

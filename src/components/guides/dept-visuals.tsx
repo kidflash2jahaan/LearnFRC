@@ -16,6 +16,8 @@ import type { StillName } from "@/components/ui/stills";
  * STILLS. Which trailer render suits which department, from docs/DESIGN.md
  * section 5. The page also needs a second, different still for its closing
  * band (never the same still twice on a page), which `deptCloseStill` picks.
+ * A department no still shows (Business, Media, Impact Award, Safety) gets
+ * none: its pages are type-led and its closing band is plain ink.
  */
 
 /** The filled green part: springs on the parent's hover, still under reduced motion. */
@@ -138,19 +140,21 @@ export function DeptPictogram({
   );
 }
 
-/** The still that leads a department's page (and its module pages). */
+/**
+ * The still that leads a department's page (and its module pages), only where
+ * the picture shows the job. Business, Media, Impact Award and Safety are left
+ * out on purpose: no trailer still shows fundraising, outreach, the award or
+ * shop safety, and a robot beside them would be decoration.
+ */
 const DEPT_STILL: Record<string, StillName> = {
   "getting-started": "robotOnField",
   "mechanical-build": "robotMechanism",
   "cad-design": "robotMechanism",
-  "programming-software": "robotOnField",
+  // a phone open on a swerve-offset article beside the drivetrain it calibrates
+  "programming-software": "robotWithPhone",
   "electrical-wiring": "canWiring",
-  "business-operations": "robotWithPhone",
-  "media-outreach": "robotWithPhone",
-  "impact-award": "robotOnField",
   "scouting-strategy": "fieldWide",
   "drive-team": "fieldWide",
-  safety: "robotMechanism",
 };
 
 /**
@@ -163,12 +167,20 @@ const STILL_CROP: Partial<Record<StillName, { focus: string; zoom?: number; orig
   fieldWide: { focus: "18% 70%" },
 };
 
-export function deptStill(slug: string): { name: StillName; focus?: string; zoom?: number; origin?: string } {
-  const name = DEPT_STILL[slug] ?? "robotMechanism";
-  return { name, ...STILL_CROP[name] };
+/** The department's hero still and its crop, or null when no still fits. */
+export function deptStill(
+  slug: string,
+): { name: StillName; focus?: string; zoom?: number; origin?: string } | null {
+  const name = DEPT_STILL[slug];
+  return name ? { name, ...STILL_CROP[name] } : null;
 }
 
-/** The closing photo band's still: the lit robot, unless the header already uses it. */
-export function deptCloseStill(slug: string): StillName {
-  return deptStill(slug).name === "robotOnField" ? "fieldWide" : "robotOnField";
+/**
+ * The closing band's still: the lit robot, unless the header already uses it.
+ * Null when the department has no still, so its band is plain ink.
+ */
+export function deptCloseStill(slug: string): StillName | null {
+  const hero = deptStill(slug);
+  if (!hero) return null;
+  return hero.name === "robotOnField" ? "fieldWide" : "robotOnField";
 }

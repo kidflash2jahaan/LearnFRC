@@ -13,6 +13,10 @@ import { stills, type StillName, type TrailerStill } from "@/components/ui/still
  * .lead already have their night colours. One per page at most, and never
  * the same still twice on a page.
  *
+ * `name={null}` draws the same band with no photo: plain ink, the words on
+ * columns 1 to 7, for a page no still relates to. Better no picture than one
+ * that has nothing to do with the page.
+ *
  *   <PhotoBand name="robotOnField" labelledBy="close-h">
  *     <h2 className="h2" id="close-h">Started by a student on FRC team 5835</h2>
  *     <p className="lead mt-5">...</p>
@@ -33,7 +37,8 @@ export function PhotoBand({
   children,
   flushFoot = false,
 }: {
-  name?: StillName;
+  /** null for a plain ink band with no photo. */
+  name?: StillName | null;
   still?: TrailerStill;
   /** Which side of the photo the words sit on at 1024+. */
   side?: "left" | "right";
@@ -48,26 +53,29 @@ export function PhotoBand({
   /** Set on the last band of a page so the ink footer joins it with no gap. */
   flushFoot?: boolean;
 }) {
-  const s = still ?? stills[name];
+  const s = still ?? (name ? stills[name] : null);
   return (
     <section
       className={cn("band-night photo-band", className)}
       data-side={side}
       aria-labelledby={labelledBy}
       {...(flushFoot ? { "data-flush-foot": "" } : {})}
+      {...(s ? {} : { "data-plain": "" })}
       style={{ "--photo-tint": tint } as React.CSSProperties}
     >
-      <div className="photo-band__media">
-        <Image
-          src={s.src}
-          alt={s.alt}
-          fill
-          sizes="100vw"
-          placeholder="blur"
-          preload={preload}
-          style={{ objectPosition: focus ?? s.focus }}
-        />
-      </div>
+      {s ? (
+        <div className="photo-band__media">
+          <Image
+            src={s.src}
+            alt={s.alt}
+            fill
+            sizes="100vw"
+            placeholder="blur"
+            preload={preload}
+            style={{ objectPosition: focus ?? s.focus }}
+          />
+        </div>
+      ) : null}
       <div className="wrap g12">
         <div className="photo-band__text">{children}</div>
       </div>

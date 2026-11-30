@@ -3,7 +3,6 @@ import Link from "next/link";
 import { ReportForm } from "@/components/report-form";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { EnterTitle } from "@/components/motion/primitives";
-import { Still } from "@/components/ui/still";
 import { Arrow } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
@@ -124,12 +123,10 @@ export default function ContactPage() {
         </p>
       </div>
 
-      {/* ---- beside it: a still, and what the form is for ---- */}
+      {/* ---- beside it: what the form is for. No picture: no still has
+          anything to do with getting in touch. ---- */}
       <aside className="col-span-4 col-start-9 self-start max-lg:col-span-12 max-lg:col-start-1 lg:sticky lg:top-[calc(var(--nav)+24px)]">
-        <div className="max-lg:hidden" data-enter-media>
-          <Still name="robotMechanism" ratio="4 / 3" sizes="(min-width: 1280px) 547px, 43vw" preload />
-        </div>
-        <section aria-labelledby="uses" className="lg:mt-8">
+        <section aria-labelledby="uses">
           <h2 id="uses" className="h4">
             What this is for
           </h2>

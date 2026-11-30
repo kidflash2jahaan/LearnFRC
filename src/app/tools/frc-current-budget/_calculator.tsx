@@ -535,7 +535,13 @@ export default function CurrentBudgetCalculator({
         title="Current budget and brownout calculator"
         lead="Can it all run at once, or does the robot go dark? List every motor, set the smart current limits you actually configured, and see the total against the 120 A main breaker and the roboRIO brownout line before a match finds it for you."
         note="Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and brownout figures come from WPILib. Bus voltage sag is a first-order estimate, not a promise."
+        // Cropped to the drive motors and their wiring at the left of the
+        // still, clear of the phone: the motors are what this tool adds up.
         still="robotWithPhone"
+        alt="Two motors on a robot's frame, wired with twisted CAN cable, beside a pneumatic regulator and blue tubing"
+        zoom={2}
+        origin="0% 26%"
+        focus="0% 50%"
       />
 
       {/* The calculator: the pack and the load list on the left, the verdict

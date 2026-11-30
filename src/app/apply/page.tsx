@@ -5,7 +5,6 @@ import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { classesVisible } from "@/lib/classes/config";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
-import { Still } from "@/components/ui/still";
 
 export const metadata: Metadata = {
   title: "Apply",
@@ -35,8 +34,9 @@ export default async function ApplyPage() {
 
   return (
     <div className="wrap page">
-      <section className="enter split items-center">
-        <div className="split__text">
+      {/* No picture: no still has anything to do with a closed application. */}
+      <section className="enter g12">
+        <div className="col-span-7 max-lg:col-span-12">
           <EnterTitle className="h1">Nothing to apply for right now</EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
             LearnFRC isn&rsquo;t taking applications at the moment. The lessons are all still yours, free.
@@ -54,11 +54,6 @@ export default async function ApplyPage() {
             </a>
             .
           </p>
-        </div>
-        <div className="split__ui" data-enter-media>
-          <div data-enter-photo>
-            <Still name="fieldWide" ratio="4 / 3" preload sizes="(min-width: 1024px) 40vw, 100vw" />
-          </div>
         </div>
       </section>
     </div>

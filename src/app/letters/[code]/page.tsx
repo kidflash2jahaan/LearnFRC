@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { PrintButton } from "@/components/certificate/print-button";
 import { ArrowBack } from "@/components/ui/icons";
+import { Wordmark } from "@/components/wordmark";
 import { InviteQr } from "@/components/team/invite-qr";
 import { FIRST_DISCLAIMER } from "@/lib/applications";
 import { SITE_URL, classesVisible } from "@/lib/classes/config";
@@ -73,8 +74,7 @@ const PRINT_CSS = `
 function Mark() {
   return (
     <span className="wordmark min-h-0 text-[26px]" aria-hidden="true">
-      <span className="wordmark__learn">learn</span>
-      <span className="wordmark__frc">FRC</span>
+      <Wordmark />
     </span>
   );
 }

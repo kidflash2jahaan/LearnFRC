@@ -3,7 +3,6 @@ import { loadResources, SOURCES_PER_DEPT } from "@/lib/app/resources";
 import { FeedbackForm } from "@/components/feedback-form";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
-import { Still } from "@/components/ui/still";
 import { EmptyState } from "@/components/ui/empty-state";
 import { undash } from "@/components/guides/undash";
 import { ShelfBin } from "./_toolbox-panel";
@@ -53,10 +52,12 @@ export default async function ResourcesPage() {
 
   return (
     <>
-      {/* ===================== HERO ===================== */}
-      <section className="enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center" aria-labelledby="resources-h">
-        <div className="g12 items-center gap-y-10">
-          <div className="col-span-12 lg:col-span-6">
+      {/* ===================== HERO =====================
+          Type-led, no picture: no still shows docs, software or a vendor's
+          shelf, and a robot beside a page of links would be decoration. */}
+      <section className="enter wrap page" aria-labelledby="resources-h">
+        <div className="g12">
+          <div className="col-span-12 lg:col-span-8">
             <EnterTitle id="resources-h" className="h1">
               The FRC docs, software and vendors worth bookmarking
             </EnterTitle>
@@ -74,17 +75,6 @@ export default async function ResourcesPage() {
                 What the lessons cite
               </a>
             </div>
-          </div>
-
-          {/* Cover overflows a square frame by 16/9, so sizes asks for that
-              much more than the frame, or the close-up goes soft. */}
-          <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
-            <Still
-              name="robotMechanism"
-              ratio="1 / 1"
-              preload
-              sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
-            />
           </div>
         </div>
       </section>

@@ -13,6 +13,7 @@ import { ShareButton } from "@/components/share-button";
 import { TeamChallenge } from "@/components/team-challenge";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow, ArrowBack } from "@/components/ui/icons";
+import { Wordmark } from "@/components/wordmark";
 import { CertificateSeal, SealProgress } from "./_seal";
 
 export const dynamic = "force-dynamic";
@@ -221,8 +222,7 @@ export default async function CertificatePage({
           <p className="flex justify-center" data-enter-item="1">
             <span className="wordmark text-[28px]">
               <span className="vh">LearnFRC</span>
-              <span className="wordmark__learn" aria-hidden="true">learn</span>
-              <span className="wordmark__frc" aria-hidden="true">FRC</span>
+              <Wordmark />
             </span>
           </p>
 

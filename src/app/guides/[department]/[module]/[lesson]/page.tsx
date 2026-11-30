@@ -221,10 +221,14 @@ export default async function LessonPage({
   // The video's poster. YouTube's own thumbnails were drawn in the old
   // notebook look (graph paper, tape, marker), so the poster is the trailer
   // still that suits the department instead. The stills with words or an old
-  // screen burned in fall back to the lit robot.
-  const deptPick = deptStill(dept.slug).name;
-  const posterName: StillName =
-    deptPick === "canWiring" || deptPick === "robotWithPhone" ? "robotOnField" : deptPick;
+  // screen burned in fall back to the lit robot. A department no still shows
+  // gets no picture (null): the frame's ink and the play badge.
+  const deptPick = deptStill(dept.slug)?.name;
+  const posterName: StillName | null = !deptPick
+    ? null
+    : deptPick === "canWiring" || deptPick === "robotWithPhone"
+      ? "robotOnField"
+      : deptPick;
 
   return (
     <MyProgressProvider>
@@ -410,7 +414,7 @@ export default async function LessonPage({
                 </p>
                 <YouTubeFacade
                   videoId={body.youtube_id}
-                  poster={stills[posterName].src}
+                  poster={posterName ? stills[posterName].src : null}
                   title={`${les.title}, the LearnFRC video`}
                   sizes="(min-width: 1280px) 628px, (min-width: 1024px) 66vw, 100vw"
                   label="Play the video"

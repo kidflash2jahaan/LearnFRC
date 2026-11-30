@@ -225,9 +225,10 @@ export default async function LeaderboardPage() {
       )}
 
       {/* ===================== THE CLOSE =====================
-          The one dark photo band on the page: how a name gets onto the
-          board, and how many people it's already on. Joins the footer. */}
-      <PhotoBand name="robotOnField" labelledBy="xp-h" tint={0.4} flushFoot>
+          The one dark band on the page: how a name gets onto the board, and
+          how many people it's already on. Plain ink: no still has anything
+          to do with XP or a ranking. Joins the footer. */}
+      <PhotoBand name={null} labelledBy="xp-h" flushFoot>
         <h2 id="xp-h" className="h2">
           Finish a lesson, pass its quiz, earn the XP
         </h2>

@@ -774,10 +774,11 @@ export default async function ModulePage({
 
       {/* ================= HERO =================
           Where this module sits, what it is, and the way in, with the
-          department's still beside it. Enters once on load. */}
+          department's still beside it. A department no still shows gets the
+          words on eight columns and no picture. Enters once on load. */}
       <section className="enter wrap page pb-[clamp(24px,3vw,40px)]">
         <div className="g12 items-center gap-y-10">
-          <div className="col-span-7 max-lg:col-span-12">
+          <div className={heroStill ? "col-span-7 max-lg:col-span-12" : "col-span-8 max-lg:col-span-12"}>
             <nav aria-label="Breadcrumb" data-enter-item="1">
               <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
                 <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
@@ -829,22 +830,24 @@ export default async function ModulePage({
             )}
           </div>
 
-          <div
-            className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
-            data-enter-media
-          >
-            <div data-enter-photo>
-              <Still
-                name={heroStill.name}
-                focus={heroStill.focus}
-                zoom={heroStill.zoom}
-                origin={heroStill.origin}
-                ratio="4 / 3"
-                preload
-                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
-              />
+          {heroStill ? (
+            <div
+              className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
+              data-enter-media
+            >
+              <div data-enter-photo>
+                <Still
+                  name={heroStill.name}
+                  focus={heroStill.focus}
+                  zoom={heroStill.zoom}
+                  origin={heroStill.origin}
+                  ratio="4 / 3"
+                  preload
+                  sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+                />
+              </div>
             </div>
-          </div>
+          ) : null}
         </div>
       </section>
 

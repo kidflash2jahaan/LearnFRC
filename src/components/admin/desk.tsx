@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Still } from "@/components/ui/still";
 import { ArrowBack } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 
@@ -147,9 +146,9 @@ export function Said({ label, extra, children }: { label: ReactNode; extra?: Rea
 }
 
 /**
- * What a signed-in account without the right role sees. The words say why,
- * the button goes somewhere useful, and the one still on the desks sits
- * beside it at 1024+.
+ * What a signed-in account without the right role sees. The words say why
+ * and the button goes somewhere useful. No picture: no still has anything to
+ * do with a locked admin desk.
  */
 export function AdminLocked({
   title,
@@ -164,18 +163,13 @@ export function AdminLocked({
 }) {
   return (
     <div className="wrap page">
-      <div className="split items-center">
-        <div className="split__text">
-          <h1 className="h2">{title}</h1>
-          <p className="lead mt-5">{children}</p>
-          <div className="mt-8">
-            <Link href={href} className="btn btn--go">
-              {action}
-            </Link>
-          </div>
-        </div>
-        <div className="split__ui">
-          <Still name="robotMechanism" ratio="4 / 3" sizes="(min-width: 1024px) 40vw, 100vw" />
+      <div className="max-w-[640px]">
+        <h1 className="h2">{title}</h1>
+        <p className="lead mt-5">{children}</p>
+        <div className="mt-8">
+          <Link href={href} className="btn btn--go">
+            {action}
+          </Link>
         </div>
       </div>
     </div>

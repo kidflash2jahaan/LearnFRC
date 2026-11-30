@@ -262,10 +262,10 @@ export default async function PublicProfilePage({
       )}
 
       {/* ===================== THE WAY IN =====================
-          The page's one dark photo band, joined to the footer. */}
+          The page's one dark band, joined to the footer. Plain ink: no still
+          has anything to do with someone's profile. */}
       <PhotoBand
-        name="robotOnField"
-        tint={0.35}
+        name={null}
         labelledBy="way-in-h"
         flushFoot
         className="mt-[clamp(72px,9vw,128px)]"

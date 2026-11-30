@@ -50,7 +50,7 @@ No violet. No gradients. No glass or blur. No graph-paper grid.
 
 Two faces, loaded in `src/app/layout.tsx` with `next/font` (variable, wght 300 to 800):
 
-- **Funnel Display** (`font-display`, `var(--f-display)`): headings at 500, figures at 500, the wordmark at 700 and nowhere else at 700.
+- **Funnel Display** (`font-display`, `var(--f-display)`): headings at 500, figures at 500, the wordmark at 700 and nowhere else at 700 (the wordmark is drawn from the 700 outlines, see Shared chrome).
 - **Funnel Sans** (`font-sans`, the default, `var(--f-text)`): body 400, labels and buttons 500, bold in prose 600.
 - Code uses the system mono stack (`font-code`, `var(--f-code)`). `<code>`, `<pre>` and `<kbd>` get it by default.
 
@@ -280,7 +280,7 @@ Shared by the homepage and the lesson: `.q` (add `.is-done` once answered), `.q_
 ### Dark band and photos
 
 - `.band-night`: the ink ground. Inside it every primitive switches itself to its night colours: `.btn--go` stays green, `.btn--line` becomes a night surface, `.link` turns green, inputs go dark, LEDs keep their halo, focus rings turn `--go`. Use `.btn--night` for a secondary button.
-- `<PhotoBand>` (`ui/photo-band`): a trailer still full bleed as a dark band (the Night Shift look). At 1024+ the words sit on columns 8 to 12 (`side="left"` for 1 to 5) over the photo's quiet side with a flat ink tint (never a gradient); below 1024 the photo stacks on top and the words sit on ink. One per page at most.
+- `<PhotoBand>` (`ui/photo-band`): a trailer still full bleed as a dark band (the Night Shift look). At 1024+ the words sit on columns 8 to 12 (`side="left"` for 1 to 5) over the photo's quiet side with a flat ink tint (never a gradient); below 1024 the photo stacks on top and the words sit on ink. One per page at most. `name={null}` draws the same band as plain ink with the words on columns 1 to 7, for a page no still relates to.
 
 ```tsx
 import { PhotoBand } from "@/components/ui/photo-band";
@@ -323,7 +323,7 @@ The h1 rises word by word out of masks (700ms, 40ms apart), then each `data-ente
 
 ### Icons
 
-`ui/icons`: `Arrow`, `ArrowBack`, `ArrowOut` (offsite), `Caret`, `SearchIcon`, `MenuIcon`, `CloseIcon`, `PlayIcon`, `CheckCircle`, `MinusIcon`, `PlusIcon`, `OptMark`. One 18px grid, 1.8 stroke. Department pictograms are drawn per job in the mockup (a stroke icon with one `--go` filled part that springs on tile hover); build them as inline SVG in the page that owns them, never emoji, never a stock icon set. They are built: `DeptPictogram` in `src/components/guides/dept-visuals.tsx` (`<DeptPictogram slug="safety" />`, 52px, 44px on phones; its green part springs when a `.group` parent is hovered). The same file maps each department to its trailer still (`deptStill(slug)`, with its crop) and a second, different still for a closing band (`deptCloseStill(slug)`). `lucide-react` is installed; if you use it, set `strokeWidth={1.8}` so it matches.
+`ui/icons`: `Arrow`, `ArrowBack`, `ArrowOut` (offsite), `Caret`, `SearchIcon`, `MenuIcon`, `CloseIcon`, `PlayIcon`, `CheckCircle`, `MinusIcon`, `PlusIcon`, `OptMark`. One 18px grid, 1.8 stroke. Department pictograms are drawn per job in the mockup (a stroke icon with one `--go` filled part that springs on tile hover); build them as inline SVG in the page that owns them, never emoji, never a stock icon set. They are built: `DeptPictogram` in `src/components/guides/dept-visuals.tsx` (`<DeptPictogram slug="safety" />`, 52px, 44px on phones; its green part springs when a `.group` parent is hovered). The same file maps each department to its trailer still (`deptStill(slug)`, with its crop) and a second, different still for a closing band (`deptCloseStill(slug)`); both are null for a department no still shows. `lucide-react` is installed; if you use it, set `strokeWidth={1.8}` so it matches.
 
 ## 3. Layout patterns
 
@@ -362,16 +362,16 @@ The trailer stills are 3D renders from LearnFRC's own trailer (`public/images/tr
 
 | Still | What it is | Suits |
 |---|---|---|
-| `robotOnField` | the lit 5835 robot on a dark field | the home hero's path card, `<PhotoBand>`, About, For teams, signup. The best one |
-| `robotMechanism` | dark close-up of frame, motors, tubing | Guides index, Mechanical and CAD departments, Tools, login |
-| `fieldWide` | a wide dark field, the robot small at the left | the home close (framed, linked to the trailer), 404, Paths, Classes, Drive Team and Scouting departments, anywhere words sit beside it. Motion-blurred, so never zoom into the robot. Full bleed, its railing runs through any text that reaches the middle of the band, so keep the words high (`lg:items-start`) or frame it |
-| `robotWithPhone` | a phone with an article, leaning on the robot | Dashboard empty state, Start, Bookmarks, the app section |
+| `robotOnField` | the lit 5835 robot on a dark field | the home hero's path card, `<PhotoBand>`, About, For teams, signup, Getting Started. The best one |
+| `robotMechanism` | dark close-up of frame, motors, tubing | Guides index, Mechanical and CAD departments, the deflection tool |
+| `fieldWide` | a wide dark field, the robot small at the left | the home close (framed, linked to the trailer), Paths, Classes, Drive Team and Scouting departments, anywhere words sit beside it. Motion-blurred, so never zoom into the robot. Full bleed, its railing runs through any text that reaches the middle of the band, so keep the words high (`lg:items-start`) or frame it |
+| `robotWithPhone` | a phone with an article, leaning on the robot | Programming department, Dashboard empty state, Bookmarks, the blog hero, login. Its left edge, zoomed 2 (`origin="0% 26%"`), is two wired motors with no phone: the current-budget tool |
 | `canWiring` | CAN wires in a lever connector | Electrical department, wire-gauge tool, a blog article's next step. Has a "can bus" label burned in at top left: crop it out with `zoom` (`focus="45% 50%" zoom={1.45} origin="50% 100%"` is clean at 4/5, 4/3 and 16/10) or a square crop held right |
 | `quizAndGear` | a phone quiz beside a blue gear | only zoomed to the gear on the gear-ratio tool (`ratio="16 / 10" zoom={1.9} origin="82% 100%"`). A banner, handwriting and a marker ring are burned in everywhere else |
 | `tabletLesson` | an iPad on a scouting lesson | DON'T USE: the old site UI, blue marker strokes and graph paper are burned in, and no crop removes them |
 | `phoneLesson` | a phone on a safety lesson by a caster | DON'T USE: the old site UI, marker strokes and graph paper are burned in, and no crop removes them |
 
-Rules: never the same still twice on a page; one `preload` per page at most (the hero image); always pass a real `sizes`; alt says what is in the picture, not what it means; decorative duplicates get `alt=""`. No captions, no credits under pictures, no stock photos of other teams' robots.
+Rules: a still goes only where it shows what the page is about. When none does, the page has no picture: a type-led hero (the words on eight columns, only as tall as they are) and a plain ink band. That covers the Business, Media, Impact Award and Safety departments (and their modules, lesson video posters and article bridges), the Impact Award path, contact, the 404, resources, the leaderboard, profiles, the newsletter, admin, legal and settings. Never the same still twice on a page; one `preload` per page at most (the hero image); always pass a real `sizes`; alt says what is in the picture, not what it means; decorative duplicates get `alt=""`. No captions, no credits under pictures, no stock photos of other teams' robots.
 
 ## 6. Copy rules
 
@@ -433,6 +433,8 @@ What the compat layer can't fix, and you must when you convert: `border-2 border
 
 - **Header** (`components/navbar.tsx`): sticky, 72px, on the ground with a hairline once you scroll. Wordmark; Learn, Classes (while visible), Paths, Tools; More (Videos, Articles, Glossary, Resources, Leaderboard, For teams or My team); Search (the ⌘K palette); Sign in and Get started (an ink button, so the page's own main action stays the only green on the screen), or the account menu. Under 1024 everything folds into one full-screen menu. z-index 40; menus 50; the phone menu and the palette 60.
 - **Footer** (`components/footer.tsx`): one ink band with every link, the newsletter, the live counts, the accuracy note and FIRST's trademark notice word for word (`FirstTrademarkNotice`). It has a top margin; a page that ends in a dark band sets `data-flush-foot` (or `<PhotoBand flushFoot>`) on it so the two join.
+- **Wordmark** (`<Logo>` for the home link, `<Wordmark>` from `components/wordmark.tsx` anywhere else): "learn" then FRC in the green box, drawn as Funnel Display 700 outlines so the spacing and the box never shift. Size it with font-size; it is 0.85em tall. `<Wordmark label="LearnFRC" />` when it is the only name on the page. Link previews draw the same paths with `ogWordmark(height)` from `app/_og/wordmark.tsx`. Never rebuild it from live text.
+- **Tab and home-screen icon** (`app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png`): the green box with an ink F, drawn on the pixel grid (32 grid for the SVG, its own 16px frame in the .ico, 48 too). The 180px Apple icon is a full green square with the font's F; iOS rounds the corners.
 - **Search** (`components/search/command-palette.tsx`): open it from anywhere with `window.dispatchEvent(new Event("open-search"))`.
 - Toasts (`sonner`), the 404, the error pages and the link preview image are styled.
 - Sticky things inside a page sit at `top-[calc(var(--nav)+24px)]` or lower.

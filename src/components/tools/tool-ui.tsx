@@ -29,6 +29,7 @@ import { stills, type StillName } from "@/components/ui/stills";
  */
 export function ToolStill({
   name,
+  alt,
   ratio = "16 / 10",
   zoom = 1,
   origin = "50% 50%",
@@ -38,6 +39,8 @@ export function ToolStill({
   className,
 }: {
   name: StillName;
+  /** Override the still's alt when the crop shows only part of it. */
+  alt?: string;
   ratio?: string;
   /** 1 is no zoom. 1.5 shows the middle two thirds around `origin`. */
   zoom?: number;
@@ -53,7 +56,7 @@ export function ToolStill({
     <div className={cn("still", className)} style={{ "--ratio": ratio } as React.CSSProperties}>
       <Image
         src={s.src}
-        alt={s.alt}
+        alt={alt ?? s.alt}
         fill
         sizes={sizes}
         placeholder="blur"
@@ -84,6 +87,7 @@ export function ToolHeader({
   lead,
   note,
   still,
+  alt,
   zoom,
   origin,
   focus,
@@ -95,6 +99,8 @@ export function ToolHeader({
   lead: React.ReactNode;
   note?: React.ReactNode;
   still: StillName;
+  /** The still's alt, when the crop shows only part of it. */
+  alt?: string;
   zoom?: number;
   origin?: string;
   focus?: string;
@@ -135,7 +141,7 @@ export function ToolHeader({
           data-enter-media
           data-enter-photo
         >
-          <ToolStill name={still} zoom={z} origin={origin} focus={focus} sizes={sizes} preload />
+          <ToolStill name={still} alt={alt} zoom={z} origin={origin} focus={focus} sizes={sizes} preload />
         </div>
       </div>
     </section>

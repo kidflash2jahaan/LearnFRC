@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { getArticles } from "@/lib/queries";
 import { ogFonts, OG_DISPLAY, OG_TEXT } from "@/app/_og/font";
 import { OG } from "@/app/_og/pit-lane";
+import { ogWordmark } from "@/app/_og/wordmark";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -109,32 +110,7 @@ export default async function Image({
             }}
           >
             {/* wordmark */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                fontFamily: OG_DISPLAY,
-                fontWeight: 700,
-                fontSize: 36,
-                letterSpacing: "-0.04em",
-              }}
-            >
-              <span>learn</span>
-              <span
-                style={{
-                  marginLeft: 6,
-                  padding: "5px 8px 4px",
-                  fontSize: 24,
-                  letterSpacing: "0.01em",
-                  background: OG.go,
-                  color: OG.ink,
-                  borderRadius: 8,
-                  display: "flex",
-                }}
-              >
-                FRC
-              </span>
-            </div>
+            {ogWordmark(31)}
 
             <div style={{ display: "flex", alignItems: "center", fontSize: 24, fontWeight: 500 }}>
               <div

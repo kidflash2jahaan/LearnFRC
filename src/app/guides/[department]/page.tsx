@@ -188,7 +188,8 @@ export default async function DepartmentPage({
   // Whole-hour workload for the Course schema (ISO-8601 duration, rounded up).
   const workloadHours = Math.max(1, Math.ceil(totalMinutes / 60));
 
-  // The still beside the hero, and a different one for the closing band.
+  // The still beside the hero and a different one for the closing band, or
+  // null for both when no still shows this job.
   const heroStill = deptStill(dept.slug);
   const closeStill = deptCloseStill(dept.slug);
 
@@ -242,11 +243,19 @@ export default async function DepartmentPage({
 
       {/* ===================== HERO =====================
           The name, what it is, the way in, and the department's figures,
-          with the trailer still that suits the job beside it. The visible
-          trail matches the BreadcrumbList above. Enters once on load. */}
-      <section className="enter wrap page pb-[clamp(24px,3vw,40px)] lg:flex lg:min-h-[min(calc(100svh-var(--nav)),880px)] lg:items-center">
+          with the trailer still that suits the job beside it. A department
+          no still shows gets a type-led hero instead: the words on eight
+          columns, only as tall as they are. The visible trail matches the
+          BreadcrumbList above. Enters once on load. */}
+      <section
+        className={
+          heroStill
+            ? "enter wrap page pb-[clamp(24px,3vw,40px)] lg:flex lg:min-h-[min(calc(100svh-var(--nav)),880px)] lg:items-center"
+            : "enter wrap page pb-[clamp(40px,5vw,64px)]"
+        }
+      >
         <div className="g12 w-full items-center gap-y-10">
-          <div className="col-span-7 max-lg:col-span-12">
+          <div className={heroStill ? "col-span-7 max-lg:col-span-12" : "col-span-8 max-lg:col-span-12"}>
             <nav aria-label="Breadcrumb" data-enter-item="1">
               <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
                 <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
@@ -265,7 +274,9 @@ export default async function DepartmentPage({
               </ol>
             </nav>
 
-            <EnterTitle className="h1 mt-6 max-w-[16ch]">{dept.name}</EnterTitle>
+            <EnterTitle className={heroStill ? "h1 mt-6 max-w-[16ch]" : "h1 mt-6 max-w-[20ch]"}>
+              {dept.name}
+            </EnterTitle>
 
             {dept.tagline && (
               <p className="lead mt-6" data-enter-item="2">
@@ -303,23 +314,25 @@ export default async function DepartmentPage({
             </dl>
           </div>
 
-          <div
-            className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
-            data-enter-media
-          >
-            <div data-enter-photo>
-              <Still
-                name={heroStill.name}
-                focus={heroStill.focus}
-                zoom={heroStill.zoom}
-                origin={heroStill.origin}
-                ratio="4 / 5"
-                preload
-                className="max-lg:aspect-[16/10]"
-                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
-              />
+          {heroStill ? (
+            <div
+              className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
+              data-enter-media
+            >
+              <div data-enter-photo>
+                <Still
+                  name={heroStill.name}
+                  focus={heroStill.focus}
+                  zoom={heroStill.zoom}
+                  origin={heroStill.origin}
+                  ratio="4 / 5"
+                  preload
+                  className="max-lg:aspect-[16/10]"
+                  sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+                />
+              </div>
             </div>
-          </div>
+          ) : null}
         </div>
       </section>
 
@@ -461,9 +474,10 @@ export default async function DepartmentPage({
       </section>
 
       {/* ===================== THE CLOSE =====================
-          The one dark band: a trailer still full bleed, the line that tracks
-          the reader's progress, and the button that starts or resumes it.
-          Joins the ink footer with no gap. */}
+          The one dark band: a trailer still full bleed (plain ink for a
+          department with no still), the line that tracks the reader's
+          progress, and the button that starts or resumes it. Joins the ink
+          footer with no gap. */}
       {/* tint 0.6: the lit floor runs behind the lead and both buttons on
           both close stills, and the outline button has no fill of its own,
           so the scrim has to carry them. */}

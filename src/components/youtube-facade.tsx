@@ -17,7 +17,9 @@ import { PlayIcon } from "@/components/ui/icons";
  * hover, and the label in a small ink pill. Over our own poster the green
  * play badge sits in the middle; over YouTube's thumbnail (which has the
  * video's title burned in across the middle) the play icon moves into the
- * pill instead. No caption under it.
+ * pill instead. `poster={null}` draws no picture at all: the frame's own ink
+ * with the badge in the middle, for a video no still relates to. No caption
+ * under it.
  */
 export function YouTubeFacade({
   videoId,
@@ -31,8 +33,8 @@ export function YouTubeFacade({
   videoId: string;
   /** The iframe's accessible title once it's playing. */
   title: string;
-  /** Our own image, or YouTube's thumbnail when there's no custom poster. */
-  poster?: StaticImageData | string;
+  /** Our own image, YouTube's thumbnail when left out, or null for none. */
+  poster?: StaticImageData | string | null;
   sizes: string;
   /** What the play button says. */
   label: string;
@@ -48,7 +50,7 @@ export function YouTubeFacade({
     if (playing) frame.current?.focus();
   }, [playing]);
 
-  const src = poster ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+  const src = poster === undefined ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : poster;
   // YouTube's own thumbnails carry their title across the middle
   const centreBadge = poster !== undefined;
 
@@ -71,7 +73,7 @@ export function YouTubeFacade({
           aria-label={playLabel}
           className="still--link group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-offset-[-4px] focus-visible:outline-white focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:shadow-[inset_0_0_0_3px_var(--ink),inset_0_0_0_6px_#fff]"
         >
-          <Image src={src} alt="" fill sizes={sizes} preload={preload} className="object-cover" />
+          {src ? <Image src={src} alt="" fill sizes={sizes} preload={preload} className="object-cover" /> : null}
           {centreBadge ? (
             <span className="still__play group-hover:scale-[1.08] group-active:scale-[0.94]" aria-hidden="true">
               <PlayIcon />

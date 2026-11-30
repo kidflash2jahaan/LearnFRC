@@ -694,8 +694,14 @@
 @media (min-width: 1024px) {
   .photo-band .label { color: #DCE4DF; }
 }
+/* no photo (<PhotoBand name={null}>): plain ink, as tall as its words, the
+   words on the left seven columns */
+.photo-band[data-plain] { min-height: 0; }
+.photo-band[data-plain] .photo-band__text { grid-column: 1 / span 7; }
 @media (max-width: 1023px) {
   .photo-band { display: block; min-height: 0; padding-block: 0 var(--padb); }
+  .photo-band[data-plain] { padding-top: var(--padb); }
+  .photo-band[data-plain] .photo-band__text { grid-column: 1 / -1; padding-top: 0; }
   /* joined to the footer: its own top padding is the gap, so don't double it */
   .photo-band[data-flush-foot] { padding-bottom: 16px; }
   .photo-band__media { position: relative; inset: auto; z-index: 0; aspect-ratio: 16 / 10; }
@@ -1300,22 +1306,35 @@ details[open] > .disclosure .caret { rotate: 180deg; }
 /*  5. SHARED CHROME                                                     */
 /* ==================================================================== */
 
-/* .wordmark: learn + FRC in the rounded green box. Funnel Display 700. */
+/* .wordmark: learn + FRC in the rounded green box, drawn as outlines of
+   Funnel Display 700 (components/wordmark.tsx). Size it with font-size: the
+   mark is 0.85em tall, rounded to whole pixels where the browser can, so the
+   box's top and bottom edges land on the pixel grid and stay crisp. */
 .wordmark {
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex; align-items: center;
   min-height: 44px; flex: none;
-  color: var(--text); text-decoration: none; white-space: nowrap;
-  font-family: var(--f-display);
+  color: var(--text); text-decoration: none;
 }
-.wordmark__learn { font: 700 1em/1 var(--f-display); letter-spacing: -0.04em; }
+.wordmark__svg {
+  display: block; flex: none;
+  height: 0.85em; width: auto; aspect-ratio: 410.7 / 85;
+  overflow: visible;
+}
+@supports (height: round(1em, 1px)) {
+  .wordmark__svg { height: round(0.85em, 1px); }
+}
+.wordmark__learn { fill: currentColor; }
+.wordmark__box { fill: var(--go); }
+.wordmark__letters { fill: var(--ink); stroke: var(--ink); }
 .wordmark__frc {
-  font: 700 0.66em/1 var(--f-display); letter-spacing: 0.01em;
-  background: var(--go); color: var(--ink);
-  border-radius: 0.3em; padding: 0.33em 0.4em 0.27em;
-  transform: translateY(-0.04em);
+  transform-box: fill-box; transform-origin: center;
   transition: transform 260ms var(--spring);
 }
-.wordmark:hover .wordmark__frc { transform: translateY(-0.04em) scale(1.06); }
+.wordmark:hover .wordmark__frc { transform: scale(1.06); }
+/* The header's row is 71px inside its 1px bottom border, so a centred 20px
+   mark would start half a pixel down and soften the box's edges on 1x screens.
+   One pixel under the link puts it back on the grid. */
+.site-head .wordmark { margin-bottom: 1px; }
 
 /* the header */
 .site-head {

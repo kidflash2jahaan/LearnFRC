@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { ogFonts, OG_DISPLAY, OG_TEXT } from "@/app/_og/font";
 import { OG, ogRobotStill } from "@/app/_og/pit-lane";
+import { ogWordmark } from "@/app/_og/wordmark";
 import { getOverviewStats } from "@/lib/queries";
 
 export const alt =
@@ -48,23 +49,7 @@ export default async function Image() {
           }}
         >
           {/* wordmark */}
-          <div style={{ display: "flex", alignItems: "center", fontFamily: OG_DISPLAY, fontWeight: 700, fontSize: 40, letterSpacing: "-0.04em" }}>
-            <span>learn</span>
-            <span
-              style={{
-                marginLeft: 7,
-                padding: "6px 9px 5px",
-                fontSize: 27,
-                letterSpacing: "0.01em",
-                background: OG.go,
-                color: OG.ink,
-                borderRadius: 9,
-                display: "flex",
-              }}
-            >
-              FRC
-            </span>
-          </div>
+          {ogWordmark(34)}
 
           <div style={{ display: "flex", flexDirection: "column" }}>
             {/* Broken by hand into three even lines: Satori has no

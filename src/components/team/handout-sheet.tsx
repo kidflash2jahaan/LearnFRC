@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { Wordmark } from "@/components/wordmark";
 import { InviteQr } from "./invite-qr";
 import { teamInviteUrl, teamInviteDisplayUrl } from "./invite-link";
 
@@ -55,8 +56,7 @@ export function HandoutSheet({
       {/* Masthead */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line pb-5">
         <span className="wordmark text-[24px]">
-          <span className="wordmark__learn">learn</span>
-          <span className="wordmark__frc">FRC</span>
+          <Wordmark label="LearnFRC" />
         </span>
         <span className="label">{teamNumber ? `Team ${teamNumber}` : "Free for every team"}</span>
       </div>

@@ -77,12 +77,15 @@ export async function generateMetadata({
 
 /** The trailer still beside each path's title, picked for the path's job.
     The close band uses the lit robot, or the wide field when the hero
-    already has the robot, so no still shows twice on a page. */
-const HERO_STILL: Record<string, StillName> = {
+    already has the robot, so no still shows twice on a page. A path no
+    still shows (the Impact Award: an essay, a presentation and the team's
+    outreach, not the robot) has none, so its hero is type-led and its
+    close band is plain ink. */
+const HERO_STILL: Record<string, StillName | null> = {
   "new-member-onboarding": "robotOnField",
   "become-a-robot-programmer": "robotWithPhone",
   "build-and-design-track": "robotMechanism",
-  "win-the-impact-award": "robotOnField",
+  "win-the-impact-award": null,
   "game-day-ready": "fieldWide",
 };
 
@@ -137,8 +140,10 @@ export default async function PathPage({
   const lastStep = path.steps[path.steps.length - 1];
   const deptsVisited = routeSlugs.length;
   const pathCount = getAllPathSlugs().length;
-  const heroStill: StillName = HERO_STILL[path.slug] ?? "robotOnField";
-  const bandStill: StillName = heroStill === "robotOnField" ? "fieldWide" : "robotOnField";
+  const pick = HERO_STILL[path.slug];
+  const heroStill: StillName | null = pick === undefined ? "robotOnField" : pick;
+  const bandStill: StillName | null =
+    heroStill === null ? null : heroStill === "robotOnField" ? "fieldWide" : "robotOnField";
 
   const firstName = firstStep
     ? (nameBySlug.get(firstStep.deptSlug) ?? firstStep.label)
@@ -200,14 +205,21 @@ export default async function PathPage({
       />
 
       {/* ===================== HERO ===================== */}
-      <section className="enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center" aria-labelledby="path-h">
+      <section
+        className={
+          heroStill
+            ? "enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center"
+            : "enter wrap page pb-[clamp(56px,7vw,96px)]"
+        }
+        aria-labelledby="path-h"
+      >
         <Link href="/paths" className="tlink tlink--muted nudge -mt-2">
           <ArrowBack />
           <span>All {pathCount} paths</span>
         </Link>
 
         <div className="g12 mt-4 items-center gap-y-10">
-          <div className="col-span-12 lg:col-span-6">
+          <div className={heroStill ? "col-span-12 lg:col-span-6" : "col-span-12 lg:col-span-8"}>
             <EnterTitle id="path-h" className="h1">
               {path.title}
             </EnterTitle>
@@ -247,24 +259,26 @@ export default async function PathPage({
           {/* Square for the close-ups. The wide field gets 4:3 so the robot
               isn't pinned to the edge. Cover overflows a square frame by
               16/9, so sizes asks for that much more than the frame. */}
-          <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
-            {heroStill === "fieldWide" ? (
-              <Still
-                name="fieldWide"
-                ratio="4 / 3"
-                focus="4% 80%"
-                preload
-                sizes="(min-width: 1024px) 48vw, (min-width: 640px) 700px, 120vw"
-              />
-            ) : (
-              <Still
-                name={heroStill}
-                ratio="1 / 1"
-                preload
-                sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
-              />
-            )}
-          </div>
+          {heroStill ? (
+            <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
+              {heroStill === "fieldWide" ? (
+                <Still
+                  name="fieldWide"
+                  ratio="4 / 3"
+                  focus="4% 80%"
+                  preload
+                  sizes="(min-width: 1024px) 48vw, (min-width: 640px) 700px, 120vw"
+                />
+              ) : (
+                <Still
+                  name={heroStill}
+                  ratio="1 / 1"
+                  preload
+                  sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
+                />
+              )}
+            </div>
+          ) : null}
         </div>
       </section>
 
