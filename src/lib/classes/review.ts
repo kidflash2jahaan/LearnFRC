@@ -14,6 +14,7 @@ import {
   safetyEmail,
 } from "@/lib/classes/config";
 import { classEmailHtml, emailListHtml, escapeHtml, pacificTime, sendClassEmail } from "@/lib/classes/emails";
+import { emailNoteHtml, emailSubheadingHtml } from "@/lib/email";
 import { formatClassTime } from "@/lib/classes/class-time";
 import { ageBandOn } from "@/lib/classes/age";
 import { creditedMinutes, toMs, type AttendanceSpan } from "@/lib/classes/minutes";
@@ -460,10 +461,10 @@ export function renderClassMail(mail: ReviewMail): string {
   const sections = mail.sections
     .map(
       (s) =>
-        `<p style="margin:18px 0 4px;font-weight:700;color:#16181B">${escapeHtml(s.title)}</p>${emailListHtml(s.lines.map(escapeHtml))}`
+        `${emailSubheadingHtml(escapeHtml(s.title), 20)}${emailListHtml(s.lines.map(escapeHtml))}`
     )
     .join("");
-  const notes = mail.notes.map((n) => `<p style="margin:12px 0 0;color:#565C60;font-size:14px">${escapeHtml(n)}</p>`).join("");
+  const notes = mail.notes.map((n) => emailNoteHtml(escapeHtml(n), 12)).join("");
   return classEmailHtml({
     heading: mail.heading,
     intro: mail.intro ?? undefined,

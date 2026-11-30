@@ -7,6 +7,7 @@ import {
   sendClassEmail,
   type ClassMail,
 } from "@/lib/classes/emails";
+import { emailWellHtml } from "@/lib/email";
 import { COORDINATOR } from "@/lib/classes/coordinator";
 import { SITE_URL, ownerEmail, safetyEmail } from "@/lib/classes/config";
 import { hoursAndMinutes, longDate, verifyUrlFor } from "@/lib/classes/letter-rules";
@@ -112,7 +113,7 @@ export function letterDeclinedEmail(input: { to: string; reason: string }): Clas
     html: classEmailHtml({
       heading: "Your letter request wasn't approved",
       intro: "Your request for an hours letter wasn't approved this time. Here's why:",
-      bodyHtml: `<p style="margin:0 0 14px;padding:10px 14px;border-left:3px solid #16181B;background:#F5F6F2">${escapeHtml(input.reason)}</p>`,
+      bodyHtml: emailWellHtml(escapeHtml(input.reason), undefined, { preWrap: true }),
       buttons: [{ text: "Your letters", url: teacherLetterUrl() }],
       note: "You can ask again once it's sorted. If something here looks wrong, reply to this email.",
     }),
@@ -126,7 +127,7 @@ export function letterRevokedEmail(input: { to: string; code: string; reason: st
     html: classEmailHtml({
       heading: "Your hours letter was withdrawn",
       intro: `Letter ${input.code} is no longer valid. Its verify page now says it was withdrawn. Here's why:`,
-      bodyHtml: `<p style="margin:0 0 14px;padding:10px 14px;border-left:3px solid #16181B;background:#F5F6F2">${escapeHtml(input.reason)}</p>`,
+      bodyHtml: emailWellHtml(escapeHtml(input.reason), undefined, { preWrap: true }),
       buttons: [{ text: "Your letters", url: teacherLetterUrl() }],
       note: "If you think this is a mistake, reply to this email.",
     }),

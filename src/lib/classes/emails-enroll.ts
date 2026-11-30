@@ -99,7 +99,7 @@ export function scheduledFyiEmail(input: ScheduledFyi, to: string): ClassMail {
         },
       ],
       bodyHtml: input.description
-        ? `<p style="margin:14px 0 0;color:#565C60;font-size:14px;white-space:pre-line">${escapeHtml(input.description)}</p>`
+        ? `<p style="margin:16px 0 0;color:#48544E;font-size:14px;line-height:1.55;white-space:pre-line">${escapeHtml(input.description)}</p>`
         : "",
       buttons: [
         { text: "Open the class page", url: classUrl(input.classId) },

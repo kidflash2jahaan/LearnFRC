@@ -1,6 +1,14 @@
 import "server-only";
 import { after } from "next/server";
-import { emailShell, sendEmail } from "@/lib/email";
+import {
+  emailButtonHtml,
+  emailButtonRowHtml,
+  emailHeadingHtml,
+  emailNoteHtml,
+  emailRowsHtml,
+  emailShell,
+  sendEmail,
+} from "@/lib/email";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -81,33 +89,28 @@ export function classEmailHtml(input: {
   buttons?: EmailButton[];
   note?: string;
 }): string {
-  const rows = (input.rows ?? [])
-    .map(
-      (r) =>
-        `<p style="margin:6px 0"><strong style="color:#16181B">${escapeHtml(r.label)}:</strong> ${escapeHtml(r.value)}</p>`
-    )
-    .join("");
+  const rows = emailRowsHtml(
+    (input.rows ?? []).map((r) => ({ label: escapeHtml(r.label), value: escapeHtml(r.value) }))
+  );
   const buttons = (input.buttons ?? [])
     .map((b) =>
-      b.tone === "plain"
-        ? `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 8px 8px 0;color:#1B36C8;text-decoration:none;padding:11px 16px;border:2px solid #16181B;border-radius:4px;font-weight:700">${escapeHtml(b.text)}</a>`
-        : `<a href="${escapeHtml(b.url)}" style="display:inline-block;margin:0 8px 8px 0;background:#1B36C8;color:#ffffff;text-decoration:none;padding:11px 20px;border:2px solid #16181B;border-radius:4px;font-weight:700">${escapeHtml(b.text)}</a>`
+      emailButtonHtml(escapeHtml(b.text), escapeHtml(b.url), b.tone === "plain" ? "line" : "go")
     )
     .join("");
   return emailShell(`
-    <p style="margin:0 0 14px;font-weight:700;font-size:17px">${escapeHtml(input.heading)}</p>
-    ${input.intro ? `<p style="margin:0 0 14px">${escapeHtml(input.intro)}</p>` : ""}
+    ${emailHeadingHtml(escapeHtml(input.heading))}
+    ${input.intro ? `<p style="margin:0 0 16px">${escapeHtml(input.intro)}</p>` : ""}
     ${rows}
     ${input.bodyHtml ?? ""}
-    ${buttons ? `<p style="margin:20px 0 6px">${buttons}</p>` : ""}
-    ${input.note ? `<p style="margin:16px 0 0;color:#565C60;font-size:13px">${escapeHtml(input.note)}</p>` : ""}
+    ${emailButtonRowHtml(buttons)}
+    ${input.note ? emailNoteHtml(escapeHtml(input.note), 16) : ""}
   `);
 }
 
 /** A short list of already-escaped items. */
 export function emailListHtml(items: string[]): string {
   if (items.length === 0) return "";
-  return `<ul style="margin:8px 0;padding-left:18px">${items.map((i) => `<li style="margin:0 0 6px">${i}</li>`).join("")}</ul>`;
+  return `<ul style="margin:8px 0 16px;padding:0 0 0 22px">${items.map((i) => `<li style="margin:0 0 8px;padding:0 0 0 2px">${i}</li>`).join("")}</ul>`;
 }
 
 /**

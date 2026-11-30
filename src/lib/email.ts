@@ -120,20 +120,156 @@ export async function sendEmail({
   }
 }
 
+/* ── The Pit Lane email frame ─────────────────────────────────────── */
+
+/**
+ * The site's Pit Lane tokens (docs/DESIGN.md), for email. Email clients only
+ * read inline styles reliably, so every block below writes them out. The
+ * faces list Funnel first and then each system's own sans: no web font is
+ * loaded (most clients block them, and a font request from every open would
+ * be a third party the privacy policy doesn't list).
+ */
+export const emailTokens = {
+  ground: "#F3F6F4",
+  surface: "#FFFFFF",
+  sunk: "#E8EDEA",
+  line: "#D6DED9",
+  lineStrong: "#AAB8B0",
+  ink: "#14201A",
+  muted: "#48544E",
+  go: "#34C470",
+  goInk: "#137A40",
+  goSoft: "#DDF3E5",
+  text: "'Funnel Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+  display:
+    "'Funnel Display','Funnel Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
+} as const;
+
+const T = emailTokens;
+
+/**
+ * The wordmark as live text, so it shows before images load: "learn" in
+ * Funnel Display 700, then "FRC" in ink inside the rounded green box. The
+ * proportions follow the drawn mark in components/wordmark.tsx at a 28px em:
+ * the box is 0.85em tall and centred on the l, its corner 21% of its height,
+ * FRC caps about 0.43em and set a little open, 0.17em between the n and the
+ * box. "learn" is tracked only slightly tight (the drawn mark found -0.04em
+ * made the r touch the n). A table, so Outlook keeps the box's fill.
+ */
+const emailWordmark = `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr>
+<td style="padding:0 5px 0 0;vertical-align:middle;font-family:${T.display};font-size:28px;line-height:28px;font-weight:700;letter-spacing:-0.02em;color:${T.ink}">learn</td>
+<td style="vertical-align:middle"><table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr><td bgcolor="${T.go}" style="background:${T.go};border-radius:5px;padding:4px 6px 3px;font-family:${T.display};font-size:17px;line-height:17px;font-weight:700;letter-spacing:0.04em;color:${T.ink}">FRC</td></tr></table></td>
+</tr></table>`;
+
+/**
+ * The page every email sits on: the ground, the wordmark, one white card
+ * (600px at most, 1px line, 22px corners) and a muted line under it. Light
+ * only, so Apple Mail doesn't recolour it; clients that force dark mode get
+ * colours that still read (ink on green, never white text on light).
+ */
+function emailFrame(inner: string, footer: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>LearnFRC</title>
+<style>
+:root{color-scheme:light only;supported-color-schemes:light only}
+body{margin:0;padding:0;width:100%;background:${T.ground}}
+a{color:${T.goInk}}
+@media only screen and (max-width:520px){
+.lf-side{padding-left:16px!important;padding-right:16px!important}
+.lf-top{padding-top:24px!important;padding-bottom:16px!important}
+.lf-card{padding:28px 20px!important;border-radius:18px!important}
+.lf-h1{font-size:22px!important}
+}
+</style>
+</head>
+<body style="margin:0;padding:0;width:100%;background:${T.ground};-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${T.ground}" style="background:${T.ground}">
+<tr><td align="center" class="lf-side" style="padding:0 24px">
+<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;border-collapse:separate">
+<tr><td class="lf-top" style="padding:40px 2px 20px;text-align:left">${emailWordmark}</td></tr>
+<tr><td class="lf-card" bgcolor="${T.surface}" style="background:${T.surface};border:1px solid ${T.line};border-radius:22px;padding:40px;text-align:left;font-family:${T.text};font-size:16px;line-height:1.6;color:${T.ink}">${inner}</td></tr>
+<tr><td style="padding:22px 2px 48px;text-align:left;font-family:${T.text};font-size:13px;line-height:1.6;color:${T.muted}">${footer}</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr>
+</table>
+</body>
+</html>`;
+}
+
 /** The one shared email frame. Every LearnFRC email renders inside this. */
-export const emailShell = (inner: string) => `
-<div style="background:#E6E8E3;padding:40px 20px;font-family:'Helvetica Neue',Arial,sans-serif">
-  <div style="max-width:520px;margin:0 auto;background:#F5F6F2;border:2px solid #16181B;border-radius:6px;overflow:hidden">
-    <div style="background:#F5F6F2;padding:26px 32px;border-bottom:2px solid #16181B">
-      <div style="color:#16181B;font-size:22px;font-weight:800;letter-spacing:-0.025em">LearnFRC</div>
-      <div style="color:#565C60;font-size:13px;margin-top:3px;font-family:ui-monospace,Menlo,Consolas,monospace">every job on an FRC team, written down</div>
-    </div>
-    <div style="padding:30px 32px;color:#16181B;font-size:15px;line-height:1.6">${inner}</div>
-    <div style="padding:18px 32px;border-top:1px solid rgba(22,24,27,.30);color:#565C60;font-size:12px">
-      LearnFRC · Built by Jahaan Pardhanani
-    </div>
-  </div>
-</div>`;
+export const emailShell = (inner: string) =>
+  emailFrame(inner, `LearnFRC · Built by Jahaan Pardhanani`);
+
+/* ── Blocks every email body is built from ─────────────────────────── */
+/* Each takes HTML its caller has already escaped, so every caller keeps
+   escaping exactly the way it always has. */
+
+/** The card's title. */
+export function emailHeadingHtml(html: string): string {
+  return `<h1 class="lf-h1" style="margin:0 0 16px;font-family:${T.display};font-size:24px;line-height:1.25;font-weight:500;letter-spacing:-0.02em;color:${T.ink}">${html}</h1>`;
+}
+
+/** A small heading inside the card, over a list or a group of lines. */
+export function emailSubheadingHtml(html: string, top = 24): string {
+  return `<p style="margin:${top}px 0 6px;font-family:${T.display};font-size:17px;line-height:1.35;font-weight:500;color:${T.ink}">${html}</p>`;
+}
+
+/** Label and value pairs as a ruled table: muted label, ink value. */
+export function emailRowsHtml(rows: { label: string; value: string }[]): string {
+  if (rows.length === 0) return "";
+  const last = rows.length - 1;
+  return `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 16px;border-collapse:collapse;width:100%">${rows
+    .map((r, i) => {
+      const rule = `border-top:1px solid ${T.line};${i === last ? `border-bottom:1px solid ${T.line};` : ""}`;
+      return `<tr><th scope="row" align="left" valign="top" style="${rule}width:38%;padding:11px 14px 11px 0;text-align:left;vertical-align:top;font-family:${T.text};font-size:14px;line-height:1.45;font-weight:400;color:${T.muted}">${r.label}</th><td valign="top" style="${rule}padding:11px 0;vertical-align:top;font-family:${T.text};font-size:15px;line-height:1.45;font-weight:500;color:${T.ink};word-break:break-word;overflow-wrap:anywhere">${r.value}</td></tr>`;
+    })
+    .join("")}</table>`;
+}
+
+/**
+ * A bulletproof button: the fill is on the table cell, so it holds in
+ * Outlook. "go" is the green main action with ink text; "line" is the white
+ * secondary one. 52px tall, like .btn. Several sit side by side and wrap.
+ */
+export function emailButtonHtml(html: string, href: string, tone: "go" | "line" = "go"): string {
+  const fill = tone === "go" ? T.go : T.surface;
+  const edge = tone === "go" ? T.go : T.lineStrong;
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="display:inline-table;border-collapse:separate;margin:0 8px 8px 0;vertical-align:top"><tr><td align="center" bgcolor="${fill}" style="background:${fill};border:1px solid ${edge};border-radius:14px;mso-padding-alt:15px 24px"><a href="${href}" style="display:inline-block;padding:15px 24px;border-radius:14px;font-family:${T.text};font-size:16px;line-height:20px;font-weight:600;color:${T.ink};text-decoration:none">${html}</a></td></tr></table>`;
+}
+
+/** One or more buttons, with room above them. */
+export function emailButtonRowHtml(buttons: string): string {
+  return buttons ? `<div style="margin:28px 0 8px">${buttons}</div>` : "";
+}
+
+/** A quiet line under the main content. */
+export function emailNoteHtml(html: string, top = 20): string {
+  return `<p style="margin:${top}px 0 0;font-family:${T.text};font-size:14px;line-height:1.55;color:${T.muted}">${html}</p>`;
+}
+
+/**
+ * The well: a recessed note on the sunk fill (a reviewer's note, a quoted
+ * message, a reason). An optional small label sits on top.
+ */
+export function emailWellHtml(html: string, label?: string, opts: { preWrap?: boolean } = {}): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:16px 0;border-collapse:separate;width:100%"><tr><td bgcolor="${T.sunk}" style="background:${T.sunk};border-radius:14px;padding:16px 18px;font-family:${T.text};font-size:15px;line-height:1.6;color:${T.ink}">${
+    label
+      ? `<p style="margin:0 0 6px;font-size:13px;line-height:1.4;font-weight:500;color:${T.muted}">${label}</p>`
+      : ""
+  }<div style="margin:0;${opts.preWrap ? "white-space:pre-wrap;" : ""}word-break:break-word">${html}</div></td></tr></table>`;
+}
+
+/** The LED: the small green light that marks "start here". */
+const emailLed = `<span style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${T.go};margin:0 8px 1px 0;vertical-align:middle"></span>`;
 
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -157,21 +293,12 @@ const marketingShell = (
 ) => {
   const site = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
   const address = process.env.MAILING_ADDRESS; // optional; shown only if set
-  return `
-<div style="background:#E6E8E3;padding:40px 20px;font-family:'Helvetica Neue',Arial,sans-serif">
-  <div style="max-width:520px;margin:0 auto;background:#F5F6F2;border:2px solid #16181B;border-radius:6px;overflow:hidden">
-    <div style="background:#F5F6F2;padding:26px 32px;border-bottom:2px solid #16181B">
-      <div style="color:#16181B;font-size:22px;font-weight:800;letter-spacing:-0.025em">LearnFRC</div>
-      <div style="color:#565C60;font-size:13px;margin-top:3px;font-family:ui-monospace,Menlo,Consolas,monospace">every job on an FRC team, written down</div>
-    </div>
-    <div style="padding:30px 32px;color:#16181B;font-size:15px;line-height:1.6">${inner}</div>
-    <div style="padding:18px 32px;border-top:1px solid rgba(22,24,27,.30);color:#565C60;font-size:12px;line-height:1.6">
-      ${reason} Manage emails in your
-      <a href="${site}/settings" style="color:#1B36C8">settings</a> or
-      <a href="${unsubscribeUrl}" style="color:#1B36C8">turn these off</a>.${address ? `<br/>LearnFRC · ${esc(address)}` : ""}
-    </div>
-  </div>
-</div>`;
+  return emailFrame(
+    inner,
+    `${reason} Manage emails in your
+      <a href="${site}/settings" style="color:${T.goInk};text-decoration:underline">settings</a> or
+      <a href="${unsubscribeUrl}" style="color:${T.goInk};text-decoration:underline">turn these off</a>.${address ? `<br/>LearnFRC · ${esc(address)}` : ""}`
+  );
 };
 
 /**
@@ -268,16 +395,17 @@ export function lifecycleEmailHtml(p: LifecycleEmailProps): string {
         ? `Next in ${dept}`
         : "Your next lesson";
 
+  // The lesson in a well, its label lit by the LED ("start here").
   const nextBlock = p.nextLessonTitle
-    ? `<div style="margin:0 0 22px;padding:16px 18px;background:#FFFFFF;border:1px solid rgba(22,24,27,.30);border-radius:4px">
-         <p style="margin:0 0 6px;color:#565C60;font-size:12px;text-transform:uppercase;letter-spacing:.06em">${eyebrow}</p>
-         <p style="margin:0;font-size:18px;font-weight:700;color:#16181B;line-height:1.35">${esc(p.nextLessonTitle)}</p>
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 4px;border-collapse:separate;width:100%"><tr><td bgcolor="${T.sunk}" style="background:${T.sunk};border-radius:14px;padding:20px 22px;font-family:${T.text}">
+         <p style="margin:0 0 8px;color:${T.muted};font-size:13px;line-height:1.4;font-weight:500">${emailLed}${eyebrow}</p>
+         <p style="margin:0;font-family:${T.display};font-size:20px;font-weight:500;letter-spacing:-0.01em;color:${T.ink};line-height:1.3">${esc(p.nextLessonTitle)}</p>
          ${
            p.nextLessonSummary
-             ? `<p style="margin:8px 0 0;color:#565C60;font-size:14px;line-height:1.55">${esc(p.nextLessonSummary)}</p>`
+             ? `<p style="margin:8px 0 0;color:${T.muted};font-size:15px;line-height:1.55">${esc(p.nextLessonSummary)}</p>`
              : ""
          }
-       </div>`
+       </td></tr></table>`
     : "";
 
   const ctaLabel =
@@ -291,7 +419,7 @@ export function lifecycleEmailHtml(p: LifecycleEmailProps): string {
   // are known, so it can never read "lesson 1 of 0".
   const positionLine =
     dept && p.departmentTotal
-      ? `<p style="margin:18px 0 0;color:#565C60;font-size:13px">You've done ${p.departmentDone ?? 0} of ${p.departmentTotal} lessons in ${dept}.</p>`
+      ? `<p style="margin:22px 0 0;color:${T.muted};font-size:14px;line-height:1.55">You've done ${p.departmentDone ?? 0} of ${p.departmentTotal} lessons in ${dept}.</p>`
       : "";
 
   let intro: string;
@@ -312,8 +440,8 @@ export function lifecycleEmailHtml(p: LifecycleEmailProps): string {
     // being caught in a small lie is exactly the failure mode this project can
     // least afford right now.
     intro = `<p style="margin:0 0 16px">You created a LearnFRC account but haven't finished a lesson yet. Nothing's wrong. Picking where to start out of the whole catalogue is the hard part, so here's the one we'd start you on.</p>`;
-    closing = `<p style="margin:18px 0 0;color:#565C60;font-size:13px">${shape}</p>
-      <p style="margin:10px 0 0;color:#565C60;font-size:13px">Everything on LearnFRC is free and there's nothing else to set up. If it turns out not to be what you wanted, you can turn these off below. No hard feelings.</p>`;
+    closing = `<p style="margin:22px 0 0;color:${T.muted};font-size:14px;line-height:1.55">${shape}</p>
+      <p style="margin:10px 0 0;color:${T.muted};font-size:14px;line-height:1.55">Everything on LearnFRC is free and there's nothing else to set up. If it turns out not to be what you wanted, you can turn these off below. No hard feelings.</p>`;
     reason = `You're getting this once because you created a LearnFRC account and haven't finished a lesson yet. It's the only reminder we'll send about it.`;
   } else if (p.segment === "stalled_early") {
     const last = p.lastLessonTitle
@@ -335,7 +463,7 @@ export function lifecycleEmailHtml(p: LifecycleEmailProps): string {
     // streak-at-risk framing: this segment's streak has already lapsed by
     // definition, so urgency here would be manufactured as well as unkind.
     closing = `${positionLine}
-      <p style="margin:10px 0 0;color:#565C60;font-size:13px">Nothing you've finished expires. Your lessons and XP stay exactly as you left them. Lessons on back-to-back days earn bonus XP, and a new run starts with your next one, so pick it up whenever the shop's quiet.</p>`;
+      <p style="margin:10px 0 0;color:${T.muted};font-size:14px;line-height:1.55">Nothing you've finished expires. Your lessons and XP stay exactly as you left them. Lessons on back-to-back days earn bonus XP, and a new run starts with your next one, so pick it up whenever the shop's quiet.</p>`;
     reason = `You're getting this because you have a LearnFRC account with lessons in progress.`;
   } else {
     const daysLine =
@@ -351,7 +479,7 @@ export function lifecycleEmailHtml(p: LifecycleEmailProps): string {
       : "";
     intro = `<p style="margin:0 0 16px">You're <strong>${plural(p.completed ?? 0, "lesson")}</strong> into LearnFRC${daysLine}, and that's real work.${last} Whenever you want to pick it back up, this is where you left off.</p>`;
     closing = `${positionLine}
-      <p style="margin:10px 0 0;color:#565C60;font-size:13px">Nothing expires and your progress is saved exactly as you left it.</p>`;
+      <p style="margin:10px 0 0;color:${T.muted};font-size:14px;line-height:1.55">Nothing expires and your progress is saved exactly as you left it.</p>`;
     reason = `You're getting this because you have a LearnFRC account with lessons in progress.`;
   }
 
@@ -359,22 +487,21 @@ export function lifecycleEmailHtml(p: LifecycleEmailProps): string {
   // uses, so it only ever reaches people who have actually earned the invite.
   const inviteBlock =
     p.inviteUrl && p.segment === "deep_churn"
-      ? `<p style="margin:26px 0 0;padding-top:16px;border-top:1px solid rgba(22,24,27,.30);color:#565C60;font-size:13px">
+      ? `<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid ${T.line};color:${T.muted};font-size:14px;line-height:1.55">
            Learning with a team? Bring a teammate and you <strong>both get +25 XP</strong>,
-           <a href="${p.inviteUrl}" style="color:#1B36C8;font-weight:600">share your invite link</a>.
+           <a href="${p.inviteUrl}" style="color:${T.goInk};font-weight:600;text-decoration:underline">share your invite link</a>.
          </p>`
       : "";
 
   return marketingShell(
     `
-    <p style="margin:0 0 14px">${greeting}</p>
+    <p style="margin:0 0 16px">${greeting}</p>
     ${intro}
     ${nextBlock}
-    <a href="${ctaHref}"
-       style="display:inline-block;background:#1B36C8;color:#ffffff;text-decoration:none;padding:12px 22px;border:2px solid #16181B;border-radius:4px;font-weight:700">${ctaLabel}</a>
+    ${emailButtonRowHtml(emailButtonHtml(ctaLabel, ctaHref))}
     ${closing}
     ${inviteBlock}
-    <p style="margin:22px 0 0;color:#565C60">Gracious professionalism, always. 🤖</p>
+    <p style="margin:24px 0 0;color:${T.muted}">Gracious professionalism, always. 🤖</p>
   `,
     p.unsubscribeUrl,
     reason
@@ -400,34 +527,35 @@ export function adminNotifyHtml({
   ctaUrl?: string;
   note?: string;
 }) {
-  const rowsHtml = rows
-    .map(
-      (r) =>
-        `<p style="margin:6px 0"><strong style="color:#16181B">${esc(r.label)}:</strong> ${esc(r.value)}</p>`
-    )
-    .join("");
+  const rowsHtml = emailRowsHtml(
+    rows.map((r) => ({ label: esc(r.label), value: esc(r.value) }))
+  );
   return emailShell(`
-    <p style="margin:0 0 14px;font-weight:700;font-size:17px">${esc(heading)}</p>
+    ${emailHeadingHtml(esc(heading))}
     ${rowsHtml}
     ${bodyHtml ?? ""}
     ${
       ctaText && ctaUrl
-        ? `<p style="margin:20px 0 6px"><a href="${ctaUrl}" style="display:inline-block;background:#1B36C8;color:#ffffff;text-decoration:none;padding:11px 20px;border:2px solid #16181B;border-radius:4px;font-weight:700">${esc(ctaText)} →</a></p>`
+        ? emailButtonRowHtml(emailButtonHtml(`${esc(ctaText)} →`, ctaUrl))
         : ""
     }
-    ${note ? `<p style="margin:16px 0 0;color:#565C60;font-size:13px">${esc(note)}</p>` : ""}
+    ${note ? emailNoteHtml(esc(note)) : ""}
   `);
 }
 
 export function welcomeEmailHtml(name?: string | null) {
   const greeting = name ? `Hey ${name},` : "Welcome aboard,";
   return emailShell(`
-    <p style="margin:0 0 14px">${greeting}</p>
-    <p style="margin:0 0 14px">Welcome to <strong>LearnFRC</strong>. It's every job on an FRC team written down, from swerve drivetrains and WPILib to the Impact Award and scouting.</p>
-    <p style="margin:0 0 22px">Pick a department, work through the guides, and track your progress as you go.</p>
-    <a href="${process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com"}/guides"
-       style="display:inline-block;background:#1B36C8;color:#ffffff;text-decoration:none;padding:12px 22px;border:2px solid #16181B;border-radius:4px;font-weight:700">Explore the guides →</a>
-    <p style="margin:22px 0 0;color:#565C60">Gracious professionalism, always. 🤖</p>
+    <p style="margin:0 0 16px">${greeting}</p>
+    <p style="margin:0 0 16px">Welcome to <strong>LearnFRC</strong>. It's every job on an FRC team written down, from swerve drivetrains and WPILib to the Impact Award and scouting.</p>
+    <p style="margin:0">Pick a department, work through the guides, and track your progress as you go.</p>
+    ${emailButtonRowHtml(
+      emailButtonHtml(
+        "Explore the guides →",
+        `${process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com"}/guides`
+      )
+    )}
+    <p style="margin:16px 0 0;color:${T.muted}">Gracious professionalism, always. 🤖</p>
   `);
 }
 
@@ -445,11 +573,12 @@ export function feedbackEmailHtml({
   // server action, but /api/report-error accepts these fields from anonymous
   // visitors, and an unescaped field is markup injected into the admin's inbox.
   return emailShell(`
-    <p style="margin:0 0 10px;font-weight:600">New feedback / topic request</p>
-    <p style="margin:0 0 10px;white-space:pre-wrap">${esc(message)}</p>
-    <p style="margin:14px 0 0;color:#565C60;font-size:13px">From: ${esc(
-      fromEmail || "anonymous"
-    )}${page ? ` · Page: ${esc(page)}` : ""}</p>
+    ${emailHeadingHtml("New feedback / topic request")}
+    ${emailWellHtml(esc(message), undefined, { preWrap: true })}
+    ${emailNoteHtml(
+      `From: ${esc(fromEmail || "anonymous")}${page ? ` · Page: ${esc(page)}` : ""}`,
+      4
+    )}
   `);
 }
 
@@ -466,28 +595,30 @@ export function feedbackReplyHtml({
   original?: string | null;
 }) {
   return emailShell(`
-    <p style="margin:0 0 14px">Thanks for reaching out to LearnFRC. Here&rsquo;s a reply to your message:</p>
-    <div style="margin:0 0 16px;padding:14px 16px;background:#f4f7fd;border:1px solid #e2e8f5;border-radius:12px;white-space:pre-wrap;color:#16181B">${esc(
-      reply
-    )}</div>
+    <p style="margin:0 0 4px">Thanks for reaching out to LearnFRC. Here&rsquo;s a reply to your message:</p>
+    ${emailWellHtml(esc(reply), undefined, { preWrap: true })}
     ${
       original
-        ? `<p style="margin:0 0 6px;color:#565C60;font-size:12px">In reply to what you sent:</p>
-    <div style="margin:0;padding:12px 14px;background:#fbfcfe;border:1px solid rgba(22,24,27,.30);border-radius:10px;color:#565C60;font-size:13px;white-space:pre-wrap">${esc(
+        ? `<p style="margin:20px 0 6px;color:${T.muted};font-size:13px;font-weight:500">In reply to what you sent:</p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;width:100%"><tr><td style="border:1px solid ${T.line};border-radius:14px;padding:14px 16px;font-family:${T.text};color:${T.muted};font-size:14px;line-height:1.55"><div style="white-space:pre-wrap;word-break:break-word">${esc(
       original
-    ).slice(0, 800)}</div>`
+    ).slice(0, 800)}</div></td></tr></table>`
         : ""
     }
-    <p style="margin:18px 0 0">Jahaan · LearnFRC</p>
+    <p style="margin:24px 0 0">Jahaan · LearnFRC</p>
   `);
 }
 
 export function subscribeEmailHtml() {
   return emailShell(`
-    <p style="margin:0 0 14px">Thanks for joining the LearnFRC list! 🤖</p>
-    <p style="margin:0 0 18px">We'll send the occasional update on new departments, lessons, and features. In the meantime, dive in:</p>
-    <a href="${process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com"}/guides"
-       style="display:inline-block;background:#1B36C8;color:#ffffff;text-decoration:none;padding:12px 22px;border:2px solid #16181B;border-radius:4px;font-weight:700">Explore the guides</a>
+    <p style="margin:0 0 16px">Thanks for joining the LearnFRC list! 🤖</p>
+    <p style="margin:0">We'll send the occasional update on new departments, lessons, and features. In the meantime, dive in:</p>
+    ${emailButtonRowHtml(
+      emailButtonHtml(
+        "Explore the guides",
+        `${process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com"}/guides`
+      )
+    )}
   `);
 }
 
@@ -502,11 +633,11 @@ export function subscribeEmailHtml() {
 export function applicationDecisionHtml({ note, username }: { note?: string | null; username?: string | null }) {
   const greeting = username ? `Hey @${esc(username)},` : "Hey,";
   const noteHtml = note
-    ? `<div style="margin:16px 0;padding:12px 16px;border-left:3px solid #C4A77D;background:#E6E8E3"><p style="margin:0;color:#565C60;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace">note from the reviewer</p><p style="margin:6px 0 0;white-space:pre-wrap">${esc(note)}</p></div>`
+    ? emailWellHtml(esc(note), "Note from the reviewer", { preWrap: true })
     : "";
   return emailShell(`
-    <p style="margin:0 0 14px">${greeting}</p>
-    <p style="margin:0 0 14px">Thanks for applying to help with LearnFRC. I'm closing applications for that role, so I'm not taking yours forward. It isn't about you.</p>
+    <p style="margin:0 0 16px">${greeting}</p>
+    <p style="margin:0 0 16px">Thanks for applying to help with LearnFRC. I'm closing applications for that role, so I'm not taking yours forward. It isn't about you.</p>
     ${noteHtml}
     <p style="margin:0">The lessons are all still yours. Jahaan</p>
   `);

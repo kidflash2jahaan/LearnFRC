@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sendEmail, adminNotifyHtml } from "@/lib/email";
+import { sendEmail, adminNotifyHtml, emailTokens as T } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -8,13 +8,11 @@ export const dynamic = "force-dynamic";
  * this sends ONE digest email, but only if something actually changed.
  * POST ?secret=CRON_SECRET  { progress, names, content }
  *
- * The cards below are drawn in the notebook's six values. They used to be
- * near-black panels with neon red and mint text, which is a second visual
- * language, and worse, they were being dropped inside a light email shell, so
- * every one of them arrived as a black block in the middle of a white page.
- * Now they are card stock ruled in ink, like every other surface on the site.
+ * The items are drawn in Pit Lane (docs/DESIGN.md): ruled rows inside the
+ * one white card, a small muted label over each, never a card inside a card
+ * and never a coloured bar down one side.
  *
- * A removed value is struck through in pencil grey and its replacement is set
+ * A removed value is struck through in muted grey and its replacement is set
  * in bold ink, so a change reads correctly in a client that strips colour, and
  * so nothing depends on telling red from green.
  */
@@ -37,31 +35,26 @@ type Digest = {
   content?: { done?: { kind: string; title: string; decision: string; reason: string }[] };
 };
 
-const CARD = "#F5F6F2";
-const INK = "#16181B";
-const GRAPHITE = "#565C60";
-const BLUE = "#1B36C8";
-const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-
 const esc = (s: string | null | undefined) => (s || "").replace(/</g, "&lt;");
 
+/** One item: a ruled row, not a boxed card. */
 const card = (inner: string) =>
-  `<div style="margin:10px 0;padding:12px 14px;background:${CARD};border:2px solid ${INK};border-radius:10px">${inner}</div>`;
+  `<div style="margin:0;padding:14px 0;border-top:1px solid ${T.line}">${inner}</div>`;
 
 const heading = (text: string) =>
-  `<h3 style="margin:22px 0 6px;padding-bottom:6px;border-bottom:2px solid ${INK};color:${INK};font-size:15px;font-weight:800">${text}</h3>`;
+  `<h2 style="margin:28px 0 4px;font-family:${T.display};color:${T.ink};font-size:18px;line-height:1.3;font-weight:500;letter-spacing:-0.01em">${text}</h2>`;
 
-/** A mono slug, the way every identifier is set on the site itself. */
+/** The item's small muted label. */
 const slug = (text: string) =>
-  `<span style="font-family:${MONO};font-size:12px;letter-spacing:.04em;color:${GRAPHITE}">${text}</span>`;
+  `<span style="font-size:13px;font-weight:500;color:${T.muted}">${text}</span>`;
 
 const was = (text: string) =>
-  `<span style="color:${GRAPHITE};text-decoration:line-through">${text}</span>`;
+  `<span style="color:${T.muted};text-decoration:line-through">${text}</span>`;
 
-const now = (text: string) => `<span style="font-weight:700;color:${INK}">${text}</span>`;
+const now = (text: string) => `<span style="font-weight:600;color:${T.ink}">${text}</span>`;
 
 const note = (text: string) =>
-  `<div style="margin-top:6px;color:${GRAPHITE};font-size:13px;line-height:1.5">${text}</div>`;
+  `<div style="margin-top:6px;color:${T.muted};font-size:14px;line-height:1.5">${text}</div>`;
 
 export async function POST(req: Request) {
   if (!authed(req)) return new NextResponse(null, { status: 401 });
@@ -88,7 +81,7 @@ export async function POST(req: Request) {
       .map((d) =>
         card(
           `${slug("account / removed")}
-           <div style="margin-top:4px;font-weight:700;color:${INK}">${was(esc(d.username))}${
+           <div style="margin-top:4px;font-weight:600;color:${T.ink}">${was(esc(d.username))}${
              d.email ? ` ${slug(`(${esc(d.email)})`)}` : ""
            }</div>
            ${note(
@@ -105,7 +98,7 @@ export async function POST(req: Request) {
       )}${rows}${
         ips.length
           ? card(
-              `${slug("network / banned")}<div style="margin-top:4px;font-weight:700;color:${INK}">${ips
+              `${slug("network / banned")}<div style="margin-top:4px;font-weight:600;color:${T.ink}">${ips
                 .map(esc)
                 .join(", ")}</div>${note("Repeat offender, IP and device.")}`
             )
@@ -119,7 +112,7 @@ export async function POST(req: Request) {
       .map((x) =>
         card(
           `${slug("profile / auto-moderated")}
-           <div style="margin-top:4px;color:${INK}">${
+           <div style="margin-top:4px;color:${T.ink}">${
              x.newUsername
                ? `username ${was(esc(x.oldUsername))} to ${now(esc(x.newUsername))}`
                : ""
@@ -141,9 +134,9 @@ export async function POST(req: Request) {
       .map((x) =>
         card(
           `${slug(`${esc(x.kind)} / ${esc(x.decision)}`)}
-           <div style="margin-top:4px;font-weight:700;color:${INK}">${label(
+           <div style="margin-top:4px;font-weight:600;color:${T.ink}">${label(
              x.decision
-           )}: <span style="color:${BLUE}">${esc(x.title)}</span></div>${
+           )}: <span style="color:${T.goInk}">${esc(x.title)}</span></div>${
              x.reason ? note(esc(x.reason).slice(0, 400)) : ""
            }`
         )

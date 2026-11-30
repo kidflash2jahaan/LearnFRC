@@ -7,6 +7,7 @@ import {
   sendClassEmail,
   type ClassMail,
 } from "@/lib/classes/emails";
+import { emailSubheadingHtml, emailWellHtml } from "@/lib/email";
 import { SITE_URL } from "@/lib/classes/config";
 import { TEACHER_CODE } from "@/lib/classes/notice";
 import { PARENT_STEP_WORDS, type ParentStep } from "@/lib/classes/teacher-rules";
@@ -43,10 +44,10 @@ const deskUrl = () => `${SITE_URL}/admin/classes/teachers`;
 
 function noteBlock(label: string, note: string | null | undefined): string {
   if (!note) return "";
-  return `<div style="margin:16px 0;padding:12px 16px;border-left:3px solid #C4A77D;background:#E6E8E3"><p style="margin:0;color:#565C60;font-size:12px;font-family:ui-monospace,Menlo,Consolas,monospace">${escapeHtml(label)}</p><p style="margin:6px 0 0;white-space:pre-wrap">${escapeHtml(note)}</p></div>`;
+  return emailWellHtml(escapeHtml(note), escapeHtml(label), { preWrap: true });
 }
 
-const p = (text: string) => `<p style="margin:0 0 14px">${escapeHtml(text)}</p>`;
+const p = (text: string) => `<p style="margin:0 0 16px">${escapeHtml(text)}</p>`;
 
 /**
  * To the applicant, the moment they apply. Says how the seasons get checked,
@@ -157,11 +158,11 @@ export function teacherAcceptedMail(input: {
       rows: [{ label: "Name on your hours letters", value: input.letterName }],
       bodyHtml:
         p("That name is locked now, so it reads the same on every letter. If it's wrong, reply to this email and we'll fix it.") +
-        noteBlock("note from the reviewer", input.note) +
+        noteBlock("Note from the reviewer", input.note) +
         (before.length
-          ? `<p style="margin:14px 0 4px;font-weight:700">Before your first class</p>${emailListHtml(before)}`
+          ? `${emailSubheadingHtml("Before your first class", 20)}${emailListHtml(before)}`
           : "") +
-        `<p style="margin:14px 0 4px;font-weight:700">How it works</p>` +
+        emailSubheadingHtml("How it works", 20) +
         emailListHtml(
           [
             "Schedule a class from your teaching page: a LearnFRC lesson or module, 15 to 90 minutes, up to 15 students, starting 2 hours to 30 days out.",
@@ -170,7 +171,7 @@ export function teacherAcceptedMail(input: {
             "Classes LearnFRC approves count toward an hours letter signed by our volunteer coordinator.",
           ].map(escapeHtml)
         ) +
-        `<p style="margin:14px 0 4px;font-weight:700">The teacher code you agreed to</p>` +
+        emailSubheadingHtml("The teacher code you agreed to", 20) +
         emailListHtml(TEACHER_CODE.map(escapeHtml)),
       buttons: [{ text: "Schedule a class", url: teachingUrl() }],
       note: "Check your school's rules before you count hours. Some schools don't count online service.",
@@ -187,7 +188,7 @@ export function teacherRejectedMail(input: { to: string; username: string | null
       heading: greet(input.username),
       bodyHtml:
         p("Your application to teach live classes wasn't accepted this time.") +
-        noteBlock("note from the reviewer", input.note) +
+        noteBlock("Note from the reviewer", input.note) +
         p("That isn't a permanent answer. If something changes, you can apply again from the same page. Every lesson on LearnFRC is still yours."),
       buttons: [{ text: "Open the application page", url: teachUrl(), tone: "plain" }],
     }),

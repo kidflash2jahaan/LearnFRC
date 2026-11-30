@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sendEmail, adminNotifyHtml } from "@/lib/email";
+import { sendEmail, adminNotifyHtml, emailTokens as T } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -8,12 +8,11 @@ export const dynamic = "force-dynamic";
  * emails it to the admin. CRON_SECRET-gated so only the audit routine can post
  * here, which keeps the Resend key server-side (the routine never holds it).
  *
- * The report is a page of corrections, so it is set like one: card stock ruled
- * in ink, the wrong line struck through in pencil grey, the line that replaced
- * it in bold ink, and the source underneath in the mono face every identifier
- * on this site uses. The old version leaned on red and green text to say which
- * line was which, which is a colour the palette does not own and which says
- * nothing at all in a mail client that strips styles.
+ * The report is a page of corrections, set in Pit Lane (docs/DESIGN.md):
+ * ruled rows inside the one white card, the wrong line struck through in
+ * muted grey, the line that replaced it in bold ink, and the source under it
+ * as a quiet muted line. Nothing leans on red and green to say which line is
+ * which, so it still reads in a mail client that strips styles.
  */
 function authed(req: Request): boolean {
   const secret = process.env.CRON_SECRET;
@@ -29,18 +28,16 @@ function authed(req: Request): boolean {
 type Applied = { slug: string; itemType?: string; before: string; after: string; source: string };
 type Flagged = { slug: string; claim: string; why: string; source?: string };
 
-const CARD = "#F5F6F2";
-const INK = "#16181B";
-const GRAPHITE = "#565C60";
-const BLUE = "#1B36C8";
-const RULE = "rgba(22,24,27,0.30)";
-const MONO = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-
 const esc = (s: unknown) =>
   String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
+/** The item's small muted label. */
 const slug = (text: string) =>
-  `<div style="font-family:${MONO};font-size:12px;letter-spacing:.04em;color:${GRAPHITE}">${text}</div>`;
+  `<div style="font-size:13px;font-weight:500;color:${T.muted}">${text}</div>`;
+
+/** A section title over its rows. */
+const sectionHeading = (text: string, top: number) =>
+  `<h2 style="margin:${top}px 0 4px;font-family:${T.display};font-size:18px;line-height:1.3;font-weight:500;letter-spacing:-0.01em;color:${T.ink}">${text}</h2>`;
 
 export async function POST(req: Request) {
   if (!authed(req)) return new NextResponse("Unauthorized", { status: 401 });
@@ -62,28 +59,28 @@ export async function POST(req: Request) {
   const appliedHtml = applied.length
     ? applied
         .map(
-          (a) => `<div style="margin:0 0 14px;padding:12px 14px;background:${CARD};border:2px solid ${INK};border-radius:10px">
+          (a) => `<div style="margin:0;padding:14px 0;border-top:1px solid ${T.line}">
         ${slug(`article / ${esc(a.slug)}${a.itemType ? ` / ${esc(a.itemType)}` : ""}`)}
-        <div style="margin-top:6px;font-weight:700"><a href="${site}/blog/${esc(a.slug)}" style="color:${BLUE};text-decoration:underline">${esc(a.slug)}</a></div>
-        <div style="margin-top:8px;color:${GRAPHITE};font-size:13px;text-decoration:line-through">${esc(a.before)}</div>
-        <div style="margin-top:2px;color:${INK};font-size:13px;font-weight:700">${esc(a.after)}</div>
-        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed ${RULE};font-family:${MONO};font-size:12px;color:${GRAPHITE}">source / ${esc(a.source)}</div>
+        <div style="margin-top:4px;font-weight:600"><a href="${site}/blog/${esc(a.slug)}" style="color:${T.goInk};text-decoration:underline">${esc(a.slug)}</a></div>
+        <div style="margin-top:8px;color:${T.muted};font-size:14px;line-height:1.5;text-decoration:line-through">${esc(a.before)}</div>
+        <div style="margin-top:4px;color:${T.ink};font-size:14px;line-height:1.5;font-weight:600">${esc(a.after)}</div>
+        <div style="margin-top:8px;font-size:13px;line-height:1.5;color:${T.muted};word-break:break-word">source / ${esc(a.source)}</div>
       </div>`
         )
         .join("")
-    : `<p style="color:${GRAPHITE}">No fixes applied this run.</p>`;
+    : `<p style="margin:0;padding:14px 0;border-top:1px solid ${T.line};color:${T.muted}">No fixes applied this run.</p>`;
 
   const flaggedHtml = flagged.length
     ? flagged
         .map(
-          (f) => `<div style="margin:0 0 10px;padding:12px 14px;background:${CARD};border:1px dashed ${RULE};border-left:3px solid ${INK};border-radius:10px">
+          (f) => `<div style="margin:0;padding:14px 0;border-top:1px solid ${T.line}">
         ${slug(`article / ${esc(f.slug)}`)}
-        <div style="margin-top:6px;color:${INK};font-size:13px">${esc(f.claim)}</div>
-        <div style="margin-top:6px;color:${GRAPHITE};font-size:12px">${esc(f.why)}${f.source ? `<br>source / ${esc(f.source)}` : ""}</div>
+        <div style="margin-top:4px;color:${T.ink};font-size:15px;line-height:1.5">${esc(f.claim)}</div>
+        <div style="margin-top:6px;color:${T.muted};font-size:13px;line-height:1.5;word-break:break-word">${esc(f.why)}${f.source ? `<br>source / ${esc(f.source)}` : ""}</div>
       </div>`
         )
         .join("")
-    : `<p style="color:${GRAPHITE}">Nothing flagged for review.</p>`;
+    : `<p style="margin:0;padding:14px 0;border-top:1px solid ${T.line};color:${T.muted}">Nothing flagged for review.</p>`;
 
   const html = adminNotifyHtml({
     heading: "Daily accuracy audit",
@@ -93,9 +90,9 @@ export async function POST(req: Request) {
       { label: "Flagged for review", value: String(flagged.length) },
     ],
     bodyHtml: `
-      <p style="margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid ${INK};font-weight:800">Fixes applied</p>
+      ${sectionHeading("Fixes applied", 24)}
       ${appliedHtml}
-      <p style="margin:22px 0 8px;padding-bottom:6px;border-bottom:2px solid ${INK};font-weight:800">Flagged for your review, not changed</p>
+      ${sectionHeading("Flagged for your review, not changed", 28)}
       ${flaggedHtml}
     `,
     note: "Auto-applied fixes were each backed by a primary source. Reply-review anything above; edits are reversible in the admin content tools.",
