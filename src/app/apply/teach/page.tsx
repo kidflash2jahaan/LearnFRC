@@ -72,19 +72,22 @@ function day(iso: string | null): string | null {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
-/** The apply section's heading, and the short line under it, for each state. */
-const HEADS: Record<TeachApplyMode, { title: string; slug: string }> = {
+/**
+ * The apply section's heading for each state, and a short line under it only
+ * where it adds something the card below doesn't already say.
+ */
+const HEADS: Record<TeachApplyMode, { title: string; slug?: string }> = {
   hidden: { title: "Not open yet", slug: "check back soon" },
-  "signed-out": { title: "Applying needs an account", slug: "free, and it takes a minute" },
-  "no-handle": { title: "Choose your username first", slug: "one step, then back here" },
-  "needs-age": { title: "One quick question first", slug: "asked once" },
-  "device-blocked": { title: "Not available here", slug: "live classes" },
-  adult: { title: "Live classes are for students", slug: "lessons are all still yours" },
-  "parent-declined": { title: "Your parent or guardian said no", slug: "live classes" },
-  suspended: { title: "Your teaching is paused", slug: "nothing to apply for" },
-  "code-outdated": { title: "The teacher code changed", slug: "agree again to keep teaching" },
+  "signed-out": { title: "Applying needs an account" },
+  "no-handle": { title: "Choose your username first" },
+  "needs-age": { title: "One quick question first" },
+  "device-blocked": { title: "Not available here" },
+  adult: { title: "Live classes are for students" },
+  "parent-declined": { title: "Your parent or guardian said no" },
+  suspended: { title: "Your teaching is paused" },
+  "code-outdated": { title: "The teacher code changed" },
   teacher: { title: "You’re a teacher", slug: "nothing to apply for" },
-  pending: { title: "Your application", slug: "waiting on a decision" },
+  pending: { title: "Your application" },
   again: { title: "Apply again", slug: "about 30 to 45 minutes, saves as you go" },
   new: { title: "Apply", slug: "about 30 to 45 minutes, saves as you go" },
 };
@@ -276,7 +279,7 @@ export default async function TeachApplyPage() {
           <h2 id="apply" className="h2">
             {head.title}
           </h2>
-          <p className="lead mt-3">{upper(head.slug)}</p>
+          {head.slug && <p className="lead mt-3">{upper(head.slug)}</p>}
 
           {mode === "signed-out" && (
             <StateCard>

@@ -388,7 +388,7 @@ export function LessonComplete({
                 and sits full when the lesson was already done. */}
             <DoneRing animate={justPassed && !staticMotion} />
             <div className="min-w-0">
-              <h2 id="lesson-done-h" className="h3">
+              <h2 id="lesson-done-h" className="h3 text-[24px]">
                 That one is done
               </h2>
               <p className="small mt-1 text-[15px]">
@@ -550,7 +550,7 @@ export function LessonComplete({
           <Confetti trigger={burst} />
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <h2 id="lesson-quiz-h" className="h3">
+            <h2 id="lesson-quiz-h" className="h3 text-[24px]">
               Quiz
             </h2>
             <p className="small flex-1 max-sm:order-3 max-sm:basis-full">
@@ -792,7 +792,7 @@ export function LessonComplete({
         className="card relative mt-12 scroll-mt-[calc(var(--nav)+24px)]"
       >
         <Confetti trigger={burst} />
-        <h2 id="lesson-nq-h" className="h3">
+        <h2 id="lesson-nq-h" className="h3 text-[24px]">
           Read it all?
         </h2>
         <p className="small mt-2 max-w-[52ch] text-[15px]">

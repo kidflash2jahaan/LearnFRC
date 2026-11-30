@@ -44,6 +44,11 @@ export function YouChip({ label = "You" }: { label?: string }) {
  * Nobody is gold, silver or bronze: rank is a number, and the only colour on
  * the board is the green light on your own row.
  *
+ * On a phone the three stack, so each one folds into a single row (rank,
+ * initials, name, XP on the right) instead of a tall card: the top three take
+ * about a third of the screen rather than most of a scroll. The same markup
+ * either way, placed by grid areas, so nothing is rendered twice.
+ *
  * Server Components, no client JavaScript of their own.
  */
 export function Podium({ entries }: { entries: PodiumEntry[] }) {
@@ -53,40 +58,46 @@ export function Podium({ entries }: { entries: PodiumEntry[] }) {
       {ordered.map((e, i) => (
         <li
           key={e.id}
-          className={`flex min-w-0 flex-col p-[var(--card-pad)] ${
+          className={`grid min-w-0 grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_auto] gap-x-3 px-5 py-4 [grid-template-areas:'rank_avatar_name_xp'_'rank_avatar_stats_xp'_'rank_avatar_you_xp'] sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:content-start sm:p-[var(--card-pad)] sm:[grid-template-areas:'rank_rank_you'_'avatar_name_name'_'xp_xp_xp'_'stats_stats_stats'] ${
             i > 0 ? "border-line max-sm:border-t sm:border-l" : ""
           }`}
         >
-          <div className="flex items-start justify-between gap-3">
-            <span className="num num--l text-muted">{e.rank}</span>
-            {e.isYou && <YouChip />}
+          <span className="num num--l self-center text-muted [grid-area:rank] max-sm:text-[20px] sm:self-start">
+            {e.rank}
+          </span>
+          {e.isYou && (
+            <span className="mt-2 [grid-area:you] sm:mt-0 sm:justify-self-end">
+              <YouChip />
+            </span>
+          )}
+
+          <Avatar
+            name={e.name}
+            seed={e.username ?? e.id}
+            className="self-center [grid-area:avatar] sm:mt-5 sm:h-12 sm:w-12 sm:text-[14px]"
+          />
+          <div className="min-w-0 [grid-area:name] sm:mt-5 sm:self-center">
+            {e.username ? (
+              // A name in a board, not a link in running text: its
+              // underline draws on hover (.uline) rather than sitting under
+              // every name at rest.
+              <Link
+                href={`/u/${e.username}`}
+                className="-my-3 block w-fit max-w-full truncate py-3 text-[17px] font-medium"
+              >
+                <span className="uline">{e.name}</span>
+              </Link>
+            ) : (
+              <span className="block truncate text-[17px] font-medium">{e.name}</span>
+            )}
+            <span className="small block truncate">{memberLine(e)}</span>
           </div>
 
-          <div className="mt-5 flex min-w-0 items-center gap-3">
-            <Avatar name={e.name} seed={e.username ?? e.id} className="h-12 w-12 text-[14px]" />
-            <div className="min-w-0">
-              {e.username ? (
-                // A name in a board, not a link in running text: its
-                // underline draws on hover (.uline) rather than sitting under
-                // every name at rest.
-                <Link
-                  href={`/u/${e.username}`}
-                  className="-my-3 block w-fit max-w-full truncate py-3 text-[17px] font-medium"
-                >
-                  <span className="uline">{e.name}</span>
-                </Link>
-              ) : (
-                <span className="block truncate text-[17px] font-medium">{e.name}</span>
-              )}
-              <span className="small block truncate">{memberLine(e)}</span>
-            </div>
-          </div>
-
-          <p className="num num--l mt-6">
+          <p className="num num--l self-center whitespace-nowrap text-right [grid-area:xp] max-sm:text-[20px] sm:mt-6 sm:text-left">
             {e.xp.toLocaleString()}
-            <span className="text-[15px] text-muted"> XP</span>
+            <span className="text-[15px] text-muted max-sm:text-[13px]"> XP</span>
           </p>
-          <p className="label mt-2">
+          <p className="label mt-1 [grid-area:stats] sm:mt-2">
             Level {e.level}, {e.lessons} {e.lessons === 1 ? "lesson" : "lessons"}
           </p>
         </li>

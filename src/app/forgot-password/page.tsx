@@ -63,7 +63,7 @@ export default async function ForgotPasswordPage({
             progress, certificates and team stay exactly where they are.
           </p>
         }
-        still="robotMechanism"
+        still="robotWithPhone"
       >
         <ForgotForm defaultEmail={email} />
       </AuthShell>

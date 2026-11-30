@@ -68,7 +68,7 @@ export function DepartmentCard({
         </span>
       )}
       {tagline && (
-        <span className="small mt-2 line-clamp-2 max-sm:hidden">{undash(tagline)}</span>
+        <span className="small mt-2 max-sm:hidden">{undash(tagline)}</span>
       )}
 
       {hasProgress && (

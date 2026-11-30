@@ -154,8 +154,11 @@ export default async function ClassPage({ params }: Params) {
         </Link>
       </nav>
 
-      <div className="g12 mt-6 gap-y-12">
-        <div className="col-span-7 max-lg:col-span-12">
+      {/* Header, then the next step, then the details: on a phone the one
+          action sits right under the title instead of below every fact. At
+          1024+ the next step moves to its own column beside both. */}
+      <div className="g12 mt-6 gap-y-10">
+        <div className="col-span-7 max-lg:col-span-12 lg:col-start-1 lg:row-start-1">
           <header className="enter">
             {liveNow && (
               <p className="mb-5" data-enter-item="1">
@@ -179,9 +182,26 @@ export default async function ClassPage({ params }: Params) {
               </p>
             )}
           </header>
+        </div>
 
+        {/* ---- the one next step ---------------------------------------- */}
+        <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          <section
+            aria-label="Your place in this class"
+            className="frame lg:sticky lg:top-[calc(var(--nav)+24px)]"
+          >
+            <div className="frame__bar">
+              <b>Your place in this class</b>
+            </div>
+            <div className="frame__body">
+              <NextStep c={c} state={state} t={t} isTeacher={isTeacher} isStaff={isStaff} enrolled={enrolled} blocked={blocked} />
+            </div>
+          </section>
+        </div>
+
+        <div className="col-span-7 max-lg:col-span-12 lg:col-start-1 lg:row-start-2">
           {/* ---- the facts ---------------------------------------------- */}
-          <dl className="mt-10 border-t border-line">
+          <dl className="border-t border-line">
             {facts.map((row) => (
               <div
                 key={row.k}
@@ -197,48 +217,39 @@ export default async function ClassPage({ params }: Params) {
             <p className="measure mt-8 whitespace-pre-line text-[17px] leading-[1.7]">{c.description}</p>
           )}
         </div>
-
-        {/* ---- the one next step ---------------------------------------- */}
-        <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1">
-          <section
-            aria-label="Your place in this class"
-            className="frame lg:sticky lg:top-[calc(var(--nav)+24px)]"
-          >
-            <div className="frame__bar">
-              <b>Your place in this class</b>
-            </div>
-            <div className="frame__body">
-              <NextStep c={c} state={state} t={t} isTeacher={isTeacher} isStaff={isStaff} enrolled={enrolled} blocked={blocked} />
-            </div>
-          </section>
-        </div>
       </div>
 
-      {/* ---- what to expect ------------------------------------------------ */}
-      <section aria-labelledby="expect" className="mt-20 max-w-[760px] border-t border-line pt-12">
-        <h2 id="expect" className="h3">
-          What to expect
-        </h2>
-        <p className="small mt-2">Everyone reads and accepts this before joining, every time.</p>
-        <div className="well mt-6 flex flex-col gap-3 p-6 text-[15px] leading-[1.6]">
-          {CLASS_NOTICE.map((p) => (
-            <p key={p.slice(0, 24)}>{p}</p>
-          ))}
-        </div>
-      </section>
+      {/* ---- what to expect ------------------------------------------------
+          On the same seven columns as the details above, so its rule and
+          the well meet the facts' edges instead of stopping between columns. */}
+      <div className="g12 mt-20">
+        <div className="col-span-7 max-lg:col-span-12">
+          <section aria-labelledby="expect" className="border-t border-line pt-12">
+            <h2 id="expect" className="h3">
+              What to expect
+            </h2>
+            <p className="small mt-2">Everyone reads and accepts this before joining, every time.</p>
+            <div className="well mt-6 flex flex-col gap-3 p-6 text-[15px] leading-[1.6]">
+              {CLASS_NOTICE.map((p) => (
+                <p key={p.slice(0, 24)}>{p}</p>
+              ))}
+            </div>
+          </section>
 
-      {canReport && reportRoster.length > 0 && (
-        <section aria-label="Report" className="mt-10">
-          <ClassReportPanel
-            classId={c.id}
-            roster={reportRoster}
-            viewerId={viewer?.id ?? null}
-            surface="class_page"
-            liveNow={c.classStatus === "live"}
-            label={c.canReportFromClass ? "Report someone from this class" : "Report this class"}
-          />
-        </section>
-      )}
+          {canReport && reportRoster.length > 0 && (
+            <section aria-label="Report" className="mt-10">
+              <ClassReportPanel
+                classId={c.id}
+                roster={reportRoster}
+                viewerId={viewer?.id ?? null}
+                surface="class_page"
+                liveNow={c.classStatus === "live"}
+                label={c.canReportFromClass ? "Report someone from this class" : "Report this class"}
+              />
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

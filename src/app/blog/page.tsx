@@ -357,12 +357,21 @@ export default async function BlogPage() {
           One ask, at the bottom, after the reader has seen everything on
           offer. The page's one dark band, joined to the footer. */}
       {/* The wide field, high and dark: its plain wall is the darkest quiet
-          side of any still, so the form's small hint stays readable. The
-          bottom padding lifts the words off the rail at 1024 and up. The
-          form's own hint already promises one email and nothing else, so
-          the lead doesn't say it twice. */}
-      <PhotoBand name="fieldWide" labelledBy="news-h" focus="20% 0%" tint={0.45} flushFoot>
-        <div className="lg:pb-20">
+          side of any still, so the form's small hint stays readable. At 1024
+          and up the words sit at the top and the band is tall enough that the
+          rail (61% down the photo) runs below the hint. The form's own hint
+          already promises one email and nothing else, so the lead doesn't say
+          it twice. data-own-newsletter hides the footer's copy of the same
+          form, so the page asks once. */}
+      <PhotoBand
+        name="fieldWide"
+        labelledBy="news-h"
+        focus="20% 0%"
+        tint={0.45}
+        flushFoot
+        className="lg:min-h-[760px] lg:items-start xl:min-h-[840px]"
+      >
+        <div data-own-newsletter="">
           <h2 id="news-h" className="h2">
             One email when a new article goes up
           </h2>

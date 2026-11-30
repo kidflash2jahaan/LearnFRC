@@ -496,12 +496,15 @@ export default async function DashboardPage() {
               // The phone open on a lesson, leaning on the robot: day one is
               // about opening that first lesson. (The wide field left two
               // thirds of this frame as empty dark wall.) A 16:9 still in a
-              // 4:3 frame renders 1.33 times the frame's width.
+              // 4:3 frame renders 1.33 times the frame's width. From 640 to
+              // 1023 the frame is the full column, so it goes 16:9 there or
+              // it stands 500px tall under the buttons.
               <Still
                 name="robotWithPhone"
                 ratio="4 / 3"
                 preload
                 sizes="(min-width: 1280px) 700px, (min-width: 1024px) 54vw, 120vw"
+                className="sm:max-lg:aspect-video"
               />
             )}
           </div>

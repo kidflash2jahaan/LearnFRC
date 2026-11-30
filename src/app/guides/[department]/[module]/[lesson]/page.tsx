@@ -30,7 +30,7 @@ import {
   type NextStepLink,
 } from "@/components/lesson/lesson-next-step";
 import { EnterTitle } from "@/components/motion/primitives";
-import { Arrow, ArrowBack, Caret } from "@/components/ui/icons";
+import { Caret } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { stills, type StillName } from "@/components/ui/stills";
 import { deptStill } from "@/components/guides/dept-visuals";
@@ -197,21 +197,6 @@ export default async function LessonPage({
     summary: undash(l.summary),
     href: `/guides/${dept.slug}/${l.moduleSlug ?? mod.slug}/${l.slug}`,
   });
-
-  // "Related" means same module first, those are genuinely adjacent in scope.
-  // Only if this module has nothing else to offer do we fall back to the
-  // nearest lessons in the department, and the label says so.
-  const skip = new Set([les.id, next?.id].filter(Boolean) as string[]);
-  const siblings = mod.lessons.filter((l) => !skip.has(l.id));
-  const related: NextStepLink[] = siblings.length
-    ? siblings.slice(0, 4).map((l) => toLink(l))
-    : flat
-        .filter((l) => !skip.has(l.id))
-        .slice(Math.max(0, idx - 2), Math.max(0, idx - 2) + 4)
-        .map((l) => toLink(l));
-  const relatedLabel = siblings.length
-    ? `More in ${mod.title}`
-    : `More in ${dept.name}`;
 
   const first = flat[0];
   const startHref = first
@@ -430,6 +415,7 @@ export default async function LessonPage({
                   sizes="(min-width: 1280px) 628px, (min-width: 1024px) 66vw, 100vw"
                   label="Play the video"
                   playLabel={`Play the video version of ${les.title}`}
+                  preload
                 />
               </section>
             )}
@@ -447,7 +433,7 @@ export default async function LessonPage({
                 aria-labelledby="takeaways-heading"
                 className="card mt-12"
               >
-                <h2 id="takeaways-heading" className="h3">
+                <h2 id="takeaways-heading" className="h3 text-[24px]">
                   Key takeaways
                 </h2>
                 <ul className="m-0 mt-4 grid list-none gap-3.5 p-0 text-[17px] leading-[1.6]">
@@ -482,22 +468,6 @@ export default async function LessonPage({
               lessonIds={flatIds}
             />
 
-            {/* Where to go next: the next lesson, the module, related lessons. */}
-            <LessonNextStep
-              deptName={dept.name}
-              deptHref={`/guides/${dept.slug}`}
-              moduleTitle={undash(mod.title)}
-              moduleHref={moduleHref}
-              moduleLessonCount={mod.lessons.length}
-              positionInModule={posInModule}
-              next={next ? { title: undash(next.title), summary: undash(next.summary), href: nextHref } : null}
-              nextIsNewModule={!!next && next.moduleSlug !== mod.slug}
-              related={related}
-              relatedLabel={relatedLabel}
-              startHref={startHref}
-              showStart={idx > 0}
-            />
-
             {/* Where the lesson came from, its last logged correction, and the
                 suggest-an-edit control. */}
             <Provenance kind="lesson" path={lessonPath} sources={resources}>
@@ -511,89 +481,82 @@ export default async function LessonPage({
               />
             </Provenance>
 
-            {/* Into the articles. */}
-            <LessonReadNext lessonId={les.id} />
+            {/* ---- previous and next ----
+                The page ends once: the two tiles, then where the reader is
+                (module, department, lesson one). See <LessonNextStep/>. */}
+            <LessonNextStep
+              deptName={undash(dept.name)}
+              deptHref={`/guides/${dept.slug}`}
+              moduleTitle={undash(mod.title)}
+              moduleHref={moduleHref}
+              moduleLessonCount={mod.lessons.length}
+              positionInModule={posInModule}
+              prev={
+                prev
+                  ? {
+                      title: undash(prev.title),
+                      href: `/guides/${dept.slug}/${prev.moduleSlug}/${prev.slug}`,
+                    }
+                  : null
+              }
+              next={next ? toLink(next) : null}
+              nextIsNewModule={!!next && next.moduleSlug !== mod.slug}
+              startHref={startHref}
+              showStart={idx > 0}
+            />
 
-            {/* Under 1024: what the rail's department block carries. */}
+            {/* Under 1024: what the rail's department block carries, right
+                above the department's own contents. */}
             <MobileProgressCard deptName={dept.name} lessonIds={flatIds} />
 
-            {/* ---- previous and next ---- */}
-            <nav aria-label="Lesson pagination" className="mt-14 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
-              {/* The first lesson has nothing before it, so its next tile
-                  keeps the right-hand cell on its own. */}
-              {prev && (
-                <Link
-                  href={`/guides/${dept.slug}/${prev.moduleSlug}/${prev.slug}`}
-                  className="card lift nudge flex min-w-0 flex-col gap-1.5"
-                  rel="prev"
-                >
-                  <span className="label flex items-center gap-1.5">
-                    <ArrowBack className="size-[15px]" />
-                    Previous lesson
+            {/* ---- folded away: the whole department, and the articles ----
+                Both closed by default, in one flush card: a reader mid-lesson
+                didn't ask for a 394-line index or a reading list. Open, the
+                contents are the modules and their lessons, the one you are on
+                marked by weight, its fill and aria-current, never colour
+                alone. The links are in the HTML either way. */}
+            <div className="card card--flush mt-12 divide-y divide-line">
+              <details className="group">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[var(--card-pad)] py-3 font-medium [&::-webkit-details-marker]:hidden">
+                  <span className="min-w-0 sm:truncate">
+                    All {flat.length} lessons in {undash(dept.name)}
                   </span>
-                  <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
-                    {undash(prev.title)}
-                  </span>
-                </Link>
-              )}
+                  <Caret className="transition-[rotate] duration-[260ms] ease-spring group-open:rotate-180" />
+                </summary>
 
-              <Link
-                href={next ? `/guides/${dept.slug}/${next.moduleSlug}/${next.slug}` : `/guides/${dept.slug}`}
-                className="card lift nudge col-start-2 flex min-w-0 flex-col gap-1.5 text-right max-sm:col-start-1 max-sm:text-left"
-                {...(next ? { rel: "next" } : {})}
-              >
-                <span className="label flex items-center justify-end gap-1.5 max-sm:justify-start">
-                  {next ? "Next lesson" : "Back to the department"}
-                  <Arrow className="size-[15px]" />
-                </span>
-                <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
-                  {next ? undash(next.title) : undash(dept.name)}
-                </span>
-              </Link>
-            </nav>
+                <div className="border-t border-line px-[var(--card-pad)] pb-[var(--card-pad)] pt-2 sm:columns-2 sm:gap-x-10">
+                  {dept.modules.map((m) => (
+                    <div key={m.id} className="mt-5 break-inside-avoid">
+                      <p className="label border-b border-line pb-2">{undash(m.title)}</p>
+                      <ul className="m-0 mt-1 list-none p-0">
+                        {m.lessons.map((l) => {
+                          const active = l.id === les.id;
+                          return (
+                            <li key={l.id}>
+                              <Link
+                                href={`/guides/${dept.slug}/${m.slug}/${l.slug}`}
+                                aria-current={active ? "page" : undefined}
+                                className={
+                                  active
+                                    ? "-mx-2 flex min-h-11 items-center gap-3 rounded-s bg-sunk px-2 py-1.5 text-[15px] font-medium leading-snug"
+                                    : "-mx-2 flex min-h-11 items-center gap-3 rounded-s px-2 py-1.5 text-[15px] leading-snug text-muted transition-colors duration-[var(--m-out)] hover:bg-sunk hover:text-ink"
+                                }
+                              >
+                                <LessonStatusDot lessonId={l.id} />
+                                <span className="min-w-0 flex-1">{undash(l.title)}</span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </details>
 
-            {/* ---- the whole department, folded away ----
-                Closed by default: a reader mid-lesson didn't ask for a
-                394-line index. Open, it is the contents: modules, their
-                lessons, the one you are on marked by weight, its fill and
-                aria-current, never colour alone. It opens instantly. */}
-            <details className="group card card--flush mt-12">
-              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[var(--card-pad)] py-3 font-medium [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0 sm:truncate">
-                  All {flat.length} lessons in {undash(dept.name)}
-                </span>
-                <Caret className="transition-[rotate] duration-[260ms] ease-spring group-open:rotate-180" />
-              </summary>
-
-              <div className="border-t border-line px-[var(--card-pad)] pb-[var(--card-pad)] pt-2 sm:columns-2 sm:gap-x-10">
-                {dept.modules.map((m) => (
-                  <div key={m.id} className="mt-5 break-inside-avoid">
-                    <p className="label border-b border-line pb-2">{undash(m.title)}</p>
-                    <ul className="m-0 mt-1 list-none p-0">
-                      {m.lessons.map((l) => {
-                        const active = l.id === les.id;
-                        return (
-                          <li key={l.id}>
-                            <Link
-                              href={`/guides/${dept.slug}/${m.slug}/${l.slug}`}
-                              aria-current={active ? "page" : undefined}
-                              className={
-                                active
-                                  ? "-mx-2 flex min-h-11 items-center gap-3 rounded-s bg-sunk px-2 py-1.5 text-[15px] font-medium leading-snug"
-                                  : "-mx-2 flex min-h-11 items-center gap-3 rounded-s px-2 py-1.5 text-[15px] leading-snug text-muted transition-colors duration-[var(--m-out)] hover:bg-sunk hover:text-ink"
-                              }
-                            >
-                              <LessonStatusDot lessonId={l.id} />
-                              <span className="min-w-0 flex-1">{undash(l.title)}</span>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </details>
+              {/* Into the articles. Renders nothing when no article matches. */}
+              <LessonReadNext lessonId={les.id} />
+            </div>
           </article>
 
           {/* ---- the module rail ----

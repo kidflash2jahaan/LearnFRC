@@ -160,11 +160,12 @@ export default async function GuidesPage() {
             data-enter-media
           >
             <div data-enter-photo>
+              {/* a 16:9 still cropped to 4:3 is drawn 4/3 wider than its frame */}
               <Still
                 name="robotMechanism"
                 ratio="4 / 3"
                 preload
-                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+                sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
               />
             </div>
           </div>

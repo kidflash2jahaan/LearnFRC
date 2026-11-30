@@ -202,7 +202,7 @@ export default async function ClassesPage() {
             >
               {configured
                 ? "The first classes are being scheduled. Check back soon, or teach one yourself."
-                : "Classes open soon. The first ones are being set up now."}
+                : "The first ones are being set up now. Check back soon, or teach one yourself."}
             </EmptyState>
           )}
         </div>

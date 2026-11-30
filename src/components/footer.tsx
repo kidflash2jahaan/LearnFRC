@@ -146,7 +146,8 @@ export async function Footer({ classesVisible = false }: { classesVisible?: bool
               it. Free to read, no account needed.
             </p>
 
-            <div className="mt-8">
+            {/* hidden by globals.css on a page that already asks (data-own-newsletter) */}
+            <div className="site-foot__news mt-8">
               <p className="mb-3 font-medium text-white">New lessons in your inbox</p>
               <NewsletterForm />
             </div>

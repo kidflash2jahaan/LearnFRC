@@ -35,7 +35,7 @@
   --line: #D6DED9;          /* 1px borders at rest */
   --line-strong: #AAB8B0;   /* 1px borders on hover, dashed empty states */
   --ink: #14201A;           /* text, the footer ground, ink buttons */
-  --muted: #56635C;         /* secondary text, 5.8:1 on the ground */
+  --muted: #48544E;         /* secondary text, 7.3:1 on the ground, 7.9:1 on white */
   --go: #34C470;            /* THE accent: robot enabled. Fills only, ink text on it */
   --go-step: #2DAE62;       /* --go on hover */
   --go-ink: #137A40;        /* green text and links on light, 5.0:1 */
@@ -1016,7 +1016,7 @@ textarea.input { min-height: 8rem; line-height: 1.55; resize: vertical; }
 .stepper__box button:active:not(:disabled) { transform: scale(0.88); transition-duration: var(--m-press); }
 .stepper__box button:disabled { color: var(--line-strong); }
 .stepper__box input {
-  width: 100%; min-width: 0; border: 0; background: transparent; text-align: center;
+  width: 100%; min-width: 0; height: 44px; border: 0; background: transparent; text-align: center;
   font: 500 20px/1 var(--f-display); font-variant-numeric: tabular-nums;
   outline: 0; -moz-appearance: textfield; appearance: textfield;
 }
@@ -1099,6 +1099,32 @@ details[open] > .disclosure .caret { rotate: 180deg; }
 /* .table--boxed: the table inside a .card--flush, with side padding */
 .table--boxed th:first-child, .table--boxed td:first-child { padding-left: 20px; }
 .table--boxed th:last-child, .table--boxed td:last-child { padding-right: 20px; }
+/* .table--stack: under 640 each row becomes a small grid card, the row's name
+   on top and every cell labelled by its own data-label, so a wide table reads
+   on a phone without scrolling sideways. Set --stack-cols on the table (2 by
+   default) and span cells with max-sm:col-span-*. From 640 up it's a table. */
+@media (max-width: 639px) {
+  /* !important because the class "table" also makes Tailwind's display:table utility */
+  .table--stack { display: block !important; }
+  .table--stack tbody, .table--stack th, .table--stack td { display: block; }
+  .table--stack thead {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .table--stack tbody tr {
+    display: grid; grid-template-columns: repeat(var(--stack-cols, 2), minmax(0, 1fr));
+    gap: 10px 16px; padding: 16px 18px; border-bottom: 1px solid var(--line);
+  }
+  .table--stack tbody tr:last-child { border-bottom: 0; }
+  .table--stack tbody th, .table--stack td {
+    padding: 0 !important; border: 0 !important; text-align: left !important; min-width: 0;
+  }
+  .table--stack tbody th[scope="row"], .table--stack td[colspan] { grid-column: 1 / -1; }
+  .table--stack td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 2px;
+    font: 500 13px/1.3 var(--f-text); color: var(--muted);
+  }
+}
 
 /* ---- Empty states and skeletons ---------------------------------- */
 /* .empty: honest empty state: a dashed edge, an LED that is off, what to
@@ -1183,6 +1209,8 @@ details[open] > .disclosure .caret { rotate: 180deg; }
   transition: background-size var(--m-out) var(--ease);
 }
 .prose a:not([class]):hover, .prose a.prose-link:hover { background-size: 100% 1.5px, 100% 1px; background-position: left 100%, left 100%; }
+/* a bare URL (a lesson's sources) wraps inside the column instead of running off a phone */
+.prose a, .prose :not(pre) > code { overflow-wrap: anywhere; }
 .prose ul, .prose ol { padding-left: 0; list-style: none; display: grid; gap: 10px; }
 .prose ul > li { position: relative; padding-left: 24px; }
 .prose ul > li::before {
@@ -1475,6 +1503,10 @@ details[open] > .disclosure .caret { rotate: 180deg; }
    so the light gap above the footer stays near one section's worth. */
 .site-foot { margin-top: clamp(16px, 2vw, 24px); padding-block: 80px 8px; }
 body:has([data-flush-foot]) .site-foot { margin-top: 0; }
+/* the lesson's floating bar: room under the footer so its last line scrolls clear of the bar */
+body:has([data-lesson-bar]) .site-foot { padding-bottom: 96px; }
+/* a page with its own newsletter ask (the blog's close band) drops the footer's copy */
+body:has([data-own-newsletter]) .site-foot__news { display: none; }
 .site-foot__top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); row-gap: 40px; }
 .site-foot__brand { grid-column: 1 / span 4; }
 .site-foot__cols { grid-column: 6 / span 7; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }

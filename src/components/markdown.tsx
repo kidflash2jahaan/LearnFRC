@@ -82,7 +82,8 @@ export function extractHeadings(content: string): TocHeading[] {
 /**
  * The section link beside a heading: a `#` in the display face, invisible
  * until the heading is hovered or something inside it takes focus, so thirty
- * headings don't print thirty marks down the page.
+ * headings don't print thirty marks down the page. Its ::before widens the
+ * hit area to 44px, so the small mark is still a thumb-sized target.
  */
 function HeadingAnchor({ id, text }: { id?: string; text?: string }) {
   if (!id) return null;
@@ -90,7 +91,7 @@ function HeadingAnchor({ id, text }: { id?: string; text?: string }) {
     <a
       href={`#${id}`}
       aria-label={`Link to the "${undash(text ?? "")}" section`}
-      className="ml-2 inline-flex align-middle font-display text-[0.7em] text-transparent no-underline transition-colors duration-[var(--m-out)] group-hover:text-line-strong group-focus-within:text-go-ink hover:!text-go-ink focus-visible:text-go-ink"
+      className="relative ml-2 inline-flex align-middle font-display text-[0.7em] text-transparent no-underline transition-colors duration-[var(--m-out)] before:absolute before:inset-x-[-18px] before:inset-y-[-13px] before:content-[''] group-hover:text-line-strong group-focus-within:text-go-ink hover:!text-go-ink focus-visible:text-go-ink"
     >
       #
     </a>

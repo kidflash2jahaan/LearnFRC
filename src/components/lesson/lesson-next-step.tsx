@@ -1,46 +1,41 @@
 import Link from "next/link";
-import { Arrow } from "@/components/ui/icons";
+import { Arrow, ArrowBack } from "@/components/ui/icons";
 
 /**
- * The "Keep going" block after the quiz: finish this one, then the next.
+ * The end of the lesson: previous and next as two tiles, then one quiet line
+ * saying where the reader is.
  *
  * WHY THIS EXISTS
  * ---------------
  * Measured on the site's best search page
  * (/guides/cad-design/worked-examples-mini-projects/swerve-drivebase-layout):
  * 139 search visitors, 1.0 pages each, 0 signups. The page was not link-starved
- * (83 links), but when the prose ended at y=1638 the only "next lesson"
- * affordance sat at y=3943, i.e. 2,305px further down, behind a 1,102px quiz and
- * a signup ask, and the first clickable thing offered after the prose was a card
- * of target="_blank" links to other sites. We handed the reader the exit before
- * we offered the continuation. This block renders immediately after the
- * takeaways and before the quiz, so the continuation comes first.
+ * (83 links), but when the prose ended the only "next lesson" affordance sat
+ * 2,305px further down, and the first clickable thing offered after the prose
+ * was a card of target="_blank" links to other sites. We handed the reader the
+ * exit before we offered the continuation.
  *
  * HOW IT IS DRAWN
  * ---------------
- * A heading, one line saying where you are, then the next lesson as the one
- * linked tile (it lifts, its arrow nudges), then the quieter text links and
- * the related lessons as rows. Exactly one thing is visually primary.
+ * The Pit Lane lesson order: takeaways, the quiz, the save prompt, sources and
+ * corrections, then this. It used to be a second "Keep going" block above the
+ * sources with its own next-lesson tile, a quiz link and a list of related
+ * lessons, which said everything the module rail and these tiles already say.
+ * It is now merged into the tiles, so the page ends once:
+ *  - the next tile names the next lesson, and says when it starts a new module;
+ *  - with no next lesson it goes back to the department;
+ *  - the line under the tiles tells a cold visitor which module and department
+ *    this is, and where lesson one is.
+ * The quiz now sits above the first exit on the page, which is what the old
+ * "Take the quiz" link up here was for. The related lessons are the module
+ * rail's list (beside the article at 1024+, after it below that) and the
+ * folded department contents at the foot of the article.
  *
  * CONTRACT
  * --------
  * - Pure Server Component: no client JS, no state. The links are in the static
  *   HTML at full opacity, so crawlers and fast scrollers both get them, and
  *   there is no layout shift.
- * - Exactly one thing is visually primary. Everything else is quieter so it
- *   cannot compete.
- * - ONE deliberate exception, above the card: a link to this lesson's quiz.
- *   Fixing the exit-before-continuation problem created a second one, because
- *   the completion control (the only thing that writes a lesson_progress row) is
- *   rendered further down the page than this block, so a reader could chain
- *   lessons forever and record zero completions, which is the exact shape of the
- *   45% of accounts that have never completed anything. The quiz link is quieter
- *   than the card but it comes first, so the activation is offered before the
- *   exit. It is a plain anchor with no state, so it holds the pure-server
- *   contract: `#lesson-quiz` resolves to the quiz card, or to the sign-off once
- *   the lesson is finished, so it is correct in both states.
- * - Cold-landing context: a visitor arriving mid-curriculum from search is told
- *   which module this is, where in it they are, and where to start if new.
  */
 
 export type NextStepLink = {
@@ -49,6 +44,7 @@ export type NextStepLink = {
   href: string;
 };
 
+// previous and next tiles, plus where-you-are line
 export function LessonNextStep({
   deptName,
   deptHref,
@@ -56,10 +52,9 @@ export function LessonNextStep({
   moduleHref,
   moduleLessonCount,
   positionInModule,
+  prev,
   next,
   nextIsNewModule,
-  related,
-  relatedLabel,
   startHref,
   showStart,
 }: {
@@ -69,42 +64,58 @@ export function LessonNextStep({
   moduleHref: string;
   moduleLessonCount: number;
   positionInModule: number;
+  /** The lesson before this one, or null on the first lesson of the track. */
+  prev: { title: string; href: string } | null;
   /** The concrete next lesson, or null when this is the last in the track. */
   next: NextStepLink | null;
   /** True when `next` starts a different module, which is worth saying. */
   nextIsNewModule: boolean;
-  /** 2 to 4 genuinely related lessons (same module first, then neighbours). */
-  related: NextStepLink[];
-  /** Heading for `related`, kept honest about where those lessons come from. */
-  relatedLabel: string;
   /** First lesson of the department, for readers who landed mid-curriculum. */
   startHref: string;
   showStart: boolean;
 }) {
   return (
-    <section aria-labelledby="next-step-heading" className="mt-14">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-        <h2 id="next-step-heading" className="h3">
-          {next ? "Keep going" : "That's the end of this track"}
-        </h2>
+    <nav aria-label="Lesson pagination" className="mt-14">
+      <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+        {/* The first lesson has nothing before it, so its next tile
+            keeps the right-hand cell on its own. */}
+        {prev && (
+          <Link
+            href={prev.href}
+            className="card lift nudge flex min-w-0 flex-col gap-1.5"
+            rel="prev"
+          >
+            <span className="label flex items-center gap-1.5">
+              <ArrowBack className="size-[15px]" />
+              Previous lesson
+            </span>
+            <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
+              {prev.title}
+            </span>
+          </Link>
+        )}
 
-        {/* The activation, offered before the exit below it. The XP
-            qualifier is not padding: this page is ISR-cached, so this string
-            is the same static HTML for every reader and can't branch on auth.
-            A guest completion writes `guest_progress`, which pays no XP; the
-            `on_lesson_completed` trigger on `lesson_progress` does. "With an
-            account" is true both ways: signed in it pays now, as a guest it
-            pays when the row migrates at signup. 10 is the trigger's floor. */}
-        <span className="flex flex-wrap items-center gap-x-3">
-          <a href="#lesson-quiz" className="tlink tlink--go text-[15px]">
-            <span>Take the quiz</span>
-          </a>
-          <span className="small">+10 XP with an account</span>
-        </span>
+        <Link
+          href={next ? next.href : deptHref}
+          className="card lift nudge col-start-2 flex min-w-0 flex-col gap-1.5 text-right max-sm:col-start-1 max-sm:text-left"
+          {...(next ? { rel: "next" } : {})}
+        >
+          <span className="label flex items-center justify-end gap-1.5 max-sm:justify-start">
+            {next
+              ? nextIsNewModule
+                ? "The next module starts with"
+                : "Next lesson"
+              : "That's the end of this track"}
+            <Arrow className="size-[15px]" />
+          </span>
+          <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
+            {next ? next.title : `Back to ${deptName}`}
+          </span>
+        </Link>
       </div>
 
       {/* Where a cold visitor actually is. */}
-      <p className="small mt-2 text-[15px]">
+      <p className="small mt-4 text-[15px]">
         Lesson {positionInModule} of {moduleLessonCount} in{" "}
         <Link href={moduleHref} className="link link--ink">
           {moduleTitle}
@@ -114,56 +125,16 @@ export function LessonNextStep({
           {deptName}
         </Link>
         .
-      </p>
-
-      {/* ---- the one thing to press ---- */}
-      {next && (
-        <Link href={next.href} className="tile group mt-5 p-[var(--card-pad)] pr-14">
-          <span className="label">
-            {nextIsNewModule ? "The next module starts with" : "Next lesson"}
-          </span>
-          <span className="mt-1.5 block font-display text-[clamp(20px,1.6vw,24px)] font-medium leading-[1.2] tracking-[-0.012em]">
-            {next.title}
-          </span>
-          {/* No `block` on the clamp: `block` beats line-clamp's required
-              display:-webkit-box and the clamp silently dies. */}
-          {next.summary && (
-            <span className="small mt-1.5 line-clamp-2 text-[15px]">{next.summary}</span>
-          )}
-          <Arrow className="absolute right-6 top-1/2 -translate-y-1/2" />
-        </Link>
-      )}
-
-      {/* ---- the quieter ways out ---- */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-6">
-        <Link href={moduleHref} className="tlink text-[15px]">
-          <span>
-            All {moduleLessonCount} lessons in {moduleTitle}
-          </span>
-        </Link>
         {showStart && (
-          <Link href={startHref} className="tlink tlink--muted text-[15px]">
-            <span>New to {deptName}? Start at lesson one</span>
-          </Link>
+          <>
+            {" "}
+            <Link href={startHref} className="link">
+              New to {deptName}? Start at lesson one
+            </Link>
+            .
+          </>
         )}
-      </div>
-
-      {/* ---- genuinely related: same module first, then track neighbours ---- */}
-      {related.length > 0 && (
-        <div className="mt-8">
-          <h3 className="label">{relatedLabel}</h3>
-          <ul className="rows mt-2">
-            {related.map((r) => (
-              <li key={r.href}>
-                <Link href={r.href} className="text-[15px]">
-                  <span className="min-w-0 leading-snug">{r.title}</span>
-                  <Arrow />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </section>
+      </p>
+    </nav>
   );
 }

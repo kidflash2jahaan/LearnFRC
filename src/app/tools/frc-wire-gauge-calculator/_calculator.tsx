@@ -672,9 +672,14 @@ export default function WireGaugeCalculator({
             </div>
             {/* `tabIndex` because this table is 46rem wide and holds no links:
                 below that width the scroller is reachable by pointer only, and
-                the right-hand columns cannot be read from a keyboard at all. */}
+                the right-hand columns cannot be read from a keyboard at all.
+                Under 640 it stacks instead (.table--stack): one small card per
+                gauge, every figure under its own label. */}
             <div className="scroll-x" tabIndex={0}>
-              <table className="table table--boxed min-w-[46rem]">
+              <table
+                className="table table--boxed table--stack sm:min-w-[46rem]"
+                style={{ "--stack-cols": 3 } as React.CSSProperties}
+              >
                 <caption className="sr-only">
                   Voltage drop and legality for every offered wire gauge on the run
                   described above.
@@ -695,20 +700,21 @@ export default function WireGaugeCalculator({
                     const pick = r.gauge === derived.recommendedGauge;
                     return (
                       <tr key={r.gauge} className={chosen ? "font-medium" : ""}>
-                        <th scope="row" className="!border-b-line !py-3 !text-[15px] !font-medium !text-[var(--text)]">
-                          <span className="inline-flex items-center gap-2.5">
+                        <th scope="row" className="!border-b-line !py-3 !text-[15px] !font-medium !text-[var(--text)] max-sm:col-span-1 max-sm:self-center">
+                          <span className="inline-flex items-center gap-2.5 whitespace-nowrap">
                             <Led on={chosen} size="sm" />
                             {r.gauge} AWG
                             {chosen ? <span className="sr-only">(selected)</span> : null}
                           </span>
                         </th>
-                        <td className="num-col">{fmt(r.base, r.base < 1 ? 4 : 3)}</td>
-                        <td className="num-col">{fmt(r.drop, 2)} V</td>
-                        <td className="num-col">{fmt(r.percent, 1)}%</td>
-                        <td className="text-muted">
+                        <td data-label={"\u2126/1000 ft"} className="num-col">{fmt(r.base, r.base < 1 ? 4 : 3)}</td>
+                        <td data-label="Volts dropped" className="num-col">{fmt(r.drop, 2)} V</td>
+                        <td data-label={`% of ${fmt(derived.V, 0)} V`} className="num-col">{fmt(r.percent, 1)}%</td>
+                        <td data-label="Rule" className="text-muted max-sm:col-span-3">
                           {r.legal ? "Meets the minimum" : `Below ${circuit.minAwg} AWG`}
                         </td>
-                        <td>
+                        {/* on a phone the verdict sits on the gauge's own line */}
+                        <td className="max-sm:col-start-2 max-sm:col-end-4 max-sm:row-start-1 max-sm:self-center max-sm:justify-self-end">
                           {!r.legal ? (
                             <span className="chip chip--stop">Not legal here</span>
                           ) : !r.underTarget ? (

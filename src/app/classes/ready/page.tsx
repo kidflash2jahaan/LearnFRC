@@ -64,9 +64,9 @@ export default async function ClassesReadyPage({ searchParams }: { searchParams:
     detail.state === "needs_age"
       ? "One quick question"
       : detail.state === "needs_parent" || detail.state === "waiting_parent"
-        ? "A parent or guardian's OK"
+        ? "A parent or guardian’s OK"
         : detail.state === "ready"
-          ? "You're all set"
+          ? "You’re all set"
           : "Live classes";
 
   return (

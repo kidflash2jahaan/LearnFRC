@@ -9,6 +9,7 @@ import { PARENT_LIMITS, classesVisible } from "@/lib/classes/config";
 import { CLASS_NOTICE, CLASS_NOTICE_CHECKBOX } from "@/lib/classes/notice";
 import { PARENT_COOKIE } from "@/lib/classes/consent-rules";
 import { PARENT_NOTICE } from "@/lib/classes/emails-parent";
+import { Badge } from "@/components/ui/badge";
 import { Led } from "@/components/ui/led";
 import { DecideForm } from "./_decide-form";
 
@@ -37,12 +38,23 @@ export const dynamic = "force-dynamic";
 
 type Search = { link?: string; done?: string };
 
-/** One answered or closed state: a light, a heading, a few plain lines. */
+/**
+ * One answered or closed state: a heading and a few plain lines. A yes gets
+ * the lit "saved" chip above the heading; the other states have no light, so
+ * nothing sits there as a stray off dot.
+ */
 function Receipt({ on = false, title, children }: { on?: boolean; title: string; children: ReactNode }) {
   return (
     <div>
-      <Led on={on} />
-      <h1 className="h1 mt-6">{title}</h1>
+      {on && (
+        <p className="mb-6">
+          <Badge variant="go">
+            <Led on size="sm" />
+            Answer saved
+          </Badge>
+        </p>
+      )}
+      <h1 className="h1">{title}</h1>
       <div className="mt-6 flex flex-col gap-4 text-[17px] leading-[1.6] text-muted">{children}</div>
     </div>
   );
@@ -82,7 +94,7 @@ export default async function ParentOkPage({ searchParams }: { searchParams: Pro
             </Receipt>
           ) : link === "busy" ? (
             <Receipt title="Too many tries from this network.">
-              <p>Wait an hour, then open the button in the email again. Nothing was changed.</p>
+              <p>Wait an hour, then press the button in the email again. Nothing was changed.</p>
             </Receipt>
           ) : link === "closed" || token ? (
             <Receipt title="This link has been used, or it has expired.">
@@ -93,7 +105,7 @@ export default async function ParentOkPage({ searchParams }: { searchParams: Pro
               <p>Questions? Write to {contact}.</p>
             </Receipt>
           ) : (
-            <Receipt title="Open the button in the email.">
+            <Receipt title="Use the button in the email.">
               <p>
                 This page is where a parent or guardian answers a request about LearnFRC&rsquo;s live classes. It
                 opens from the button in the email we sent you.
@@ -105,7 +117,7 @@ export default async function ParentOkPage({ searchParams }: { searchParams: Pro
             <Link href="/" className="btn btn--line">
               Go to LearnFRC
             </Link>
-        </div>
+          </div>
         </div>
       </div>
     );

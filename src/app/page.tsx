@@ -341,7 +341,7 @@ export default async function HomePage() {
             <Link className="btn btn--line max-sm:w-full" href="/for-teams">
               Share it with your team
             </Link>
-            <p className="small lg:ml-3">
+            <p className="small xl:ml-3">
               No ads, nothing to buy. iPhone, iPad and Mac apps are in App Store review.
             </p>
           </div>

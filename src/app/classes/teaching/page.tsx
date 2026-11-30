@@ -139,13 +139,13 @@ export default async function TeachingPage() {
             refuses the teacher too, so say so before the form. With classes
             coming up, say what it does to them: students wait for the teacher. */}
         {desk.isTeacher && desk.bioHasContact && (
-          <div className="well mt-10 max-w-[64ch] p-5" role="status">
+          <div className="well mt-10 p-5" role="status">
             <p className="text-[15px] font-medium">Before you can schedule or teach a class</p>
-            <p className="mt-2 text-[15px] leading-[1.55]">
+            <p className="mt-2 max-w-[64ch] text-[15px] leading-[1.55]">
               <BioContactLine />
             </p>
             {desk.upcoming.length > 0 && (
-              <p className="mt-2 text-[15px] leading-[1.55]">
+              <p className="mt-2 max-w-[64ch] text-[15px] leading-[1.55]">
                 Until you do, you can&rsquo;t open the room for your upcoming{" "}
                 {desk.upcoming.length === 1 ? "class" : "classes"}, and your students can&rsquo;t get in without
                 you.
@@ -167,7 +167,7 @@ export default async function TeachingPage() {
             </div>
             <div className="frame__body">
               {!desk.configured && (
-                <p className="well mb-6 max-w-[64ch]" role="status">
+                <p className="well mb-6" role="status">
                   Classes open soon. The video rooms aren&rsquo;t switched on yet, so scheduling will say so
                   when you send.
                 </p>
@@ -284,9 +284,9 @@ export default async function TeachingPage() {
               </div>
             )}
 
-            <div className="well mt-8 max-w-[64ch] p-5">
+            <div className="well mt-8 p-5">
               <p className="text-[15px] font-medium">Hours letters</p>
-              <p className="mt-2 text-[15px] leading-[1.55]">
+              <p className="mt-2 max-w-[64ch] text-[15px] leading-[1.55]">
                 A letter lists your approved teaching time, signed by LearnFRC&rsquo;s volunteer coordinator.
                 Check your school&rsquo;s rules first. Some schools don&rsquo;t count online service, some need a
                 registered nonprofit, and some want an adult present at every session. Misreporting hours means
@@ -304,7 +304,7 @@ export default async function TeachingPage() {
 
         {/* ---- the code -------------------------------------------------- */}
         {desk.isTeacher && (
-          <details className="group mt-16 max-w-[66ch] border-t border-line pt-4">
+          <details className="group mt-16 border-t border-line pt-4">
             <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-[var(--r-s)] text-[16px] font-medium [&::-webkit-details-marker]:hidden">
               The teacher code you agreed to
               <Caret className="transition-transform duration-200 ease-pit group-open:rotate-180" />

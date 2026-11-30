@@ -288,10 +288,15 @@ export function NoteColumn({ title, children }: { title: string; children: React
   );
 }
 
-/** A link to a source outside LearnFRC, opened in a new tab. */
+/**
+ * A link to a source outside LearnFRC, opened in a new tab. It sits inside a
+ * sentence, so the 44px target is vertical padding on the inline box: it
+ * grows what a finger can hit without moving a line, and .link draws its
+ * underline on the content box, so the line still hugs the words.
+ */
 export function SourceLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="link">
+    <a href={href} target="_blank" rel="noopener noreferrer" className="link py-[13px]">
       {children}
     </a>
   );

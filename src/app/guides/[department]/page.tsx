@@ -464,9 +464,10 @@ export default async function DepartmentPage({
           The one dark band: a trailer still full bleed, the line that tracks
           the reader's progress, and the button that starts or resumes it.
           Joins the ink footer with no gap. */}
-      {/* tint 0.4 keeps the lead readable where the field's rail and floor
-          run behind it. */}
-      <PhotoBand name={closeStill} labelledBy="dept-close-h" flushFoot tint={0.4}>
+      {/* tint 0.6: the lit floor runs behind the lead and both buttons on
+          both close stills, and the outline button has no fill of its own,
+          so the scrim has to carry them. */}
+      <PhotoBand name={closeStill} labelledBy="dept-close-h" flushFoot tint={0.6}>
         <DeptFooterHeading deptName={dept.name} lessons={lessons} />
 
         <p className="lead mt-5">

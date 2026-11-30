@@ -74,7 +74,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="label">{label}</dt>
-      <dd className="mt-1 text-[15px] leading-snug">{value}</dd>
+      <dd className="mt-1 break-words text-[15px] leading-snug">{value}</dd>
     </div>
   );
 }
@@ -259,7 +259,7 @@ export default async function ClassReviewPage({
           </DeskSection>
 
           <DeskSection id="attendance-h" title="Attendance and minutes">
-            <dl className="card grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+            <dl className="card grid grid-cols-2 gap-x-6 gap-y-5 sm:gap-x-8 lg:grid-cols-4">
               <Row label="Teacher minutes" value={<span className="num text-[22px]">{p.minutes.computed}</span>} />
               <Row
                 label="Without flagged students"

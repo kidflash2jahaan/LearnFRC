@@ -212,7 +212,8 @@ export function ReportForm({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" className="btn btn--go" disabled={pending} aria-busy={pending}>
+        {/* full width on phones, the forms-page rule; natural width from 640 */}
+        <button type="submit" className="btn btn--go max-sm:w-full" disabled={pending} aria-busy={pending}>
           {pending ? "Sending" : submitLabel}
         </button>
         <span className="hint">

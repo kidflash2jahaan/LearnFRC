@@ -45,7 +45,7 @@ export function FirstRunGoalPicker({ goals }: { goals: GoalOption[] }) {
             {/* The whole row is the target, so the button IS the row. */}
             <button
               type="submit"
-              className="nudge group grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-b border-line bg-transparent py-5 text-left transition-colors duration-[var(--m-out)] ease-pit hover:bg-surface sm:px-4"
+              className="nudge group grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-b border-line bg-transparent py-5 text-left"
             >
               <span className="block min-w-0">
                 {/* The first answer is the modal one for this audience and the

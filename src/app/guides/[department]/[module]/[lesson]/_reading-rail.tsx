@@ -276,7 +276,7 @@ export function OnThisPage({
                       className="absolute -left-4 top-2 bottom-2 w-0.5 -translate-x-[0.5px] rounded-full bg-ink"
                     />
                   )}
-                  <span className="line-clamp-2">{undash(h.text)}</span>
+                  <span className="min-w-0 break-words">{undash(h.text)}</span>
                 </a>
               </li>
             );

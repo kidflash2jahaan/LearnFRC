@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Segmented } from "@/components/ui/segmented";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
 import { Podium, LeaderTable, YouChip, type PodiumEntry } from "./podium";
 
 export type TeamRow = {
@@ -48,7 +49,12 @@ type TeamViewKey = (typeof TEAM_VIEWS)[number]["key"];
  *
  * The switch is the Pit Lane segmented control: a white pill that springs to
  * the view you pick, with arrow keys, Home and End. Tab and panel ids are the
- * same as before (`lb-tab-week`, `lb-panel-week`, `lb-team-tab-total`...).
+ * same as before (`lb-tab-week`, `lb-panel-week`...).
+ *
+ * The Teams board has a second choice, what to rank teams by. It sits in the
+ * rail under the switch as two filter chips, not as a second segmented
+ * control beside the first, so there is one switch on the screen and the
+ * choice reads as a setting of the board it changes.
  */
 export function LeaderboardTabs({
   head,
@@ -72,6 +78,8 @@ export function LeaderboardTabs({
   userTeam?: number | null;
 }) {
   const [tab, setTab] = React.useState<TabKey>("week");
+  const [teamView, setTeamView] = React.useState<TeamViewKey>("total");
+  const perMember = teamView === "avg";
 
   // At 1280+ the heading and the switch are a rail on columns 1 to 4 that
   // stays in view down a 50-row board, and the board fills 5 to 12, so the
@@ -89,6 +97,34 @@ export function LeaderboardTabs({
           options={TABS.map((t) => ({ value: t.key, label: t.label, controls: `lb-panel-${t.key}` }))}
         />
         {tab !== "team" && <p className="small mt-4 max-w-[46ch]">{BOARD_NOTE[tab]}</p>}
+        {tab === "team" && teams.length > 0 && (
+          <div className="mt-6">
+            <p className="label" id="lb-team-by">
+              Rank teams by
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-labelledby="lb-team-by">
+              {TEAM_VIEWS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  id={`lb-team-tab-${t.key}`}
+                  className="chip"
+                  aria-pressed={teamView === t.key}
+                  aria-controls="lb-team-panel"
+                  onClick={() => setTeamView(t.key)}
+                >
+                  <Led size="sm" />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <p className="small mt-4 max-w-[46ch]">
+              {perMember
+                ? `Ranked by XP per member, so a team of 10 can beat a team of 100. Teams under ${minTeamMembers} members are left off: below that, one person's score is the whole ranking.`
+                : "Ranked by the combined XP of everyone signed up with that team number."}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="col-span-8 col-start-5 min-w-0 max-xl:col-span-12 max-xl:col-start-1">
@@ -105,6 +141,7 @@ export function LeaderboardTabs({
               teamsPerMember={teamsPerMember}
               minTeamMembers={minTeamMembers}
               userTeam={userTeam}
+              perMember={perMember}
             />
           </div>
         ) : (
@@ -165,14 +202,15 @@ function TeamBoard({
   teamsPerMember,
   minTeamMembers,
   userTeam,
+  perMember,
 }: {
   teams: TeamRow[];
   teamsPerMember: TeamRow[];
   minTeamMembers: number;
   userTeam: number | null;
+  /** Which ranking the rail's chips picked: XP per member, or total XP. */
+  perMember: boolean;
 }) {
-  const [view, setView] = React.useState<TeamViewKey>("total");
-  const perMember = view === "avg";
   // Same aggregated rows either way, ranked server-side across the full set of
   // teams, so rank 1 always means "first on the board you are looking at".
   const rows = perMember ? teamsPerMember : teams;
@@ -186,28 +224,7 @@ function TeamBoard({
 
   return (
     <>
-      <Segmented
-        id="lb-team-tab"
-        label="Team ranking method"
-        className="max-w-[320px]"
-        value={view}
-        onChange={(v) => setView(v as TeamViewKey)}
-        options={TEAM_VIEWS.map((t) => ({ value: t.key, label: t.label, controls: `lb-team-panel-${t.key}` }))}
-      />
-
-      <p className="small mt-4 max-w-[62ch]">
-        {perMember
-          ? `Ranked by XP per member, so a team of 10 can beat a team of 100. Teams under ${minTeamMembers} members are left off: below that, one person's score is the whole ranking.`
-          : "Ranked by the combined XP of everyone signed up with that team number."}
-      </p>
-
-      <div
-        role="tabpanel"
-        id={`lb-team-panel-${view}`}
-        aria-labelledby={`lb-team-tab-${view}`}
-        tabIndex={0}
-        className="mt-6 rounded-[var(--r-l)]"
-      >
+      <div id="lb-team-panel">
         {rows.length === 0 ? (
           <EmptyState title="Nothing to rank yet">
             {`No team has ${minTeamMembers} or more members signed up yet. Get your teammates to add your team number in settings and yours shows up here.`}

@@ -21,7 +21,7 @@ const SURFACE = "#FFFFFF";
 const SUNK = "#E8EDEA";
 const LINE = "#D6DED9";
 const INK = "#14201A";
-const MUTED = "#56635C";
+const MUTED = "#48544E";
 const GO = "#34C470";
 const GO_INK = "#137A40";
 

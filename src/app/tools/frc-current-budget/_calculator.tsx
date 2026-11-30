@@ -948,9 +948,14 @@ export default function CurrentBudgetCalculator({
             </div>
             {/* `tabIndex` because this table is 46rem wide and holds no links:
                 below that width the scroller is reachable by pointer only, and
-                the right-hand columns cannot be read from a keyboard at all. */}
+                the right-hand columns cannot be read from a keyboard at all.
+                Under 640 it stacks instead (.table--stack): one small card per
+                motor, every figure under its own label. */}
             <div className="scroll-x" tabIndex={0}>
-              <table className="table table--boxed min-w-[46rem]">
+              <table
+                className="table table--boxed table--stack sm:min-w-[46rem]"
+                style={{ "--stack-cols": 3 } as React.CSSProperties}
+              >
                 <caption className="sr-only">
                   Every motor in the load list with its draw, its own branch breaker
                   rating, and the headroom between them.
@@ -978,18 +983,18 @@ export default function CurrentBudgetCalculator({
                           {row.mechName}
                           {row.running ? "" : " (idle)"}
                         </th>
-                        <td>{row.motorName}</td>
-                        <td className="text-muted">
+                        <td data-label="Motor" className="max-sm:col-span-2">{row.motorName}</td>
+                        <td data-label="Drawing" className="text-muted">
                           {MODE_WORD[row.mode].charAt(0).toUpperCase() + MODE_WORD[row.mode].slice(1)}
                         </td>
-                        <td className="num-col">{fmt(row.current, 0)} A</td>
-                        <td className="num-col">{row.branch} A</td>
-                        <td className="num-col">
+                        <td data-label="Amps" className="num-col">{fmt(row.current, 0)} A</td>
+                        <td data-label="Breaker" className="num-col">{row.branch} A</td>
+                        <td data-label="Headroom" className="num-col">
                           {row.current <= row.branch
                             ? `${fmt(row.branch - row.current, 0)} A left`
                             : `${fmt(row.current - row.branch, 0)} A over`}
                         </td>
-                        <td>
+                        <td className="max-sm:col-span-3">
                           {row.status === "over" ? (
                             <span className="chip chip--stop">Trips on a sustained pull</span>
                           ) : row.status === "warn" ? (
@@ -1140,7 +1145,10 @@ export default function CurrentBudgetCalculator({
               <h3 className="h4">Motor library, published figures at 12 V</h3>
               <div className="card card--flush mt-5">
                 <div className="scroll-x" tabIndex={0}>
-                  <table className="table table--boxed min-w-[44rem]">
+                  <table
+                    className="table table--boxed table--stack sm:min-w-[44rem]"
+                    style={{ "--stack-cols": 3 } as React.CSSProperties}
+                  >
                     <caption className="sr-only">
                       Published free speed, stall current, free current and stall torque
                       for every motor this calculator offers.
@@ -1165,11 +1173,11 @@ export default function CurrentBudgetCalculator({
                             {mo.name}
                             {mo.legacy ? " (legacy)" : ""}
                           </th>
-                          <td className="num-col">{mo.freeRpm.toLocaleString("en-US")}</td>
-                          <td className="num-col">{mo.stallA}</td>
-                          <td className="num-col">{mo.freeA}</td>
-                          <td className="num-col">{mo.stallNm}</td>
-                          <td className="text-muted">{mo.source}</td>
+                          <td data-label="Free rpm" className="num-col">{mo.freeRpm.toLocaleString("en-US")}</td>
+                          <td data-label="Stall A" className="num-col">{mo.stallA}</td>
+                          <td data-label="Free A" className="num-col">{mo.freeA}</td>
+                          <td data-label="Stall N·m" className="num-col">{mo.stallNm}</td>
+                          <td data-label="Source" className="text-muted max-sm:col-span-2">{mo.source}</td>
                         </tr>
                       ))}
                     </tbody>

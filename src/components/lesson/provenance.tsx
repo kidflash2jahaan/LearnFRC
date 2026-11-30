@@ -101,7 +101,7 @@ export function Provenance({
       aria-labelledby="provenance-heading"
       className="mt-14"
     >
-      <h2 id="provenance-heading" className="h3">
+      <h2 id="provenance-heading" className="h3 text-[24px]">
         {heading}
       </h2>
 
@@ -140,7 +140,11 @@ export function Provenance({
           <Led on size="sm" />
           <span className="font-medium text-ink">Last corrected</span>
           <time dateTime={corrected.date}>{formatLogDate(corrected.date)}</time>
-          <Link href={`/corrections#${corrected.id}`} className="link">
+          {/* ::before widens the tap target to 44px without moving the row */}
+          <Link
+            href={`/corrections#${corrected.id}`}
+            className="link relative before:absolute before:inset-x-0 before:inset-y-[-11px] before:content-['']"
+          >
             See what changed
           </Link>
         </p>

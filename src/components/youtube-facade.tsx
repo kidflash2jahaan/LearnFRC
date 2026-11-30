@@ -26,6 +26,7 @@ export function YouTubeFacade({
   sizes,
   label,
   playLabel,
+  preload = false,
 }: {
   videoId: string;
   /** The iframe's accessible title once it's playing. */
@@ -37,6 +38,8 @@ export function YouTubeFacade({
   label: string;
   /** The button's accessible name. */
   playLabel: string;
+  /** Load the poster first: only when it sits on the first screen. */
+  preload?: boolean;
 }) {
   const [playing, setPlaying] = React.useState(false);
   const frame = React.useRef<HTMLIFrameElement>(null);
@@ -66,9 +69,9 @@ export function YouTubeFacade({
           type="button"
           onClick={() => setPlaying(true)}
           aria-label={playLabel}
-          className="still--link group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-offset-[-4px]"
+          className="still--link group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-offset-[-4px] focus-visible:outline-white focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:shadow-[inset_0_0_0_3px_var(--ink),inset_0_0_0_6px_#fff]"
         >
-          <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
+          <Image src={src} alt="" fill sizes={sizes} preload={preload} className="object-cover" />
           {centreBadge ? (
             <span className="still__play group-hover:scale-[1.08] group-active:scale-[0.94]" aria-hidden="true">
               <PlayIcon />

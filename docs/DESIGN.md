@@ -30,7 +30,7 @@ All tokens are CSS custom properties on `:root`, mapped into Tailwind v4 so you 
 | `--line` | #D6DED9 | `border-line` | 1px borders at rest |
 | `--line-strong` | #AAB8B0 | `border-line-strong` | borders on hover, dashed empty states |
 | `--ink` | #14201A | `text-ink`, `bg-ink` | text, ink buttons, the footer |
-| `--muted` | #56635C | `text-muted` | secondary text (5.8:1 on the ground) |
+| `--muted` | #48544E | `text-muted` | secondary text (7.3:1 on the ground, 7.9:1 on white) |
 | `--go` | #34C470 | `bg-go` | THE accent: main buttons (ink text, 7.4:1), LEDs, the FRC box |
 | `--go-step` | #2DAE62 | `bg-go-step` | `--go` on hover |
 | `--go-ink` | #137A40 | `text-go-ink` | green text and links on light (5.0:1) |

@@ -38,7 +38,7 @@ export function PhotoBand({
   /** Which side of the photo the words sit on at 1024+. */
   side?: "left" | "right";
   focus?: string;
-  /** Flat ink tint over the photo at 1024+, 0 to 0.5. Never a gradient. */
+  /** Flat ink tint over the photo at 1024+, 0 to 0.6. Never a gradient. */
   tint?: number;
   preload?: boolean;
   /** The id of the band's heading. */

@@ -74,7 +74,8 @@
 .spin { transform-box: fill-box; transform-origin: center; }
 .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 20px 24px 4px; }
 .out { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 18px; padding: 16px 24px 20px; }
-.ratio { font: 500 44px/1 var(--f-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* figures never outgrow the h2 */
+.ratio { font: 500 min(44px, var(--t-h2))/1 var(--f-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ratio > span { display: inline-block; }
 .pop { animation: home-pop 420ms var(--spring); }
 @keyframes home-pop { from { transform: translateY(6px) scale(0.9); opacity: 0.3; } }
@@ -85,7 +86,7 @@
 .dashGrid > * + * { border-left: 1px solid var(--line); }
 .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; }
 .stats > div { padding: 28px 24px; }
-.n { margin-bottom: 10px; font: 500 46px/1 var(--f-display); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
+.n { margin-bottom: 10px; font: 500 min(46px, var(--t-h2))/1 var(--f-display); letter-spacing: -0.025em; font-variant-numeric: tabular-nums; }
 .n > span { font-size: 18px; letter-spacing: -0.01em; color: var(--muted); }
 .board { padding: 22px 24px 26px; }
 .lb { min-height: 132px; padding-top: 16px; }

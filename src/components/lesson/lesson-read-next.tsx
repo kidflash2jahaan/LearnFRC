@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getLessonBridge } from "@/lib/lesson-bridge";
-import { Arrow } from "@/components/ui/icons";
+import { Arrow, Caret } from "@/components/ui/icons";
 import { undash } from "@/components/guides/undash";
 
 /**
@@ -14,8 +14,11 @@ import { undash } from "@/components/guides/undash";
  * internal links from the big surface to the pages that rank helps those
  * rankings, and a lesson reader gets somewhere concrete to go.
  *
- * HOW IT IS DRAWN: rows, the same as every other scanned list on the page,
- * with the read time beside each title.
+ * HOW IT IS DRAWN: a folded row at the foot of the article, beside the
+ * department contents (the page puts both in one flush card), so the lesson's
+ * lower half reads quiz, save prompt, sources, previous and next, and stops.
+ * Open, it is rows, the same as every other scanned list on the page, with
+ * the read time beside each title. The links are in the HTML either way.
  *
  * Server Component rendering from a generated static map: no query, no client
  * JS, present in the HTML for crawlers, which is the point. Lessons with no
@@ -28,37 +31,45 @@ export function LessonReadNext({ lessonId }: { lessonId: string }) {
   if (articles.length === 0) return null;
 
   return (
-    <section aria-labelledby="read-next-title" className="mt-14">
-      <h2 id="read-next-title" className="h3">
-        Articles that go further on this
-      </h2>
-      <p className="small mt-2 text-[15px]">
-        The lesson gets you through the topic. These go wider on it, and each
-        reads in one sitting.
-      </p>
+    <details className="group">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[var(--card-pad)] py-3 font-medium [&::-webkit-details-marker]:hidden">
+        <span id="read-next-title" className="min-w-0">
+          {articles.length === 1
+            ? "An article that goes further on this"
+            : `${articles.length} articles that go further on this`}
+        </span>
+        <Caret className="transition-[rotate] duration-[260ms] ease-spring group-open:rotate-180" />
+      </summary>
 
-      <ul className="rows mt-4">
-        {articles.map((a) => (
-          <li key={a.href}>
-            <Link href={a.href} className="group items-start py-4">
-              <div className="min-w-0">
-                <p className="font-medium leading-snug">
-                  <span className="uline">{undash(a.title)}</span>
-                </p>
-                {a.description && (
-                  <p className="small mt-1 line-clamp-2 font-normal">{undash(a.description)}</p>
-                )}
-              </div>
-              <span className="flex shrink-0 items-center gap-4 pt-0.5">
-                <span className="row-meta max-sm:hidden">
-                  {a.readMins ? `${a.readMins} min read` : "Article"}
+      <div className="border-t border-line px-[var(--card-pad)] pb-[var(--card-pad)] pt-4">
+        <p className="small text-[15px]">
+          The lesson gets you through the topic. These go wider on it, and each
+          reads in one sitting.
+        </p>
+
+        <ul className="rows mt-4" aria-labelledby="read-next-title">
+          {articles.map((a) => (
+            <li key={a.href}>
+              <Link href={a.href} className="group items-start py-4">
+                <div className="min-w-0">
+                  <p className="font-medium leading-snug">
+                    <span className="uline">{undash(a.title)}</span>
+                  </p>
+                  {a.description && (
+                    <p className="small mt-1 line-clamp-2 font-normal">{undash(a.description)}</p>
+                  )}
+                </div>
+                <span className="flex shrink-0 items-center gap-4 pt-0.5">
+                  <span className="row-meta max-sm:hidden">
+                    {a.readMins ? `${a.readMins} min read` : "Article"}
+                  </span>
+                  <Arrow />
                 </span>
-                <Arrow />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
   );
 }

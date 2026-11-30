@@ -14,12 +14,12 @@ import { scrollToElement } from "@/components/perf-mode";
  * WHY IT IS position:fixed, AND WHY THAT IS THE POINT
  * ---------------------------------------------------
  * Measured on the live funnel: the completion control, the ONLY thing that
- * writes a lesson_progress row, is rendered *below* <LessonNextStep/> on the
- * lesson page, so the first clickable thing a reader is handed when the prose
- * ends is an exit to the next lesson. A reader can chain lessons forever and
- * record zero completions, which is the exact shape of the 45% of accounts
- * that have never completed anything. Reordering that page is out of this
- * component's remit, so the fix is a bar whose position in the DOM is
+ * writes a lesson_progress row, used to render *below* <LessonNextStep/> on
+ * the lesson page, so the first clickable thing a reader was handed when the
+ * prose ended was an exit to the next lesson. A reader can chain lessons
+ * forever and record zero completions, which is the exact shape of the 45% of
+ * accounts that have never completed anything. The page now puts the quiz
+ * first, and this bar still matters because its position in the DOM is
  * irrelevant: wherever the reader is, "finish this lesson" is one tap away.
  *
  * It also answers the 11-second lesson-page bounce (non-activators leave after
@@ -132,6 +132,7 @@ export function LessonStickyCta({
     <div
       inert={!visible}
       aria-hidden={!visible}
+      data-lesson-bar
       className={`fixed inset-x-0 bottom-0 z-40 transition-[opacity,translate] duration-200 ease-pit print:hidden ${
         visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
       }`}
