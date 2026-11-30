@@ -58,29 +58,29 @@ export function ClassReportPanel({
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="nb-btn-ghost nb-btn-sm">
+      <button type="button" onClick={() => setOpen(true)} className="btn btn--line btn--sm">
         {label}
       </button>
     );
   }
 
   return (
-    <div className="nb-box w-full max-w-[36rem] p-[clamp(1rem,2.4vw,1.4rem)]">
-      <p className="nb-slug">report / someone in this class</p>
+    <div className="card w-full max-w-[36rem]">
+      <p className="h4">Report someone in this class</p>
       {people.length === 0 ? (
-        <p className="mt-2 text-[0.95rem] leading-snug">
+        <p className="mt-2 text-[15px] leading-[1.5] text-muted">
           There&rsquo;s nobody else from this class to report yet.
         </p>
       ) : (
-        <div className="nb-field mt-3">
-          <label htmlFor={pickId} className="nb-label">
+        <div className="field mt-4">
+          <label htmlFor={pickId} className="field-label">
             Who?
           </label>
           <select
             id={pickId}
             value={who}
             onChange={(e) => setWho(e.target.value)}
-            className="nb-input nb-select"
+            className="input select"
           >
             <option value="" disabled>
               Pick a person
@@ -92,7 +92,7 @@ export function ClassReportPanel({
               </option>
             ))}
           </select>
-          <p className="nb-hint">
+          <p className="hint">
             {!liveNow
               ? "Reports from a class go to LearnFRC's safety lead and are read within 24 hours."
               : surface === "room"
@@ -103,7 +103,7 @@ export function ClassReportPanel({
       )}
 
       {picked ? (
-        <div className="mt-3">
+        <div className="mt-4">
           <ReportControl
             key={picked.userId}
             reasons={CLASS_REPORT_REASONS}
@@ -125,7 +125,7 @@ export function ClassReportPanel({
           setOpen(false);
           setWho("");
         }}
-        className="nb-btn-ghost nb-btn-sm mt-4"
+        className="btn btn--ghost btn--sm mt-4"
       >
         Close
       </button>

@@ -5,6 +5,8 @@ import { getSession } from "@/lib/auth";
 import { loadHoldsDesk, type HiddenHold, type HoldSummary } from "@/lib/classes/holds";
 import { ClassReviewLocked } from "./_locked";
 import { timeAgo, utcDay } from "./_format";
+import { DeskError, DeskHead, DeskSection, Meta } from "@/components/admin/desk";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
   // The root template appends " · LearnFRC".
@@ -31,56 +33,67 @@ function who(h: HoldSummary): string {
 
 function HiddenRow({ h }: { h: HiddenHold }) {
   return (
-    <li className="nb-hair py-4 first:border-t-0 first:pt-0">
-      <p className="nb-slug flex flex-wrap gap-x-4 gap-y-1">
-        <span className="font-bold text-ink">restricted</span>
-        <span>taken {timeAgo(h.createdAt)}</span>
-        <span>kept until {utcDay(h.expiresAt)}</span>
+    <li className="px-[var(--card-pad)] py-5">
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="chip chip--ink">Restricted</span>
+        <span className="text-[16px]">
+          {h.class ? (
+            <>
+              {h.class.title}
+              <span className="text-muted">, class on {utcDay(h.class.startsAt)}</span>
+            </>
+          ) : (
+            "An account hold"
+          )}
+        </span>
       </p>
-      <p className="mt-1.5 text-[1rem] leading-snug">
-        {h.class ? (
-          <>
-            {h.class.title} <span className="text-graphite">/ class on {utcDay(h.class.startsAt)}</span>
-          </>
-        ) : (
-          "An account hold"
-        )}
-      </p>
-      <p className="nb-hint mt-1">{h.placeholder}</p>
+      <Meta className="mt-1.5">
+        <span>Taken {timeAgo(h.createdAt)}</span>
+        <span>Kept until {utcDay(h.expiresAt)}</span>
+      </Meta>
+      <p className="small mt-1">{h.placeholder}</p>
     </li>
   );
 }
 
 function HoldRow({ h }: { h: HoldSummary }) {
   return (
-    <li className="nb-hair py-4 first:border-t-0 first:pt-0">
-      <p className="nb-slug flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="min-w-0 max-w-full truncate font-bold text-ink">{who(h)}</span>
-        {h.restricted ? <span className="font-bold text-ink">restricted, only you can see it</span> : null}
-        <span className="whitespace-nowrap">taken {timeAgo(h.createdAt)}</span>
+    <li className="px-[var(--card-pad)] py-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <h3 className="h4 min-w-0">
+          <Link
+            href={`/admin/classes/holds/${h.id}`}
+            className="inline-flex min-h-11 items-center text-[var(--text)] no-underline"
+          >
+            <span className="uline">{h.reasonLabel}</span>
+          </Link>
+        </h3>
+        <p className="flex flex-wrap gap-2">
+          {h.restricted ? <span className="chip chip--ink">Restricted, only you can see it</span> : null}
+          {h.expired ? <span className="chip chip--stop">Expired</span> : null}
+        </p>
+      </div>
+      <Meta className="mt-1.5">
+        <span className="min-w-0 max-w-full truncate font-medium text-[var(--text)]">{who(h)}</span>
+        <span className="whitespace-nowrap">Taken {timeAgo(h.createdAt)}</span>
         <span className="whitespace-nowrap">
-          {h.expired ? "expired, deleted at the next daily sweep" : `kept until ${utcDay(h.expiresAt)}`}
+          {h.expired ? "Deleted at the next daily sweep" : `Kept until ${utcDay(h.expiresAt)}`}
         </span>
-      </p>
-      <h3 className="mt-1.5 text-[1.05rem] leading-tight">
-        <Link href={`/admin/classes/holds/${h.id}`} className="nb-link">
-          {h.reasonLabel}
-        </Link>
-      </h3>
-      <p className="nb-slug mt-1">
+      </Meta>
+      <p className="small mt-1">
         {h.class ? (
           <>
-            {h.class.title} / {utcDay(h.class.startsAt)}
-            {h.class.teacherHandle ? ` / taught by @${h.class.teacherHandle}` : ""}
+            {h.class.title}, {utcDay(h.class.startsAt)}
+            {h.class.teacherHandle ? `, taught by @${h.class.teacherHandle}` : ""}
           </>
         ) : (
-          "no class in the 90 days before"
+          "No class in the 90 days before"
         )}
-        {" / "}
-        {h.recordingLabel.toLowerCase()}
-        {h.ncmecReportId ? ` / CyberTipline report ${h.ncmecReportId}` : ""}
-        {h.subjectUserId && !h.subjectAccountExists ? " / the account is gone" : ""}
-        {h.releasedAt ? ` / released ${utcDay(h.releasedAt)}` : ""}
+        {". "}
+        {h.recordingLabel}.
+        {h.ncmecReportId ? ` CyberTipline report ${h.ncmecReportId}.` : ""}
+        {h.subjectUserId && !h.subjectAccountExists ? " The account is gone." : ""}
+        {h.releasedAt ? ` Released ${utcDay(h.releasedAt)}.` : ""}
       </p>
     </li>
   );
@@ -94,77 +107,59 @@ export default async function HoldsPage() {
   if (!desk.ok) {
     if (desk.code === "forbidden")
       return <ClassReviewLocked what="Evidence holds can include recordings of minors." />;
-    return (
-      <div className="nb-wrap py-16">
-        <p className="nb-error">{desk.error}</p>
-      </div>
-    );
+    return <DeskError message={desk.error} back={{ href: "/admin/classes", label: "Back to classes" }} />;
   }
 
   const restrictedCount = desk.holds.filter((h) => h.hidden || h.restricted).length;
 
   return (
-    <div className="nb-route pb-24">
-      <section className="nb-wrap pt-10 lg:pt-16">
-        <p className="nb-slug">
-          <Link href="/admin/classes" className="nb-link">
-            classes
-          </Link>{" "}
-          / holds
-        </p>
-        <p className="nb-marker mt-3">sheet / evidence holds</p>
-        <h1 className="text-[clamp(2.2rem,1rem+3.4vw,3.4rem)]">What LearnFRC is keeping, and why.</h1>
-        <p className="nb-lede mt-5 max-w-[62ch]">
+    <div className="wrap page">
+      <DeskHead
+        crumbs={[{ href: "/admin/classes", label: "Classes" }]}
+        current="Holds"
+        title="What LearnFRC is keeping, and why"
+      >
+        <p className="lead">
           A hold keeps a class&rsquo;s transcript, chat, connection details and recording, and the
           person&rsquo;s email and handle, when it may need to go to NCMEC, the police, a parent or a
           ban review. Each one lasts a year from when it was taken and is deleted after that unless
           someone extends it. The{" "}
-          <Link href="/admin/classes/playbook" className="nb-link">
+          <Link href="/admin/classes/playbook" className="link">
             playbook
           </Link>{" "}
           says what to do with one.
         </p>
         {desk.safetyLead ? (
-          <p className="nb-hint mt-3 max-w-[62ch]">
+          <p className="small">
             You&rsquo;re the safety lead, so restricted holds show in full here and nowhere else.
             Don&rsquo;t download, screenshot, copy or forward any of it.
           </p>
         ) : restrictedCount > 0 ? (
-          <p className="nb-hint mt-3 max-w-[62ch]">
+          <p className="small">
             Restricted holds (sexual content, grooming, sextortion, or a class the AI refused to
             review) open for the safety lead only, until he releases them.
           </p>
         ) : null}
         {!desk.r2Configured ? (
-          <p className="nb-hint mt-3 max-w-[62ch]">
+          <p className="small">
             The holds bucket isn&rsquo;t set up yet (no R2 keys), so recordings aren&rsquo;t being copied.
             Everything else is kept.
           </p>
         ) : null}
-      </section>
+      </DeskHead>
 
-      <section className="nb-wrap mt-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">Holds</h2>
-          <p className="nb-count shrink-0">
-            {desk.holds.length}
-            <small>kept</small>
-          </p>
-        </div>
+      <DeskSection id="holds-h" title="Holds" count={desk.holds.length} countLabel="kept">
         {desk.holds.length === 0 ? (
-          <div className="nb-note max-w-[46rem]">
-            <p className="nb-slug">holds / none</p>
-            <p className="mt-1.5 text-[0.95rem] leading-snug">
-              Nothing is being kept. A hold appears here when a class is reported, an urgent flag or
-              a refusal comes in, a class is rejected for safety, or an account is banned.
-            </p>
-          </div>
+          <EmptyState title="Nothing is being kept">
+            A hold appears here when a class is reported, an urgent flag or a refusal comes in, a
+            class is rejected for safety, or an account is banned.
+          </EmptyState>
         ) : (
-          <ul className="max-w-[58rem]">
+          <ul className="card card--flush divide-y divide-line">
             {desk.holds.map((h) => (h.hidden ? <HiddenRow key={h.id} h={h} /> : <HoldRow key={h.id} h={h} />))}
           </ul>
         )}
-      </section>
+      </DeskSection>
     </div>
   );
 }

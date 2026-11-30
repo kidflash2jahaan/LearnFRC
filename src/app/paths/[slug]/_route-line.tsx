@@ -1,63 +1,61 @@
 import Link from "next/link";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 
 /**
- * One stop on a route, printed as a line of the carbon-copy log.
+ * One step on a path, on the lane: an LED in the left gutter (lit on step
+ * one, because that is where you start), a line down to the next step, and
+ * the step itself as one linked card. The step's name and department sit on
+ * the left of the card, the note that says why it comes here on the right.
  *
- * The old file drew a decorative gradient spine down the side of the itinerary
- * with a spring animation. The binder does not draw a spine: an ordered list of
- * places you go is a log, and the system already owns that shape in `nb-list` /
- * `nb-row`. So this is one line of it. The mono stop number and the department
- * slug sit in the left column where the log's identifiers always go, the actual
- * instruction sits in the middle, and the whole line is the link.
+ * The file keeps its name because other code may still point at it.
  *
- * The file keeps its name because that path is fixed in this rebuild.
- *
- * Server Component. The row carries its own hover in CSS.
+ * Server Component. The hover is the .tile's own CSS.
  */
 export function RouteStopRow({
   index,
+  last,
   deptSlug,
   deptName,
   label,
   note,
 }: {
-  /** Zero-based position on the route. Printed one-based and zero-padded. */
+  /** Zero-based position on the path. Printed one-based. */
   index: number;
+  /** The last step draws no line down to a next one. */
+  last: boolean;
   deptSlug: string;
   /** Real department name where the catalogue could be read, else the step
-      label, so the row never prints an empty second line. */
+      label, so the row never prints an empty line. */
   deptName: string;
   label: string;
   note: string;
 }) {
   return (
-    <li>
+    <li className="relative grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 sm:gap-x-6">
+      {/* the lane: this step's LED and the line down to the next one */}
+      <span aria-hidden="true" className="relative">
+        <Led on={index === 0} className="mt-[30px]" />
+        {!last && (
+          <span className="absolute bottom-[-36px] left-[5px] top-[50px] w-0.5 rounded-full bg-line" />
+        )}
+      </span>
+
       <Link
         href={`/guides/${deptSlug}`}
-        className="nb-row"
-        aria-label={`Stop ${index + 1}, ${label}, in ${deptName}`}
+        aria-label={`Step ${index + 1}, ${label}, in ${deptName}`}
+        className="tile grid gap-x-8 gap-y-2 p-[var(--card-pad)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)_18px] lg:items-start"
       >
-        <span>
-          <span className="nb-count block">
-            {String(index + 1).padStart(2, "0")}
-            <small>stop</small>
+        <span className="min-w-0">
+          <span className="label block">
+            Step {index + 1}, {deptName}
           </span>
-          <span className="mt-1.5 block text-[0.95rem] font-semibold leading-snug">
-            {deptName}
-          </span>
-          <span className="nb-slug block">dept / {deptSlug}</span>
+          <h3 className="h3 mt-1.5">{label}</h3>
         </span>
-
-        <span>
-          <h3 className="text-[clamp(1.1rem,0.95rem+0.8vw,1.5rem)] leading-[1.1]">
-            {label}
-          </h3>
-          <p className="mt-2 max-w-[62ch] text-[0.96rem] leading-[1.5] text-graphite">
-            {note}
-          </p>
+        <span className="block max-w-[62ch] text-[15px] leading-[1.55] text-muted lg:pt-6">
+          {note}
         </span>
-
-        <span className="nb-slug whitespace-nowrap">open the guide</span>
+        <Arrow className="hidden lg:mt-7 lg:block" />
       </Link>
     </li>
   );

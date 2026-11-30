@@ -19,6 +19,10 @@ import { TeachForm } from "./_teach-form";
 import { DropTeachDraft } from "./_drop-draft";
 import { WithdrawTeachForm } from "./_withdraw-form";
 import { CodeAgreeForm } from "./_code-form";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow, CheckCircle } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { Still } from "@/components/ui/still";
 
 export const metadata: Metadata = {
   title: "Teach a live class",
@@ -68,6 +72,7 @@ function day(iso: string | null): string | null {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`;
 }
 
+/** The apply section's heading, and the short line under it, for each state. */
 const HEADS: Record<TeachApplyMode, { title: string; slug: string }> = {
   hidden: { title: "Not open yet", slug: "check back soon" },
   "signed-out": { title: "Applying needs an account", slug: "free, and it takes a minute" },
@@ -84,26 +89,17 @@ const HEADS: Record<TeachApplyMode, { title: string; slug: string }> = {
   new: { title: "Apply", slug: "about 30 to 45 minutes, saves as you go" },
 };
 
-/** One state card: tape, slug, a sentence or two, and its controls. */
-function StateCard({
-  slug,
-  tilt = "nb-tilt-2",
-  children,
-}: {
-  slug: string;
-  tilt?: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className={`nb-box ${tilt} mt-6 p-[clamp(1.1rem,2.6vw,1.8rem)]`}>
-      <span className="nb-tape -top-3 left-[18%] rotate-[-3deg]" aria-hidden="true" />
-      <p className="nb-slug">{slug}</p>
-      {children}
-    </div>
-  );
+/** One state card: a sentence or two, and its controls. */
+function StateCard({ children }: { children: ReactNode }) {
+  return <div className="card mt-6">{children}</div>;
 }
 
-const body = "mt-3 max-w-[58ch] text-[0.99rem] leading-relaxed";
+const body = "max-w-[60ch] text-[16px] leading-[1.6]";
+
+/** "free, and it takes a minute" to "Free, and it takes a minute". */
+function upper(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 /**
  * Modes where this account's draft has no use: sent (from this device or
@@ -123,7 +119,7 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
         {state.parentStep === "waiting" ? (
           "You've asked; it's waiting on their answer."
         ) : (
-          <Link href="/classes/ready" className="nb-link">
+          <Link href="/classes/ready" className="link">
             Ask them
           </Link>
         )}
@@ -135,7 +131,7 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
       <li key="declined">
         Your parent or guardian didn&rsquo;t OK live classes, so you can&rsquo;t schedule one. If that&rsquo;s
         changed, write to{" "}
-        <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="nb-link">
+        <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
           {PUBLIC_CONTACT_EMAIL}
         </a>
         .
@@ -151,11 +147,9 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
   }
   if (items.length === 0) return null;
   return (
-    <div className="nb-note mt-5 max-w-[64ch]">
-      <p className="nb-slug">before you can schedule a class</p>
-      <div className="nb-prose mt-2.5">
-        <ul>{items}</ul>
-      </div>
+    <div className="well mt-5">
+      <p className="font-medium">Before you can schedule a class</p>
+      <ul className="prose mt-2 text-[15px]">{items}</ul>
     </div>
   );
 }
@@ -186,276 +180,277 @@ export default async function TeachApplyPage() {
       : null;
 
   return (
-    <div className="nb-wrap max-w-[52rem] py-[clamp(2.2rem,5vw,3.8rem)]">
-      <header>
-        <p className="nb-marker">apply / teach</p>
-        <h1 className="text-[clamp(2.2rem,1.2rem+3.4vw,3.4rem)]">
-          Teach a <span className="nb-mark">live</span> class.
-        </h1>
-        <p className="nb-lede mt-5">
-          Experienced FRC students teach short live classes on LearnFRC lessons, to other FRC students. It&rsquo;s free
-          for everyone, it runs on learnfrc.com, and every class is recorded on video and reviewed
-          afterwards.
-        </p>
-        <p className="nb-pen mt-5 max-w-[27ch] rotate-[-1.1deg]">teach the thing you just figured out</p>
-      </header>
+    <div className="wrap page">
+      <section className="enter split items-center">
+        <div className="split__text">
+          <EnterTitle className="h1">Teach a live class</EnterTitle>
+          <p className="lead mt-6" data-enter-item="1">
+            Experienced FRC students teach short live classes on LearnFRC lessons, to other FRC students.
+            It&rsquo;s free for everyone, it runs on learnfrc.com, and every class is recorded on video and
+            reviewed afterwards.
+          </p>
+          <div className="mt-9" data-enter-item="2">
+            <a href="#apply" className="btn btn--go">
+              Go to the application
+              <Arrow />
+            </a>
+          </div>
+        </div>
+        <div className="split__ui" data-enter-media>
+          <div data-enter-photo>
+            <Still name="robotWithPhone" ratio="4 / 3" preload sizes="(min-width: 1024px) 40vw, 100vw" />
+          </div>
+        </div>
+      </section>
 
-      <section
-        aria-labelledby="what"
-        className="mt-[clamp(2rem,4vw,3rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="what" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
+      <section aria-labelledby="what" className="mt-[clamp(72px,9vw,128px)]">
+        <h2 id="what" className="h2">
           What teachers do
         </h2>
-        <dl className="mt-5">
+        <dl className="mt-10 border-t border-line">
           {[
             {
-              slug: "pick a topic",
+              term: "Pick a topic",
               text: `Schedule a class on a LearnFRC lesson or module you know well: ${CLASS_LIMITS.minDurationMinutes} to ${CLASS_LIMITS.maxDurationMinutes} minutes, up to ${CLASS_LIMITS.maxCapacity} students, 2 hours to ${CLASS_LIMITS.scheduleMaxAheadDays} days ahead.`,
             },
             {
-              slug: "teach it live",
+              term: "Teach it live",
               text: "Classes run in LearnFRC’s own video rooms on learnfrc.com. Your camera is optional, and students’ cameras stay off. You can mute anyone, and remove anyone who breaks the rules.",
             },
             {
-              slug: "keep it in the class",
+              term: "Keep it in the class",
               text: "Everyone in a class sees each other’s LearnFRC usernames. There’s no private messaging, and the class chat won’t send links outside LearnFRC and the docs, @handles, emails, phone numbers or other apps’ usernames. That includes your messages.",
             },
             {
-              slug: "after the class",
+              term: "After the class",
               text: `Every class, your first one included, is recorded on video and transcribed, and LearnFRC reviews it. Classes LearnFRC approves count toward an hours letter signed by ${COORDINATOR.name}, our volunteer coordinator.`,
             },
           ].map((j) => (
-            <div
-              key={j.slug}
-              className="grid gap-x-[clamp(1rem,3vw,2.4rem)] gap-y-1 border-t border-dashed border-rule py-4 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
-            >
-              <dt className="nb-slug font-bold text-ink">{j.slug}</dt>
-              <dd className="text-[0.99rem] leading-relaxed text-graphite">{j.text}</dd>
+            <div key={j.term} className="g12 gap-y-2 border-b border-line py-6">
+              <dt className="h4 col-span-4 max-lg:col-span-12">{j.term}</dt>
+              <dd className="col-span-7 col-start-6 max-w-[64ch] text-[16px] leading-[1.6] text-muted max-lg:col-span-12 max-lg:col-start-1">
+                {j.text}
+              </dd>
             </div>
           ))}
         </dl>
 
-        <div className="nb-note mt-[clamp(1.4rem,3vw,2rem)] max-w-[70ch]">
-          <p className="nb-slug">hours, honestly</p>
-          <p className="mt-2 text-[0.97rem] leading-relaxed">
-            Check your school&rsquo;s rules first. Some schools don&rsquo;t count online service, some need a
-            registered nonprofit, and some want an adult present at every session. LearnFRC is an
-            independent, student-run project, not a registered nonprofit, and an adult isn&rsquo;t present at
-            every class. Misreporting hours means removal from teaching and withdrawn letters.
-          </p>
+        <div className="g12 mt-8">
+          <div className="well col-span-7 col-start-6 max-lg:col-span-12 max-lg:col-start-1">
+            <p className="font-medium">Hours, honestly</p>
+            <p className="mt-1.5">
+              Check your school&rsquo;s rules first. Some schools don&rsquo;t count online service, some need a
+              registered nonprofit, and some want an adult present at every session. LearnFRC is an
+              independent, student-run project, not a registered nonprofit, and an adult isn&rsquo;t present at
+              every class. Misreporting hours means removal from teaching and withdrawn letters.
+            </p>
+          </div>
         </div>
       </section>
 
-      <section
-        aria-labelledby="need"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="need" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
+      <section aria-labelledby="need" className="g12 mt-[clamp(72px,9vw,128px)]">
+        <h2 id="need" className="h2 col-span-4 max-lg:col-span-12">
           What you need
         </h2>
-        <div className="nb-prose mt-4 max-w-[64ch]">
-          <ul>
-            <li>A LearnFRC account with a username.</li>
-            <li>
-              At least one full FRC season: a build season and at least one official event. FTC or FLL
-              experience is welcome, but it doesn&rsquo;t count on its own.
+        <ul className="col-span-7 col-start-6 grid gap-4 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-8">
+          {[
+            "A LearnFRC account with a username.",
+            "At least one full FRC season: a build season and at least one official event. FTC or FLL experience is welcome, but it doesn’t count on its own.",
+            ageKnown
+              ? "To be 13 to 17. Live classes are for students, teachers included."
+              : "To answer one quick question about your age. We ask once.",
+            "A parent or guardian’s OK, once, by email. You can apply before they answer; you can’t schedule a class until they say OK.",
+            `To agree to the teacher code${ageKnown ? ", below" : ""}.`,
+            "About 30 to 45 minutes for the application. It saves on this device as you go.",
+          ].map((line) => (
+            <li key={line} className="flex items-start gap-3 text-[16px] leading-[1.55]">
+              <CheckCircle className="mt-0.5 size-5 shrink-0 text-go-ink" />
+              <span>{line}</span>
             </li>
-            <li>
-              {ageKnown
-                ? "To be 13 to 17. Live classes are for students, teachers included."
-                : "To answer one quick question about your age. We ask once."}
-            </li>
-            <li>
-              A parent or guardian&rsquo;s OK, once, by email. You can apply before they answer; you can&rsquo;t
-              schedule a class until they say OK.
-            </li>
-            <li>To agree to the teacher code{ageKnown ? ", below" : ""}.</li>
-            <li>About 30 to 45 minutes for the application. It saves on this device as you go.</li>
-          </ul>
-        </div>
+          ))}
+        </ul>
       </section>
 
-      <section
-        aria-labelledby="apply"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="apply" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
+      <section aria-labelledby="apply" className="mt-[clamp(72px,9vw,128px)] border-t border-line pt-[clamp(48px,6vw,72px)]">
+        <div className="max-w-[760px]">
+          <h2 id="apply" className="h2">
             {head.title}
           </h2>
-          <p className="nb-slug">{head.slug}</p>
-        </div>
+          <p className="lead mt-3">{upper(head.slug)}</p>
 
-        {mode === "signed-out" && (
-          <StateCard slug="sign in first">
-            <p className={body}>
-              An application is tied to your LearnFRC account and your username. An account is free and
-              takes a minute.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-              <Link href="/login?next=/apply/teach" className="nb-btn">
-                Sign in and apply
-              </Link>
-              <span className="nb-hint">
-                No account yet?{" "}
-                <Link href="/signup?next=/apply/teach" className="nb-link">
-                  Make one
-                </Link>
-                , it&rsquo;s free and it comes straight back here.
-              </span>
-            </div>
-          </StateCard>
-        )}
-
-        {mode === "no-handle" && (
-          <StateCard slug="one step, then back here">
-            <p className={body}>
-              Everyone in a class sees your username, and it&rsquo;s how the reviewer knows who applied.
-              Choose the one your students will see, or keep the one you have, and you&rsquo;ll come
-              straight back here.
-            </p>
-            <Link href={usernameStepHref("/apply/teach")} className="nb-btn mt-6">
-              Choose your username
-            </Link>
-          </StateCard>
-        )}
-
-        {mode === "needs-age" && (
-          <StateCard slug="why we ask">
-            <p className={body}>
-              Before you apply, answer one quick question. We ask once, so we know whether a parent or
-              guardian needs to say OK.
-            </p>
-            <Link href="/classes/ready?next=/apply/teach" className="nb-btn mt-6">
-              Answer it
-            </Link>
-          </StateCard>
-        )}
-
-        {mode === "device-blocked" && (
-          <StateCard slug="live classes">
-            <p className={body}>
-              Live classes aren&rsquo;t available on this device. If that&rsquo;s a mistake, a parent or guardian
-              can write to{" "}
-              <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="nb-link">
-                {PUBLIC_CONTACT_EMAIL}
-              </a>
-              .
-            </p>
-          </StateCard>
-        )}
-
-        {mode === "adult" && (
-          <StateCard slug="live classes">
-            <p className={body}>
-              Live classes are for students 13 to 17, teachers included. Lessons are all still yours.
-            </p>
-          </StateCard>
-        )}
-
-        {mode === "parent-declined" && (
-          <StateCard slug="live classes">
-            <p className={body}>
-              Your parent or guardian didn&rsquo;t OK live classes, so you can&rsquo;t apply to teach. If
-              that&rsquo;s changed, write to{" "}
-              <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="nb-link">
-                {PUBLIC_CONTACT_EMAIL}
-              </a>
-              .
-            </p>
-          </StateCard>
-        )}
-
-        {mode === "suspended" && (
-          <StateCard slug="teaching / paused">
-            <p className={body}>
-              Your teaching on LearnFRC is paused, and your upcoming classes were canceled. Your account and
-              your lessons aren&rsquo;t affected. If you have questions, write to{" "}
-              <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="nb-link">
-                {PUBLIC_CONTACT_EMAIL}
-              </a>
-              .
-            </p>
-          </StateCard>
-        )}
-
-        {mode === "code-outdated" && state.teacher && (
-          <StateCard slug="teacher code / new version" tilt="nb-tilt-1">
-            <p className={body}>
-              The teacher code changed since you agreed to it. Read it and agree again before you schedule
-              your next class.
-            </p>
-            <CodeAgreeForm codeVersion={state.codeVersion} />
-          </StateCard>
-        )}
-
-        {mode === "pending" && state.application && (
-          <>
-            <StateCard slug={`sent ${day(state.application.createdAt) ?? "recently"}`} tilt="nb-tilt-3">
-              <p className="mt-3 font-semibold">It&rsquo;s on the desk, waiting to be read.</p>
-              <p className="mt-2 max-w-[58ch] text-[0.99rem] leading-relaxed text-graphite">
-                You&rsquo;ll get an email either way, and this page says where it stands until then.
+          {mode === "signed-out" && (
+            <StateCard>
+              <p className={body}>
+                An application is tied to your LearnFRC account and your username. An account is free and
+                takes a minute.
               </p>
-              <WithdrawTeachForm />
-            </StateCard>
-            <BeforeYouSchedule state={state} />
-          </>
-        )}
-
-        {canApplyIn(mode) && state.username && (
-          <>
-            {closed && (
-              <div className="mt-6">
-                <p className="nb-slug">
-                  {closed.status === "withdrawn"
-                    ? `withdrawn ${day(closed.reviewedAt) ?? "earlier"}`
-                    : `turned down ${day(closed.reviewedAt) ?? "earlier"}`}
-                </p>
-                <p className="mt-2 max-w-[60ch] text-[0.99rem] leading-relaxed">
-                  {closed.status === "withdrawn"
-                    ? "You pulled that one back before it was decided. You can send another whenever you like."
-                    : state.previousAnswers
-                      ? "That one was turned down, which isn’t a permanent answer. Your last answers are filled in below. Read what the reviewer wrote, change what needs changing, and send it again."
-                      : "That one was turned down, which isn’t a permanent answer. Read what the reviewer wrote, change what needs changing, and send it again."}
-                </p>
-                {closed.reviewNote && (
-                  <div className="nb-note mt-4 max-w-[64ch]">
-                    <p className="nb-slug">what the reviewer wrote back</p>
-                    <p className="mt-2 whitespace-pre-line text-[0.95rem] leading-relaxed">{closed.reviewNote}</p>
-                  </div>
-                )}
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Link href="/login?next=/apply/teach" className="btn btn--go">
+                  Sign in and apply
+                </Link>
+                <span className="small">
+                  No account yet?{" "}
+                  <Link href="/signup?next=/apply/teach" className="link">
+                    Make one
+                  </Link>
+                  , it&rsquo;s free and it comes straight back here.
+                </span>
               </div>
-            )}
-            <BeforeYouSchedule state={state} />
-            <div className="mt-6">
-              <TeachForm
-                username={state.username}
-                teamNumber={state.teamNumber}
-                teamRole={state.teamRoleLabel}
-                again={!!closed}
-                groups={groups}
-                codeVersion={state.codeVersion}
-                draftKey={teachDraftKey(user?.id ?? "")}
-                previous={state.previousAnswers}
-                thisYear={new Date().getUTCFullYear()}
-              />
-            </div>
-          </>
-        )}
-        {user && NO_DRAFT_MODES.includes(mode) ? <DropTeachDraft userId={user.id} /> : null}
+            </StateCard>
+          )}
+
+          {mode === "no-handle" && (
+            <StateCard>
+              <p className={body}>
+                Everyone in a class sees your username, and it&rsquo;s how the reviewer knows who applied.
+                Choose the one your students will see, or keep the one you have, and you&rsquo;ll come
+                straight back here.
+              </p>
+              <Link href={usernameStepHref("/apply/teach")} className="btn btn--go mt-6">
+                Choose your username
+              </Link>
+            </StateCard>
+          )}
+
+          {mode === "needs-age" && (
+            <StateCard>
+              <p className={body}>
+                Before you apply, answer one quick question. We ask once, so we know whether a parent or
+                guardian needs to say OK.
+              </p>
+              <Link href="/classes/ready?next=/apply/teach" className="btn btn--go mt-6">
+                Answer it
+              </Link>
+            </StateCard>
+          )}
+
+          {mode === "device-blocked" && (
+            <StateCard>
+              <p className={body}>
+                Live classes aren&rsquo;t available on this device. If that&rsquo;s a mistake, a parent or guardian
+                can write to{" "}
+                <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
+                  {PUBLIC_CONTACT_EMAIL}
+                </a>
+                .
+              </p>
+            </StateCard>
+          )}
+
+          {mode === "adult" && (
+            <StateCard>
+              <p className={body}>
+                Live classes are for students 13 to 17, teachers included. Lessons are all still yours.
+              </p>
+            </StateCard>
+          )}
+
+          {mode === "parent-declined" && (
+            <StateCard>
+              <p className={body}>
+                Your parent or guardian didn&rsquo;t OK live classes, so you can&rsquo;t apply to teach. If
+                that&rsquo;s changed, write to{" "}
+                <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
+                  {PUBLIC_CONTACT_EMAIL}
+                </a>
+                .
+              </p>
+            </StateCard>
+          )}
+
+          {mode === "suspended" && (
+            <StateCard>
+              <p className={body}>
+                Your teaching on LearnFRC is paused, and your upcoming classes were canceled. Your account and
+                your lessons aren&rsquo;t affected. If you have questions, write to{" "}
+                <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
+                  {PUBLIC_CONTACT_EMAIL}
+                </a>
+                .
+              </p>
+            </StateCard>
+          )}
+
+          {mode === "code-outdated" && state.teacher && (
+            <StateCard>
+              <p className={body}>
+                The teacher code changed since you agreed to it. Read it and agree again before you schedule
+                your next class.
+              </p>
+              <CodeAgreeForm codeVersion={state.codeVersion} />
+            </StateCard>
+          )}
+
+          {mode === "pending" && state.application && (
+            <>
+              <StateCard>
+                <p className="label flex items-center gap-2.5">
+                  <Led on size="sm" />
+                  Sent {day(state.application.createdAt) ?? "recently"}
+                </p>
+                <p className="h4 mt-3">It&rsquo;s on the desk, waiting to be read.</p>
+                <p className={`${body} mt-2 text-muted`}>
+                  You&rsquo;ll get an email either way, and this page says where it stands until then.
+                </p>
+                <WithdrawTeachForm />
+              </StateCard>
+              <BeforeYouSchedule state={state} />
+            </>
+          )}
+
+          {canApplyIn(mode) && state.username && (
+            <>
+              {closed && (
+                <div className="card mt-6">
+                  <p>
+                    <span className="chip">
+                      {closed.status === "withdrawn"
+                        ? `Withdrawn ${day(closed.reviewedAt) ?? "earlier"}`
+                        : `Turned down ${day(closed.reviewedAt) ?? "earlier"}`}
+                    </span>
+                  </p>
+                  <p className={`${body} mt-3`}>
+                    {closed.status === "withdrawn"
+                      ? "You pulled that one back before it was decided. You can send another whenever you like."
+                      : state.previousAnswers
+                        ? "That one was turned down, which isn’t a permanent answer. Your last answers are filled in below. Read what the reviewer wrote, change what needs changing, and send it again."
+                        : "That one was turned down, which isn’t a permanent answer. Read what the reviewer wrote, change what needs changing, and send it again."}
+                  </p>
+                  {closed.reviewNote && (
+                    <div className="well mt-4">
+                      <p className="label">What the reviewer wrote back</p>
+                      <p className="mt-1.5 whitespace-pre-line">{closed.reviewNote}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              <BeforeYouSchedule state={state} />
+              <div className="mt-8">
+                <TeachForm
+                  username={state.username}
+                  teamNumber={state.teamNumber}
+                  teamRole={state.teamRoleLabel}
+                  again={!!closed}
+                  groups={groups}
+                  codeVersion={state.codeVersion}
+                  draftKey={teachDraftKey(user?.id ?? "")}
+                  previous={state.previousAnswers}
+                  thisYear={new Date().getUTCFullYear()}
+                />
+              </div>
+            </>
+          )}
+          {user && NO_DRAFT_MODES.includes(mode) ? <DropTeachDraft userId={user.id} /> : null}
+        </div>
       </section>
 
       {ageKnown && !canApplyIn(mode) && mode !== "code-outdated" ? (
-        <section
-          aria-labelledby="code"
-          className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-        >
-          <h2 id="code" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-            The teacher code
-          </h2>
-          <div className="nb-prose mt-4 max-w-[64ch]">
-            <ul>
+        <section aria-labelledby="code" className="mt-[clamp(72px,9vw,128px)]">
+          <div className="max-w-[760px]">
+            <h2 id="code" className="h2">
+              The teacher code
+            </h2>
+            <ul className="prose mt-8 text-[17px]">
               {TEACHER_CODE.map((rule) => (
                 <li key={rule}>{rule}</li>
               ))}
@@ -464,13 +459,13 @@ export default async function TeachApplyPage() {
         </section>
       ) : null}
 
-      <p className="nb-hint mt-[clamp(2.4rem,5vw,3.4rem)] max-w-[68ch]">
+      <p className="small mt-[clamp(56px,7vw,96px)] max-w-[68ch] border-t border-line pt-6">
         Just want to take a class? See{" "}
-        <Link href="/classes" className="nb-link">
+        <Link href="/classes" className="link">
           live classes
         </Link>
         . Questions about teaching go to{" "}
-        <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="nb-link">
+        <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
           {PUBLIC_CONTACT_EMAIL}
         </a>
         .

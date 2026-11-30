@@ -5,7 +5,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { Avatar } from "@/components/ui/avatar";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Led } from "@/components/ui/led";
+import { Arrow, Caret, CloseIcon, MenuIcon, SearchIcon } from "@/components/ui/icons";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -124,54 +127,32 @@ type Me = {
 };
 
 /**
- * The caret under the account name, drawn at the same weight as the one the
- * kit puts inside a select, so the two read as the same pen.
- *
- * It turns over when the menu is open. That is the only motion in the header,
- * and it is here because it is the only thing in the header that was saying
- * something untrue: a chevron pointing down under an open menu is still
- * advertising the thing it already did. Radix stamps `data-state` on the
- * trigger, so the mark answers the state rather than a click handler.
- *
- * 140ms on the response curve, the hover/focus timing, because that is what
- * this is: the interface acknowledging a pointer. Under reduced motion the
- * global rule zeroes the duration and the caret simply arrives pointing up,
- * which is the whole point of it, so nothing is lost.
+ * The four destinations that live in the header itself. Everything else in
+ * NAV goes under "More" on a wide screen and into the full-screen menu on a
+ * phone, so no destination the header had is lost.
  */
-function Caret() {
-  return (
-    <svg
-      width="11"
-      height="7"
-      viewBox="0 0 14 9"
-      aria-hidden="true"
-      className="shrink-0 transition-[rotate] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)] group-data-[state=open]:rotate-180"
-    >
-      <path
-        d="M1 1.4 7 7.6 13 1.4"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
+const PRIMARY = new Set(["/guides", "/paths", "/tools", "/classes"]);
+
+/** Shorter header labels. The footer and the menus keep the long ones. */
+const HEADER_LABEL: Readonly<Record<string, string>> = { "/guides": "Learn" };
+
+function isActive(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/");
 }
 
 /**
- * The header is an index card taped across the top of the binder: card stock,
- * a 2px ink rule under it, and a strip of section tabs. It is deliberately not
- * a floating glass bar, and it does not change on scroll, because a header
- * that restyles itself as you read is a second visual language.
+ * The header: the wordmark, Learn, Paths, Tools, Classes and More, then
+ * Search (the command palette) and Sign in or the account menu. It sits on
+ * the ground colour and grows a hairline once the page scrolls (a scroll
+ * timeline in globals.css, no JS).
  *
- * There is no hamburger. Every destination exists at every width; below xl the
- * tab strip drops to its own row and flicks sideways like the divider tabs in
- * a real binder, with a fade on the right edge saying there is more. That is
- * strictly more navigable than hiding them all behind a button, and it costs
- * no state, no portal and no animation library.
+ * Under 1024px the links and the account controls fold into one full-screen
+ * menu (a Radix dialog: focus is trapped, Esc closes it, the page behind
+ * can't scroll) that holds every destination the header has, plus the
+ * account links and Sign out.
  *
  * `classesVisible` comes from the root layout (a cached server read of both
- * classes switches), so the Classes tab is in the server HTML from the start
+ * classes switches), so the Classes link is in the server HTML from the start
  * rather than popping in after load.
  */
 export function Navbar({ classesVisible = false }: { classesVisible?: boolean } = {}) {
@@ -185,6 +166,7 @@ export function Navbar({ classesVisible = false }: { classesVisible?: boolean } 
     isSuperAdmin: false,
   });
   const [loaded, setLoaded] = React.useState(false);
+  const [menuOpen, setMenuOpen] = React.useState(false);
   // The page `me` was last read from the server on, until the username-step
   // check below has looked at it once. The header outlives client
   // navigations, so after that the answer may be from before the person kept
@@ -257,169 +239,252 @@ export function Navbar({ classesVisible = false }: { classesVisible?: boolean } 
   const openSearch = () => window.dispatchEvent(new Event("open-search"));
   const who = profile?.full_name || profile?.username || "Your account";
 
+  const items = navFor(authed, classesVisible);
+  const primary = items.filter((i) => PRIMARY.has(i.href));
+  const more = items.filter((i) => !PRIMARY.has(i.href));
+  const moreActive = more.some((i) => isActive(pathname, i.href));
+  const closeMenu = () => setMenuOpen(false);
+
+  /** The account destinations, shared by the dropdown and the phone menu. */
+  const accountLinks: { href: string; label: string }[] = [
+    { href: "/dashboard", label: "Dashboard" },
+    { href: "/profile", label: "Profile" },
+    { href: "/teams", label: "My team" },
+    { href: "/bookmarks", label: "Bookmarks" },
+    { href: "/settings", label: "Settings" },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin" }] : []),
+    // Under Admin rather than beside it: /admin/team is the one desk inside
+    // the panel an ordinary admin can't open. "Admin team", not "Team": "My
+    // team" above is the reader's own FRC team.
+    ...(isSuperAdmin ? [{ href: "/admin/team", label: "Admin team" }] : []),
+  ];
+
+  const newTag = (item: NavItem) =>
+    item.isNew && classesTagNew ? (
+      <span className="site-link__new">
+        <span className="sr-only">, </span>new
+      </span>
+    ) : null;
+
   return (
     <>
-      <header className="sticky top-0 z-40 border-b-2 border-[var(--ink)] bg-[var(--card)]">
-        <nav
-          aria-label="Main"
-          className="nb-wrap flex flex-wrap items-center gap-x-[clamp(0.7rem,1.8vw,1.4rem)] py-1.5 xl:h-16 xl:flex-nowrap xl:py-0"
-        >
-          <Logo className="mr-auto xl:mr-0" />
+      <header className="site-head">
+        <div className="wrap site-head__row">
+          <Logo />
 
-          {/* The tab strip. `nb-scroll` only actually scrolls once the tabs stop
-              fitting, so the same markup is a single quiet line at xl and a
-              flickable strip below it. The vertical padding is not decoration:
-              it holds the 2px focus ring clear of the scroll container's edge. */}
-          <div
-            className={[
-              "nb-scroll order-3 flex w-full items-center gap-x-[clamp(0.55rem,1.5vw,1.3rem)] py-1.5",
-              "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
-              "max-xl:border-t max-xl:border-dashed max-xl:border-[var(--rule)] max-xl:pr-8",
-              "max-xl:[mask-image:linear-gradient(to_right,#000_calc(100%-2.2rem),transparent)]",
-              "xl:order-none xl:mr-auto xl:w-auto xl:overflow-visible",
-            ].join(" ")}
-          >
-            {navFor(authed, classesVisible).map((item) => {
-              const active = pathname === item.href || pathname.startsWith(item.href + "/");
+          <nav aria-label="Main" className="site-head__links">
+            {primary.map((item) => {
+              const active = isActive(pathname, item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className="nb-navlink"
+                  className="site-link"
                 >
-                  {item.label}
-                  {/* Raised and small so the strip keeps its one-line width at
-                      xl. Inside the link, so it's blue like everything
-                      clickable, and read out as part of the link's name. */}
-                  {item.isNew && classesTagNew ? (
-                    <span className="ml-1 -translate-y-1.5 text-[0.62rem] font-bold leading-none text-[var(--blue)]">
-                      <span className="sr-only">, </span>new
-                    </span>
-                  ) : null}
+                  {HEADER_LABEL[item.href] ?? item.label}
+                  {newTag(item)}
                 </Link>
               );
             })}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" className="site-link" data-active={moreActive ? "" : undefined}>
+                  More
+                  <Caret />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" className="w-56">
+                {more.map((item) => (
+                  <DropdownMenuItem key={item.href} asChild>
+                    <Link href={item.href} aria-current={isActive(pathname, item.href) ? "page" : undefined}>
+                      {item.label}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </nav>
 
-            {/* Signed out, "Log in" rides at the end of the strip behind a rule,
-                which keeps it reachable at 390px without a second row of chrome
-                competing with the one CTA. */}
-            {loaded && !authed && (
-              <>
-                <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--rule)]" />
-                <Link href="/login" className="nb-navlink">
-                  Log in
-                </Link>
-              </>
-            )}
-          </div>
-
-          {/* The bottom padding below xl is clearance, not spacing: these buttons
-              carry a 3px offset ink drop, and without it the drop lands on the
-              dashed rule that opens the tab row. */}
-          <div className="flex shrink-0 items-center gap-2 max-xl:pb-1.5">
+          <div className="site-head__end">
             <button
               type="button"
               onClick={openSearch}
-              className="nb-btn-ghost nb-btn-sm"
+              className="search-btn"
               aria-label="Search lessons and articles"
             >
-              search
-              <kbd
-                aria-hidden="true"
-                className="hidden rounded-[var(--hand-s)] border border-[var(--rule)] px-1.5 py-px font-[inherit] text-[0.68rem] font-normal lg:inline-block"
-              >
-                &#8984;K
-              </kbd>
+              <SearchIcon />
+              <span>Search</span>
+              <kbd aria-hidden="true">&#8984;K</kbd>
             </button>
 
             {!loaded ? (
-              <Skeleton className="size-10 rounded-full" />
+              <Skeleton className="wide-only size-10 rounded-full" />
             ) : authed ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    /* `group` so the caret can read this trigger's data-state.
-                       The colour move is the same one every nav item makes, on
-                       the same timing, so the avatar stops being the one control
-                       in the header that does not answer a pointer. */
-                    className="group flex min-h-11 cursor-pointer items-center gap-1.5 text-[var(--graphite)] transition-colors duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)] hover:text-[var(--ink)] data-[state=open]:text-[var(--ink)]"
-                    aria-label="Account menu"
-                  >
-                    <Avatar
-                      name={profile?.full_name || profile?.username || email}
-                      seed={profile?.id}
-                    />
-                    <Caret />
-                  </button>
-                </DropdownMenuTrigger>
+              <div className="wide-only">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" className="acct-btn" aria-label="Account menu">
+                      <Avatar
+                        name={profile?.full_name || profile?.username || email}
+                        seed={profile?.id}
+                        className="h-9 w-9"
+                      />
+                      <Caret />
+                    </button>
+                  </DropdownMenuTrigger>
 
-                <DropdownMenuContent className="w-64">
-                  <DropdownMenuLabel>
-                    <div className="truncate text-[0.95rem] font-bold">{who}</div>
-                    <div className="nb-slug truncate">{email}</div>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem asChild>
-                    <Link href="/dashboard">Dashboard</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/profile">Profile</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/teams">My team</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/bookmarks">Bookmarks</Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link href="/settings">Settings</Link>
-                  </DropdownMenuItem>
-                  {isAdmin && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin">Admin</Link>
+                  <DropdownMenuContent className="w-64">
+                    <DropdownMenuLabel>
+                      <div className="truncate text-[15px] font-semibold">{who}</div>
+                      <div className="small truncate">{email}</div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {accountLinks.map((l) => (
+                      <DropdownMenuItem key={l.href} asChild>
+                        <Link href={l.href}>{l.label}</Link>
+                      </DropdownMenuItem>
+                    ))}
+                    <DropdownMenuSeparator />
+                    {/* preventDefault keeps the menu open, so "Signing out" and
+                        an error stay in view. On success the page reloads. */}
+                    <DropdownMenuItem
+                      disabled={signOut.busy}
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        // run() also drops any unsent teacher draft, so it
+                        // doesn't outlive the session on a shared computer.
+                        void signOut.run();
+                      }}
+                    >
+                      {signOut.busy ? "Signing out" : "Sign out"}
                     </DropdownMenuItem>
-                  )}
-                  {/* Sits under Admin rather than beside it: /admin/team is the
-                      one desk inside the panel that an ordinary admin cannot
-                      open, so it reads as a room off that room. "Admin team",
-                      not "Team": "My team" four rows up is the reader's own FRC
-                      team, and the one person who sees both labels is the one
-                      who can take somebody off the site from this one. */}
-                  {isSuperAdmin && (
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin/team">Admin team</Link>
-                    </DropdownMenuItem>
-                  )}
-                  <DropdownMenuSeparator />
-                  {/* preventDefault keeps the menu open, so "Signing out" and
-                      an error stay in view. On success the page reloads. */}
-                  <DropdownMenuItem
-                    disabled={signOut.busy}
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      // run() also drops any unsent teacher draft, so it
-                      // doesn't outlive the session on a shared computer.
-                      void signOut.run();
-                    }}
-                  >
-                    {signOut.busy ? "Signing out" : "Sign out"}
-                  </DropdownMenuItem>
-                  {signOut.error && (
-                    <p className="nb-error mx-[0.85rem] my-1.5" role="alert">
-                      {signOut.error}
-                    </p>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    {signOut.error && (
+                      <p className="error mx-3 my-1.5" role="alert">
+                        {signOut.error}
+                      </p>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             ) : (
-              <Link href="/signup" className="nb-btn nb-btn-sm">
-                Get started
-              </Link>
+              <>
+                <Link href="/login" className="site-link wide-only">
+                  Sign in
+                </Link>
+                <Link href="/signup" className="btn btn--go btn--sm wide-only">
+                  Get started
+                </Link>
+              </>
             )}
+
+            {/* The full-screen menu, under 1024px. */}
+            <DialogPrimitive.Root open={menuOpen} onOpenChange={setMenuOpen}>
+              <DialogPrimitive.Trigger asChild>
+                <button type="button" className="menu-btn" aria-label="Open the menu">
+                  <MenuIcon />
+                </button>
+              </DialogPrimitive.Trigger>
+              <DialogPrimitive.Portal>
+                <DialogPrimitive.Content className="menu-sheet" aria-describedby={undefined}>
+                  <DialogPrimitive.Title className="vh">Menu</DialogPrimitive.Title>
+                  <div className="wrap menu-sheet__top">
+                    <span onClickCapture={closeMenu}>
+                      <Logo />
+                    </span>
+                    <DialogPrimitive.Close asChild>
+                      <button type="button" className="menu-btn menu-btn--close" aria-label="Close the menu">
+                        <CloseIcon />
+                      </button>
+                    </DialogPrimitive.Close>
+                  </div>
+
+                  <div className="wrap menu-sheet__body">
+                    <nav aria-label="Main" className="menu-sheet__main">
+                      {primary.map((item) => {
+                        const active = isActive(pathname, item.href);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={closeMenu}
+                            aria-current={active ? "page" : undefined}
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              {HEADER_LABEL[item.href] ?? item.label}
+                              {newTag(item)}
+                            </span>
+                            <Led on={active} />
+                          </Link>
+                        );
+                      })}
+                    </nav>
+
+                    <nav aria-label="More" className="menu-sheet__more">
+                      {more.map((item) => (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={closeMenu}
+                          aria-current={isActive(pathname, item.href) ? "page" : undefined}
+                        >
+                          {item.label}
+                        </Link>
+                      ))}
+                    </nav>
+
+                    {loaded && authed ? (
+                      <div className="menu-sheet__h">
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            name={profile?.full_name || profile?.username || email}
+                            seed={profile?.id}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold">{who}</p>
+                            <p className="small truncate">{email}</p>
+                          </div>
+                        </div>
+                        <nav aria-label="Your account" className="menu-sheet__more">
+                          {accountLinks.map((l) => (
+                            <Link key={l.href} href={l.href} onClick={closeMenu}>
+                              {l.label}
+                            </Link>
+                          ))}
+                        </nav>
+                        <div className="menu-sheet__acts">
+                          <button
+                            type="button"
+                            className="btn btn--line btn--full"
+                            disabled={signOut.busy}
+                            onClick={() => void signOut.run()}
+                          >
+                            {signOut.busy ? "Signing out" : "Sign out"}
+                          </button>
+                          {signOut.error && (
+                            <p className="error" role="alert">
+                              {signOut.error}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    ) : loaded ? (
+                      <div className="menu-sheet__acts">
+                        <Link href="/signup" className="btn btn--go btn--full" onClick={closeMenu}>
+                          Create a free account
+                          <Arrow />
+                        </Link>
+                        <Link href="/login" className="btn btn--line btn--full" onClick={closeMenu}>
+                          Sign in
+                        </Link>
+                      </div>
+                    ) : null}
+                  </div>
+                </DialogPrimitive.Content>
+              </DialogPrimitive.Portal>
+            </DialogPrimitive.Root>
           </div>
-        </nav>
+        </div>
       </header>
       {/* Outside the header on purpose: a fixed card inside a sticky header can
           end up positioned against the header instead of the window. */}

@@ -3,7 +3,23 @@
 import * as React from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Draw, Ink, Straighten } from "@/components/motion/primitives";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MinusIcon, PlusIcon } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { Progress } from "@/components/ui/progress";
+import { Segmented } from "@/components/ui/segmented";
+import {
+  Disclosure,
+  Fact,
+  NoteColumn,
+  SectionHead,
+  MathRow,
+  SourceLink,
+  Stat,
+  ToolHeader,
+  WorkingTable,
+} from "@/components/tools/tool-ui";
+
 
 /* ------------------------------------------------------------------ *
  * Exact unit conversions (defined constants, not estimates)
@@ -508,572 +524,462 @@ export default function GearRatioCalculator({
 
   return (
     <>
-      {/* ---------------------------------------------------------------- *
-       * 1. The question, then the shelf of known-good gearboxes
-       *
-       * A ratio question always starts from something real, so the presets
-       * are the first control on the page rather than a courtesy tucked in
-       * beside the form. Picking one rewrites every field below it.
-       * ---------------------------------------------------------------- */}
-      <div className="nb-wrap py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="grid gap-x-[clamp(1.5rem,4vw,3rem)] gap-y-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div>
-            <p className="nb-marker">tools / frc-gear-ratio-calculator</p>
-            <h1 className="max-w-[20ch]">
-              Is this ratio fast enough, and can it still{" "}
-              <span className="nb-mark">push</span>?
-            </h1>
-            <p className="nb-lede mt-5">
-              Stack your reductions, pick the motor, set the current limit. Out
-              comes speed, torque at the wheel, pushing force against the traction
-              limit, and whether the draw browns you out.
-            </p>
-            <p className="nb-slug mt-4 max-w-[62ch]">
-              Motor figures are each manufacturer&rsquo;s own published spec at 12 V,
-              cited on the back of the sheet. Every formula is printed with your
-              numbers substituted in.
-            </p>
-          </div>
-          <p className="nb-pen max-w-[18ch] rotate-[1.4deg] lg:pb-2 lg:text-right">
-            start from a gearbox that exists
-          </p>
-        </div>
+      <ToolHeader
+        crumb="Gear ratio"
+        title="Gear ratio calculator"
+        lead="Is this ratio fast enough, and can it still push? Stack your reductions, pick the motor and set the current limit. You get speed, torque at the wheel, pushing force against the traction limit, and whether the draw browns you out."
+        note="Motor figures are each manufacturer's own published spec at 12 V, cited at the bottom of the page. Every formula is shown with your numbers in it."
+        still="quizAndGear"
+        zoom={1.9}
+        origin="82% 100%"
+      />
 
-        <div className="nb-hair mt-[clamp(1.6rem,3.4vw,2.4rem)] pt-[clamp(1.1rem,2.2vw,1.5rem)]">
-          <p className="nb-slug">off the shelf</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
-              <button
-                key={p.key}
-                type="button"
-                onClick={() => applyPreset(p)}
-                aria-pressed={presetKey === p.key}
-                className="nb-tag min-h-[2.75rem] px-3.5 text-[0.78rem]"
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          {activePreset ? (
-            <p className="mt-3 max-w-[70ch] text-[0.95rem] leading-relaxed text-graphite">
-              {activePreset.blurb}
-            </p>
-          ) : null}
-        </div>
-      </div>
+      {/* The train: a real gearbox to start from, the motor, every mesh. The
+          reduction they multiply out to stays in view on the right. */}
+      <section aria-labelledby="gr-train-h">
+        <div className="wrap g12 items-start">
+          <div className="col-span-7 max-lg:col-span-12">
+            <div className="frame">
+              <div className="frame__bar">
+                <b id="gr-train-h">The gear train</b>
+                <span>Picking a gearbox rewrites every field</span>
+              </div>
 
-      {/* ---------------------------------------------------------------- *
-       * 2. The train, written down the page as a log
-       *
-       * A gear train is a running product, so it is drawn as a log you read
-       * downwards: motor at the head, one line per mesh, and the reduction
-       * so far printed in the right-hand column of every line. The total is
-       * the last line of the log, not a separate result card.
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-            <div>
-              <p className="nb-marker">the train / motor and every mesh</p>
-              <h2 className="max-w-[20ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-                Stack the reductions and watch them multiply.
-              </h2>
-            </div>
-            <div className="flex flex-wrap items-center gap-4" role="group" aria-label="What is being geared">
-              <p className="nb-slug !text-ink">gearing a</p>
-              {(
-                [
-                  ["drivetrain", "drivetrain"],
-                  ["mechanism", "mechanism"],
-                ] as [Mode, string][]
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  className="nb-tab"
-                  data-active={mode === v ? "" : undefined}
-                  aria-pressed={mode === v}
-                  onClick={() => setMode(v)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Head of the log: the motor and how many of it. */}
-          <div className="nb-box relative mt-[clamp(1.4rem,3vw,2.2rem)] p-[clamp(1.1rem,2.4vw,1.8rem)]">
-            <span className="nb-tape -top-3 left-[9%] rotate-[-3.2deg]" aria-hidden="true" />
-
-            <div className="grid gap-[clamp(1rem,2.2vw,1.5rem)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.6fr)]">
-              <div className="nb-field">
-                <label className="nb-label" htmlFor="gr-motor">
-                  Motor at the input
-                </label>
-                <select
-                  id="gr-motor"
-                  className="nb-input nb-select"
-                  value={motorKey}
-                  onChange={(e) => setMotorKey(e.target.value)}
-                >
-                  {MOTORS.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.label}
-                    </option>
+              <div className="frame__body">
+                <p className="field-label">Start from a gearbox that exists</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {PRESETS.map((p) => (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => applyPreset(p)}
+                      aria-pressed={presetKey === p.key}
+                      className="chip"
+                    >
+                      <Led size="sm" />
+                      {p.label}
+                    </button>
                   ))}
-                </select>
-                <p className="nb-hint">{motor.note}</p>
-              </div>
+                </div>
+                {activePreset ? <p className="small mt-3 max-w-[62ch]">{activePreset.blurb}</p> : null}
 
-              <div className="nb-field">
-                <label className="nb-label" htmlFor="gr-count">
-                  How many of them
-                </label>
-                <input
-                  id="gr-count"
-                  className="nb-input"
-                  type="number"
-                  inputMode="numeric"
-                  min="1"
-                  step="1"
-                  value={count}
-                  onChange={(e) => setCount(e.target.value)}
-                />
-                <p className="nb-hint">
-                  Motors driving this one output. Four swerve modules is 4.
-                </p>
-              </div>
-            </div>
-
-            <dl className="nb-hair mt-[clamp(1rem,2.2vw,1.4rem)] grid grid-cols-2 gap-x-6 gap-y-2 pt-[clamp(0.9rem,2vw,1.3rem)] sm:grid-cols-4">
-              <div>
-                <dt className="nb-slug">free speed</dt>
-                <dd className="nb-slug m-0 !text-ink">{fmt(motor.freeRpm, 0)} RPM</dd>
-              </div>
-              <div>
-                <dt className="nb-slug">stall torque</dt>
-                <dd className="nb-slug m-0 !text-ink">{fmt(motor.stallNm, 2)} N&middot;m</dd>
-              </div>
-              <div>
-                <dt className="nb-slug">stall current</dt>
-                <dd className="nb-slug m-0 !text-ink">{fmt(motor.stallA, 0)} A</dd>
-              </div>
-              <div>
-                <dt className="nb-slug">free current</dt>
-                <dd className="nb-slug m-0 !text-ink">{fmt(motor.freeA, 1)} A</dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* The meshes. One line each, with the running product on the right. */}
-          <div className="mt-[clamp(1.4rem,3vw,2rem)] flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
-            <p className="nb-slug !text-ink">
-              {stages.length} {stages.length === 1 ? "reduction" : "reductions"}, entered as
-            </p>
-            <div className="flex items-center gap-4" role="group" aria-label="How to enter each stage">
-              {(
-                [
-                  ["teeth", "tooth counts"],
-                  ["ratio", "a ratio"],
-                ] as [StageInput, string][]
-              ).map(([v, label]) => (
-                <button
-                  key={v}
-                  type="button"
-                  className="nb-tab"
-                  data-active={stageInput === v ? "" : undefined}
-                  aria-pressed={stageInput === v}
-                  onClick={() => switchStageInput(v)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <ol className="nb-list m-0 mt-3 list-none p-0">
-            {stages.map((s, i) => {
-              const ratio = r.stageRatios[i];
-              const running = r.cumulative[i];
-              return (
-                <li
-                  key={s.id}
-                  className="grid items-end gap-x-[clamp(0.8rem,2vw,1.6rem)] gap-y-3 border-b border-dashed border-b-rule py-[clamp(0.9rem,2vw,1.3rem)] md:grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,9rem)_2.75rem]"
-                >
-                  <p className="nb-slug !text-ink md:pb-3">
-                    {String(i + 1).padStart(2, "0")}
-                  </p>
-
-                  {stageInput === "teeth" ? (
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="nb-field">
-                        <label className="nb-label" htmlFor={`gr-driving-${i}`}>
-                          Driving (T)
-                        </label>
-                        <input
-                          id={`gr-driving-${i}`}
-                          className="nb-input"
-                          type="number"
-                          inputMode="numeric"
-                          step="1"
-                          min="1"
-                          value={s.driving}
-                          onChange={(e) => updateStage(s.id, { driving: e.target.value })}
-                        />
-                      </div>
-                      <div className="nb-field">
-                        <label className="nb-label" htmlFor={`gr-driven-${i}`}>
-                          Driven (T)
-                        </label>
-                        <input
-                          id={`gr-driven-${i}`}
-                          className="nb-input"
-                          type="number"
-                          inputMode="numeric"
-                          step="1"
-                          min="1"
-                          value={s.driven}
-                          onChange={(e) => updateStage(s.id, { driven: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="nb-field">
-                      <label className="nb-label" htmlFor={`gr-ratio-${i}`}>
-                        Reduction (x:1)
-                      </label>
-                      <input
-                        id={`gr-ratio-${i}`}
-                        className="nb-input"
-                        type="number"
-                        inputMode="decimal"
-                        step="any"
-                        min="0"
-                        value={s.ratio}
-                        onChange={(e) => updateStage(s.id, { ratio: e.target.value })}
-                      />
-                    </div>
-                  )}
-
-                  <div className="md:pb-2 md:text-right">
-                    <p className="nb-slug">
-                      {Number.isFinite(ratio) ? `${fmt(ratio, 3)}:1 here` : "check this stage"}
+                <div className="mt-8 grid gap-x-5 gap-y-6 border-t border-line pt-7 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+                  <div className="field sm:col-span-2">
+                    <p className="field-label">
+                      What you&rsquo;re gearing
                     </p>
-                    <p className="nb-count mt-1">
-                      {Number.isFinite(running) ? fmt(running, 2) : "n/a"}
-                      <small>:1 so far</small>
-                    </p>
+                    <Segmented
+                      id="gr-mode"
+                      label="What is being geared"
+                      mode="radio"
+                      className="max-w-[360px]"
+                      value={mode}
+                      onChange={(v) => setMode(v as Mode)}
+                      options={[
+                        { value: "drivetrain", label: "Drivetrain" },
+                        { value: "mechanism", label: "Mechanism" },
+                      ]}
+                    />
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => removeStage(s.id)}
-                    disabled={stages.length <= 1}
-                    className="nb-box-sm inline-flex size-11 items-center justify-center justify-self-start font-mono text-[0.95rem] disabled:cursor-not-allowed disabled:border-graphite disabled:text-graphite md:mb-2 md:justify-self-end"
-                  >
-                    <span aria-hidden="true">&minus;</span>
-                    <span className="sr-only">Remove stage {i + 1}</span>
+                  <div className="field">
+                    <label className="field-label" htmlFor="gr-motor">
+                      Motor at the input
+                    </label>
+                    <select
+                      id="gr-motor"
+                      className="input select"
+                      value={motorKey}
+                      onChange={(e) => setMotorKey(e.target.value)}
+                    >
+                      {MOTORS.map((m) => (
+                        <option key={m.key} value={m.key}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                    <p className="hint">{motor.note}</p>
+                  </div>
+
+                  <div className="field">
+                    <label className="field-label" htmlFor="gr-count">
+                      How many of them
+                    </label>
+                    <input
+                      id="gr-count"
+                      className="input"
+                      type="number"
+                      inputMode="numeric"
+                      min="1"
+                      step="1"
+                      value={count}
+                      onChange={(e) => setCount(e.target.value)}
+                    />
+                    <p className="hint">Motors driving this one output. Four swerve modules is 4.</p>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-7">
+                  <p className="field-label">
+                    {stages.length} {stages.length === 1 ? "reduction" : "reductions"}, entered as
+                  </p>
+                  <Segmented
+                    id="gr-input"
+                    label="How to enter each stage"
+                    mode="radio"
+                    className="w-full max-w-[300px]"
+                    value={stageInput}
+                    onChange={(v) => switchStageInput(v as StageInput)}
+                    options={[
+                      { value: "teeth", label: "Tooth counts" },
+                      { value: "ratio", label: "A ratio" },
+                    ]}
+                  />
+                </div>
+
+                <ol className="m-0 mt-4 list-none border-t border-line p-0">
+                  {stages.map((s, i) => {
+                    const ratio = r.stageRatios[i];
+                    const running = r.cumulative[i];
+                    return (
+                      <li
+                        key={s.id}
+                        className="grid items-end gap-x-4 gap-y-3 border-b border-line py-5 md:grid-cols-[4.25rem_minmax(0,1fr)_minmax(0,8.5rem)_2.75rem]"
+                      >
+                        <p className="label md:pb-3.5">Stage {i + 1}</p>
+
+                        {stageInput === "teeth" ? (
+                          <div className="grid grid-cols-2 gap-3">
+                            <div className="field">
+                              <label className="field-label" htmlFor={`gr-driving-${i}`}>
+                                Driving (T)
+                              </label>
+                              <input
+                                id={`gr-driving-${i}`}
+                                className="input"
+                                type="number"
+                                inputMode="numeric"
+                                step="1"
+                                min="1"
+                                value={s.driving}
+                                onChange={(e) => updateStage(s.id, { driving: e.target.value })}
+                              />
+                            </div>
+                            <div className="field">
+                              <label className="field-label" htmlFor={`gr-driven-${i}`}>
+                                Driven (T)
+                              </label>
+                              <input
+                                id={`gr-driven-${i}`}
+                                className="input"
+                                type="number"
+                                inputMode="numeric"
+                                step="1"
+                                min="1"
+                                value={s.driven}
+                                onChange={(e) => updateStage(s.id, { driven: e.target.value })}
+                              />
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="field">
+                            <label className="field-label" htmlFor={`gr-ratio-${i}`}>
+                              Reduction (x:1)
+                            </label>
+                            <input
+                              id={`gr-ratio-${i}`}
+                              className="input"
+                              type="number"
+                              inputMode="decimal"
+                              step="any"
+                              min="0"
+                              value={s.ratio}
+                              onChange={(e) => updateStage(s.id, { ratio: e.target.value })}
+                            />
+                          </div>
+                        )}
+
+                        <div className="md:pb-1 md:text-right">
+                          <p className="small">
+                            {Number.isFinite(ratio) ? `${fmt(ratio, 3)}:1 here` : "Check this stage"}
+                          </p>
+                          <p className="num mt-1 text-[22px]">
+                            {Number.isFinite(running) ? fmt(running, 2) : "n/a"}
+                            <span className="ml-1 text-[14px] tracking-normal text-muted">:1 so far</span>
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => removeStage(s.id)}
+                          disabled={stages.length <= 1}
+                          className="btn btn--line btn--icon justify-self-start md:mb-0.5 md:justify-self-end"
+                        >
+                          <MinusIcon />
+                          <span className="sr-only">Remove stage {i + 1}</span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+
+                <div className="mt-6 grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start">
+                  <button type="button" onClick={addStage} className="btn btn--line btn--sm justify-self-start">
+                    <PlusIcon />
+                    Add another mesh
                   </button>
-                </li>
-              );
-            })}
-          </ol>
 
-          <div className="mt-[clamp(1.1rem,2.4vw,1.6rem)] grid gap-[clamp(1.1rem,2.4vw,1.8rem)] lg:grid-cols-[minmax(0,auto)_minmax(0,1fr)] lg:items-start">
-            <button type="button" onClick={addStage} className="nb-btn-ghost nb-btn-sm">
-              Add another mesh
-            </button>
-
-            <div className="nb-field lg:max-w-[34rem] lg:justify-self-end">
-              <label className="nb-label" htmlFor="gr-eff">
-                Total drivetrain efficiency (%)
-              </label>
-              <input
-                id="gr-eff"
-                className="nb-input"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                value={eff}
-                onChange={(e) => setEff(e.target.value)}
-              />
-              <p className="nb-hint">
-                Roughly 95% per spur mesh and 97% per chain or belt run. With{" "}
-                {stages.length} {stages.length === 1 ? "stage" : "stages"} entered,
-                0.95 to the {stages.length} is{" "}
-                <button
-                  type="button"
-                  onClick={() => setEff(String(suggestedEff))}
-                  className="nb-link font-bold"
-                >
-                  {fmt(suggestedEff, 1)}%
-                </button>
-                . If one line above is really a whole gearbox, use its own figure.
-              </p>
+                  <div className="field">
+                    <label className="field-label" htmlFor="gr-eff">
+                      Total drivetrain efficiency (%)
+                    </label>
+                    <input
+                      id="gr-eff"
+                      className="input"
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      value={eff}
+                      onChange={(e) => setEff(e.target.value)}
+                    />
+                    <p className="hint">
+                      Roughly 95% per spur mesh and 97% per chain or belt run. With{" "}
+                      {stages.length} {stages.length === 1 ? "stage" : "stages"} entered, 0.95
+                      to the {stages.length} is{" "}
+                      <button
+                        type="button"
+                        onClick={() => setEff(String(suggestedEff))}
+                        className="link inline-flex min-h-[28px] items-center"
+                      >
+                        {fmt(suggestedEff, 1)}%
+                      </button>
+                      . If one line above is really a whole gearbox, use its own figure.
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Last line of the log: the total, on its own ink rule. */}
-          <div
-            className="nb-rule mt-[clamp(1.4rem,3vw,2.2rem)] flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2 pt-[clamp(1rem,2.2vw,1.5rem)]"
-            aria-live="polite"
-          >
-            <p className="nb-slug !text-ink">overall reduction, every mesh multiplied</p>
-            {/* The one figure this whole section exists to produce, so it is
-                the one that gets the ink landing: it comes down 5px onto the
-                rule and stops dead.
-
-                It is safe on a live number because the timeline is view(), not
-                a clock. Typing in a stage above re-renders the text node and
-                nothing restarts, so the figure never flickers while you edit.
-                A mount-driven count-up here would restart on every keystroke,
-                which is the exact thing that reads as lag. */}
-            <p className="flex items-baseline gap-2 font-mono font-bold tabular-nums">
-              <Ink className="text-[clamp(2.2rem,1.4rem+3vw,3.8rem)] leading-none tracking-[-0.04em] text-blue">
-                {r.stagesValid ? fmt(r.G, 2) : "n/a"}
-              </Ink>
-              <span className="text-[1.1rem] text-ink">:1</span>
-            </p>
+          <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
+            <div className="frame">
+              <div className="frame__bar">
+                <b>Overall reduction</b>
+                <span>Every mesh multiplied</span>
+              </div>
+              <div className="frame__body" aria-live="polite">
+                <p className="num text-[clamp(56px,6vw,84px)]">
+                  {r.stagesValid ? fmt(r.G, 2) : "n/a"}
+                  <span className="ml-1 text-[0.36em] tracking-normal text-muted">:1</span>
+                </p>
+                <p className="small mt-4">
+                  {r.stagesValid
+                    ? `${r.n} x ${motor.label}, ${stages.length} ${stages.length === 1 ? "stage" : "stages"}, ${fmt(r.etaTotal * 100, 0)}% efficient`
+                    : "One of the stages isn't a usable number yet."}
+                </p>
+              </div>
+              <dl className="m-0 border-t border-line px-7 py-2 max-sm:px-[18px]">
+                <Fact term="Motor free speed">{fmt(motor.freeRpm, 0)} RPM</Fact>
+                <Fact term="Stall torque">{fmt(motor.stallNm, 2)} N&middot;m</Fact>
+                <Fact term="Stall current">{fmt(motor.stallA, 0)} A</Fact>
+                <Fact term="Free current">{fmt(motor.freeA, 1)} A</Fact>
+              </dl>
+            </div>
           </div>
-          <p className="nb-slug mt-2">
-            {r.stagesValid
-              ? `${r.n} x ${motor.label}, ${stages.length} ${stages.length === 1 ? "stage" : "stages"}, ${fmt(r.etaTotal * 100, 0)}% efficient`
-              : "one of the stages above is not a usable number"}
-          </p>
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 3. What comes out, on two cards pinned side by side
-       *
-       * Speed and force are two different questions with two different
-       * fixes, so they get two cards at two angles rather than a grid of
-       * matching tiles. The robot facts each one needs sit on its own card.
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <p className="nb-marker">
-            {isDrive ? "out the other end / speed and shove" : "out the other end / speed and force"}
-          </p>
-          <h2 className="max-w-[22ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-            {isDrive
-              ? "How fast it goes, and how hard it pushes."
-              : "How fast the shaft turns, and what it can lift."}
-          </h2>
+      {/* What comes out: speed and force are two questions with two fixes,
+          so they get two frames, each with the inputs it depends on. */}
+      <section className="section" aria-labelledby="gr-out-h">
+        <div className="wrap">
+          <SectionHead
+            id="gr-out-h"
+            title={isDrive ? "How fast it goes, and how hard it pushes" : "How fast the shaft turns, and what it can lift"}
+            lead={
+              isDrive
+                ? "Speed comes from the ratio and the wheel. Push comes from torque, and the carpet caps it."
+                : "Speed comes from the ratio. Force at the end of the lever comes from torque and the lever's length."
+            }
+          />
 
-          <div className="mt-[clamp(1.4rem,3vw,2.2rem)] grid items-start gap-[clamp(1.2rem,2.8vw,2.2rem)] lg:grid-cols-2">
-            {/* --- Card A: speed ---
-                Two cards pinned at two angles, so they arrive the way they
-                were put up: crooked, then pushed square onto their own resting
-                tilt. `nb-straighten` writes the independent `rotate` and
-                `translate`, so it composes with `nb-tilt-2` instead of wiping
-                it. Card B sits 2rem lower at lg, so the two land a beat apart
-                without a stagger to configure. */}
-            <Straighten className="nb-box nb-tilt-2 p-[clamp(1.1rem,2.4vw,1.7rem)]">
-              <p className="nb-slug border-b border-dashed border-rule pb-2.5">
-                {isDrive ? "speed on carpet" : "speed at the output shaft"}
-              </p>
-
-              <p className="mt-3.5 flex items-baseline gap-2 font-mono font-bold tabular-nums">
-                <span className="text-[clamp(1.9rem,1.2rem+2.2vw,2.8rem)] leading-none tracking-[-0.03em] text-blue">
-                  {isDrive ? fmt(r.vAdjFps, 2) : fmt(r.outRpm, 1)}
-                </span>
-                <span className="text-[0.95rem] text-ink">
-                  {isDrive ? "ft/s adjusted" : "RPM"}
-                </span>
-              </p>
-
-              <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
+          <div className="g12 items-start">
+            <div className="frame col-span-6 max-lg:col-span-12">
+              <div className="frame__bar">
+                <b>{isDrive ? "Speed on carpet" : "Speed at the output shaft"}</b>
+              </div>
+              <div className="frame__body">
+                <Stat
+                  size="xl"
+                  value={isDrive ? fmt(r.vAdjFps, 2) : fmt(r.outRpm, 1)}
+                  unit={isDrive ? "ft/s" : "RPM"}
+                  label={isDrive ? "Adjusted for drag and scrub" : "At the output shaft"}
+                />
+                <dl className="m-0 mt-6 border-t border-line">
+                  {isDrive ? (
+                    <>
+                      <Fact term="Free speed">
+                        {fmt(r.vFreeFps, 2)} ft/s, {fmt(r.vFreeFps * FPS_TO_MPS, 2)} m/s
+                      </Fact>
+                      <Fact term="Adjusted">
+                        {fmt(r.vAdjFps * FPS_TO_MPS, 2)} m/s at {fmt(parseNum(derate), 0)}%
+                      </Fact>
+                      <Fact term="Wheel speed">{fmt(r.outRpm, 1)} RPM</Fact>
+                    </>
+                  ) : (
+                    <>
+                      <Fact term="That is">{fmt(r.outRpm / 60, 2)} rev/s</Fact>
+                      <Fact term="At the lever">
+                        {fmt(r.fArmLb, 1)} lbf at {fmt(r.armIn, 1)} in
+                      </Fact>
+                    </>
+                  )}
+                </dl>
+              </div>
+              <div className="grid gap-x-5 gap-y-6 border-t border-line px-7 py-6 max-sm:px-[18px] sm:grid-cols-2">
                 {isDrive ? (
                   <>
-                    <dt className="nb-slug">free speed</dt>
-                    <dd className="nb-slug m-0 !text-ink">
-                      {fmt(r.vFreeFps, 2)} ft/s, {fmt(r.vFreeFps * FPS_TO_MPS, 2)} m/s
-                    </dd>
-                    <dt className="nb-slug">adjusted</dt>
-                    <dd className="nb-slug m-0 !text-ink">
-                      {fmt(r.vAdjFps * FPS_TO_MPS, 2)} m/s at {fmt(parseNum(derate), 0)}%
-                    </dd>
-                    <dt className="nb-slug">wheel speed</dt>
-                    <dd className="nb-slug m-0 !text-ink">{fmt(r.outRpm, 1)} RPM</dd>
-                  </>
-                ) : (
-                  <>
-                    <dt className="nb-slug">that is</dt>
-                    <dd className="nb-slug m-0 !text-ink">{fmt(r.outRpm / 60, 2)} rev/s</dd>
-                    <dt className="nb-slug">at the lever</dt>
-                    <dd className="nb-slug m-0 !text-ink">
-                      {fmt(r.fArmLb, 1)} lbf at {fmt(r.armIn, 1)} in
-                    </dd>
-                  </>
-                )}
-              </dl>
-
-              <div className="nb-hair mt-[clamp(1.1rem,2.4vw,1.5rem)] grid gap-4 pt-[clamp(1rem,2.2vw,1.4rem)] sm:grid-cols-2">
-                {isDrive ? (
-                  <>
-                    <div className="nb-field">
-                      <label className="nb-label" htmlFor="gr-wheel">
+                    <div className="field">
+                      <label className="field-label" htmlFor="gr-wheel">
                         Wheel diameter (in)
                       </label>
                       <input
                         id="gr-wheel"
-                        className="nb-input"
+                        className="input"
                         type="number"
                         inputMode="decimal"
                         step="any"
                         value={wheel}
                         onChange={(e) => setWheel(e.target.value)}
                       />
-                      <p className="nb-hint">
-                        Tread squash under a loaded robot makes the rolling diameter a
+                      <p className="hint">
+                        Tread squashes under a loaded robot, so the rolling diameter is a
                         little under nominal.
                       </p>
                     </div>
-                    <div className="nb-field">
-                      <label className="nb-label" htmlFor="gr-derate">
+                    <div className="field">
+                      <label className="field-label" htmlFor="gr-derate">
                         Speed derate (%)
                       </label>
                       <input
                         id="gr-derate"
-                        className="nb-input"
+                        className="input"
                         type="number"
                         inputMode="decimal"
                         step="any"
                         value={derate}
                         onChange={(e) => setDerate(e.target.value)}
                       />
-                      <p className="nb-hint">
-                        80 to 85% is the long-standing FRC allowance for drag and
-                        scrub. It is a convention, not physics.
+                      <p className="hint">
+                        80 to 85% is the long-standing FRC allowance for drag and scrub. It&rsquo;s
+                        a convention, not physics.
                       </p>
                     </div>
                   </>
                 ) : (
-                  <div className="nb-field sm:col-span-2">
-                    <label className="nb-label" htmlFor="gr-arm">
+                  <div className="field sm:col-span-2">
+                    <label className="field-label" htmlFor="gr-arm">
                       Lever or pulley radius (in)
                     </label>
                     <input
                       id="gr-arm"
-                      className="nb-input"
+                      className="input"
                       type="number"
                       inputMode="decimal"
                       step="any"
                       value={arm}
                       onChange={(e) => setArm(e.target.value)}
                     />
-                    <p className="nb-hint">
-                      Output shaft centre to where the load acts: an arm&rsquo;s
-                      length to its centre of mass, or a pulley&rsquo;s radius.
+                    <p className="hint">
+                      Output shaft center to where the load acts: an arm&rsquo;s length to its
+                      center of mass, or a pulley&rsquo;s radius.
                     </p>
                   </div>
                 )}
               </div>
-            </Straighten>
+            </div>
 
-            {/* --- Card B: force --- */}
-            <Straighten className="nb-box nb-tilt-3 relative p-[clamp(1.1rem,2.4vw,1.7rem)] lg:mt-8">
-              <span
-                className="nb-tape -top-3 right-[14%] rotate-[2.8deg]"
-                aria-hidden="true"
-              />
-              <p className="nb-slug border-b border-dashed border-rule pb-2.5">
-                {isDrive ? "force at the wheel" : "torque at the output"}
-              </p>
+            <div className="frame col-span-6 max-lg:col-span-12 max-lg:mt-6">
+              <div className="frame__bar">
+                <b>{isDrive ? "Force at the wheel" : "Torque at the output"}</b>
+                {isDrive ? (
+                  <span className="flex items-center gap-2">
+                    <Led on={!r.tractionLimited} size="sm" />
+                    {r.tractionLimited ? "Traction-limited" : "Torque-limited"}
+                  </span>
+                ) : null}
+              </div>
+              <div className="frame__body">
+                <Stat
+                  size="xl"
+                  value={isDrive ? fmt(r.usableLb, 1) : fmt(r.tauOut, 2)}
+                  unit={isDrive ? "lbf" : "N·m"}
+                  label={isDrive ? "Of push you can use" : "Peak torque at the output"}
+                />
+                <dl className="m-0 mt-6 border-t border-line">
+                  <Fact term="Torque out">
+                    {fmt(r.tauOut, 2)} N&middot;m, {fmt(r.tauOut * NM_TO_FTLB, 2)} ft&middot;lbf
+                  </Fact>
+                  {isDrive ? (
+                    <>
+                      <Fact term="Wheels could push">{fmt(r.fPushLb, 1)} lbf</Fact>
+                      <Fact term="Carpet allows">{fmt(r.fTracLb, 1)} lbf</Fact>
+                      <Fact term="Acceleration">
+                        {fmt(r.accelG, 2)} g, {fmt(r.accelFtS2, 1)} ft/s&sup2;
+                      </Fact>
+                    </>
+                  ) : (
+                    <>
+                      <Fact term="Per motor">
+                        {fmt(r.tauMotor, 3)} N&middot;m at {fmt(r.iLim, 0)} A
+                      </Fact>
+                      <Fact term="Force at lever">{fmt(r.fArmLb, 1)} lbf</Fact>
+                    </>
+                  )}
+                </dl>
 
-              <p className="mt-3.5 flex items-baseline gap-2 font-mono font-bold tabular-nums">
-                <span className="text-[clamp(1.9rem,1.2rem+2.2vw,2.8rem)] leading-none tracking-[-0.03em] text-blue">
-                  {isDrive ? fmt(r.usableLb, 1) : fmt(r.tauOut, 2)}
-                </span>
-                <span className="text-[0.95rem] text-ink">
-                  {isDrive ? "lbf of push" : "N·m"}
-                </span>
-              </p>
-
-              <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2">
-                <dt className="nb-slug">torque out</dt>
-                <dd className="nb-slug m-0 !text-ink">
-                  {fmt(r.tauOut, 2)} N&middot;m, {fmt(r.tauOut * NM_TO_FTLB, 2)} ft&middot;lbf
-                </dd>
                 {isDrive ? (
                   <>
-                    <dt className="nb-slug">wheels could push</dt>
-                    <dd className="nb-slug m-0 !text-ink">{fmt(r.fPushLb, 1)} lbf</dd>
-                    <dt className="nb-slug">carpet allows</dt>
-                    <dd className="nb-slug m-0 !text-ink">{fmt(r.fTracLb, 1)} lbf</dd>
-                    <dt className="nb-slug">acceleration</dt>
-                    <dd className="nb-slug m-0 !text-ink">
-                      {fmt(r.accelG, 2)} g, {fmt(r.accelFtS2, 1)} ft/s&sup2;
-                    </dd>
+                    {/* The meter never stands alone: the figure and the
+                        sentence under it say the same thing in words. */}
+                    <div className="mt-6">
+                      <Progress
+                        value={pushPct}
+                        label={`Using ${fmt(r.usableLb, 1)} of ${fmt(Math.max(r.fPushLb, r.fTracLb), 1)} lbf available`}
+                      />
+                      <p className="small mt-2.5">
+                        Using {fmt(r.usableLb, 1)} of {fmt(Math.max(r.fPushLb, r.fTracLb), 1)} lbf
+                        available, so you&rsquo;re{" "}
+                        <strong className="font-medium text-[var(--text)]">
+                          {r.tractionLimited ? "traction-limited" : "torque-limited"}
+                        </strong>
+                        .
+                      </p>
+                    </div>
+                    <p className="well mt-5 text-muted">
+                      {r.tractionLimited
+                        ? "The gearing can make more force than the carpet will hold, so the wheels spin before the motors stall. More reduction buys nothing here. Grippier tread, more weight over the driven wheels, or a lower current limit is the real fix."
+                        : "The carpet would hold more than the motors can deliver, so the wheels grip and the motors bog down. More reduction, more motors, or a higher current limit would let you push harder, if the breakers allow it."}
+                    </p>
                   </>
                 ) : (
-                  <>
-                    <dt className="nb-slug">per motor</dt>
-                    <dd className="nb-slug m-0 !text-ink">
-                      {fmt(r.tauMotor, 3)} N&middot;m at {fmt(r.iLim, 0)} A
-                    </dd>
-                    <dt className="nb-slug">force at lever</dt>
-                    <dd className="nb-slug m-0 !text-ink">{fmt(r.fArmLb, 1)} lbf</dd>
-                  </>
-                )}
-              </dl>
-
-              {isDrive ? (
-                <>
-                  {/* The meter never stands alone: the number and the verdict
-                      sentence carry the same information in words. */}
-                  <div className="mt-4">
-                    {/* The bar draws itself out to the proportion it already
-                        has: `width` stays the real number and `nb-draw` scales
-                        the X axis 0 to 1 from the left, so nothing lays out and
-                        nothing paints. Editing an input above changes the width
-                        underneath a finished transform, so the bar re-sizes
-                        without re-drawing.
-
-                        `nb-meter-draw` on the trough is not optional. The trough
-                        is `overflow: hidden`, which makes it a scroll container,
-                        and without this the bar would time itself against the
-                        13px box it already fills and sit fully drawn forever. */}
-                    <div className="nb-meter nb-meter-draw">
-                      <Draw
-                        as="span"
-                        className="nb-meter-bar"
-                        style={{ width: `${pushPct}%` }}
-                      />
-                    </div>
-                    <p className="nb-slug mt-2">
-                      using {fmt(r.usableLb, 1)} of {fmt(Math.max(r.fPushLb, r.fTracLb), 1)} lbf
-                      available, so you are{" "}
-                      <span className="!text-ink font-bold">
-                        {r.tractionLimited ? "traction-limited" : "torque-limited"}
-                      </span>
-                    </p>
-                  </div>
-
-                  <p className="mt-3 text-[0.93rem] leading-relaxed text-graphite">
-                    {r.tractionLimited
-                      ? "The gearing can make more force than the carpet will hold, so the wheels spin before the motors stall. More reduction buys nothing here. Grippier tread, more weight over the driven wheels, or a lower current limit is the real fix."
-                      : "The carpet would hold more than the motors can deliver, so the wheels grip and the motors bog down. More reduction, more motors, or a higher current limit would let you push harder, if the breakers allow it."}
+                  <p className="well mt-6 text-muted">
+                    {r.currentLimited
+                      ? `Each motor is capped at ${fmt(r.tauMotor, 3)} N·m by your ${fmt(r.iLim, 0)} A limit, which is ${fmt((r.tauMotor / motor.stallNm) * 100, 0)}% of its ${fmt(motor.stallNm, 2)} N·m stall torque. This is peak torque at zero speed, not a number you hold while moving.`
+                      : `Your ${fmt(r.iLim, 0)} A limit is at or above this motor's ${fmt(motor.stallA, 0)} A stall current, so torque sits at the full ${fmt(motor.stallNm, 2)} N·m stall value and the limit is doing nothing.`}
                   </p>
-                </>
-              ) : (
-                <p className="mt-4 text-[0.93rem] leading-relaxed text-graphite">
-                  {r.currentLimited
-                    ? `Each motor is capped at ${fmt(r.tauMotor, 3)} N·m by your ${fmt(r.iLim, 0)} A limit, which is ${fmt((r.tauMotor / motor.stallNm) * 100, 0)}% of its ${fmt(motor.stallNm, 2)} N·m stall torque. This is peak torque at zero speed, not a number you hold while moving.`
-                    : `Your ${fmt(r.iLim, 0)} A limit is at or above this motor's ${fmt(motor.stallA, 0)} A stall current, so torque sits at the full ${fmt(motor.stallNm, 2)} N·m stall value and the limit is doing nothing.`}
-                </p>
-              )}
+                )}
+              </div>
 
               {isDrive ? (
-                <div className="nb-hair mt-[clamp(1.1rem,2.4vw,1.5rem)] grid gap-4 pt-[clamp(1rem,2.2vw,1.4rem)] sm:grid-cols-3">
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="gr-weight">
+                <div className="grid gap-x-4 gap-y-6 border-t border-line px-7 py-6 max-sm:px-[18px] sm:grid-cols-3">
+                  <div className="field">
+                    <label className="field-label" htmlFor="gr-weight">
                       Weight (lb)
                     </label>
                     <input
                       id="gr-weight"
-                      className="nb-input"
+                      className="input"
                       type="number"
                       inputMode="decimal"
                       step="any"
@@ -1081,13 +987,13 @@ export default function GearRatioCalculator({
                       onChange={(e) => setWeight(e.target.value)}
                     />
                   </div>
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="gr-mu">
+                  <div className="field">
+                    <label className="field-label" htmlFor="gr-mu">
                       Wheel grip &mu;
                     </label>
                     <input
                       id="gr-mu"
-                      className="nb-input"
+                      className="input"
                       type="number"
                       inputMode="decimal"
                       step="any"
@@ -1095,13 +1001,13 @@ export default function GearRatioCalculator({
                       onChange={(e) => setMu(e.target.value)}
                     />
                   </div>
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="gr-frac">
+                  <div className="field">
+                    <label className="field-label" htmlFor="gr-frac">
                       On driven wheels (%)
                     </label>
                     <input
                       id="gr-frac"
-                      className="nb-input"
+                      className="input"
                       type="number"
                       inputMode="decimal"
                       step="any"
@@ -1109,101 +1015,117 @@ export default function GearRatioCalculator({
                       onChange={(e) => setWeightFrac(e.target.value)}
                     />
                   </div>
-                  <p className="nb-hint sm:col-span-3">
-                    Competition weight with battery and bumpers. &mu; is community
-                    measured, not a vendor spec: roughly 0.8 to 1.0 for smooth or
-                    Colson, 1.1 to 1.4 for nitrile or roughtop. Drop the percentage
-                    if some weight rides on undriven omnis.
+                  <p className="hint sm:col-span-3">
+                    Competition weight with battery and bumpers. &mu; is community measured,
+                    not a vendor spec: roughly 0.8 to 1.0 for smooth or Colson, 1.1 to 1.4
+                    for nitrile or roughtop. Drop the percentage if some weight rides on
+                    undriven omnis.
                   </p>
                 </div>
               ) : null}
-            </Straighten>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 4. The electrical ceiling, as a margin note
-       *
-       * This is the constraint above all the gearing choices, and it belongs
-       * on the page as an aside rather than as a fourth card competing with
-       * the two above. Ink bar, dashed frame, numbers in words.
-       * ---------------------------------------------------------------- */}
-      <section className="py-[clamp(1.4rem,3vw,2.4rem)]">
-        <div className="nb-wrap">
-          <div className="nb-note grid gap-[clamp(1.2rem,3vw,2.4rem)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-            <div>
-              <p className="nb-slug !text-ink">the ceiling over all of it</p>
-              <p className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono font-bold tabular-nums">
-                <span className="text-[clamp(1.7rem,1.2rem+1.8vw,2.4rem)] leading-none text-blue">
-                  {fmt(r.iTotal, 0)} A
-                </span>
-                <span className="nb-slug !text-ink">
-                  at full push, against the {MAIN_BREAKER_A} A main
-                </span>
-              </p>
+      {/* The electrical ceiling over every gearing choice. */}
+      <section className="pb-[var(--padb)]" aria-labelledby="gr-power-h">
+        <div className="wrap split">
+          <div className="split__text">
+            <h2 className="h2" id="gr-power-h">
+              Current draw against the main breaker
+            </h2>
+            <p className="lead mt-5">
+              {r.power === "over" ? (
+                <>
+                  {fmt(r.iTotal, 0)} A is past the {MAIN_BREAKER_A} A main breaker. The
+                  breaker is thermal, so a spike while you shove another robot is fine.
+                  Sustained draw at this level trips it and kills the whole robot.{" "}
+                </>
+              ) : r.power === "warn" ? (
+                <>
+                  You&rsquo;re close to the {MAIN_BREAKER_A} A main breaker before you&rsquo;ve
+                  added an intake, a shooter or an elevator.{" "}
+                </>
+              ) : (
+                <>
+                  The drivetrain leaves {fmt(MAIN_BREAKER_A - r.iTotal, 0)} A under the main
+                  breaker for your other mechanisms.{" "}
+                </>
+              )}
+              {r.brownout === "brownout"
+                ? `At this draw the pack sags to about ${fmt(r.vBus, 2)} V, at or below the ${BROWNOUT_V} V line where the roboRIO disables your outputs.`
+                : r.brownout === "marginal"
+                  ? `The pack sags to about ${fmt(r.vBus, 2)} V, under the ${RAIL_DROOP_V} V point where the 6 V rail starts to droop but still above the brownout line.`
+                  : `Estimated sag to ${fmt(r.vBus, 2)} V keeps you clear of the brownout line.`}
+            </p>
+            <p className="small mt-6 max-w-[52ch]">
+              The current limit is the single biggest lever you have. Use your Battery
+              Beak reading for internal resistance: near 0.011 &#8486; new, under 0.015
+              &#8486; healthy, over 0.020 &#8486; means retire it. Add up the rest of the
+              robot in the{" "}
+              <Link href="/tools/frc-current-budget" className="link">
+                current and brownout calculator
+              </Link>
+              , or read{" "}
+              <Link
+                href="/guides/getting-started/common-mistakes-troubleshooting/brownouts"
+                className="link"
+              >
+                how to stop browning out
+              </Link>
+              .
+            </p>
+          </div>
 
-              <div className="mt-3">
-                <div className="nb-meter nb-meter-draw">
-                  <Draw
-                    as="span"
-                    className="nb-meter-bar"
-                    style={{
-                      width: `${Math.min(100, (r.iTotal / MAIN_BREAKER_A) * 100)}%`,
-                    }}
+          <div className="split__ui">
+            <div className="frame">
+              <div className="frame__bar">
+                <b>At full push</b>
+                <span className="flex items-center gap-2">
+                  <Led
+                    on={r.power !== "warn"}
+                    tone={r.power === "over" ? "stop" : "go"}
+                    size="sm"
                   />
-                </div>
-                <p className="nb-slug mt-2">
-                  {r.iTotal <= MAIN_BREAKER_A
-                    ? `${fmt(MAIN_BREAKER_A - r.iTotal, 0)} A of headroom left for everything else`
-                    : `${fmt(r.iTotal - MAIN_BREAKER_A, 0)} A over the main breaker`}
-                </p>
+                  Against the {MAIN_BREAKER_A} A main
+                </span>
               </div>
-
-              <p className="nb-slug mt-3 !text-ink">
-                estimated bus voltage {fmt(r.vBus, 2)} V, brownout at {BROWNOUT_V} V
-              </p>
-            </div>
-
-            <div>
-              <p className="text-[0.95rem] leading-relaxed text-graphite">
-                {r.power === "over" ? (
-                  <>
-                    <strong className="font-bold text-ink">
-                      {fmt(r.iTotal, 0)} A is past the {MAIN_BREAKER_A} A main breaker.
-                    </strong>{" "}
-                    The breaker is thermal, so a spike while you shove another robot is
-                    fine. Sustained draw at this level trips it and kills the whole
-                    robot.{" "}
-                  </>
-                ) : r.power === "warn" ? (
-                  <>
-                    <strong className="font-bold text-ink">
-                      Close to the {MAIN_BREAKER_A} A main breaker
-                    </strong>{" "}
-                    before you have added an intake, a shooter or an elevator.{" "}
-                  </>
-                ) : (
-                  <>
-                    The drivetrain leaves {fmt(MAIN_BREAKER_A - r.iTotal, 0)} A under the
-                    main breaker for your other mechanisms.{" "}
-                  </>
-                )}
-                {r.brownout === "brownout"
-                  ? `At this draw the pack sags to about ${fmt(r.vBus, 2)} V, at or below the ${BROWNOUT_V} V line where the roboRIO disables your outputs.`
-                  : r.brownout === "marginal"
-                    ? `The pack sags to about ${fmt(r.vBus, 2)} V, under the ${RAIL_DROOP_V} V point where the 6 V rail starts to droop but still above the brownout line.`
-                    : `Estimated sag to ${fmt(r.vBus, 2)} V keeps you clear of the brownout line.`}
-              </p>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-3">
-                <div className="nb-field">
-                  <label className="nb-label" htmlFor="gr-limit">
+              <div className="frame__body">
+                <Stat size="xl" value={fmt(r.iTotal, 0)} unit="A" label="Drawn by these motors" />
+                <div className="mt-6">
+                  <Progress
+                    value={Math.min(100, (r.iTotal / MAIN_BREAKER_A) * 100)}
+                    label={`${fmt(r.iTotal, 0)} A of the ${MAIN_BREAKER_A} A main breaker`}
+                  />
+                  <p className="small mt-2.5">
+                    {r.iTotal <= MAIN_BREAKER_A
+                      ? `${fmt(MAIN_BREAKER_A - r.iTotal, 0)} A of headroom left for everything else`
+                      : `${fmt(r.iTotal - MAIN_BREAKER_A, 0)} A over the main breaker`}
+                  </p>
+                </div>
+                <dl className="m-0 mt-5 border-t border-line">
+                  <Fact term="Estimated bus voltage">
+                    <span className="inline-flex items-center gap-2">
+                      <Led
+                        on={r.brownout !== "marginal"}
+                        tone={r.brownout === "brownout" ? "stop" : "go"}
+                        size="sm"
+                      />
+                      {fmt(r.vBus, 2)} V
+                    </span>
+                  </Fact>
+                  <Fact term="Brownout line">{BROWNOUT_V} V</Fact>
+                </dl>
+              </div>
+              <div className="grid gap-x-4 gap-y-6 border-t border-line px-7 py-6 max-sm:px-[18px] sm:grid-cols-3">
+                <div className="field">
+                  <label className="field-label" htmlFor="gr-limit">
                     Limit per motor (A)
                   </label>
                   <input
                     id="gr-limit"
-                    className="nb-input"
+                    className="input"
                     type="number"
                     inputMode="decimal"
                     step="any"
@@ -1211,13 +1133,13 @@ export default function GearRatioCalculator({
                     onChange={(e) => setLimit(e.target.value)}
                   />
                 </div>
-                <div className="nb-field">
-                  <label className="nb-label" htmlFor="gr-voc">
+                <div className="field">
+                  <label className="field-label" htmlFor="gr-voc">
                     Pack resting (V)
                   </label>
                   <input
                     id="gr-voc"
-                    className="nb-input"
+                    className="input"
                     type="number"
                     inputMode="decimal"
                     step="any"
@@ -1225,13 +1147,13 @@ export default function GearRatioCalculator({
                     onChange={(e) => setVoc(e.target.value)}
                   />
                 </div>
-                <div className="nb-field">
-                  <label className="nb-label" htmlFor="gr-rint">
+                <div className="field">
+                  <label className="field-label" htmlFor="gr-rint">
                     Internal R (&#8486;)
                   </label>
                   <input
                     id="gr-rint"
-                    className="nb-input"
+                    className="input"
                     type="number"
                     inputMode="decimal"
                     step="any"
@@ -1240,215 +1162,163 @@ export default function GearRatioCalculator({
                   />
                 </div>
               </div>
-
-              <p className="nb-hint mt-3">
-                The current limit is the single biggest lever you have. Use your
-                Battery Beak reading for internal resistance: near 0.011 &#8486; new,
-                under 0.015 &#8486; healthy, over 0.020 &#8486; means retire it. Add up
-                the rest of the robot in the{" "}
-                <Link href="/tools/frc-current-budget" className="nb-link">
-                  current and brownout calculator
-                </Link>
-                , or read{" "}
-                <Link
-                  href="/guides/getting-started/common-mistakes-troubleshooting/brownouts"
-                  className="nb-link"
-                >
-                  how to stop browning out
-                </Link>
-                .
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 5. The working, shown
-       *
-       * Nobody trusts a calculator that will not show its working, so every
-       * formula is printed as a table row with your own numbers substituted
-       * in. It scrolls inside itself rather than widening the page.
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-            <div>
-              <p className="nb-marker">the working / nothing hidden</p>
-              <h2 className="max-w-[20ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-                Every line, with your numbers in it.
-              </h2>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={() => window.print()} className="nb-btn nb-btn-sm">
-                Print this sheet
-              </button>
-              <button type="button" onClick={resetAll} className="nb-btn-ghost nb-btn-sm">
-                Back to the KOP preset
-              </button>
-              {authed ? (
-                <button
-                  type="button"
-                  className="nb-btn-ghost nb-btn-sm"
-                  onClick={() => {
-                    setSaved(true);
-                    window.setTimeout(() => setSaved(false), 2000);
-                  }}
-                >
-                  {saved ? "Saved" : "Save scenario"}
-                </button>
-              ) : null}
-            </div>
-          </div>
+      {/* The working: every formula with your numbers substituted in. */}
+      <section className="section" aria-labelledby="gr-work-h">
+        <div className="wrap">
+          <SectionHead
+            id="gr-work-h"
+            title="Every line, with your numbers in it"
+            lead="Nothing is hidden. Each row is a formula this calculator uses, then the same formula with what you entered."
+          />
 
-          {/* `tabIndex` because this table is 46rem wide and holds no links:
-              below that width the scroller is reachable by pointer only, and
-              the right-hand columns cannot be read from a keyboard at all. */}
-          <div className="nb-scroll mt-[clamp(1.4rem,3vw,2.2rem)]" tabIndex={0}>
-            <table className="nb-table min-w-[46rem]">
-              <caption className="sr-only">
-                Every formula this calculator uses, with your entered values substituted in.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">what</th>
-                  <th scope="col">formula</th>
-                  <th scope="col">with your numbers</th>
-                </tr>
-              </thead>
-              <tbody>
-                <MathRow
-                  title="Overall reduction"
-                  formula="G = product of (driven / driving)"
-                  work={
-                    // With a single stage the product expansion would just
-                    // restate the answer, so skip it.
-                    r.stageRatios.length > 1
-                      ? `G = ${r.stageRatios
-                          .map((v) => (Number.isFinite(v) ? fmt(v, 3) : "n/a"))
-                          .join(" x ")} = ${r.stagesValid ? fmt(r.G, 4) : "n/a"}`
-                      : `G = ${r.stagesValid ? fmt(r.G, 4) : "n/a"}`
-                  }
-                />
-                <MathRow
-                  title={isDrive ? "Wheel speed" : "Output speed"}
-                  formula="n_out = n_free / G"
-                  work={`n_out = ${fmt(motor.freeRpm, 0)} RPM / ${fmt(r.G, 4)} = ${fmt(r.outRpm, 1)} RPM`}
-                />
-                {isDrive ? (
-                  <>
-                    <MathRow
-                      title="Free speed"
-                      formula="v = n_out x pi x D"
-                      work={`v = ${fmt(r.outRpm, 1)} rev/min x pi x ${fmt(r.wheelIn, 2)} in / 12 / 60 = ${fmt(r.vFreeFps, 2)} ft/s`}
-                    />
-                    <MathRow
-                      title="Adjusted speed"
-                      formula="v_adj = v x derate"
-                      work={`v_adj = ${fmt(r.vFreeFps, 2)} ft/s x ${fmt(parseNum(derate), 0)}% = ${fmt(r.vAdjFps, 2)} ft/s`}
-                    />
-                  </>
+          <WorkingTable
+            caption="Every formula this calculator uses, with your entered values substituted in."
+            actions={
+              <>
+                <button type="button" onClick={() => window.print()} className="btn btn--ghost btn--sm">
+                  Print this sheet
+                </button>
+                <button type="button" onClick={resetAll} className="btn btn--ghost btn--sm">
+                  Back to the KOP preset
+                </button>
+                {authed ? (
+                  <button
+                    type="button"
+                    className="btn btn--ghost btn--sm"
+                    onClick={() => {
+                      setSaved(true);
+                      window.setTimeout(() => setSaved(false), 2000);
+                    }}
+                  >
+                    {saved ? (
+                      <>
+                        <Led on size="sm" />
+                        Saved
+                      </>
+                    ) : (
+                      "Save scenario"
+                    )}
+                  </button>
                 ) : null}
+              </>
+            }
+          >
+            <MathRow
+              title="Overall reduction"
+              formula="G = product of (driven / driving)"
+              work={
+                // With a single stage the product expansion would just
+                // restate the answer, so skip it.
+                r.stageRatios.length > 1
+                  ? `G = ${r.stageRatios
+                      .map((v) => (Number.isFinite(v) ? fmt(v, 3) : "n/a"))
+                      .join(" x ")} = ${r.stagesValid ? fmt(r.G, 4) : "n/a"}`
+                  : `G = ${r.stagesValid ? fmt(r.G, 4) : "n/a"}`
+              }
+            />
+            <MathRow
+              title={isDrive ? "Wheel speed" : "Output speed"}
+              formula="n_out = n_free / G"
+              work={`n_out = ${fmt(motor.freeRpm, 0)} RPM / ${fmt(r.G, 4)} = ${fmt(r.outRpm, 1)} RPM`}
+            />
+            {isDrive ? (
+              <>
                 <MathRow
-                  title="Torque from one motor at your limit"
-                  formula="t_m = t_stall x (I_limit - I_free) / (I_stall - I_free)"
-                  work={`t_m = ${fmt(motor.stallNm, 2)} x (${fmt(r.iLim, 0)} - ${fmt(motor.freeA, 1)}) / (${fmt(motor.stallA, 0)} - ${fmt(motor.freeA, 1)}) = ${fmt(r.tauMotor, 3)} N·m`}
+                  title="Free speed"
+                  formula="v = n_out x pi x D"
+                  work={`v = ${fmt(r.outRpm, 1)} rev/min x pi x ${fmt(r.wheelIn, 2)} in / 12 / 60 = ${fmt(r.vFreeFps, 2)} ft/s`}
                 />
                 <MathRow
-                  title={isDrive ? "Torque at the wheels" : "Torque at the output"}
-                  formula="t_out = N x t_m x G x eta"
-                  work={`t_out = ${r.n} x ${fmt(r.tauMotor, 3)} x ${fmt(r.G, 4)} x ${fmt(r.etaTotal, 2)} = ${fmt(r.tauOut, 2)} N·m`}
+                  title="Adjusted speed"
+                  formula="v_adj = v x derate"
+                  work={`v_adj = ${fmt(r.vFreeFps, 2)} ft/s x ${fmt(parseNum(derate), 0)}% = ${fmt(r.vAdjFps, 2)} ft/s`}
                 />
-                {isDrive ? (
-                  <>
-                    <MathRow
-                      title="Pushing force"
-                      formula="F = t_out / (D / 2)"
-                      work={`F = ${fmt(r.tauOut, 2)} N·m / ${fmt((r.wheelIn / 2) * M_PER_IN, 4)} m = ${fmt(r.fPushLb * LBF_TO_N, 1)} N = ${fmt(r.fPushLb, 1)} lbf`}
-                    />
-                    <MathRow
-                      title="Traction limit"
-                      formula="F_max = mu x W x (weight on driven wheels)"
-                      work={`F_max = ${fmt(parseNum(mu), 2)} x ${fmt(parseNum(weight), 0)} lb x ${fmt(parseNum(weightFrac), 0)}% = ${fmt(r.fTracLb, 1)} lbf`}
-                    />
-                    <MathRow
-                      title="Acceleration"
-                      formula="a = F_usable / W x g"
-                      work={`a = ${fmt(r.usableLb, 1)} lbf / ${fmt(parseNum(weight), 0)} lb x 32.17 = ${fmt(r.accelFtS2, 1)} ft/s2 (${fmt(r.accelG, 2)} g)`}
-                    />
-                  </>
-                ) : (
-                  <MathRow
-                    title="Force at the lever"
-                    formula="F = t_out / radius"
-                    work={`F = ${fmt(r.tauOut, 2)} N·m / ${fmt(r.armIn * M_PER_IN, 4)} m = ${fmt(r.fArmLb * LBF_TO_N, 1)} N = ${fmt(r.fArmLb, 1)} lbf`}
-                  />
-                )}
+              </>
+            ) : null}
+            <MathRow
+              title="Torque from one motor at your limit"
+              formula="t_m = t_stall x (I_limit - I_free) / (I_stall - I_free)"
+              work={`t_m = ${fmt(motor.stallNm, 2)} x (${fmt(r.iLim, 0)} - ${fmt(motor.freeA, 1)}) / (${fmt(motor.stallA, 0)} - ${fmt(motor.freeA, 1)}) = ${fmt(r.tauMotor, 3)} N·m`}
+            />
+            <MathRow
+              title={isDrive ? "Torque at the wheels" : "Torque at the output"}
+              formula="t_out = N x t_m x G x eta"
+              work={`t_out = ${r.n} x ${fmt(r.tauMotor, 3)} x ${fmt(r.G, 4)} x ${fmt(r.etaTotal, 2)} = ${fmt(r.tauOut, 2)} N·m`}
+            />
+            {isDrive ? (
+              <>
                 <MathRow
-                  title="Current and sag"
-                  formula="I = N x I_limit, V_bus = V_oc - I x R_int"
-                  work={`I = ${r.n} x ${fmt(r.iLim, 0)} = ${fmt(r.iTotal, 0)} A, V_bus = ${fmt(parseNum(voc), 2)} - ${fmt(r.iTotal, 0)} x ${fmt(parseNum(rInt), 3)} = ${fmt(r.vBus, 2)} V`}
+                  title="Pushing force"
+                  formula="F = t_out / (D / 2)"
+                  work={`F = ${fmt(r.tauOut, 2)} N·m / ${fmt((r.wheelIn / 2) * M_PER_IN, 4)} m = ${fmt(r.fPushLb * LBF_TO_N, 1)} N = ${fmt(r.fPushLb, 1)} lbf`}
                 />
-              </tbody>
-            </table>
-          </div>
+                <MathRow
+                  title="Traction limit"
+                  formula="F_max = mu x W x (weight on driven wheels)"
+                  work={`F_max = ${fmt(parseNum(mu), 2)} x ${fmt(parseNum(weight), 0)} lb x ${fmt(parseNum(weightFrac), 0)}% = ${fmt(r.fTracLb, 1)} lbf`}
+                />
+                <MathRow
+                  title="Acceleration"
+                  formula="a = F_usable / W x g"
+                  work={`a = ${fmt(r.usableLb, 1)} lbf / ${fmt(parseNum(weight), 0)} lb x 32.17 = ${fmt(r.accelFtS2, 1)} ft/s2 (${fmt(r.accelG, 2)} g)`}
+                />
+              </>
+            ) : (
+              <MathRow
+                title="Force at the lever"
+                formula="F = t_out / radius"
+                work={`F = ${fmt(r.tauOut, 2)} N·m / ${fmt(r.armIn * M_PER_IN, 4)} m = ${fmt(r.fArmLb * LBF_TO_N, 1)} N = ${fmt(r.fArmLb, 1)} lbf`}
+              />
+            )}
+            <MathRow
+              title="Current and sag"
+              formula="I = N x I_limit, V_bus = V_oc - I x R_int"
+              work={`I = ${r.n} x ${fmt(r.iLim, 0)} = ${fmt(r.iTotal, 0)} A, V_bus = ${fmt(parseNum(voc), 2)} - ${fmt(r.iTotal, 0)} x ${fmt(parseNum(rInt), 3)} = ${fmt(r.vBus, 2)} V`}
+            />
+          </WorkingTable>
 
           {!authed ? (
-            <div className="nb-hair mt-[clamp(1.4rem,3vw,2rem)] flex flex-wrap items-center justify-between gap-4 pt-[clamp(1.1rem,2.2vw,1.5rem)]">
-              <p className="max-w-[46ch] text-[0.95rem] text-graphite">
-                An account saves named gearbox setups so you can put two ratios side
-                by side. Reading and calculating never needs one.
-              </p>
-              <Link
-                href="/signup?next=/tools/frc-gear-ratio-calculator"
-                className="nb-btn nb-btn-sm"
-              >
-                Create a free account
-              </Link>
-            </div>
+            <EmptyState
+              className="mt-8"
+              title="Save named gearbox setups"
+              action={
+                <Link href="/signup?next=/tools/frc-gear-ratio-calculator" className="btn btn--line btn--sm">
+                  Create a free account
+                </Link>
+              }
+            >
+              An account saves named gearbox setups so you can put two ratios side by
+              side. Reading and calculating never needs one.
+            </EmptyState>
           ) : null}
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 6. The back of the sheet
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <button
-            type="button"
-            className="flex w-full items-baseline justify-between gap-4 text-left"
-            onClick={() => setNotesOpen((v) => !v)}
-            aria-expanded={notesOpen}
-            aria-controls="gr-notes"
+      {/* Where every motor number came from. */}
+      <section className="pb-[var(--padb)]">
+        <div className="wrap">
+          <Disclosure
+            id="gr-notes"
+            open={notesOpen}
+            onToggle={() => setNotesOpen((v) => !v)}
+            title="Where every motor number came from"
           >
-            <span>
-              <span className="nb-marker">the back of the sheet</span>
-              <span className="block text-[clamp(1.35rem,1.05rem+1.2vw,2rem)] font-extrabold tracking-[-0.025em]">
-                Where every motor number came from.
-              </span>
-            </span>
-            <span className="nb-slug shrink-0 !text-ink" aria-hidden="true">
-              {notesOpen ? "hide" : "show"}
-            </span>
-          </button>
-
-          {notesOpen ? (
-            <div
-              id="gr-notes"
-              className="mt-[clamp(1.4rem,3vw,2.2rem)] grid gap-[clamp(1.4rem,3vw,2.6rem)] lg:grid-cols-3"
-            >
-              <div>
-                <p className="nb-slug border-b-2 border-ink pb-2">motor specifications</p>
-                <p className="mt-4 max-w-[46ch] text-[0.95rem] leading-relaxed text-graphite">
-                  Each motor uses figures published by its own manufacturer, at 12 V.
-                  That matters: vendors dyno each other&rsquo;s motors under their own
-                  conditions and get different answers. REV&rsquo;s comparison page
-                  lists the Kraken X60 at 6,271 RPM and 4.21 N&middot;m from REV&rsquo;s
-                  bench, while WCP publishes 6,000 RPM and 7.09 N&middot;m for the same
-                  motor. Assume a real motor lands near, not on, any of them.
-                </p>
-                <ul className="nb-prose mt-4 !max-w-none text-[0.95rem]">
+            <div className="grid gap-10 lg:grid-cols-3">
+              <div className="min-w-0">
+                <NoteColumn title="Motor specifications">
+                  <li className="!pl-0 before:!hidden">
+                    Each motor uses figures published by its own manufacturer, at 12 V. That
+                    matters: vendors dyno each other&rsquo;s motors under their own conditions
+                    and get different answers. REV&rsquo;s comparison page lists the Kraken X60
+                    at 6,271 RPM and 4.21 N&middot;m from REV&rsquo;s bench, while WCP publishes
+                    6,000 RPM and 7.09 N&middot;m for the same motor. Assume a real motor lands
+                    near, not on, any of them.
+                  </li>
                   <li>
                     NEO V1.1, 5,676 RPM, 2.6 N&middot;m, 105 A stall, 1.8 A free, from{" "}
                     <SourceLink href="https://docs.revrobotics.com/brushless/neo/v1.1">
@@ -1464,16 +1334,16 @@ export default function GearRatioCalculator({
                     .
                   </li>
                   <li>
-                    Kraken X60, 6,000 RPM / 7.09 N&middot;m / 366 A trapezoidal and
-                    5,800 RPM / 9.37 N&middot;m / 483 A FOC, from{" "}
+                    Kraken X60, 6,000 RPM / 7.09 N&middot;m / 366 A trapezoidal and 5,800 RPM
+                    / 9.37 N&middot;m / 483 A FOC, from{" "}
                     <SourceLink href="https://docs.wcproducts.com/kraken-x60">
                       WestCoast Products
                     </SourceLink>
                     .
                   </li>
                   <li>
-                    Kraken X44, 7,530 RPM / 4.05 N&middot;m / 275 A trapezoidal and
-                    7,368 RPM / 5.01 N&middot;m / 329 A FOC, from{" "}
+                    Kraken X44, 7,530 RPM / 4.05 N&middot;m / 275 A trapezoidal and 7,368 RPM
+                    / 5.01 N&middot;m / 329 A FOC, from{" "}
                     <SourceLink href="https://docs.wcproducts.com/kraken-x44">
                       WestCoast Products
                     </SourceLink>
@@ -1494,157 +1364,91 @@ export default function GearRatioCalculator({
                     .
                   </li>
                   <li>
-                    Left out on purpose: the Mini CIM, because AndyMark and CTR
-                    Electronics no longer carry it and only third-party mirrors of its
-                    spec sheet survive, and the CTRE Minion, whose store page publishes
-                    stall torque and peak power but not free speed or stall current.
+                    Left out on purpose: the Mini CIM, because AndyMark and CTR Electronics
+                    no longer carry it and only third-party mirrors of its spec sheet
+                    survive, and the CTRE Minion, whose store page publishes stall torque
+                    and peak power but not free speed or stall current.
                   </li>
-                </ul>
+                </NoteColumn>
               </div>
 
-              <div>
-                <p className="nb-slug border-b-2 border-ink pb-2">preset gearboxes</p>
-                <ul className="nb-prose mt-4 !max-w-none text-[0.95rem]">
-                  <li>
-                    ToughBox Mini 8.45:1 is AndyMark&rsquo;s published gearset for that
-                    option: a 14T CIM pinion into a 50T cluster gear, then a 19T cluster
-                    into a 45T output. (50 / 14) x (45 / 19) = 8.459, which the vendor
-                    rounds to 8.45:1.{" "}
-                    <SourceLink href="https://www.andymark.com/products/toughbox-mini-options-angled-8-45-1">
-                      AndyMark
-                    </SourceLink>
-                  </li>
-                  <li>
-                    SDS MK4i drive gearing is L1 8.14:1, L2 6.75:1, L3 6.12:1, on the
-                    module&rsquo;s 4 in wheel.{" "}
-                    <SourceLink href="https://andymark.com/products/sds-mk4i-swerve-modules">
-                      Swerve Drive Specialties
-                    </SourceLink>
-                  </li>
-                  <li>
-                    Electrical limits: 120 A main breaker (Cooper Bussmann CB285-120),
-                    roboRIO brownout at 6.75 V (roboRIO 2.0 default, 1.0 is fixed at
-                    6.3 V), 6 V rail droop near 6.8 V, from WPILib. These match the
-                    constants in the{" "}
-                    <Link href="/tools/frc-current-budget" className="nb-link">
-                      current and brownout calculator
-                    </Link>
-                    .
-                  </li>
-                  <li>
-                    Battery model V_bus = V_oc &minus; I x R_int. A healthy pack reads
-                    12.7 to 13.5 V open with internal resistance near 0.011 &#8486; new.
-                    Over 0.020 &#8486; means retire it.
-                  </li>
-                </ul>
-              </div>
+              <NoteColumn title="Preset gearboxes and limits">
+                <li>
+                  ToughBox Mini 8.45:1 is AndyMark&rsquo;s published gearset for that option:
+                  a 14T CIM pinion into a 50T cluster gear, then a 19T cluster into a 45T
+                  output. (50 / 14) x (45 / 19) = 8.459, which the vendor rounds to
+                  8.45:1.{" "}
+                  <SourceLink href="https://www.andymark.com/products/toughbox-mini-options-angled-8-45-1">
+                    AndyMark
+                  </SourceLink>
+                </li>
+                <li>
+                  SDS MK4i drive gearing is L1 8.14:1, L2 6.75:1, L3 6.12:1, on the
+                  module&rsquo;s 4 in wheel.{" "}
+                  <SourceLink href="https://andymark.com/products/sds-mk4i-swerve-modules">
+                    Swerve Drive Specialties
+                  </SourceLink>
+                </li>
+                <li>
+                  Electrical limits: 120 A main breaker (Cooper Bussmann CB285-120),
+                  roboRIO brownout at 6.75 V (roboRIO 2.0 default, 1.0 is fixed at 6.3 V),
+                  6 V rail droop near 6.8 V, from WPILib. These match the constants in the{" "}
+                  <Link href="/tools/frc-current-budget" className="link">
+                    current and brownout calculator
+                  </Link>
+                  .
+                </li>
+                <li>
+                  Battery model V_bus = V_oc &minus; I x R_int. A healthy pack reads 12.7 to
+                  13.5 V open with internal resistance near 0.011 &#8486; new. Over 0.020
+                  &#8486; means retire it.
+                </li>
+              </NoteColumn>
 
-              <div>
-                <p className="nb-slug border-b-2 border-ink pb-2">
-                  assumptions worth arguing with
-                </p>
-                <ul className="nb-prose mt-4 !max-w-none text-[0.95rem]">
-                  <li>
-                    Coefficient of friction is not a vendor spec. The 0.8 to 1.4 range
-                    comes from community measurements and swings with tread wear, carpet
-                    type, dust and test method. If grip decides your design, drag your
-                    own robot across carpet on a scale.
-                  </li>
-                  <li>
-                    The speed derate is a convention, not physics. Free speed is exact
-                    kinematics, the 80 to 85% multiplier is the long-standing FRC
-                    allowance for rolling resistance, gearbox drag and scrub.
-                  </li>
-                  <li>
-                    Torque here is peak, near-stall torque. A DC motor makes maximum
-                    torque at zero speed. Once the wheels turn, back-EMF pulls current
-                    below your limit and torque with it, so this is the shove at the
-                    moment of contact, not a number you hold at speed.
-                  </li>
-                  <li>
-                    Efficiency is applied to torque, not speed. Gearbox losses barely
-                    slow the no-load output, they eat the force you get out of it.
-                  </li>
-                  <li>
-                    Wheel diameter is nominal. Tread compresses under a loaded robot, so
-                    effective rolling diameter runs a couple of percent under the number
-                    printed on the wheel.
-                  </li>
-                  <li>
-                    Traction assumes weight shared evenly across driven wheels on level
-                    carpet. Weight transfer under hard acceleration, a defended pin, or
-                    a ramp all change the answer.
-                  </li>
-                  <li>
-                    This is a steady-state, first-order model. It does not simulate
-                    acceleration curves, motor heating over a match, wheel scrub in a
-                    turn, or a sagging battery&rsquo;s effect on torque. Prototype and
-                    measure before you commit to a ratio.
-                  </li>
-                </ul>
-                <p className="nb-slug mt-4">Not affiliated with or endorsed by FIRST.</p>
-              </div>
+              <NoteColumn title="Assumptions worth arguing with">
+                <li>
+                  Coefficient of friction is not a vendor spec. The 0.8 to 1.4 range comes
+                  from community measurements and swings with tread wear, carpet type,
+                  dust and test method. If grip decides your design, drag your own robot
+                  across carpet on a scale.
+                </li>
+                <li>
+                  The speed derate is a convention, not physics. Free speed is exact
+                  kinematics, the 80 to 85% multiplier is the long-standing FRC allowance
+                  for rolling resistance, gearbox drag and scrub.
+                </li>
+                <li>
+                  Torque here is peak, near-stall torque. A DC motor makes maximum torque
+                  at zero speed. Once the wheels turn, back-EMF pulls current below your
+                  limit and torque with it, so this is the shove at the moment of contact,
+                  not a number you hold at speed.
+                </li>
+                <li>
+                  Efficiency is applied to torque, not speed. Gearbox losses barely slow
+                  the no-load output, they eat the force you get out of it.
+                </li>
+                <li>
+                  Wheel diameter is nominal. Tread compresses under a loaded robot, so
+                  effective rolling diameter runs a couple of percent under the number
+                  printed on the wheel.
+                </li>
+                <li>
+                  Traction assumes weight shared evenly across driven wheels on level
+                  carpet. Weight transfer under hard acceleration, a defended pin, or a
+                  ramp all change the answer.
+                </li>
+                <li>
+                  This is a steady-state, first-order model. It doesn&rsquo;t simulate
+                  acceleration curves, motor heating over a match, wheel scrub in a turn,
+                  or a sagging battery&rsquo;s effect on torque. Prototype and measure
+                  before you commit to a ratio.
+                </li>
+              </NoteColumn>
             </div>
-          ) : null}
+            <p className="small mt-10">Not affiliated with or endorsed by FIRST.</p>
+          </Disclosure>
         </div>
       </section>
     </>
-  );
-}
-
-/* ------------------------------------------------------------------ *
- * Presentational helpers
- * ------------------------------------------------------------------ */
-
-/**
- * One line of the working. The formula and the substituted version both
- * wrap rather than truncate: on a 375px screen two lines of mono read fine,
- * and the table already scrolls inside its own container.
- */
-function MathRow({
-  title,
-  formula,
-  work,
-}: {
-  title: string;
-  formula: string;
-  work: string;
-}): React.JSX.Element {
-  return (
-    <tr>
-      {/* A row header, but `.nb-table th` is styled for the mono column head:
-          override it back to running type so the label wraps instead of
-          forcing the table wider than the sheet. */}
-      <th
-        scope="row"
-        className="w-[15rem] whitespace-normal border-b border-dashed border-b-rule pr-6 align-baseline font-sans text-[0.95rem] leading-snug tracking-normal text-ink"
-      >
-        {title}
-      </th>
-      <td className="pr-6">
-        <code className="block break-words font-mono text-[0.78rem] leading-relaxed text-blue">
-          {formula}
-        </code>
-      </td>
-      <td>
-        <code className="block break-words font-mono text-[0.78rem] leading-relaxed tabular-nums text-graphite">
-          {work}
-        </code>
-      </td>
-    </tr>
-  );
-}
-
-function SourceLink({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}): React.JSX.Element {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="nb-link">
-      {children}
-    </a>
   );
 }

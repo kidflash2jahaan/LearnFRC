@@ -2,13 +2,12 @@ import * as React from "react";
 import { cn, clampPct } from "@/lib/utils";
 
 /**
- * An ink trough with a ballpoint fill. Always print the figure next to it at
- * the call site: the bar alone is one colour against one colour, so a reader
- * who cannot judge that ratio by eye gets nothing from it. `aria-valuenow`
- * covers screen readers, not the person squinting at a photocopy.
+ * A progress bar: a sunk track with a green fill. Always print the figure
+ * next to it at the call site; the bar alone says nothing exact.
+ * `aria-valuenow` covers screen readers.
  *
- * The width is a real number from real data, so it is set inline. Nothing
- * about it animates: this is a mark on paper, not a filling gauge.
+ * The width comes from real data, set inline. It eases when the value
+ * changes on the client and sits still on first paint.
  */
 export function Progress({
   value,
@@ -40,9 +39,9 @@ export function Progress({
       aria-valuenow={indeterminate ? undefined : pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={cn("nb-meter w-full", className)}
+      className={cn("meter w-full", className)}
     >
-      <span className={cn("nb-meter-bar", barClassName)} style={{ width: `${pct}%`, ...style }} />
+      <span className={cn("meter__bar", barClassName)} style={{ width: `${pct}%`, ...style }} />
     </div>
   );
 }

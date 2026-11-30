@@ -1,93 +1,80 @@
-/**
- * THE INSPECTION STAMP.
- *
- * A certificate in a build binder is not a foil medallion, it is a page that
- * somebody stamped and initialled. So the credential mark here is a rubber
- * stamp: a ruled box, struck at an angle, with the ink slightly off register
- * because a hand pressed it. That misregistration is the second border behind
- * the first, and it is the whole reason the thing reads as pressed rather than
- * drawn.
- *
- * WHAT IT IS NOT. It was a rotating ring of micro-type around a gradient
- * medallion, which needed a perfect circle, three colours the palette does not
- * own, a drop shadow and an infinite animation. All four are out of the system.
- * The stamp is two borders, four lines of Space Mono and one tilt.
- *
- * Both marks are Server Components: nothing here has state, and the one motion
- * on the earned stamp is CSS off the document timeline, so neither ships a
- * byte of JavaScript.
- */
+import { ProgressRing } from "@/components/ui/progress-ring";
 
 /**
- * The earned mark. Pressed into the top corner of the certificate, the way an
- * inspector stamps a drawing, not centred like a sticker.
+ * THE SEAL.
  *
- * IT PRESSES ON ARRIVAL. `.nb-ink` is the system's ink-landing motion: the mark
- * comes down 5px, 4% oversize, and stops dead, because that is what a stamp
- * does and a stamp does not bounce. `.nb-ink-on-load` runs it off the clock
- * rather than off the scroll, because this stamp sits at the top of the page
- * and a scroll-driven arrival on something already on screen plays nothing.
+ * A certificate's mark of authority, drawn cleanly: two fine rings, the words
+ * set around the band between them, and in the middle the robot-enabled green
+ * with an ink tick, the same "on, done" the LED means everywhere else on the
+ * site. Crisp vector geometry, no rubber-stamp misregistration, no tilt, no
+ * ink effects. The fills are SVG, so the green prints even with background
+ * graphics turned off.
  *
- * This is the one page in the account area that earns a load-time animation:
- * you finish a whole department once, you see this page once, and the stamp
- * coming down IS the event the page exists to report. Everywhere else the
- * arrivals wait for a scroll. `.nb-ink` writes `translate` and `scale`, the
- * independent properties, so the -4.5deg press angle below survives it.
+ * Both marks are Server Components with no state and no motion of their own.
  */
-export function CertificateStamp({
-  deptSlug,
+
+/** The earned seal, for the corner of the certificate. */
+export function CertificateSeal({
+  deptName,
   year,
+  size = 132,
 }: {
-  /** The department's mono slug, which always fits on one line. The full name
-      is set on the certificate's own rule, where it has the width for it. */
-  deptSlug: string;
+  deptName: string;
   year: number;
+  size?: number;
 }) {
+  // The band text runs once around a circle of r=50, its baseline set so the
+  // letters sit centred in the band between the rings. textLength stretches its
+  // spacing to close the loop evenly, whatever the year's digits measure.
+  const r = 50;
+  const loop = 2 * Math.PI * r;
+  const band = `LearnFRC certified  ·  ${year}  ·  LearnFRC certified  ·  ${year}  ·`;
+
   return (
-    <span
-      className="nb-ink nb-ink-on-load relative inline-block rotate-[-4.5deg] select-none print:rotate-[-4.5deg]"
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 140 140"
       role="img"
-      aria-label={`Stamped: LearnFRC certified, ${deptSlug}, ${year}`}
+      aria-label={`Seal: LearnFRC certified, ${deptName}, ${year}`}
+      className="block"
     >
-      {/* The off-register second strike. Decoration, and the only thing that
-          makes two rectangles look like a stamp instead of a border. */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-[3px] rotate-[1.6deg] rounded-[var(--hand-s)] border-2 border-blue/30"
+      <defs>
+        <path
+          id="cert-seal-arc"
+          d={`M70 ${70 - r} a${r} ${r} 0 1 1 0 ${2 * r} a${r} ${r} 0 1 1 0 ${-2 * r}`}
+        />
+      </defs>
+      <circle cx="70" cy="70" r="68" className="fill-surface stroke-ink" strokeWidth="1.5" />
+      <circle cx="70" cy="70" r="62.5" fill="none" className="stroke-line-strong" strokeWidth="1" />
+      <circle cx="70" cy="70" r="44" fill="none" className="stroke-line-strong" strokeWidth="1" />
+      <text
+        className="fill-ink"
+        style={{ fontFamily: "var(--f-text)", fontSize: "10.5px", fontWeight: 500 }}
+      >
+        <textPath href="#cert-seal-arc" textLength={loop - 4} lengthAdjust="spacing">
+          {band}
+        </textPath>
+      </text>
+      <circle cx="70" cy="70" r="36" className="fill-go stroke-go-ink" strokeWidth="1.5" />
+      <path
+        d="M54.5 70.5 65 81l21-22"
+        fill="none"
+        className="stroke-ink"
+        strokeWidth="4.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
-      <span className="nb-box-sm relative block border-blue bg-transparent px-[1.15rem] py-[0.85rem] text-center">
-        <span className="nb-slug block text-[0.72rem] font-bold tracking-[0.22em] text-blue">
-          LEARNFRC
-        </span>
-        <span
-          aria-hidden="true"
-          className="mt-1.5 block h-px w-full bg-blue/45"
-        />
-        <span className="nb-slug mt-1.5 block text-[1rem] font-bold tracking-[0.14em] text-blue">
-          CERTIFIED
-        </span>
-        <span
-          aria-hidden="true"
-          className="mt-1.5 block h-px w-full bg-blue/45"
-        />
-        <span className="nb-slug mt-1.5 block text-[0.68rem] tracking-[0.06em] text-blue">
-          {deptSlug}
-        </span>
-        <span className="nb-slug block text-[0.68rem] tracking-[0.18em] text-blue">
-          {year}
-        </span>
-      </span>
-    </span>
+    </svg>
   );
 }
 
 /**
- * The same box before anybody stamped it: dashed, graphite, and carrying the
- * figure that is missing rather than the one that is earned. Pairing the two
- * shapes is what makes the locked page legible in a glance, and it survives a
- * greyscale photocopy because the difference is the stroke, not the colour.
+ * The same seal before it is earned: a progress ring that fills green as the
+ * lessons are finished, with the percentage in the middle. The ring carries
+ * its own accessible name; the figure inside is for the eye.
  */
-export function UnstampedBox({
+export function SealProgress({
   pct,
   done,
   total,
@@ -97,25 +84,18 @@ export function UnstampedBox({
   total: number;
 }) {
   return (
-    <span
-      className="relative inline-block rotate-[-2.4deg] select-none"
-      role="img"
-      aria-label={`Not signed off yet, ${done} of ${total} lessons finished`}
-    >
-      <span className="relative block rounded-[var(--hand-s)] border-2 border-dashed border-graphite bg-transparent px-[1.15rem] py-[0.9rem] text-center">
-        <span className="nb-slug block text-[0.72rem] font-bold tracking-[0.22em]">
-          LEARNFRC
-        </span>
-        <span
-          aria-hidden="true"
-          className="mt-1.5 block h-px w-full bg-[var(--rule)]"
-        />
-        <span className="nb-count mt-2 block text-[1.9rem] text-ink">
+    <span className="relative inline-grid shrink-0 place-items-center">
+      <ProgressRing
+        value={done}
+        max={total}
+        size={128}
+        stroke={8}
+        label={`Not earned yet, ${done} of ${total} lessons finished`}
+      />
+      <span aria-hidden="true" className="absolute inset-0 grid place-items-center">
+        <span className="num text-[28px]">
           {pct}
-          <span className="text-[1rem]">%</span>
-        </span>
-        <span className="nb-slug mt-1 block text-[0.68rem] tracking-[0.12em]">
-          not signed off
+          <span className="text-[15px] text-muted">%</span>
         </span>
       </span>
     </span>

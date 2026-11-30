@@ -7,13 +7,9 @@ import { resendConfirmation } from "@/app/actions/auth";
 /**
  * Send the confirmation email again.
  *
- * Drawn rather than filled, because on the verify-email page the thing you are
- * meant to do is open your inbox, not press this. It is the fallback, so it
- * reads as the second action.
- *
- * Once sent it stays disabled with the label changed. The label is the state:
- * there is no spinner in this system, and a button that says "sent" and cannot
- * be pressed again says everything a spinner would.
+ * The secondary button, because the thing to do is open your inbox, not
+ * press this. Once sent it stays disabled with the label changed: the label
+ * is the state, so it needs no spinner.
  */
 export function ResendButton({ email }: { email: string }) {
   const [pending, start] = React.useTransition();
@@ -36,7 +32,7 @@ export function ResendButton({ email }: { email: string }) {
       onClick={onClick}
       disabled={pending || sent}
       aria-busy={pending}
-      className="nb-btn-ghost"
+      className="btn btn--line"
     >
       {pending ? "Sending" : sent ? "Sent again" : "Send it again"}
     </button>

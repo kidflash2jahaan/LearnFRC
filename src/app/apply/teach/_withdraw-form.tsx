@@ -30,23 +30,23 @@ export function WithdrawTeachForm() {
   const questionId = `${uid}-question`;
 
   return (
-    <div className="mt-5">
+    <div className="mt-6 border-t border-line pt-5">
       {state?.error && (
-        <p className="nb-error mb-4" role="alert" aria-live="assertive">
+        <p className="error mb-4" role="alert" aria-live="assertive">
           {state.error}
         </p>
       )}
       {asking ? (
         <form action={formAction}>
-          <p id={questionId} className="max-w-[52ch] text-[0.95rem] leading-relaxed">
+          <p id={questionId} className="max-w-[56ch] text-[15px] leading-[1.55]">
             Withdraw this application? It comes off the desk straight away, and you can send a new one
             whenever you want. We keep the stored copy for 180 days, then delete it.
           </p>
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
             <button
               ref={confirmRef}
               type="submit"
-              className="nb-btn nb-btn-sm"
+              className="btn btn--danger btn--sm"
               disabled={isPending}
               aria-busy={isPending}
               aria-describedby={questionId}
@@ -55,7 +55,7 @@ export function WithdrawTeachForm() {
             </button>
             <button
               type="button"
-              className="nb-btn-ghost nb-btn-sm"
+              className="btn btn--line btn--sm"
               disabled={isPending}
               onClick={() => {
                 moveTo.current = "open";
@@ -70,7 +70,7 @@ export function WithdrawTeachForm() {
         <button
           ref={openRef}
           type="button"
-          className="nb-btn-ghost nb-btn-sm"
+          className="btn btn--line btn--sm"
           onClick={() => {
             moveTo.current = "confirm";
             setAsking(true);

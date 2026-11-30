@@ -29,7 +29,10 @@ import {
   LessonNextStep,
   type NextStepLink,
 } from "@/components/lesson/lesson-next-step";
-import { Reveal } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow, ArrowBack, Caret } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { OnThisPage, type RailLesson } from "./_reading-rail";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -214,6 +217,19 @@ export default async function LessonPage({
 
   const ARTICLE_ID = "lesson-body";
 
+  // The module rail's rows, and the anchors "On this page" lists after the
+  // article's own headings. All derived from data already loaded.
+  const railLessons: RailLesson[] = mod.lessons.map((l) => ({
+    id: l.id,
+    title: l.title,
+    href: `/guides/${dept.slug}/${mod.slug}/${l.slug}`,
+  }));
+  const tocExtras = [
+    ...(takeaways.length > 0 ? [{ id: "takeaways", text: "Key takeaways" }] : []),
+    { id: "lesson-quiz", text: quiz.length > 0 ? "Quiz" : "Finish the lesson" },
+    { id: "sources", text: resources.length > 0 ? "Sources" : "Corrections" },
+  ];
+
 
   return (
     <MyProgressProvider>
@@ -275,173 +291,185 @@ export default async function LessonPage({
         }}
       />
 
-      {/* ================= THE SHEET HEADER =================
-          This is one page of the binder, so the top of it is written the way a
-          student writes the top of a worksheet: the file path, the title, one
-          line saying what it is, then a ruled row of the facts (which lesson,
-          how long, which module) with the two controls at the end of it. The
-          old page put all of that inside a floating panel; a panel here would
-          be a second sheet laid on the sheet you are already reading. */}
-      <div className="nb-wrap pb-[clamp(2.4rem,5vw,4rem)] pt-[clamp(1.8rem,4vw,3rem)]">
-        <nav aria-label="Breadcrumb" className="nb-slug -my-2 flex flex-wrap items-center gap-x-2">
-          <Link href="/guides" className="inline-flex min-h-11 items-center py-2 hover:text-blue">
-            guides
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link
-            href={`/guides/${dept.slug}`}
-            className="inline-flex min-h-11 items-center py-2 hover:text-blue"
-          >
-            {dept.slug}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link href={moduleHref} className="inline-flex min-h-11 items-center py-2 hover:text-blue">
-            {mod.slug}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="inline-flex min-h-11 items-center py-2 font-bold text-ink">
-            {les.slug}
-          </span>
-        </nav>
-
-        <header className="mt-[clamp(1rem,2.2vw,1.6rem)]">
-          <h1 className="max-w-[17ch]">{les.title}</h1>
-
-          {les.summary && <p className="nb-lede mt-[clamp(0.9rem,1.8vw,1.3rem)]">{les.summary}</p>}
-
-          {/* The facts, ruled off. `dl` because every one of these is a label
-              and its value, and a screen reader should read them as pairs
-              rather than as a run of loose numbers. */}
-          <div className="nb-rule mt-[clamp(1.4rem,2.8vw,2.1rem)] flex flex-wrap items-end justify-between gap-x-[clamp(1.2rem,3vw,2.6rem)] gap-y-5 pt-4">
-            <dl className="flex flex-wrap items-end gap-x-[clamp(1.2rem,3vw,2.6rem)] gap-y-4">
-              <div>
-                <dt className="nb-slug">this lesson</dt>
-                <dd className="nb-count mt-1.5">
-                  {idx + 1}
-                  <small>of {flat.length} in {dept.name}</small>
-                </dd>
-              </div>
-              <div>
-                <dt className="nb-slug">reading time</dt>
-                <dd className="nb-count mt-1.5">
-                  {readMins}
-                  <small>min</small>
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="nb-slug">filed under</dt>
-                <dd className="mt-1.5 max-w-[22ch] truncate text-[0.98rem] font-bold leading-tight">
-                  <Link href={moduleHref} className="no-underline hover:text-blue">
-                    {mod.title}
-                  </Link>
-                </dd>
-              </div>
-              <div>
-                <dt className="nb-slug">state</dt>
-                <dd className="mt-1.5">
-                  <LessonStatusChip lessonId={les.id} />
-                </dd>
-              </div>
-            </dl>
-
-            <LessonActionsIsland
-              lessonId={les.id}
-              deptSlug={dept.slug}
-              lessonPath={lessonPath}
-              quizRequired={quiz.length > 0}
-            />
-          </div>
-        </header>
-
-        {/* ================= MARGIN + SHEET =================
-            A notebook page has a ruled margin down its left edge and the
-            writing to the right of it. That is the whole layout: the rail is
-            the margin, the 2px ink line between them is the margin rule, and
-            everything the reader came for lives in the second column. Below
-            1024px there is no margin, so the rail's mobile counterpart is the
-            progress card further down. */}
-        <div className="mt-[clamp(2rem,4vw,3.2rem)] grid gap-[clamp(1.8rem,3.5vw,3rem)] lg:grid-cols-[16.5rem_minmax(0,1fr)] lg:gap-0">
-          <aside className="hidden lg:block lg:pr-[clamp(1.6rem,2.6vw,2.6rem)]">
-            <div className="sticky top-[clamp(5rem,7vw,6.5rem)]">
-              <ReadingRailIsland
-                deptName={dept.name}
-                deptSlug={dept.slug}
-                headings={headings}
-                lessonIds={flatIds}
-                lessonPath={lessonPath}
-              />
-            </div>
-          </aside>
-
+      {/* ================= THE READING PAGE =================
+          Three quiet zones at 1280+: the module rail (columns 1-3), the
+          628px reading column (5-10) and "On this page" (11-12). At 1024 to
+          1279 the contents move into the rail and the article takes 4-12.
+          Under 1024 it is one column, with the rail after the article. */}
+      <div className="wrap page">
+        <div className="g12 items-start">
           <article
             id={ARTICLE_ID}
-            className="min-w-0 lg:border-l-2 lg:border-ink lg:pl-[clamp(1.8rem,3vw,3rem)]"
+            className="col-span-12 row-start-1 min-w-0 max-w-[720px] lg:col-span-9 lg:col-start-4 lg:max-w-none xl:col-span-6 xl:col-start-5"
           >
-            {/* The video version, when the lesson has one. It sits above the
-                text so a student who'd rather watch finds it first, and it's a
-                poster until pressed, so readers who scroll past pay one image. */}
+            {/* ---- the head: trail, title, meta, lede, the two controls ---- */}
+            <header className="enter">
+              <nav aria-label="Breadcrumb" data-enter-item="1">
+                <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
+                  <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
+                    <Link href="/guides" className="inline-flex min-h-11 items-center hover:text-ink">
+                      <span className="uline">Guides</span>
+                    </Link>
+                  </li>
+                  <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
+                    <Link
+                      href={`/guides/${dept.slug}`}
+                      className="inline-flex min-h-11 items-center hover:text-ink"
+                    >
+                      <span className="uline">{dept.name}</span>
+                    </Link>
+                  </li>
+                  <li className="flex items-center">
+                    <Link href={moduleHref} className="inline-flex min-h-11 items-center hover:text-ink">
+                      <span className="uline">{mod.title}</span>
+                    </Link>
+                  </li>
+                </ol>
+              </nav>
+
+              <EnterTitle className="h1 mt-2.5 text-[clamp(34px,3.7vw,52px)] leading-[1.05] tracking-[-0.028em]">
+                {les.title}
+              </EnterTitle>
+
+              <div
+                className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-0 text-[15px] text-muted"
+                data-enter-item="2"
+              >
+                <span className="inline-flex min-h-11 items-center gap-2">
+                  <svg
+                    viewBox="0 0 18 18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                    className="size-[17px]"
+                  >
+                    <circle cx="9" cy="9" r="7" />
+                    <path d="M9 5.2V9l2.6 1.6" />
+                  </svg>
+                  {readMins} min read
+                </span>
+                <span className="inline-flex min-h-11 items-center">
+                  Lesson {posInModule} of {mod.lessons.length}
+                </span>
+                {body?.youtube_id && (
+                  <a href="#lesson-video" className="tlink tlink--go text-[15px]">
+                    <svg
+                      viewBox="0 0 18 18"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.7"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="size-[17px]"
+                    >
+                      <circle cx="9" cy="9" r="7.2" />
+                      <path d="M7.4 6.2v5.6L11.8 9z" fill="currentColor" />
+                    </svg>
+                    <span>Watch it narrated</span>
+                  </a>
+                )}
+                <LessonStatusChip lessonId={les.id} />
+              </div>
+
+              {les.summary && (
+                <p
+                  className="mt-3 max-w-[60ch] text-[20px] leading-[1.5] text-ink max-sm:text-[18px]"
+                  data-enter-item="3"
+                >
+                  {les.summary}
+                </p>
+              )}
+
+              <div className="mt-7" data-enter-item="4">
+                <LessonActionsIsland
+                  lessonId={les.id}
+                  deptSlug={dept.slug}
+                  lessonPath={lessonPath}
+                  quizRequired={quiz.length > 0}
+                />
+              </div>
+            </header>
+
+            {/* The video version, when the lesson has one. Above the text so a
+                student who'd rather watch finds it first, and a poster until
+                pressed, so readers who scroll past pay for one image. */}
             {body?.youtube_id && (
-              <section aria-label="Video version of this lesson" className="mb-[clamp(1.8rem,3.4vw,2.6rem)]">
-                <p className="nb-marker">the video version</p>
-                <div className="nb-box p-[clamp(0.45rem,1vw,0.7rem)]">
-                  <YouTubeFacade
-                    videoId={body.youtube_id}
-                    title={`${les.title}, the LearnFRC video`}
-                    sizes="(min-width: 1024px) 720px, 100vw"
-                    label="watch"
-                    playLabel={`Play the video version of ${les.title}`}
-                  />
-                </div>
-                <p className="mt-3 text-[0.92rem] leading-snug text-graphite">
+              <section
+                id="lesson-video"
+                aria-label="Video version of this lesson"
+                className="mt-10"
+              >
+                {/* Said above the video, never as a caption under it. */}
+                <p className="small mb-3">
                   The same lesson as a narrated video.{" "}
-                  <a href={`https://www.youtube.com/watch?v=${body.youtube_id}`} target="_blank" rel="noopener noreferrer" className="nb-link">
+                  <a
+                    href={`https://www.youtube.com/watch?v=${body.youtube_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="link"
+                  >
                     Watch it on YouTube
                   </a>
                 </p>
+                <YouTubeFacade
+                  videoId={body.youtube_id}
+                  title={`${les.title}, the LearnFRC video`}
+                  sizes="(min-width: 1280px) 628px, (min-width: 1024px) 66vw, 100vw"
+                  label="Play the video"
+                  playLabel={`Play the video version of ${les.title}`}
+                />
               </section>
             )}
 
-            <div className="nb-prose">
+            <div className="mt-10 border-t border-line pt-10 max-sm:mt-7 max-sm:pt-7">
               <Markdown content={content} />
             </div>
 
-            {/* Key takeaways. `nb-note` is the system's callout, and this is
-                the archetypal one: the thing the student underlined twice at
-                the bottom of the page before closing the binder.
-
-                THE ONLY MOTION ON A LESSON PAGE, and it gets exactly one for a
-                reason that has nothing to do with taste. A student working
-                through a department opens this route ten or twenty times in a
-                sitting, which is the frequency tier where animation stops
-                reading as craft and starts reading as a wait. So: nothing in
-                the header, nothing in the prose, nothing on the pagination,
-                and one 14px settle on the single block whose whole job is to
-                be noticed after the reading stops. It marks the seam between
-                the lesson and its distillation, and it fires once, well below
-                the fold, on a transform only. */}
+            {/* Key takeaways: each one lit, the "done" light of the page. */}
             {takeaways.length > 0 && (
-              <Reveal as="section" aria-labelledby="takeaways-heading" className="nb-note mt-[clamp(2rem,4vw,3rem)]">
-                <p className="nb-slug">the part worth keeping</p>
-                <h2 id="takeaways-heading" className="mt-1.5 text-[clamp(1.15rem,1rem+0.6vw,1.45rem)]">
+              <section
+                id="takeaways"
+                aria-labelledby="takeaways-heading"
+                className="card mt-12"
+              >
+                <h2 id="takeaways-heading" className="h3">
                   Key takeaways
                 </h2>
-                <ul className="mt-3 grid gap-2.5">
+                <ul className="m-0 mt-4 grid list-none gap-3.5 p-0 text-[17px] leading-[1.6]">
                   {takeaways.map((t, i) => (
-                    <li key={i} className="relative pl-5 leading-relaxed">
-                      <span aria-hidden="true" className="absolute left-0 font-bold text-blue">
-                        -
-                      </span>
-                      {t}
+                    <li key={i} className="grid grid-cols-[12px_minmax(0,1fr)] gap-4">
+                      <Led on className="mt-[0.5em]" />
+                      <span>{t}</span>
                     </li>
                   ))}
                 </ul>
-              </Reveal>
+              </section>
             )}
 
-            {/* Continuation FIRST. Measured: the old page put the only "next
-                lesson" link 2,305px below the end of the prose, behind a
-                1,102px quiz, and offered four outbound target="_blank" links
-                before it. The reader met the exit before the continuation. */}
+            {/* The quiz, one question at a time, and the done panel it turns
+                into. Its id, "lesson-quiz", is what every "Take the quiz" link
+                on the page points at. */}
+            <LessonCompleteIsland
+              lessonId={les.id}
+              deptSlug={dept.slug}
+              lessonPath={lessonPath}
+              quiz={quiz}
+              nextHref={nextHref}
+            />
+
+            {/* The quiet "save your progress" prompt for a signed-out reader.
+                It unmounts once the store confirms the reader is signed in. */}
+            <LessonSignupHook
+              department={dept.name}
+              count={flat.length}
+              position={idx + 1}
+              lessonPath={lessonPath}
+              lessonIds={flatIds}
+            />
+
+            {/* Where to go next: the next lesson, the module, related lessons. */}
             <LessonNextStep
               deptName={dept.name}
               deptHref={`/guides/${dept.slug}`}
@@ -457,11 +485,8 @@ export default async function LessonPage({
               showStart={idx > 0}
             />
 
-            {/* Provenance: the lesson's sources, its last logged correction,
-                and the report-an-error control. The links are the same
-                `resources` rows; what changed is that the page now says where
-                the lesson came from and how to challenge it, which is the
-                actual answer to "this is AI slop". */}
+            {/* Where the lesson came from, its last logged correction, and the
+                suggest-an-edit control. */}
             <Provenance kind="lesson" path={lessonPath} sources={resources}>
               <SuggestEditIsland
                 contentType="lesson"
@@ -473,106 +498,70 @@ export default async function LessonPage({
               />
             </Provenance>
 
-            {/* Into the articles. Lessons are the biggest surface on the site
-                and were sending zero internal links to the pages that actually
-                pull search traffic. */}
+            {/* Into the articles. */}
             <LessonReadNext lessonId={les.id} />
 
-            {/* completion / quiz */}
-            <LessonCompleteIsland
-              lessonId={les.id}
-              deptSlug={dept.slug}
-              lessonPath={lessonPath}
-              quiz={quiz}
-              nextHref={nextHref}
-            />
-
-            {/* logged-out conversion: save progress / continue the path */}
-            <LessonSignupHook
-              department={dept.name}
-              count={flat.length}
-              position={idx + 1}
-              lessonPath={lessonPath}
-              lessonIds={flatIds}
-            />
-
-            {/* mobile: what the margin rail carries on a desktop */}
+            {/* Under 1024: what the rail's department block carries. */}
             <MobileProgressCard deptName={dept.name} lessonIds={flatIds} />
 
-            {/* ---- the running footer ----
-                A printed page ends with what came before it and what comes
-                after, set in the footer margin. No cards: two cards here would
-                compete with the completion control above, which is the only
-                thing on this page that records that the lesson was read. */}
-            <nav
-              aria-label="Lesson pagination"
-              className="nb-rule mt-[clamp(2rem,4vw,3rem)] grid gap-y-0 pt-5 sm:grid-cols-2 sm:gap-x-8"
-            >
+            {/* ---- previous and next ---- */}
+            <nav aria-label="Lesson pagination" className="mt-14 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
               {prev ? (
                 <Link
                   href={`/guides/${dept.slug}/${prev.moduleSlug}/${prev.slug}`}
-                  className="group flex min-w-0 flex-col justify-start py-2 no-underline"
+                  className="card lift nudge flex min-w-0 flex-col gap-1.5"
                   rel="prev"
                 >
-                  <span className="nb-slug">&larr; the lesson before</span>
-                  <span className="mt-1 font-bold leading-snug group-hover:text-blue">
+                  <span className="label flex items-center gap-1.5">
+                    <ArrowBack className="size-[15px]" />
+                    Previous lesson
+                  </span>
+                  <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
                     {prev.title}
                   </span>
                 </Link>
               ) : (
-                <p className="flex min-w-0 flex-col justify-start py-2">
-                  <span className="nb-slug">&larr; the start of the guide</span>
-                  <span className="mt-1 font-bold leading-snug text-graphite">
+                <div className="flex min-w-0 flex-col gap-1.5 rounded-l border border-dashed border-line-strong p-[var(--card-pad)]">
+                  <span className="label">The start of the department</span>
+                  <span className="text-[16px] leading-snug text-muted">
                     This is the first lesson in {dept.name}
                   </span>
-                </p>
+                </div>
               )}
 
               <Link
                 href={next ? `/guides/${dept.slug}/${next.moduleSlug}/${next.slug}` : `/guides/${dept.slug}`}
-                className="group nb-hair flex min-w-0 flex-col justify-start py-2 no-underline sm:border-t-0 sm:text-right"
+                className="card lift nudge flex min-w-0 flex-col gap-1.5 text-right max-sm:text-left"
                 {...(next ? { rel: "next" } : {})}
               >
-                <span className="nb-slug">
-                  {next ? "the lesson after →" : "back to the department →"}
+                <span className="label flex items-center justify-end gap-1.5 max-sm:justify-start">
+                  {next ? "Next lesson" : "Back to the department"}
+                  <Arrow className="size-[15px]" />
                 </span>
-                <span className="mt-1 font-bold leading-snug group-hover:text-blue">
+                <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
                   {next ? next.title : dept.name}
                 </span>
               </Link>
             </nav>
 
             {/* ---- the whole department, folded away ----
-                Every lesson in the guide, closed by default because a reader
-                mid-lesson did not ask for a 394-line index. Open, it is the
-                contents page: modules ruled off, lessons under them, the one
-                you are on marked in ink and not only in colour.
-
-                It opens instantly, on purpose. Sliding a `<details>` open means
-                animating height, and the only ways to do that are a layout
-                animation on every frame or `::details-content` plus
-                `interpolate-size`, which is one engine only. Both are outside
-                the budget: transform and opacity, or it does not ship. */}
-            <details className="nb-box mt-[clamp(2rem,4vw,3rem)] overflow-hidden">
-              <summary className="nb-slug flex min-h-[3.4rem] cursor-pointer list-none items-center justify-between gap-3 px-[clamp(1rem,2.2vw,1.5rem)] py-3 text-ink">
-                <span className="min-w-0 truncate font-bold">
+                Closed by default: a reader mid-lesson didn't ask for a
+                394-line index. Open, it is the contents: modules, their
+                lessons, the one you are on marked by weight, its fill and
+                aria-current, never colour alone. It opens instantly. */}
+            <details className="group card card--flush mt-12">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[var(--card-pad)] py-3 font-medium [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 truncate">
                   All {flat.length} lessons in {dept.name}
                 </span>
-                {/* Two words, not a glyph: the control says what it does, and
-                    it still says it in a screen reader and in greyscale. */}
-                <span className="shrink-0 text-blue">
-                  <span className="[details[open]_&]:hidden">open</span>
-                  <span className="hidden [details[open]_&]:inline">close</span>
-                </span>
+                <Caret className="transition-[rotate] duration-[260ms] ease-spring group-open:rotate-180" />
               </summary>
 
-              <div className="nb-rule px-[clamp(1rem,2.2vw,1.5rem)] pb-[clamp(1rem,2.2vw,1.5rem)] pt-1 sm:columns-2 sm:gap-x-[clamp(1.4rem,3vw,2.6rem)]">
-                {dept.modules.map((m, mi) => (
-                  <div key={m.id} className="mt-4 break-inside-avoid">
-                    <p className="nb-slug border-b border-dashed border-rule pb-1.5">
-                      {String(mi + 1).padStart(2, "0")} / {m.slug}
-                    </p>
-                    <ul className="mt-1">
+              <div className="border-t border-line px-[var(--card-pad)] pb-[var(--card-pad)] pt-2 sm:columns-2 sm:gap-x-10">
+                {dept.modules.map((m) => (
+                  <div key={m.id} className="mt-5 break-inside-avoid">
+                    <p className="label border-b border-line pb-2">{m.title}</p>
+                    <ul className="m-0 mt-1 list-none p-0">
                       {m.lessons.map((l) => {
                         const active = l.id === les.id;
                         return (
@@ -582,8 +571,8 @@ export default async function LessonPage({
                               aria-current={active ? "page" : undefined}
                               className={
                                 active
-                                  ? "flex min-h-11 items-center gap-2 border-l-[3px] border-blue bg-[rgba(27,54,200,0.07)] py-1.5 pl-2.5 text-[0.92rem] font-bold leading-snug no-underline"
-                                  : "flex min-h-11 items-center gap-2 border-l-[3px] border-transparent py-1.5 pl-2.5 text-[0.92rem] leading-snug text-graphite no-underline hover:border-rule hover:text-ink"
+                                  ? "-mx-2 flex min-h-11 items-center gap-3 rounded-s bg-sunk px-2 py-1.5 text-[15px] font-medium leading-snug"
+                                  : "-mx-2 flex min-h-11 items-center gap-3 rounded-s px-2 py-1.5 text-[15px] leading-snug text-muted transition-colors duration-[var(--m-out)] hover:bg-sunk hover:text-ink"
                               }
                             >
                               <LessonStatusDot lessonId={l.id} />
@@ -598,6 +587,33 @@ export default async function LessonPage({
               </div>
             </details>
           </article>
+
+          {/* ---- the module rail ----
+              Beside the article at 1024+, sticky; after it below that. */}
+          <aside
+            aria-label={`Lessons in ${mod.title}`}
+            className="col-span-12 row-start-2 mt-14 max-w-[720px] border-t border-line pt-8 lg:sticky lg:top-[calc(var(--nav)+24px)] lg:col-span-3 lg:col-start-1 lg:row-start-1 lg:mt-0 lg:max-h-[calc(100svh-var(--nav)-48px)] lg:overflow-y-auto lg:overflow-x-hidden lg:max-w-none lg:border-t-0 lg:pt-1.5"
+          >
+            <ReadingRailIsland
+              deptName={dept.name}
+              deptSlug={dept.slug}
+              moduleTitle={mod.title}
+              moduleHref={moduleHref}
+              moduleLessons={railLessons}
+              currentId={les.id}
+              lessonIds={flatIds}
+              lessonPath={lessonPath}
+            />
+            {/* 1024 to 1279: the contents live in the rail. */}
+            <div className="mt-8 hidden border-t border-line px-2.5 pt-6 lg:block xl:hidden">
+              <OnThisPage headings={headings} extras={tocExtras} labelId="toc-rail-h" />
+            </div>
+          </aside>
+
+          {/* ---- on this page (1280+) ---- */}
+          <div className="col-span-2 col-start-11 row-start-1 hidden pt-1.5 xl:sticky xl:top-[calc(var(--nav)+24px)] xl:block xl:max-h-[calc(100svh-var(--nav)-48px)] xl:overflow-y-auto xl:overflow-x-hidden">
+            <OnThisPage headings={headings} extras={tocExtras} labelId="toc-h" />
+          </div>
         </div>
       </div>
     </MyProgressProvider>

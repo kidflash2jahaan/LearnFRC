@@ -35,21 +35,18 @@ function savedAgo(iso: string) {
 }
 
 /**
- * One saved lesson, as an entry filed in the folder.
+ * One saved lesson, as a row in the bookmark list.
  *
- * IT IS A RULED ENTRY, NOT A CARD. A card inside a card is two frames drawn
- * around one thing, and on a page whose whole job is "which of these do I open
- * now" the frames are what you end up reading instead of the titles. So the
- * entries share the folder's edge and are separated by the dashed hairline the
- * rest of the binder uses between list items.
+ * A row, not a card: on a page whose whole job is "which of these do I open
+ * now", frames around every entry are what you end up reading instead of the
+ * titles. Rows share the list's 1px rules; the title's underline draws on
+ * hover and the row's ground warms a touch.
  *
- * WHAT WENT: the department hue, the icon badge, the blurred accent glow, the
- * sliding accent rail, the hover spring and the height-collapsing exit
- * animation. The removal is still optimistic and still undoable, but it happens
- * at once, the way a line gets struck off a list. `router.refresh()` then makes
- * the server the source of truth again.
+ * The removal is optimistic and undoable, and it happens at once, the way a
+ * line gets struck off a list. `router.refresh()` then makes the server the
+ * source of truth again.
  *
- * The whole entry is the target: a stretched link covers it, and the remove
+ * The whole row is the target: a stretched link covers it, and the remove
  * button sits above that link rather than inside it, so the two controls never
  * nest.
  */
@@ -87,50 +84,45 @@ export function BookmarkCard({ data }: { data: BookmarkCardData }) {
     router.refresh();
   }
 
-  // Struck off. The entry and its rule leave together, so the folder never
-  // shows a hairline with nothing under it.
+  // Struck off. The row and its rule leave together, so the list never shows
+  // a rule with nothing under it.
   if (removed) return null;
 
-  return (
-    <li className="group relative border-b border-dashed border-rule last:border-b-0">
-      <div className="grid items-baseline gap-x-[clamp(1rem,3vw,2.2rem)] gap-y-2 px-[clamp(1rem,2.4vw,1.7rem)] py-[clamp(1rem,2.2vw,1.4rem)] transition-[background-color] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)] group-hover:bg-[rgba(27,54,200,0.055)] min-[760px]:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto]">
-        {/* The filing line: where it came from and when it went in. */}
-        <p className="nb-slug min-w-0">
-          <span className="block truncate">dept / {data.deptSlug}</span>
-          <time dateTime={data.savedAt} className="block">
-            {savedAgo(data.savedAt)}
-            {typeof data.estimatedMinutes === "number" &&
-            data.estimatedMinutes > 0
-              ? ` / ${data.estimatedMinutes} min`
-              : ""}
-          </time>
-        </p>
+  const minutes =
+    typeof data.estimatedMinutes === "number" && data.estimatedMinutes > 0
+      ? `${data.estimatedMinutes} min`
+      : null;
 
+  return (
+    <li className="relative border-b border-line transition-colors duration-[var(--m-out)] ease-pit hover:bg-surface">
+      <div className="grid items-center gap-x-6 gap-y-3 px-1 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-4">
         <div className="min-w-0">
-          <h3 className="text-[clamp(1.02rem,0.95rem+0.4vw,1.28rem)] leading-tight">
+          <h3 className="h4">
             {/* The stretched link. It carries the accessible name for the whole
-                entry, and the focus ring lands on this element rather than on
+                row, and the focus ring lands on this element rather than on
                 an invisible overlay. */}
             <Link
               href={href}
-              className="after:absolute after:inset-0 after:content-[''] group-hover:underline group-hover:decoration-blue group-hover:decoration-2 group-hover:underline-offset-[5px]"
+              className="after:absolute after:inset-0 after:rounded-[var(--r-m)] after:content-['']"
             >
-              {data.title}
+              <span className="uline">{data.title}</span>
             </Link>
           </h3>
           {data.summary && (
-            <p className="mt-1.5 text-[0.92rem] leading-snug text-graphite">
-              {data.summary}
-            </p>
+            <p className="small mt-1.5 max-w-[68ch]">{data.summary}</p>
           )}
-          <p className="nb-slug mt-1.5">{data.deptName}</p>
+          <p className="label mt-2">
+            {data.deptName}
+            {minutes ? `, ${minutes}` : ""},{" "}
+            <time dateTime={data.savedAt}>{savedAgo(data.savedAt)}</time>
+          </p>
         </div>
 
         <button
           type="button"
           onClick={handleRemove}
           disabled={pending}
-          className="nb-btn-ghost nb-btn-sm relative z-10 shrink-0 justify-self-start min-[760px]:justify-self-end"
+          className="btn btn--ghost btn--sm relative z-10 justify-self-start sm:justify-self-end"
         >
           {pending ? "Removing" : "Remove"}
           <span className="sr-only"> {data.title} from your bookmarks</span>

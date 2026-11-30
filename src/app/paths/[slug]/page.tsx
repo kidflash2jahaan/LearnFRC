@@ -1,11 +1,14 @@
-import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPathBySlug, getAllPathSlugs } from "@/lib/paths-data";
 import { getDepartmentBySlug } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
-import { Ink } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow, ArrowBack, CheckCircle } from "@/components/ui/icons";
+import { Still } from "@/components/ui/still";
+import { PhotoBand } from "@/components/ui/photo-band";
+import type { StillName } from "@/components/ui/stills";
 import { RouteStopRow } from "./_route-line";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
@@ -71,16 +74,25 @@ export async function generateMetadata({
   };
 }
 
+/** The trailer still beside each path's title, picked for the path's job.
+    The close band uses the lit robot, or the wide field when the hero
+    already has the robot, so no still shows twice on a page. */
+const HERO_STILL: Record<string, StillName> = {
+  "new-member-onboarding": "robotOnField",
+  "become-a-robot-programmer": "robotWithPhone",
+  "build-and-design-track": "robotMechanism",
+  "win-the-impact-award": "robotOnField",
+  "game-day-ready": "fieldWide",
+};
+
 /**
- * One route, opened.
+ * One path, opened.
  *
- * The page has exactly one job: show the order, and get the reader into stop
- * one. So it is drawn as three things and stops. A masthead that names the
- * route and prints its extent in figures. The itinerary itself as a log, one
- * ruled line per stop, each line the size of the click target. Then the payoff
- * printed once on the single inverted surface the system owns, because "what
- * you can do at the end" is the claim the whole route is making and it should
- * be the loudest thing on the page after the itinerary.
+ * The page has one job: show the order, and get the reader into step one. So
+ * it is four things. A hero that names the path, says how big it is in one
+ * quiet line and starts it, with a still beside it. The steps on a lane, each
+ * step one linked card. What you can do at the end. Then the dark photo band
+ * that hands you the first step again, joined to the footer.
  *
  * Server Component. Same fetches as before, only the presentation is new.
  */
@@ -122,11 +134,10 @@ export default async function PathPage({
 
   const firstStep = path.steps[0];
   const lastStep = path.steps[path.steps.length - 1];
-  const routeNumber = String(getAllPathSlugs().indexOf(path.slug) + 1).padStart(
-    2,
-    "0",
-  );
   const deptsVisited = routeSlugs.length;
+  const pathCount = getAllPathSlugs().length;
+  const heroStill: StillName = HERO_STILL[path.slug] ?? "robotOnField";
+  const bandStill: StillName = heroStill === "robotOnField" ? "fieldWide" : "robotOnField";
 
   const firstName = firstStep
     ? (nameBySlug.get(firstStep.deptSlug) ?? firstStep.label)
@@ -187,83 +198,81 @@ export default async function PathPage({
         }}
       />
 
-      {/* ===================== MASTHEAD ===================== */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)] pt-[clamp(1.4rem,3vw,2.4rem)]">
-        <Link
-          href="/paths"
-          className="nb-slug inline-flex min-h-11 items-center hover:text-blue"
-        >
-          &larr; all {getAllPathSlugs().length} routes
+      {/* ===================== HERO ===================== */}
+      <section className="enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center" aria-labelledby="path-h">
+        <Link href="/paths" className="tlink tlink--muted nudge -mt-2">
+          <ArrowBack />
+          <span>All {pathCount} paths</span>
         </Link>
 
-        <p className="nb-marker mt-2">
-          route {routeNumber} / {path.slug}
-        </p>
+        <div className="g12 mt-4 items-center gap-y-10">
+          <div className="col-span-12 lg:col-span-6">
+            <EnterTitle id="path-h" className="h1">
+              {path.title}
+            </EnterTitle>
+            <p className="lead mt-6" data-enter-item="1">
+              {path.description}
+            </p>
 
-        <h1 className="max-w-[17ch]">{path.title}</h1>
+            {/* How big the path is, in one quiet line rather than a row of
+                big figures: it describes one thing, not four decisions. */}
+            <p
+              className="mt-6 flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-muted"
+              data-enter-item="2"
+            >
+              <span>{path.steps.length} steps</span>
+              <span>
+                {deptsVisited} {deptsVisited === 1 ? "department" : "departments"}
+              </span>
+              <span>{path.outcomes.length} skills at the end</span>
+              <span>
+                About {workloadHours} {workloadHours === 1 ? "hour" : "hours"} of reading
+              </span>
+            </p>
 
-        <p className="nb-lede mt-[clamp(1rem,2vw,1.5rem)]">{path.description}</p>
+            <div className="mt-9 flex flex-wrap gap-3" data-enter-item="3">
+              {firstStep && (
+                <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
+                  Start step 1
+                  <Arrow />
+                </Link>
+              )}
+              <Link href="#outcomes" className="btn btn--line">
+                What you can do at the end
+              </Link>
+            </div>
+          </div>
 
-        <div className="mt-[clamp(1.4rem,2.6vw,2rem)] flex flex-wrap gap-3">
-          {firstStep && (
-            <Link href={`/guides/${firstStep.deptSlug}`} className="nb-btn">
-              Start at stop 01
-            </Link>
-          )}
-          <Link href="#outcomes" className="nb-btn-ghost">
-            What you leave with
-          </Link>
-        </div>
-
-        {/* The extent of the route, ruled off. Three figures, printed once, on
-            the same line rather than in three separate boxes: they describe one
-            thing and they are not three separate decisions. */}
-        <div className="nb-rule mt-[clamp(1.6rem,3.4vw,2.4rem)] flex flex-wrap gap-x-[clamp(1.6rem,5vw,4rem)] gap-y-3 pt-[clamp(0.9rem,2vw,1.3rem)]">
-          <p className="nb-count">
-            {path.steps.length}
-            <small>stops</small>
-          </p>
-          <p className="nb-count">
-            {deptsVisited}
-            <small>departments</small>
-          </p>
-          <p className="nb-count">
-            {path.outcomes.length}
-            <small>skills at the end</small>
-          </p>
-          <p className="nb-count">
-            {workloadHours}
-            <small>hours of reading</small>
-          </p>
+          <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
+            <Still
+              name={heroStill}
+              ratio="1 / 1"
+              preload
+              sizes="(min-width: 1024px) 40vw, 100vw"
+            />
+          </div>
         </div>
       </section>
 
-      {/* ===================== THE ITINERARY ===================== */}
-      <section
-        className="nb-wrap pb-[clamp(2.4rem,5vw,3.6rem)]"
-        aria-labelledby="route-heading"
-      >
-        <div className="mb-[clamp(1.2rem,2.6vw,1.9rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <div>
-            <h2 id="route-heading" className="max-w-[18ch]">
-              The order to read it in.
-            </h2>
-            <p className="nb-sub mt-3">
-              Every stop is a department guide you can also reach on its own.
-              Work down the list. Nothing here is locked and nothing needs an
-              account to read.
-            </p>
-          </div>
-          <p className="nb-pen max-w-[18ch] rotate-[-1.1deg] min-[900px]:text-right">
-            skip a stop you already do all season
+      {/* ===================== THE STEPS ===================== */}
+      <section className="wrap pb-[var(--padb)]" aria-labelledby="route-heading">
+        <div className="sechead">
+          <h2 id="route-heading" className="h2">
+            The order to read it in
+          </h2>
+          <p className="lead">
+            Every step is a department guide you can also open on its own. Skip
+            one you already do all season. Nothing is locked, and nothing needs
+            an account.
           </p>
         </div>
 
-        <ol className="nb-list">
+        <ol className="grid gap-3">
           {path.steps.map((step, i) => (
             <RouteStopRow
               key={step.deptSlug + i}
               index={i}
+              last={i === path.steps.length - 1}
               deptSlug={step.deptSlug}
               deptName={nameBySlug.get(step.deptSlug) ?? step.label}
               label={step.label}
@@ -272,95 +281,66 @@ export default async function PathPage({
           ))}
         </ol>
 
-        <p className="nb-slug mt-4">
-          end of route / starts in {firstName} / ends in {lastName}
+        <p className="small mt-6 pl-7 sm:pl-[36px]">
+          Starts in {firstName}, ends in {lastName}.
         </p>
       </section>
 
       {/* ===================== THE PAYOFF =====================
-          The single inverted surface on this page, spent on the one claim the
-          route is making. Numbered, because the outcomes are the same list the
-          Course structured data declares and a reader should be able to count
-          them against the stops above. */}
+          The outcomes are the same list the Course structured data declares,
+          so a reader can count them against the steps above. */}
       <section
         id="outcomes"
-        className="nb-slab py-[clamp(2.4rem,5vw,3.8rem)]"
+        className="wrap scroll-mt-[calc(var(--nav)+24px)] pb-[var(--padb)]"
         aria-labelledby="outcomes-heading"
       >
-        <div className="nb-wrap grid gap-[clamp(1.6rem,4vw,3.4rem)] min-[900px]:grid-cols-[minmax(0,0.85fr)_minmax(0,1.35fr)]">
-          <div>
-            <h2
-              id="outcomes-heading"
-              className="max-w-[15ch] text-[clamp(1.6rem,1.1rem+1.9vw,2.55rem)]"
-            >
-              What you can do at the end.
+        <div className="split border-t border-line pt-[clamp(48px,6vw,80px)]">
+          <div className="split__text lg:col-span-5">
+            <h2 id="outcomes-heading" className="h2">
+              What you can do at the end
             </h2>
-            <p className="mt-3 max-w-[34ch] text-[0.95rem] text-[rgba(245,246,242,0.85)]">
+            <p className="lead mt-5">
               Not topics covered. These are the jobs you can be handed on a real
-              team once the route is behind you.
-            </p>
-            {/* MOTION: the one figure the whole route is arguing for, so it
-                lands like ink instead of arriving already printed. */}
-            <p className="nb-stamp mt-[clamp(1.4rem,3vw,2.2rem)]">
-              <Ink as="b" className="block">{path.outcomes.length}</Ink>
-              <span>skills, signed off by quiz</span>
+              team once the path is behind you, each one checked by a quiz.
             </p>
           </div>
 
-          <ol>
-            {path.outcomes.map((outcome, i) => (
+          <ul className="split__ui lg:col-span-6 lg:col-start-7 grid gap-0">
+            {path.outcomes.map((outcome) => (
               <li
                 key={outcome}
-                className={
-                  i === 0
-                    ? "flex gap-4 pb-3"
-                    : "nb-hair flex gap-4 pb-3 pt-3.5"
-                }
+                className="flex items-start gap-3.5 border-b border-line py-4 first:pt-0 text-[17px] leading-[1.5]"
               >
-                <span className="nb-slug shrink-0 font-bold text-[rgba(245,246,242,0.72)]">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="text-[1rem] leading-[1.5]">{outcome}</span>
+                <CheckCircle className="mt-[3px] size-[20px] shrink-0 text-go-ink" />
+                <span>{outcome}</span>
               </li>
             ))}
-          </ol>
+          </ul>
         </div>
       </section>
 
-      {/* ===================== THE WAY IN ===================== */}
+      {/* ===================== THE WAY IN =====================
+          The one dark band, last before the footer, so they join. */}
       {firstStep && (
-        <section className="nb-wrap py-[clamp(2.6rem,5vw,4.2rem)]">
-          {/* MOTION: taped down, so it straightens onto its own -0.5deg as you
-              reach it. Same rule as every other taped card on the front door. */}
-          <div
-            className="nb-box nb-tilt nb-straighten max-w-[44rem] p-[clamp(1.3rem,2.8vw,2rem)]"
-            style={{ "--tilt": "-0.5deg" } as CSSProperties}
-          >
-            <span
-              className="nb-tape -top-3 left-[17%] rotate-[-3.4deg]"
-              aria-hidden="true"
-            />
-
-            <p className="nb-slug">stop 01 / {firstStep.deptSlug}</p>
-            <h2 className="mt-2 text-[clamp(1.4rem,1.1rem+1.1vw,2rem)]">
-              It starts in {firstName}.
-            </h2>
-            <p className="mt-3 max-w-[52ch] text-graphite">
-              {firstStep.note} From there the route works down to {lastName},
-              and you can stop at any line and stay in that department for the
-              rest of the season.
-            </p>
-
-            <div className="mt-[clamp(1.2rem,2.4vw,1.7rem)] flex flex-wrap gap-3">
-              <Link href={`/guides/${firstStep.deptSlug}`} className="nb-btn">
-                Start at stop 01
-              </Link>
-              <Link href="/paths" className="nb-btn-ghost">
-                Compare the other routes
-              </Link>
-            </div>
+        <PhotoBand name={bandStill} labelledBy="start-h" flushFoot>
+          <h2 id="start-h" className="h2">
+            It starts in {firstName}
+          </h2>
+          <p className="lead mt-5">
+            {firstStep.note} From there the path works down to {lastName}, and
+            you can stop at any step and stay in that department for the rest of
+            the season.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
+              Start step 1
+              <Arrow />
+            </Link>
+            <Link href="/paths" className="btn btn--night">
+              Compare the other paths
+            </Link>
           </div>
-        </section>
+        </PhotoBand>
       )}
     </>
   );

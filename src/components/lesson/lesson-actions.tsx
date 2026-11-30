@@ -4,17 +4,16 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { setLessonComplete, toggleBookmark } from "@/app/actions/progress";
-import { Button } from "@/components/ui/button";
+import { Led } from "@/components/ui/led";
 import { Confetti } from "@/components/lesson/confetti";
 import { scrollToElement } from "@/components/perf-mode";
 
 /**
  * The two controls in the lesson header: finish the lesson, and keep it.
  *
- * Both used to be icon-only or icon-led, which put the meaning of the control
- * in a glyph. The binder writes on its controls: a drawn button says "Save",
- * and it says "Saved" once it is, so the state survives a greyscale photocopy
- * and a screen reader reads the same thing the eye does. `aria-pressed` on the
+ * Both say what they do in words: "Save", then "Saved" once it is, with an
+ * LED that lights beside the word, so the state never rests on the light
+ * alone and a screen reader reads what the eye does. `aria-pressed` on the
  * toggle carries it for assistive tech.
  *
  * Every branch below is the behaviour that was already here: the quiz gate
@@ -138,27 +137,31 @@ export function LessonActions({
         {pending ? "Saving" : ""}
       </span>
 
-      <Button
+      <button
+        type="button"
         onClick={onComplete}
         disabled={pending || !ready}
         aria-busy={pending}
-        variant={completed ? "ghost" : "brand"}
+        className={completed ? "btn btn--line btn--sm" : "btn btn--go btn--sm"}
       >
-        {/* The word carries the pending state. A spinner would be a seventh
-            thing on a page whose whole visual argument is ink on paper. */}
+        {completed && <Led on size="sm" />}
+        {/* The word carries the pending state. */}
         {pending ? "Saving…" : primaryLabel}
-      </Button>
+      </button>
 
-      <Button
+      {/* The LED inside lights by itself while aria-pressed is true, and the
+          word changes with it, so the state is never the light alone. */}
+      <button
+        type="button"
         onClick={onBookmark}
         disabled={pending || !ready}
         aria-busy={pending}
         aria-pressed={bookmarked}
-        variant="ghost"
-        className={bookmarked ? "border-blue text-blue" : undefined}
+        className="btn btn--line btn--sm"
       >
+        <Led size="sm" />
         {bookmarked ? "Saved" : "Save"}
-      </Button>
+      </button>
     </div>
   );
 }

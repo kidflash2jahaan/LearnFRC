@@ -4,9 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { setLessonComplete } from "@/app/actions/progress";
-import { Button } from "@/components/ui/button";
 import { Confetti } from "@/components/lesson/confetti";
-import { scrollToElement } from "@/components/perf-mode";
+import { scrollToElement, useStaticMotion } from "@/components/perf-mode";
+import { Arrow, Caret, OptMark } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { ProgressRing } from "@/components/ui/progress-ring";
 import {
   LessonMilestoneShare,
   rememberMilestone,
@@ -25,17 +27,15 @@ import { cn } from "@/lib/utils";
 import type { QuizQuestion } from "@/lib/types";
 
 /**
- * The answer sheet stapled to the back of the lesson, and the sign-off it turns
- * into once it is cleared.
+ * The lesson's quiz, and the "done" panel it turns into once it is cleared.
  *
- * HOW IT IS DRAWN. This is the one card in the running text, because it is the
- * one thing on the page you are meant to work on rather than read. The two
- * states are told apart by the top of the card and not by a colour swap: unmarked
- * it opens on a mono heading on card stock, signed off it opens on a solid
- * ballpoint band, the way a marked worksheet comes back with a stamp across the
- * top of it. Every answer state is carried by two signals at once, a fill and a
- * word, so a right answer, a banked answer and a wrong one are still three
- * different things on a greyscale photocopy.
+ * HOW IT IS DRAWN. One card, one question at a time: the question, its four
+ * options (`.opt`), Back and Next. "Check my answers" grades the whole set at
+ * once, exactly as before, then the card shows each of your answers being
+ * checked in turn (the tick or cross draws, the score ring fills) and offers
+ * the retry. Only your own pick is ever marked; the right option is never
+ * revealed, so a retry is still a real answer. Every state is carried by a
+ * mark AND a word, never by the green or red alone.
  *
  * Guest (no-account) progress lives in src/lib/guest-progress.ts: localStorage
  * for the instant local copy, plus a server row keyed to the anonymous visitor
@@ -123,6 +123,12 @@ export function LessonComplete({
   // The block itself. Doubles as the scroll target and as the element
   // <LessonStickyCta/> watches to know when it would be redundant.
   const panelRef = React.useRef<HTMLDivElement>(null);
+  // Presentation only: which question is on screen, and how many graded
+  // answers the "checking" moment has revealed so far. Neither touches the
+  // answers, the grading or what gets saved.
+  const [cur, setCur] = React.useState(0);
+  const [checked, setChecked] = React.useState(0);
+  const staticMotion = useStaticMotion();
   const prevCompleted = React.useRef(initialCompleted);
 
   // Referral ask, spent only on a one-time milestone (first lesson ever, or
@@ -270,6 +276,9 @@ export function LessonComplete({
     setMisses(nextMisses);
     setAttempts((n) => n + 1);
     setGraded(true);
+    // The checking moment starts from nothing revealed (or everything, when
+    // motion is off), and the effect below steps it forward.
+    setChecked(staticMotion ? quiz.length : 0);
     if (correctCount === quiz.length) {
       setJustPassed(true);
       persist(true);
@@ -285,6 +294,9 @@ export function LessonComplete({
    */
   const retry = () => {
     setGraded(false);
+    // Land on the first question that still needs an answer.
+    const firstOpen = quiz.findIndex((_, i) => !locked[i]);
+    setCur(firstOpen === -1 ? 0 : firstOpen);
     setAnswers((prev) => {
       const kept: Record<number, number> = {};
       for (const [key, value] of Object.entries(prev)) {
@@ -302,12 +314,39 @@ export function LessonComplete({
    */
   const markIncomplete = () => {
     setGraded(false);
+    setCur(0);
+    setChecked(0);
     setAnswers({});
     setLocked({});
     setMisses({});
     setAttempts(0);
     setJustPassed(false);
     persist(false);
+  };
+
+  // The checking moment: after a graded attempt, reveal one answer's mark
+  // every 280ms. It is triggered by the click on "Check my answers", never by
+  // scrolling, and under reduced motion it has already jumped to the end.
+  React.useEffect(() => {
+    if (!graded || !hasQuiz || checked >= quiz.length) return;
+    const t = window.setTimeout(() => setChecked((n) => n + 1), checked === 0 ? 160 : 280);
+    return () => window.clearTimeout(t);
+  }, [graded, hasQuiz, checked, quiz]);
+
+  // Stepping through the questions. A retry steps only through the ones that
+  // still need an answer; banked ones are skipped.
+  const stepFrom = (from: number, dir: 1 | -1) => {
+    for (let i = from + dir; i >= 0 && i < (quiz?.length ?? 0); i += dir) {
+      if (!locked[i]) return i;
+    }
+    return -1;
+  };
+  const go = (to: number) => {
+    if (to < 0) return;
+    setCur(to);
+    // Move focus to the new question so a keyboard or screen reader user
+    // lands on it, rather than on a button that has just changed meaning.
+    requestAnimationFrame(() => document.getElementById(`quiz-q-${to}`)?.focus());
   };
 
   // Fixed-position, so where the lesson page mounts this component in the DOM
@@ -321,7 +360,7 @@ export function LessonComplete({
     />
   );
 
-  // ---- Signed off ----
+  // ---- Done ----
   if (completed) {
     // The momentum meter is honest or absent: it needs a real signed-in count,
     // and it retires the moment the reader is past the threshold it tracks.
@@ -332,300 +371,329 @@ export function LessonComplete({
     return (
       <>
         {/* `id="lesson-quiz"` is the stable anchor for this lesson's completion
-            block in BOTH states, this card and the answer sheet below. Exactly
-            one of the two is ever mounted, so the id is never duplicated, and
-            every link that points a reader at "the finish" keeps working. */}
-        <div
+            block in BOTH states, this panel and the quiz below. Exactly one of
+            the two is ever mounted, so the id is never duplicated, and every
+            link that points a reader at "the finish" keeps working. */}
+        <section
           id="lesson-quiz"
           ref={panelRef}
-          className="nb-box relative mt-[clamp(2rem,4vw,3rem)] scroll-mt-24 overflow-hidden"
+          aria-labelledby="lesson-done-h"
+          className="card relative mt-12 scroll-mt-[calc(var(--nav)+24px)]"
         >
           <Confetti trigger={burst} />
 
-          {/* The stamp across the top of a marked worksheet. It is the only
-              inverted strip in the article column, and nothing interactive
-              lives on it, so no control ever has to fight the blue. */}
-          <p className="nb-slab border-t-0 px-[clamp(1rem,2.4vw,1.6rem)] py-3 font-mono text-[0.8rem] font-bold tracking-[0.06em]">
-            lesson signed off
-          </p>
-
-          <div className="p-[clamp(1.1rem,2.6vw,1.9rem)]">
-            <h2 className="text-[clamp(1.3rem,1.1rem+0.8vw,1.75rem)]">
-              That one is done
-            </h2>
-            <p className="mt-2 max-w-[52ch] text-[0.98rem] leading-relaxed text-graphite">
-              {authed
-                ? "Your progress is saved to your account."
-                : guestDone > 1
-                  ? `That's ${guestDone} lessons finished in this browser.`
-                  : "Saved in this browser. No account needed."}
-            </p>
-
-            {/* Momentum toward the number that actually predicts retention. The
-                product used to celebrate lesson 1, which the data says is worth
-                nothing on its own: the cliff is between four lessons and five.
-                This names the target, shows how close it is, and points at a
-                badge that genuinely exists. */}
-            {showMomentum && (
-              <div className="nb-hair mt-5 pt-4">
-                <div className="flex items-center gap-1.5" aria-hidden="true">
-                  {Array.from({ length: MOMENTUM_TARGET }, (_, i) => (
-                    <span
-                      key={i}
-                      className={cn(
-                        "h-2.5",
-                        i < completedCount
-                          ? "w-9 border-2 border-blue bg-blue"
-                          : "w-6 border border-dashed border-rule"
-                      )}
-                    />
-                  ))}
-                </div>
-                <p className="mt-2.5 text-[0.95rem] leading-snug">
-                  <strong className="font-mono tabular-nums">
-                    {completedCount} of {MOMENTUM_TARGET}
-                  </strong>{" "}
-                  {toGo > 0 ? (
-                    <span className="text-graphite">
-                      lessons. {toGo} more and the Warmed Up badge is yours.
-                    </span>
-                  ) : (
-                    <span className="text-graphite">
-                      lessons. Warmed Up unlocked.
-                    </span>
-                  )}
-                </p>
-              </div>
-            )}
-
-            {/* The ask is sized to what they have actually built. One lesson
-                gets a single quiet line; from the second onward it names the
-                number and the XP, because by then there is something concrete on
-                the table. It is never shown on arrival: reaching this card means
-                the quiz is passed. */}
-            {!authed &&
-              (guestDone > 1 ? (
-                <div className="nb-note mt-5">
-                  {/* Framed around what an account GAINS, not what the reader
-                      stands to lose. The storage fact stays, it is the one thing
-                      someone needs in order to judge the offer; what went is the
-                      threat built on top of it ("clear your history and they're
-                      gone") and the verb "Keep", which presupposes the loss. The
-                      sibling ask in lesson-signup-hook.tsx renders lower on this
-                      same page and was rewritten the same way, so keep the two
-                      in step or a reader meets both framings within one screen. */}
-                  <p className="nb-slug">saved in this browser</p>
-                  <p className="mt-1.5 text-[0.95rem] leading-relaxed">
-                    <strong>{guestDone} lessons done.</strong> A free account
-                    gives them a permanent home, worth at least +{guestDone * 10}{" "}
-                    XP with the dates you actually earned them, and your progress
-                    follows you onto any device from then on.
-                  </p>
-                  <Button asChild variant="brand" size="sm" className="mt-3.5">
-                    <Link
-                      href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=lesson-complete`}
-                    >
-                      Claim my {guestDone} lessons
-                    </Link>
-                  </Button>
-                </div>
-              ) : (
-                <p className="mt-3 text-[0.95rem] leading-relaxed text-graphite">
-                  Keep going, there is nothing to sign up for.{" "}
-                  <Link
-                    href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=lesson-complete`}
-                    className="nb-link"
-                  >
-                    Or make it permanent
-                  </Link>
-                  .
-                </p>
-              ))}
-
-            {/* ONE unmissable next action. Continuing used to share a wrapping
-                flex row with "Mark as incomplete", which gave a destructive
-                control the same weight as the only step that leads to lesson
-                two. Undo is now a quiet line underneath the primary. */}
-            {nextHref && (
-              <Button asChild variant="brand" size="lg" className="mt-5 w-full">
-                <Link href={nextHref}>Next lesson</Link>
-              </Button>
-            )}
-            <div className="mt-2.5">
-              <button
-                type="button"
-                onClick={markIncomplete}
-                disabled={pending || !ready}
-                aria-busy={pending}
-                className="nb-slug inline-flex min-h-11 cursor-pointer items-center text-ink underline decoration-rule decoration-2 underline-offset-4 hover:decoration-blue disabled:cursor-not-allowed disabled:text-graphite disabled:no-underline"
-              >
-                {pending ? "Saving…" : "Mark it unread again"}
-              </button>
+          <div className="flex items-center gap-5">
+            {/* Fills from empty when the quiz was just passed in this visit,
+                and sits full when the lesson was already done. */}
+            <DoneRing animate={justPassed && !staticMotion} />
+            <div className="min-w-0">
+              <h2 id="lesson-done-h" className="h3">
+                That one is done
+              </h2>
+              <p className="small mt-1 text-[15px]">
+                {authed
+                  ? "Your progress is saved to your account."
+                  : guestDone > 1
+                    ? `That's ${guestDone} lessons finished in this browser.`
+                    : "Saved in this browser. No account needed."}
+              </p>
             </div>
-
-            {/* The referral ask. It was a standing panel on EVERY completed
-                lesson: at 135 to 226 completions a day that asked a build-season
-                evening's worth of lessons over and over, which is how a
-                suggestion turns into spam. It now appears only on a one-time
-                milestone, sits below the primary actions so it never blocks the
-                next lesson, and is dismissible. `referrerUsername` is re-checked
-                because a referral link is meaningless without a username. */}
-            {milestone && referrerUsername && (
-              <div className="nb-hair mt-6 pt-5">
-                <LessonMilestoneShare
-                  username={referrerUsername}
-                  milestone={milestone}
-                  onDismiss={() => setMilestone(null)}
-                />
-              </div>
-            )}
-
-            {/* The reward for passing: the reasoning behind every question,
-                written for all 1,225 questions in the catalogue and never
-                rendered anywhere until now. Folded away, and below the primary
-                action, so it informs without standing between the reader and
-                lesson two. */}
-            {justPassed && hasQuiz && (
-              <details className="nb-hair mt-6 pt-5">
-                <summary className="nb-slug flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-bold text-ink">
-                  <span>Why those answers were right</span>
-                  <span className="shrink-0 text-blue">
-                    <span className="[details[open]_&]:hidden">open</span>
-                    <span className="hidden [details[open]_&]:inline">close</span>
-                  </span>
-                </summary>
-                <ul className="mt-3 grid gap-3.5">
-                  {quiz.map((q, qi) =>
-                    q.explanation ? (
-                      <li key={qi} className="text-[0.95rem] leading-relaxed">
-                        <p className="font-bold">{q.question}</p>
-                        <p className="mt-1 text-graphite">{q.explanation}</p>
-                      </li>
-                    ) : null
-                  )}
-                </ul>
-              </details>
-            )}
-
-            {/* Quietest ask, below everything that matters more. */}
-            <LessonNewsletter alreadySubscribed={alreadySubscribed} />
           </div>
-        </div>
+
+          {/* Momentum toward the number that actually predicts retention. The
+              cliff is between four lessons and five, so this names the target,
+              shows how close it is, and points at a badge that really exists. */}
+          {showMomentum && (
+            <div className="mt-6 border-t border-line pt-5">
+              <div
+                className="pips max-w-[16rem]"
+                style={{ "--pips": MOMENTUM_TARGET } as React.CSSProperties}
+                aria-hidden="true"
+              >
+                {Array.from({ length: MOMENTUM_TARGET }, (_, i) => (
+                  <i key={i} className={i < completedCount ? "is-on" : undefined} />
+                ))}
+              </div>
+              <p className="mt-3 text-[15px] leading-snug">
+                <strong className="num font-medium">
+                  {completedCount} of {MOMENTUM_TARGET}
+                </strong>{" "}
+                <span className="text-muted">
+                  {toGo > 0
+                    ? `lessons. ${toGo} more and the Warmed Up badge is yours.`
+                    : "lessons. Warmed Up unlocked."}
+                </span>
+              </p>
+            </div>
+          )}
+
+          {/* The ask is sized to what they have actually built. One lesson gets
+              a single quiet line; from the second onward it names the number
+              and the XP. It is framed around what an account GAINS; the sibling
+              ask in lesson-signup-hook.tsx is written the same way, so keep the
+              two in step. */}
+          {!authed &&
+            (guestDone > 1 ? (
+              <div className="well mt-6">
+                <p>
+                  <strong>{guestDone} lessons done, saved in this browser.</strong>{" "}
+                  A free account gives them a permanent home, worth at least +
+                  {guestDone * 10} XP with the dates you actually earned them, and
+                  your progress follows you onto any device from then on.
+                </p>
+                <Link
+                  href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=lesson-complete`}
+                  className="btn btn--ink btn--sm mt-3.5"
+                >
+                  Claim my {guestDone} lessons
+                </Link>
+              </div>
+            ) : (
+              <p className="small mt-5 text-[15px]">
+                Keep going, there&rsquo;s nothing to sign up for.{" "}
+                <Link
+                  href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=lesson-complete`}
+                  className="link"
+                >
+                  Or make it permanent
+                </Link>
+                .
+              </p>
+            ))}
+
+          {/* ONE clear next action. Undo is a quiet line underneath it. */}
+          {nextHref && (
+            <Link href={nextHref} className="btn btn--go btn--lg btn--full mt-6">
+              Next lesson
+              <Arrow />
+            </Link>
+          )}
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={markIncomplete}
+              disabled={pending || !ready}
+              aria-busy={pending}
+              className="tlink tlink--muted text-[15px] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span>{pending ? "Saving…" : "Mark it not done again"}</span>
+            </button>
+          </div>
+
+          {/* The referral ask: only on a one-time milestone, below the primary
+              actions so it never blocks the next lesson, and dismissible.
+              `referrerUsername` is re-checked because a referral link is
+              meaningless without one. */}
+          {milestone && referrerUsername && (
+            <div className="mt-6 border-t border-line pt-6">
+              <LessonMilestoneShare
+                username={referrerUsername}
+                milestone={milestone}
+                onDismiss={() => setMilestone(null)}
+              />
+            </div>
+          )}
+
+          {/* The reward for passing: the reasoning behind every question.
+              Folded away, below the primary action, so it informs without
+              standing between the reader and the next lesson. */}
+          {justPassed && hasQuiz && (
+            <details className="group mt-6 border-t border-line pt-3">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
+                <span>Why those answers were right</span>
+                <Caret className="transition-[rotate] duration-[260ms] ease-spring group-open:rotate-180" />
+              </summary>
+              <ul className="m-0 mt-3 grid list-none gap-4 p-0">
+                {quiz.map((q, qi) =>
+                  q.explanation ? (
+                    <li key={qi} className="text-[15px] leading-relaxed">
+                      <p className="font-medium">{q.question}</p>
+                      <p className="mt-1 text-muted">{q.explanation}</p>
+                    </li>
+                  ) : null
+                )}
+              </ul>
+            </details>
+          )}
+
+          {/* Quietest ask, below everything that matters more. */}
+          <LessonNewsletter alreadySubscribed={alreadySubscribed} />
+        </section>
         {stickyCta}
       </>
     );
   }
 
-  // ---- The gate: every question right, or the lesson is not marked ----
+  // ---- The quiz: every question right, or the lesson is not marked ----
   if (hasQuiz) {
+    const n = quiz.length;
+    const showCheck = graded && !passed;
+    const nextIdx = stepFrom(cur, 1);
+    const prevIdx = stepFrom(cur, -1);
+    const curAnswered = answers[cur] !== undefined;
+    const progressNow = attempts > 0 ? lockedCount : answeredCount;
+    const progressText =
+      attempts > 0 ? `${lockedCount} of ${n} banked` : `${answeredCount} of ${n} answered`;
+    // How many of the revealed answers were right: the ring counts up as the
+    // checking moment steps through them.
+    const revealedRight = quiz.filter((_, i) => i < checked && locked[i]).length;
+
     return (
       <>
-        <div
+        <section
           id="lesson-quiz"
           ref={panelRef}
-          className="nb-box relative mt-[clamp(2rem,4vw,3rem)] scroll-mt-24 p-[clamp(1.1rem,2.6vw,1.9rem)]"
+          aria-labelledby="lesson-quiz-h"
+          className="card relative mt-12 scroll-mt-[calc(var(--nav)+24px)]"
         >
           <Confetti trigger={burst} />
 
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-            <div>
-              <p className="nb-slug">answer sheet</p>
-              <h2 className="mt-1.5 text-[clamp(1.3rem,1.1rem+0.8vw,1.75rem)]">
-                Lesson quiz
-              </h2>
-            </div>
-            <span className="nb-tag">required</span>
-          </div>
-
-          <p className="mt-2.5 max-w-[58ch] text-[0.98rem] leading-relaxed text-graphite">
-            All {quiz.length} right completes the lesson. Miss one and only that
-            question comes back, anything you already answered correctly stays
-            banked.
-          </p>
-
-          {/* Finishability: how much of the gate is already behind you. The
-              meter never travels alone, the figure under it is what actually
-              reads and what survives print. */}
-          <div className="mt-5">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h2 id="lesson-quiz-h" className="h3">
+              Quiz
+            </h2>
+            <p className="small flex-1 max-sm:order-3 max-sm:basis-full">
+              {n} {n === 1 ? "question" : "questions"}. No account needed.
+            </p>
             <div
-              className="nb-meter"
+              className="qpips"
               role="progressbar"
               aria-label="Quiz progress"
               aria-valuemin={0}
-              aria-valuemax={quiz.length}
-              aria-valuenow={attempts > 0 ? lockedCount : answeredCount}
+              aria-valuemax={n}
+              aria-valuenow={progressNow}
+              aria-valuetext={progressText}
             >
-              <span
-                className="nb-meter-bar"
-                style={{
-                  width: `${
-                    ((attempts > 0 ? lockedCount : answeredCount) / quiz.length) *
-                    100
-                  }%`,
-                }}
-              />
+              {quiz.map((_, i) => {
+                const revealed = !showCheck || i < checked;
+                const cls = locked[i] && revealed
+                  ? "is-right"
+                  : showCheck && revealed
+                    ? "is-wrong"
+                    : !graded && i === cur
+                      ? "is-now"
+                      : undefined;
+                return <i key={i} className={cls} />;
+              })}
             </div>
-            <p className="nb-slug mt-2">
-              {attempts > 0
-                ? `${lockedCount} of ${quiz.length} banked`
-                : `${answeredCount} of ${quiz.length} answered`}
-            </p>
           </div>
+          <p className="small mt-2 max-w-[58ch]">
+            Get all {n} right to finish the lesson. Miss one and only that question
+            comes back: anything you already got right stays banked.
+          </p>
 
-          <ol className="mt-[clamp(1.4rem,3vw,2rem)] grid gap-[clamp(1.4rem,3vw,2rem)]">
-            {quiz.map((q, qi) => {
+          {showCheck ? (
+            /* ---- the check: each of your answers, marked in turn ---- */
+            <div className="mt-7">
+              <ol className="m-0 grid list-none gap-5 p-0">
+                {quiz.map((q, qi) => {
+                  const pick = answers[qi];
+                  const right = !!locked[qi];
+                  const revealed = qi < checked;
+                  const showExplain =
+                    !right && (misses[qi] ?? 0) >= EXPLAIN_AFTER_MISSES && !!q.explanation;
+                  return (
+                    <li key={qi} className="q is-done">
+                      <p className="label">Question {qi + 1}</p>
+                      <p className="mt-1 font-medium leading-snug">{q.question}</p>
+                      <div
+                        className={cn(
+                          "opt mt-3",
+                          revealed && (right ? "is-right" : "is-wrong")
+                        )}
+                      >
+                        <span className="opt__key" aria-hidden="true">
+                          {String.fromCharCode(65 + (pick ?? 0))}
+                        </span>
+                        <span>
+                          <span className="sr-only">Your answer: </span>
+                          {pick !== undefined ? q.options[pick] : ""}
+                          <span className="sr-only">
+                            {revealed ? (right ? ", correct" : ", not right") : ", checking"}
+                          </span>
+                        </span>
+                        <OptMark />
+                      </div>
+                      {revealed && showExplain && (
+                        <p className="q__why is-in">
+                          <strong>Here&rsquo;s the idea. </strong>
+                          {q.explanation}
+                        </p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+
+              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-4 border-t border-line pt-6">
+                <ProgressRing
+                  value={revealedRight}
+                  max={n}
+                  size={56}
+                  label={`${lockedCount} of ${n} right`}
+                />
+                <p
+                  className="min-w-0 flex-1 basis-[16rem] text-[15px] leading-snug text-muted"
+                  role="status"
+                  aria-live="polite"
+                >
+                  {lockedCount > 0 ? (
+                    <>
+                      <strong className="font-medium text-ink">
+                        {lockedCount} of {n} banked.
+                      </strong>{" "}
+                      Just {remaining} to go, the rest stay saved.
+                    </>
+                  ) : (
+                    <>
+                      Not this time. Nothing is lost, take another run at{" "}
+                      {n === 1 ? "it" : "them"}.
+                    </>
+                  )}
+                </p>
+                <button type="button" onClick={retry} className="btn btn--go">
+                  {remaining === n
+                    ? "Try again"
+                    : remaining === 1
+                      ? "Retry that one"
+                      : `Retry those ${remaining}`}
+                </button>
+              </div>
+            </div>
+          ) : (
+            /* ---- one question at a time ---- */
+            (() => {
+              const q = quiz[cur];
+              const qi = cur;
               const selected = answers[qi];
               const isLocked = !!locked[qi];
-              const wasWrong = graded && !isLocked;
               // Stuck, not tested: hand over the reasoning. It stays visible
               // through the retry so it can actually be used, and it never says
               // which option is the right one.
               const showExplain =
-                !isLocked &&
-                (misses[qi] ?? 0) >= EXPLAIN_AFTER_MISSES &&
-                !!q.explanation;
+                !isLocked && (misses[qi] ?? 0) >= EXPLAIN_AFTER_MISSES && !!q.explanation;
               return (
-                <li key={qi} className="nb-hair pt-4 first:border-t-0 first:pt-0">
-                  <p
-                    id={`quiz-q-${qi}`}
-                    className="flex flex-wrap items-baseline gap-x-2.5 gap-y-2 font-bold leading-snug"
-                  >
-                    <span className="font-mono text-[0.82rem] tabular-nums text-graphite">
-                      {String(qi + 1).padStart(2, "0")}
-                    </span>
-                    <span className="min-w-0 flex-1">{q.question}</span>
-                    {/* Flag the QUESTION result only. The correct option is
-                        never revealed, so retries stay a real test. A banked
-                        question keeps its mark across every retry. */}
+                <div key={qi} className={cn("q mt-7", isLocked && "is-done")}>
+                  <p className="label flex flex-wrap items-center gap-2.5">
+                    Question {qi + 1} of {n}
                     {isLocked && (
-                      <span className="nb-tag shrink-0" data-on="">
-                        banked
-                      </span>
-                    )}
-                    {wasWrong && (
-                      <span className="nb-tag shrink-0 border-[3px]">
-                        take it again
+                      <span className="chip chip--go">
+                        <Led on size="sm" />
+                        Banked
                       </span>
                     )}
                   </p>
-
-                  <div
-                    className="mt-3 grid gap-2"
-                    role="radiogroup"
-                    aria-labelledby={`quiz-q-${qi}`}
+                  <p
+                    id={`quiz-q-${qi}`}
+                    tabIndex={-1}
+                    className="q__text mt-2 outline-none"
                   >
+                    {q.question}
+                  </p>
+
+                  <div className="q__opts" role="radiogroup" aria-labelledby={`quiz-q-${qi}`}>
                     {q.options.map((opt, oi) => {
                       const isSelected = selected === oi;
-                      // Grade only the learner's OWN pick. Unselected options
-                      // stay neutral, including the correct one, which is never
-                      // revealed.
-                      let state = "idle";
-                      if (isLocked) {
-                        // Banked, and visibly banked through every retry.
-                        if (isSelected) state = "correct";
-                      } else if (graded) {
-                        if (isSelected) state = "wrong";
-                      } else if (isSelected) state = "selected";
                       return (
                         <button
                           key={oi}
@@ -633,180 +701,129 @@ export function LessonComplete({
                           role="radio"
                           aria-checked={isSelected}
                           aria-label={
-                            isSelected && (isLocked || graded)
-                              ? `${opt}, your answer, ${state === "correct" ? "correct" : "incorrect"}`
-                              : opt
+                            isSelected && isLocked ? `${opt}, your answer, correct` : opt
                           }
                           disabled={graded || isLocked}
                           onClick={() => setAnswers((a) => ({ ...a, [qi]: oi }))}
                           className={cn(
-                            "flex min-h-11 w-full items-center gap-3 border-2 px-3.5 py-2.5 text-left text-[0.95rem] leading-snug",
-                            // The hover slide rides the shared hover timing.
-                            // It used to be `steps(2, end)` at 100ms, which put
-                            // the first pass at the END of the first step: the
-                            // option did nothing for 50ms after the cursor
-                            // landed, then jumped twice. On the one control a
-                            // learner touches on every question of every quiz,
-                            // that is not a photocopier stutter, it is the
-                            // feeling of a dropped frame.
-                            //
-                            // The property list changed too, and that fixed a
-                            // second thing. It read `transform,background-color`,
-                            // but in Tailwind v4 `translate-x-1` writes the
-                            // INDEPENDENT `translate` property, not `transform`,
-                            // so the slide was never in the list and never
-                            // transitioned at all: it teleported 4px while the
-                            // wash stepped. Naming `translate` transitions the
-                            // thing that actually moves.
-                            //
-                            // `motion-safe:` on the hover, not a reduced-motion
-                            // override: under a reduced-motion preference the
-                            // utility is simply not emitted, so the option stops
-                            // travelling while the blue wash, which is the part
-                            // that carries the meaning, stays.
-                            //
-                            // Selection is deliberately NOT in the list. Picking
-                            // an option repaints its border and fill on the same
-                            // frame as the click, which is the fastest possible
-                            // confirmation that the answer landed. Same rule as
-                            // `button.nb-tag` in globals.css: the press is eased,
-                            // the fill is instant.
-                            "rounded-[var(--hand-s)] transition-[translate,background-color] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)]",
-                            state === "idle" &&
-                              "cursor-pointer border-ink bg-card motion-safe:hover:translate-x-1 hover:bg-[rgba(27,54,200,0.06)]",
-                            state === "selected" &&
-                              "cursor-pointer border-blue bg-[rgba(27,54,200,0.08)]",
-                            state === "correct" && "border-blue bg-[rgba(27,54,200,0.08)]",
-                            // A wrong answer is a stamped correction: a heavier
-                            // ink edge and a line struck through the option, so
-                            // it is not a red pill doing the work.
-                            state === "wrong" && "border-[3px] border-ink"
+                            "opt",
+                            isLocked && isSelected && "is-right",
+                            !isLocked && isSelected && "is-picked"
                           )}
                         >
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "grid size-6 shrink-0 place-items-center rounded-[var(--hand-s)] border-2 font-mono text-[0.78rem] font-bold",
-                              state === "correct" && "border-blue bg-blue text-card",
-                              state === "wrong" && "border-ink bg-ink text-card",
-                              state === "selected" && "border-blue text-blue",
-                              state === "idle" && "border-rule text-graphite"
-                            )}
-                          >
-                            {state === "correct"
-                              ? "✓"
-                              : state === "wrong"
-                                ? "✕"
-                                : String.fromCharCode(65 + oi)}
+                          <span className="opt__key" aria-hidden="true">
+                            {String.fromCharCode(65 + oi)}
                           </span>
-                          <span
-                            className={cn(
-                              "flex-1",
-                              state === "wrong" &&
-                                "line-through decoration-ink decoration-2"
-                            )}
-                          >
-                            {opt}
-                          </span>
+                          <span>{opt}</span>
+                          <OptMark />
                         </button>
                       );
                     })}
                   </div>
 
                   {showExplain && (
-                    <p className="nb-note mt-3 text-[0.92rem] leading-relaxed">
-                      <span className="nb-slug block">here is the idea</span>
-                      <span className="mt-1 block">{q.explanation}</span>
+                    <p className="q__why is-in">
+                      <strong>Here&rsquo;s the idea. </strong>
+                      {q.explanation}
                     </p>
                   )}
-                </li>
-              );
-            })}
-          </ol>
 
-          {graded && !passed ? (
-            <div className="nb-rule mt-[clamp(1.4rem,3vw,2rem)] flex flex-col gap-3 pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <span
-                className="max-w-[46ch] text-[0.95rem] leading-snug text-graphite"
-                role="status"
-                aria-live="polite"
-              >
-                {lockedCount > 0 ? (
-                  <>
-                    <strong className="text-ink">
-                      {lockedCount} of {quiz.length} banked.
-                    </strong>{" "}
-                    Just {remaining} to go, the rest stay saved.
-                  </>
-                ) : (
-                  <>
-                    Not this time. Nothing is lost, take another run at{" "}
-                    {quiz.length === 1 ? "it" : "them"}.
-                  </>
-                )}
-              </span>
-              <Button variant="brand" onClick={retry}>
-                {remaining === quiz.length
-                  ? "Try again"
-                  : remaining === 1
-                    ? "Retry that one"
-                    : `Retry those ${remaining}`}
-              </Button>
-            </div>
-          ) : !graded ? (
-            <div className="nb-rule mt-[clamp(1.4rem,3vw,2rem)] pt-4">
-              <Button
-                variant="brand"
-                size="lg"
-                disabled={!allAnswered || pending || !ready}
-                aria-busy={pending}
-                onClick={onSubmitQuiz}
-              >
-                {pending ? "Saving…" : "Submit and complete"}
-              </Button>
-              {!allAnswered && (
-                <p className="nb-slug mt-2.5">
-                  Answer every question to submit.
-                </p>
-              )}
-            </div>
-          ) : null}
-        </div>
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    {prevIdx >= 0 && (
+                      <button
+                        type="button"
+                        onClick={() => go(prevIdx)}
+                        className="btn btn--ghost btn--sm"
+                      >
+                        Back
+                      </button>
+                    )}
+                    {allAnswered || nextIdx < 0 ? (
+                      <button
+                        type="button"
+                        disabled={!allAnswered || pending || !ready}
+                        aria-busy={pending}
+                        onClick={onSubmitQuiz}
+                        className="btn btn--go"
+                      >
+                        {pending ? "Saving…" : "Check my answers"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={!curAnswered && !isLocked}
+                        onClick={() => go(nextIdx)}
+                        className="btn btn--ink"
+                      >
+                        Next question
+                        <Arrow />
+                      </button>
+                    )}
+                    <span className="label ml-auto max-sm:ml-0 max-sm:basis-full">
+                      {!allAnswered && nextIdx < 0
+                        ? "Answer every question to check them."
+                        : progressText}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()
+          )}
+        </section>
         {stickyCta}
       </>
     );
   }
 
   // ---- No quiz written for this lesson yet: allow direct completion ----
-  // Ruled, not boxed. There is nothing here to work on, so a card would promise
-  // a task that does not exist.
   return (
     <>
-      <div
+      <section
         id="lesson-quiz"
         ref={panelRef}
-        className="nb-rule relative mt-[clamp(2rem,4vw,3rem)] scroll-mt-24 pt-4"
+        aria-labelledby="lesson-nq-h"
+        className="card relative mt-12 scroll-mt-[calc(var(--nav)+24px)]"
       >
         <Confetti trigger={burst} />
-        <p className="nb-slug">nothing to answer on this one</p>
-        <h2 className="mt-1.5 text-[clamp(1.2rem,1.05rem+0.7vw,1.55rem)]">
+        <h2 id="lesson-nq-h" className="h3">
           Read it all?
         </h2>
-        <p className="mt-2 max-w-[52ch] text-[0.98rem] leading-relaxed text-graphite">
-          Mark it complete and it counts toward the department, signed in or not.
+        <p className="small mt-2 max-w-[52ch] text-[15px]">
+          There&rsquo;s no quiz on this one. Mark it done and it counts toward the
+          department, signed in or not.
         </p>
-        <Button
-          className="mt-4"
-          variant="brand"
-          size="lg"
+        <button
+          type="button"
+          className="btn btn--go mt-5"
           onClick={() => persist(true)}
           disabled={pending || !ready}
           aria-busy={pending}
         >
           {pending ? "Saving…" : "Mark complete"}
-        </Button>
-      </div>
+        </button>
+      </section>
       {stickyCta}
     </>
   );
+}
+
+/**
+ * The score ring in the done panel. When the quiz was just passed it starts
+ * empty and fills on the next frame (900ms on --ease-enter, then the check
+ * draws); otherwise it renders full and still.
+ */
+function DoneRing({ animate }: { animate: boolean }) {
+  const [full, setFull] = React.useState(!animate);
+  React.useEffect(() => {
+    if (!animate) return;
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setFull(true));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
+  }, [animate]);
+  return <ProgressRing value={full ? 1 : 0} max={1} size={64} label="Lesson complete" />;
 }

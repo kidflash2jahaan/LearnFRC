@@ -5,6 +5,8 @@ import { useActionState } from "react";
 import { toast } from "sonner";
 import { replyToFeedback, type ReplyState } from "@/app/actions/feedback";
 import type { FeedbackItem } from "@/lib/feedback";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
 
 /** Rows rendered before the "+N more" tail. */
 const MAX_ROWS = 12;
@@ -23,20 +25,15 @@ function timeAgo(iso: string): string {
 /**
  * What people wrote in, and the box to write back from.
  *
- * A carbon-copy log: one message per ruled line, whether it can be answered and
- * the page it came from stamped above it in mono, the message itself in reading
- * type. No card chrome and no heading, because the drawer above supplies both.
+ * One message per row: whether it can be answered, the page it came from and
+ * when, then the message itself in reading type. No heading, because the
+ * panel above supplies it. Every state is a WORD in a chip ("Can be
+ * answered", "Anonymous", "Replied"), unambiguous read aloud or in greyscale.
  *
- * The old version leant on Lucide envelopes to say whether a message had an
- * address, had been answered, or was anonymous. This system has no icon set, so
- * every one of those states is now a WORD. That is not a downgrade: "anonymous"
- * and "replied" are unambiguous read aloud, printed in greyscale, or glanced at
- * by someone who has never seen the icon before.
- *
- * The stamp used to print the sender's email. It does not any more, and the
- * address never reaches this component at all: an admin answering feedback
- * needs to know that a reply will arrive, not who they are writing to, and
- * `replyToFeedback` re-reads the address server-side from the id in the form.
+ * The sender's email never reaches this component: an admin answering
+ * feedback needs to know that a reply will arrive, not who they are writing
+ * to, and `replyToFeedback` re-reads the address server-side from the id in
+ * the form.
  */
 export function FeedbackInbox({ items }: { items: FeedbackItem[] }) {
   const shown = items.slice(0, MAX_ROWS);
@@ -44,21 +41,21 @@ export function FeedbackInbox({ items }: { items: FeedbackItem[] }) {
 
   if (items.length === 0) {
     return (
-      <p className="nb-slug py-2">
-        Nothing in the box. Feedback lands here the moment someone sends it.
-      </p>
+      <EmptyState title="No feedback yet">
+        Messages land here the moment someone sends one.
+      </EmptyState>
     );
   }
 
   return (
     <div className="min-w-0">
-      <ul className="min-w-0">
+      <ul className="min-w-0 divide-y divide-line">
         {shown.map((item) => (
           <FeedbackRow key={item.id} item={item} />
         ))}
       </ul>
       {more > 0 ? (
-        <p className="nb-slug mt-3">
+        <p className="small mt-4">
           {more} older {more === 1 ? "message" : "messages"} not shown
         </p>
       ) : null}
@@ -84,43 +81,34 @@ function FeedbackRow({ item }: { item: FeedbackItem }) {
   const canReply = !replied && item.hasReplyAddress;
 
   return (
-    <li className="nb-hair py-4 first:border-t-0 first:pt-0">
-      <div className="flex items-start justify-between gap-3">
+    <li className="py-5 first:pt-0 last:pb-0">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0 flex-1">
-          {/* The stamp along the top of a filed message: whether it can be
-              answered, where it came from, when, and whether it has been
-              answered already. Slug-shaped, like every other identifier on the
-              site. The first line is set in ink when a reply will reach
-              someone and left grey when it will not, so the two cases are
-              apart at a glance as well as in words. */}
-          <p className="nb-slug flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-            {/* The state, not the mechanism behind it. What this line has to
-                answer is whether the Reply button below will appear, and
-                "has a reply address" answers a different question while
-                putting the word this panel exists to strip back on screen. */}
-            {item.hasReplyAddress ? (
-              <span className="text-ink">from / can be answered</span>
+          {/* Whether it can be answered, where it came from, when, and whether
+              it has been answered already. The state, not the mechanism: what
+              this line answers is whether the Reply button will appear. */}
+          <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            {replied ? (
+              <span className="chip chip--go">
+                <Led on size="sm" />
+                Replied
+              </span>
+            ) : item.hasReplyAddress ? (
+              <span className="chip chip--line">Can be answered</span>
             ) : (
-              <span>from / anonymous, no reply possible</span>
+              <span className="chip">Anonymous, no reply possible</span>
             )}
             {item.page ? (
-              <span className="min-w-0 max-w-full truncate" title={item.page}>
-                page / {item.page}
+              <span className="min-w-0 max-w-full truncate text-[14px] text-muted" title={item.page}>
+                From {item.page}
               </span>
             ) : null}
-            <span className="whitespace-nowrap">{timeAgo(item.createdAt)}</span>
-            {replied ? (
-              <span className="whitespace-nowrap font-bold text-ink">replied</span>
-            ) : null}
+            <span className="whitespace-nowrap text-[14px] text-muted">{timeAgo(item.createdAt)}</span>
           </p>
 
-          {/* Capped at the reading measure. The drawer is the full width of
-              the page, and a message set 140 characters to the line is a
-              message nobody finishes. */}
-          <p
-            className="mt-2 max-w-[68ch] break-words text-[0.98rem] leading-snug"
-            title={item.message}
-          >
+          {/* Capped at the reading measure: a message set 140 characters to
+              the line is a message nobody finishes. */}
+          <p className="mt-2.5 max-w-[68ch] break-words text-[16px] leading-[1.55]" title={item.message}>
             {item.message}
           </p>
         </div>
@@ -131,7 +119,7 @@ function FeedbackRow({ item }: { item: FeedbackItem }) {
             onClick={() => setComposing((v) => !v)}
             aria-expanded={composing}
             aria-controls={formId}
-            className="nb-btn-ghost nb-btn-sm shrink-0"
+            className="btn btn--line btn--sm shrink-0"
           >
             {composing ? "Cancel" : "Reply"}
           </button>
@@ -139,18 +127,16 @@ function FeedbackRow({ item }: { item: FeedbackItem }) {
       </div>
 
       {replied && item.replyBody ? (
-        <div className="nb-note mt-3 max-w-[68ch]">
-          <p className="nb-slug">what you sent back</p>
-          <p className="mt-1.5 break-words text-[0.92rem] leading-snug text-graphite">
-            {item.replyBody}
-          </p>
+        <div className="well mt-4 max-w-[68ch]">
+          <p className="label">What you sent back</p>
+          <p className="mt-1.5 break-words text-[15px] leading-[1.5]">{item.replyBody}</p>
         </div>
       ) : null}
 
       {canReply && composing ? (
-        <form id={formId} action={action} className="nb-field mt-3 max-w-2xl">
+        <form id={formId} action={action} className="field mt-4 max-w-2xl">
           <input type="hidden" name="id" value={item.id} />
-          <label className="nb-label" htmlFor={fieldId}>
+          <label className="field-label" htmlFor={fieldId}>
             Reply to the sender
           </label>
           <textarea
@@ -160,27 +146,23 @@ function FeedbackRow({ item }: { item: FeedbackItem }) {
             minLength={2}
             rows={3}
             aria-invalid={state?.error ? true : undefined}
-            className="nb-input min-h-[6rem]"
+            className="input min-h-[6rem]"
           />
-          {/* "app" appears nowhere else a reader can see on this site, and
-              what matters before writing is that this row is the end of the
-              exchange, not which client the recipient is not using. */}
-          <p className="nb-hint">
+          <p className="hint">
             It goes straight to their inbox from LearnFRC. There&rsquo;s no
             thread on the site, so this row is the whole conversation.
           </p>
-          {/* The toast is easy to miss if the drawer has scrolled: the failure
+          {/* The toast is easy to miss if the panel has scrolled: the failure
               is also printed against the field that caused it. */}
-          {state?.error ? <p className="nb-error mt-1">{state.error}</p> : null}
+          {state?.error ? <p className="error">{state.error}</p> : null}
           {/* One button, and no Cancel beside it: the control that opened this
-              form is still on the row above and already reads "Cancel", so a
-              second one would be two controls for one action. */}
-          <div className="mt-1">
+              form is still on the row above and already reads "Cancel". */}
+          <div className="mt-2">
             <button
               type="submit"
               disabled={pending}
               aria-busy={pending}
-              className="nb-btn nb-btn-sm"
+              className="btn btn--ink btn--sm"
             >
               {pending ? "Sending" : "Send reply"}
             </button>

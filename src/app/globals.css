@@ -2,661 +2,1547 @@
 @import "tw-animate-css";
 
 /* ====================================================================
-   THE NOTEBOOK SYSTEM
-   Contract: docs/NOTEBOOK-SYSTEM.md. Reference: ~/learnfrc-redesign/d12.html.
+   PIT LANE
+   The whole system for page owners is docs/DESIGN.md. Visual source of
+   truth: .claude-scratch/redesign/mockups/pit-lane/.
 
-   The whole site is one artifact: a student's FRC build binder,
-   photocopied and taped to a wall. Graph-paper ground, hand-ruled boxes,
-   kraft tape, mono part slugs, ballpoint annotations in the margin.
+   A light, cool pit floor, one green "robot enabled" accent, Funnel
+   Display for headings and Funnel Sans for everything else. Elevation is
+   a 1px border. A soft shadow only on a hovered linked card and on
+   floating overlays. No gradients, no glass, no tilts, no tape.
 
-   Six colours. One accent. One radius system. One theme.
-   Depth comes from the double rule and from tape, never from a blur.
-
-   Every class below is prefixed `nb-`. Eleven agents build pages on this
-   vocabulary, so each class carries a one-line note saying what it is for.
-   If a page needs a control that is not here, the control is missing from
-   the system: add it here, do not invent a local one.
+   Order of this file:
+     1. tokens (:root) and the Tailwind theme mapping
+     2. keyframes
+     3. base element styles
+     4. primitives (@layer components)
+     5. shared chrome (header, phone menu, palette, footer, menus)
+     6. COMPAT: every old nb-* class, restyled to Pit Lane
+     7. unlayered: compat neutralisers, reduced motion, perf mode, code
    ==================================================================== */
 
-/* There is no dark mode. `next-themes` still stamps `.dark` on <html>, and
-   Tailwind v4 would otherwise fall back to a `prefers-color-scheme` dark
-   variant, so any stray `dark:` utility left in a component would fire on a
-   dark-preference machine and punch a hole in the single theme. Point the
-   variant at a selector that never exists, and `dark:*` compiles to a dead
-   rule instead of a second visual language. */
-@custom-variant dark (&:where(.nb-no-dark-mode));
+/* One theme. `dark:` utilities compile to a rule that never matches. */
+@custom-variant dark (&:where(.no-dark-mode));
 
 /* ------------------------------------------------------------------ */
-/*  Tokens                                                             */
+/*  1. Tokens                                                          */
 /* ------------------------------------------------------------------ */
 :root {
-  /* --- the six palette values, and nothing else --- */
-  --paper:    #E6E8E3;   /* cool grey newsprint, the page ground */
-  --card:     #F5F6F2;   /* fresh index-card stock, every raised surface */
-  --ink:      #16181B;   /* marker black, all primary type and every border */
-  --graphite: #565C60;   /* pencil grey, secondary type only */
-  --blue:     #1B36C8;   /* ballpoint blue, THE single accent */
-  --kraft:    #C4A77D;   /* packing tape, decorative only, NEVER carries text */
+  /* colour */
+  --ground: #F3F6F4;        /* page background, a light cool pit floor */
+  --surface: #FFFFFF;       /* tiles, frames, inputs, quiz options */
+  --sunk: #E8EDEA;          /* pressed fills, wells, steppers, segmented track */
+  --line: #D6DED9;          /* 1px borders at rest */
+  --line-strong: #AAB8B0;   /* 1px borders on hover, dashed empty states */
+  --ink: #14201A;           /* text, the footer ground, ink buttons */
+  --muted: #56635C;         /* secondary text, 5.8:1 on the ground */
+  --go: #34C470;            /* THE accent: robot enabled. Fills only, ink text on it */
+  --go-step: #2DAE62;       /* --go on hover */
+  --go-ink: #137A40;        /* green text and links on light, 5.0:1 */
+  --go-soft: #DDF3E5;       /* correct answer fill, LED halo, selection */
+  --stop: #B4402F;          /* wrong answers, errors, destructive. A state, never decoration */
+  --stop-soft: #F8E6E2;
+  --night: #14201A;         /* dark bands and the footer */
+  --night-2: #1E2C25;       /* a raised surface on a dark band */
+  --night-line: #33443B;
+  --night-muted: #A9B8B0;   /* secondary text on night, 8:1 */
 
-  /* Derived. `--rule` is the inner hairline, `--grid` is the graph ruling. */
-  --rule: rgba(22, 24, 27, 0.30);
-  --grid: rgba(27, 54, 200, 0.055);
+  /* role tokens: dark bands re-point these, so components adapt */
+  --text: var(--ink);
+  --link: var(--go-ink);
+  --focus: var(--go-ink);
+  --stop-text: var(--stop);
 
-  /* One radius system: every box is "drawn by hand". Two different radii on
-     the same box (outer -a, inner -b) is what sells the hand-drawn look. */
-  --hand-a: 250px 14px 235px 16px / 16px 230px 14px 250px;
-  --hand-b: 232px 18px 250px 12px / 14px 242px 18px 236px;
-  --hand-s: 120px 8px 110px 9px / 9px 112px 8px 120px;   /* small controls */
+  /* type */
+  --f-display: var(--font-funnel-display), ui-sans-serif, system-ui, sans-serif;
+  --f-text: var(--font-funnel-sans), ui-sans-serif, system-ui, sans-serif;
+  --f-code: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* Offset ink drops. Not a blur: a photocopy misregistration. */
-  --drop-1: 2px 3px 0 rgba(22, 24, 27, 0.14);
-  --drop-2: 5px 7px 0 rgba(22, 24, 27, 0.20);
-  --drop-ink: 3px 3px 0 var(--ink);
+  --t-h1: clamp(40px, 4.6vw, 66px);
+  --t-h2: clamp(30px, 3.4vw, 48px);
+  --t-h3: clamp(21px, 1.7vw, 24px);
+  --t-h4: 18px;
+  --t-lead: clamp(18px, 1.4vw, 20px);
+  --t-body: 16px;
+  --t-small: 14px;
+  --t-label: 13px;
+  --t-prose: 18px;
 
-  --pad: clamp(1.1rem, 3.4vw, 2.2rem);   /* inside a box */
-  --gut: clamp(1.1rem, 4vw, 3.4rem);     /* page gutter */
-  --tap: 2.75rem;                        /* 44px minimum touch target */
+  /* shape */
+  --r-s: 10px;   /* small controls, chips' squares, avatars' frames */
+  --r-m: 14px;   /* buttons, inputs, quiz options, wells */
+  --r-l: 22px;   /* tiles, cards, frames, stills */
 
-  /* ---- Motion -------------------------------------------------------
-     Paper motion. A card lifts off the wall, a rule draws itself, ink
-     lands, a taped sheet straightens. Nothing loops, nothing breathes,
-     nothing floats while idle, and nothing overshoots, because paper and
-     a marker have no spring in them.
+  /* elevation: exactly two shadows exist */
+  --shadow-lift: 0 10px 24px rgba(20, 32, 26, 0.07);    /* a hovered linked card */
+  --shadow-float: 0 24px 60px rgba(20, 32, 26, 0.18);   /* palette, menus, toasts */
 
-     The one rule that outranks the look: anything a person triggers has
-     to start inside the first frame. `steps()` cannot do that, so it is
-     gone from every hover, press, focus and open, and survives in exactly
-     one place (--nb-step-expose, below) where the stutter is the point
-     and nobody is waiting on it.
+  /* layout */
+  --gut: 80px;            /* side gutter: 80 / 48 / 24 */
+  --col-gap: 24px;        /* the 12-column grid's gap */
+  --nav: 72px;            /* header height */
+  --padt: 120px;          /* section top padding */
+  --padb: 96px;           /* section bottom padding */
+  --card-pad: clamp(20px, 2.2vw, 28px);
+  --tap: 44px;            /* minimum touch target */
 
-     Twelve places should not invent twelve timings. These are the timings.
-     ------------------------------------------------------------------ */
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);          /* hover, press, colour */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);    /* things arriving */
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);     /* SMALL parts only: LEDs, ticks, indicators */
+  --m-in: 150ms;      /* hover in */
+  --m-out: 120ms;     /* hover out, the default transition */
+  --m-press: 90ms;    /* :active */
+  --m-spring: 320ms;  /* LED and indicator springs */
 
-  /* Three curves. All blunt: hard off the mark, short settle, no tail
-     that hangs around and no overshoot. */
-  --nb-ease-out:  cubic-bezier(0.2, 0.9, 0.3, 1);    /* everything a person triggers: hover, press, focus, open, arrive */
-  --nb-ease-move: cubic-bezier(0.65, 0, 0.35, 1);    /* something already on screen travelling from A to B */
-  --nb-ease-draw: cubic-bezier(0.33, 0.85, 0.25, 1); /* a stroke leaving a pen: fast off the mark, eased into the stop */
+  /* ---- compat: the old notebook token names, pointed at Pit Lane ---- */
+  --paper: var(--ground);
+  --card: var(--surface);
+  --graphite: var(--muted);
+  --blue: var(--go-ink);
+  --kraft: var(--sunk);
+  --rule: var(--line);
+  --grid: transparent;
+  --hand-a: var(--r-l);
+  --hand-b: var(--r-l);
+  --hand-s: var(--r-s);
+  --drop-1: 0 0 #0000;
+  --drop-2: 0 0 #0000;
+  --drop-ink: 0 0 #0000;
+  --pad: var(--card-pad);
+  --nb-ease-out: var(--ease);
+  --nb-ease-move: var(--ease);
+  --nb-ease-draw: var(--ease-enter);
+  --nb-step-expose: var(--ease);
+  --nb-t-press: var(--m-press);
+  --nb-t-hover: var(--m-out);
+  --nb-t-lift: 180ms;
+  --nb-t-enter: 300ms;
+  --nb-t-draw: 520ms;
+  --step: var(--ease);
+  --font-bricolage: var(--font-funnel-sans);
+  --font-space-mono: var(--font-funnel-sans);
+  --font-caveat: var(--font-funnel-sans);
 
-  /* The one surviving stepped easing. A sheet coming off a copier exposes
-     in passes, and `jump-start` puts the first pass on the FIRST frame, so
-     the page is visible immediately and then firms up. `steps(2, end)`,
-     which this replaces, showed nothing at all for the first half of its
-     duration: a stutter you have to wait for is just latency. */
-  --nb-step-expose: steps(2, jump-start);
-
-  /* Five durations, longest to shortest job. */
-  --nb-t-press: 90ms;    /* :active. Press feedback, and nothing slower than this */
-  --nb-t-hover: 140ms;   /* hover and focus on a link, tag, row, tab or nav item */
-  --nb-t-lift:  180ms;   /* the card lift. Fixed by docs/NOTEBOOK-SYSTEM.md, do not drift */
-  --nb-t-enter: 300ms;   /* an entrance: a card or a band arriving */
-  --nb-t-draw:  520ms;   /* a ruled line drawing itself across a heading */
-
-  /* Deprecated alias, now with ZERO callers: the three components that wrote
-     `ease-[var(--step)]` (the admin drawer, its caret, the blog desk index)
-     all name --nb-ease-out directly. Kept only so a stray `ease-[var(--step)]`
-     in unrebuilt markup still resolves to the right curve instead of to
-     nothing. Do not write it in new code, and delete it once the rebuild is
-     signed off. */
-  --step: var(--nb-ease-out);
-
-  /* shadcn/radix components read this. Zero, because nothing in the notebook
-     has a machined corner: shapes get their radius from --hand-*. */
-  --radius: 0px;
+  /* shadcn / radix read this */
+  --radius: var(--r-m);
 
   color-scheme: light;
-  accent-color: var(--blue);              /* native checkbox / radio / range */
+  accent-color: var(--go-ink);
+}
+
+@media (max-width: 1023px) {
+  :root { --gut: 48px; }
+}
+@media (max-width: 639px) {
+  :root {
+    --gut: 24px;
+    --col-gap: 16px;
+    --padt: 96px;
+    --padb: 64px;
+    --t-h1: clamp(34px, 9.4vw, 40px);
+    --t-prose: 17px;
+  }
 }
 
 /* ------------------------------------------------------------------ */
 /*  Tailwind v4 theme mapping                                          */
-/*  Left column: the notebook's own names, so pages can write           */
-/*  `bg-card text-ink border-ink text-graphite bg-blue`.                */
-/*  Right column: the semantic names shadcn/radix and existing markup   */
-/*  already use, remapped onto the six values so they resolve.          */
+/*  Pit Lane names first (bg-ground, text-muted, bg-go, border-line),  */
+/*  then the old names so unconverted utilities still resolve.         */
 /* ------------------------------------------------------------------ */
 @theme inline {
-  /* the six, addressable as utilities */
-  --color-paper: var(--paper);
-  --color-card: var(--card);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
-  --color-graphite: var(--graphite);
-  --color-blue: var(--blue);
-  --color-kraft: var(--kraft);
-  --color-rule: var(--rule);
+  --color-muted: var(--muted);
+  --color-go: var(--go);
+  --color-go-step: var(--go-step);
+  --color-go-ink: var(--go-ink);
+  --color-go-soft: var(--go-soft);
+  --color-stop: var(--stop);
+  --color-stop-soft: var(--stop-soft);
+  --color-night: var(--night);
+  --color-night-2: var(--night-2);
+  --color-night-line: var(--night-line);
+  --color-night-muted: var(--night-muted);
 
-  /* semantic aliases */
-  --color-background: var(--paper);
-  --color-background-2: var(--card);
+  /* compat: old names */
+  --color-paper: var(--ground);
+  --color-card: var(--surface);
+  --color-graphite: var(--muted);
+  --color-blue: var(--go-ink);
+  --color-kraft: var(--sunk);
+  --color-rule: var(--line);
+
+  /* semantic aliases (shadcn/radix markup) */
+  --color-background: var(--ground);
+  --color-background-2: var(--surface);
   --color-foreground: var(--ink);
   --color-card-foreground: var(--ink);
-  --color-popover: var(--card);
+  --color-popover: var(--surface);
   --color-popover-foreground: var(--ink);
-  --color-muted: var(--paper);              /* a recessed area on card stock */
-  --color-muted-foreground: var(--graphite);
-  --color-border: var(--rule);
-  --color-input: var(--rule);
-  --color-ring: var(--blue);
-  --color-primary: var(--blue);
-  --color-primary-foreground: var(--card);
-  --color-secondary: var(--card);
+  --color-muted-foreground: var(--muted);
+  --color-border: var(--line);
+  --color-input: var(--line);
+  --color-ring: var(--go-ink);
+  --color-primary: var(--go);
+  --color-primary-foreground: var(--ink);
+  --color-secondary: var(--surface);
   --color-secondary-foreground: var(--ink);
-  --color-accent: var(--blue);
-  --color-accent-foreground: var(--card);
-  /* The binder is printed in one colour. Status is carried by wording, weight
-     and a mark, never by a hue the palette does not own: success reads blue
-     because blue is the only accent, and warning/destructive read ink because
-     a stamped correction is black. Never signal state with colour alone. */
-  --color-success: var(--blue);
+  --color-accent: var(--go);
+  --color-accent-foreground: var(--ink);
+  --color-success: var(--go-ink);
   --color-warning: var(--ink);
-  --color-destructive: var(--ink);
-  --color-destructive-foreground: var(--card);
-  /* Legacy names, kept only so old utilities resolve to something legible
-     while pages are rebuilt. `--kraft` is deliberately NOT used here: it is
-     tape, it fails contrast, and it never carries text. */
+  --color-destructive: var(--stop);
+  --color-destructive-foreground: var(--surface);
   --color-gold: var(--ink);
-  --color-magenta: var(--blue);
+  --color-magenta: var(--go-ink);
 
-  /* Three faces with fixed jobs. */
-  --font-sans: var(--font-bricolage), "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-sans--font-variation-settings: "wdth" 100, "opsz" 14;
-  --font-display: var(--font-bricolage), "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-display--font-variation-settings: "wdth" 95, "opsz" 40;
-  --font-mono: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-pen: var(--font-caveat), "Segoe Script", cursive;
+  /* faces. `font-mono` is a COMPAT alias: on the old site it set numbers
+     and labels, so it now gives the display face's numerals. Real code
+     uses `font-code` (and <code>/<pre>/<kbd> get it by default). */
+  --font-sans: var(--f-text);
+  --font-display: var(--f-display);
+  --font-mono: var(--f-display);
+  --font-code: var(--f-code);
+  --font-pen: var(--f-text);
+  --default-mono-font-family: var(--f-code);
 
-  /* Hand-drawn radii as utilities, for the rare shape that is not a box. */
-  --radius-hand: var(--hand-a);
-  --radius-hand-alt: var(--hand-b);
-  --radius-hand-sm: var(--hand-s);
+  --radius-s: var(--r-s);
+  --radius-m: var(--r-m);
+  --radius-l: var(--r-l);
+  --radius-hand: var(--r-l);
+  --radius-hand-alt: var(--r-l);
+  --radius-hand-sm: var(--r-s);
 
-  --animate-shimmer: shimmer 1.6s linear infinite;
-}
+  --shadow-hover: var(--shadow-lift);
+  --shadow-overlay: var(--shadow-float);
 
-/* Drives `animate-shimmer` on loading placeholders. Background-position only,
-   so it never triggers layout or paint of anything around it. Zeroed by the
-   prefers-reduced-motion block at the bottom of this file. */
-@keyframes shimmer {
-  from { background-position: 200% 0; }
-  to   { background-position: -200% 0; }
-}
+  --ease-pit: var(--ease);
+  --ease-arrive: var(--ease-enter);
+  --ease-spring: var(--spring);
 
-/* Two-pass photocopier exposure. Used by the route transition and by any
-   surface that appears without travelling (a menu, a dialog). */
-@keyframes nb-expose {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  --animate-shimmer: skel-pulse 1.4s ease-in-out infinite alternate;
 }
 
 /* ------------------------------------------------------------------ */
-/*  The four paper motions                                             */
-/*                                                                     */
-/*  Every one of these is written with the INDEPENDENT transform        */
-/*  properties (`translate`, `rotate`, `scale`) rather than a           */
-/*  `transform` string. That matters: .nb-tilt already owns `transform`,*/
-/*  so a keyframe written as `transform: translateY(...)` would wipe a  */
-/*  card's resting angle the moment it played. Written this way they    */
-/*  compose, and a taped card arrives crooked and lands on ITS OWN      */
-/*  tilt, not on zero.                                                  */
-/*                                                                      */
-/*  None of them touches opacity, and that is deliberate. Paper does not */
-/*  fade in, and an entrance that starts at opacity 0 can strand content */
-/*  invisible the first time somebody drops it inside a container that   */
-/*  never scrolls. These land wrong-side-up at worst: a few pixels low.  */
+/*  2. Keyframes                                                       */
 /* ------------------------------------------------------------------ */
-
-/* nb-settle: a card or a band arriving, laid down onto the page. Use for
-   a section coming into view on scroll. Travel only, no rotation, so it
-   is safe on a full-bleed band whose corners would otherwise swing wide. */
-@keyframes nb-settle {
-  from { translate: 0 14px; }
-  to   { translate: 0 0; }
+@keyframes skel-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.985); } }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes led-pulse {
+  from { transform: scale(1); opacity: 0.55; }
+  to   { transform: scale(2.1); opacity: 0; }
 }
+@keyframes popnum { from { transform: translateY(6px) scale(0.9); opacity: 0.3; } }
+@keyframes head-line { from { border-bottom-color: transparent; } to { border-bottom-color: var(--line); } }
 
-/* nb-straighten: a taped item arriving. It goes up crooked and then gets
-   pushed square, the way you actually put a card on a wall. Composes with
-   .nb-tilt, so it settles onto that card's resting angle. */
-@keyframes nb-straighten {
-  from { rotate: -1.6deg; translate: 0 8px; }
-  to   { rotate: 0deg;    translate: 0 0; }
-}
+/* hero entrance, once on load */
+@keyframes enter-rise { from { transform: translateY(108%); } }
+@keyframes enter-fade { from { opacity: 0; transform: translateY(12px); } }
+@keyframes enter-settle { from { transform: scale(0.98); } }
+@keyframes enter-photo { from { transform: scale(1.06); } }
 
-/* nb-rule-draw: a ruled line drawing itself, left to right, the way a pen
-   crosses a straightedge. Put it on the element that IS the line (an hr, a
-   span, .nb-marker's blue stroke), and give that element
-   `transform-origin: left center`. Scales one axis only: no layout, no paint. */
-@keyframes nb-rule-draw {
-  from { scale: 0 1; }
-  to   { scale: 1 1; }
-}
-
-/* nb-ink: ink landing on a figure. The number comes down and stops dead,
-   which is what a stamp does. No bounce: a stamp does not bounce. */
-@keyframes nb-ink {
-  from { translate: 0 -5px; scale: 1.04; }
-  to   { translate: 0 0;    scale: 1; }
-}
-
-/* nb-rule-draw-y: the same stroke, drawn downwards. Only the reading rail's
-   margin pen needs it, and it exists because `scale` takes two numbers and a
-   vertical rule has to hold its width at 1 while its height grows. */
-@keyframes nb-rule-draw-y {
-  from { scale: 1 0; }
-  to   { scale: 1 1; }
-}
+/* compat keyframes: the old names stay defined. The paper motions are
+   now no-ops; the two that still mean something keep their meaning. */
+@keyframes nb-expose { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nb-settle { from { } to { } }
+@keyframes nb-straighten { from { } to { } }
+@keyframes nb-ink { from { } to { } }
+@keyframes shimmer { from { } to { } }
+@keyframes nb-rule-draw { from { scale: 0 1; } to { scale: 1 1; } }
+@keyframes nb-rule-draw-y { from { scale: 1 0; } to { scale: 1 1; } }
 
 /* ------------------------------------------------------------------ */
-/*  Base                                                               */
+/*  3. Base                                                            */
 /* ------------------------------------------------------------------ */
 @layer base {
-  * {
-    border-color: var(--rule);
-  }
+  * { border-color: var(--line); }
 
   html {
     height: 100%;
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    /* Cards are tilted a fraction of a degree, so their corners can poke past
-       the viewport. Clip at the ROOT: `clip` (not `hidden`) creates no scroll
-       container, so `position: sticky` and `position: fixed` still work,
-       including on iOS Safari. */
+    scroll-padding-top: calc(var(--nav) + 16px);
+    background: var(--ground);
+    color: var(--ink);
+    scrollbar-color: var(--line-strong) var(--ground);
+    /* `clip`, not `hidden`: no scroll container, so sticky and fixed still work */
     overflow-x: clip;
   }
 
-  /* Radix menus and dialogs lock scrolling with `body { overflow: hidden }`.
-     Because html clips overflow-x above, that never reaches the viewport; it
-     turns body into a scroll box instead, and the sticky navbar sticks to the
-     top of body, which is scrolled out of view. `clip` keeps body a plain box
-     (the lock still blocks wheel and touch scrolling on its own). */
-  html body[data-scroll-locked] {
-    overflow: clip !important;
-  }
+  /* Radix locks scroll with body overflow hidden; keep body a plain box so
+     the sticky header keeps sticking to the viewport. */
+  html body[data-scroll-locked] { overflow: clip !important; }
 
   body {
     margin: 0;
     min-height: 100dvh;
-    background-color: var(--paper);
-    /* 5mm graph paper, printed faintly in ballpoint blue */
-    background-image:
-      linear-gradient(to right, var(--grid) 1px, transparent 1px),
-      linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
-    background-size: 23px 23px;
-    color: var(--ink);
-    font-family: var(--font-bricolage), "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: clamp(1rem, 0.96rem + 0.18vw, 1.075rem);
-    line-height: 1.55;
-    font-variation-settings: "wdth" 100, "opsz" 14;
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--f-text);
+    font-size: var(--t-body);
+    line-height: 1.6;
+    font-weight: 400;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
-  /* Photocopier grain, laid over everything so the ink block overprints.
-     Fixed and pointer-events:none.
-
-     THE DARKENING IS PRE-BAKED, THERE IS NO BLEND MODE. There used to be
-     `mix-blend-mode: multiply` here, and it was the single most expensive
-     thing on the page. A blend mode makes this layer a backdrop reader:
-     the compositor cannot draw it as its own quad, it has to allocate an
-     off-screen render surface, draw everything underneath into it, read it
-     back and run the blend, on every scrolled frame. Chrome's own trace
-     named the reasons out loud, "blend mode" and "backdrop scope", 5328
-     render surfaces over 1224 frames on /guides. Without it: zero. None of
-     that is visible to a layout benchmark, which is why it survived.
-
-     Nothing is lost, because the two are the same arithmetic. Multiplying
-     a backdrop by BLACK at layer opacity o gives B x (1 - o), and normal-
-     compositing black at alpha o gives B x (1 - o) as well. So the noise
-     below is black, its alpha carries the turbulence, and feFuncA doubles
-     that alpha's contrast around its midpoint to put back the speckle the
-     old colour noise got from varying all four channels at once. Measured
-     against the same no-grain plate: paper darkens 2.15/255 with a speckle
-     sd of 0.94, where multiply gave 2.15 and 0.96. It is the same paper.
-
-     What is LEFT is one full-viewport translucent layer, which the GPU
-     composites for free and a machine with no GPU at all does not: with
-     software compositing this layer still costs about 9fps. If the site ever
-     has to serve that hardware, the fix is to move this exact background-image
-     onto `body` as a third background layer at `200px 200px` and delete this
-     rule. That costs nothing anywhere, but the grain then scrolls under the
-     content instead of over it, and the ink stops overprinting, which is a
-     change to the look and needs to be a decision, not a silent optimisation. */
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 90;
-    pointer-events: none;
-    opacity: 0.5;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='2' intercept='-0.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
-  }
-
-  h1, h2, h3 {
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    line-height: 0.98;
+  h1, h2, h3, h4 {
+    font-family: var(--f-display);
+    font-weight: 500;
     text-wrap: balance;
+    color: inherit;
   }
-  h1 { font-size: clamp(2.45rem, 0.2rem + 4.6vw, 4.35rem); font-variation-settings: "wdth" 92, "opsz" 72; }
-  h2 { font-size: clamp(1.85rem, 1.15rem + 2.5vw, 3.2rem);  font-variation-settings: "wdth" 95, "opsz" 40; }
-  h3 { font-size: clamp(1.08rem, 0.95rem + 0.55vw, 1.36rem); font-variation-settings: "wdth" 96, "opsz" 24; line-height: 1.06; }
-  h4, h5, h6 { font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
+  h1 { font-size: var(--t-h1); line-height: 1.02; letter-spacing: -0.03em; }
+  h2 { font-size: var(--t-h2); line-height: 1.06; letter-spacing: -0.025em; }
+  h3 { font-size: var(--t-h3); line-height: 1.2; letter-spacing: -0.012em; }
+  h4 { font-size: var(--t-h4); line-height: 1.3; letter-spacing: -0.01em; }
+  h5, h6 { font-family: var(--f-text); font-weight: 600; font-size: 16px; line-height: 1.35; }
 
   p { text-wrap: pretty; }
+  strong, b { font-weight: 600; }
 
-  /* Anchors land clear of the sticky header. */
-  :where(section, h2, h3, [id]) { scroll-margin-top: 5.5rem; }
+  :where(section, h2, h3, [id]) { scroll-margin-top: calc(var(--nav) + 24px); }
 
-  /* Focus is always visible: 2px blue, 2px offset. The outline follows the
-     element's own border-radius, so a focused nb-box keeps its hand-drawn
-     corners; do not set a radius here or focusing would reshape the element. */
   :focus-visible {
-    outline: 2px solid var(--blue);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 
-  ::selection { background: rgba(27, 54, 200, 0.20); color: var(--ink); }
+  ::selection { background: var(--go-soft); color: var(--ink); }
+  ::placeholder { color: var(--muted); opacity: 1; }
 
-  ::placeholder { color: var(--graphite); opacity: 1; }
+  input, textarea, select, button { font: inherit; color: inherit; caret-color: var(--go-ink); }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
 
-  * { scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
-  *::-webkit-scrollbar { width: 10px; height: 10px; }
-  *::-webkit-scrollbar-thumb {
-    background: var(--rule);
-    border: 3px solid transparent;
-    background-clip: content-box;
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    font: 500 12px/1 var(--f-text);
+    color: var(--muted);
+    background: var(--sunk);
+    border-radius: 6px;
+    padding: 5px 6px;
   }
+
+  code, pre { font-family: var(--f-code); }
+
+  hr { border: 0; border-top: 1px solid var(--line); }
+
+  img, svg, video { max-width: 100%; }
+
+  * { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 }
 
 /* ==================================================================== */
-/*  THE nb-* KIT                                                        */
-/*  In @layer components so Tailwind utilities (a later layer) win when  */
-/*  a call site overrides a kit property, e.g. `nb-box p-8`.             */
+/*  4. PRIMITIVES                                                        */
+/*  In @layer components, so a Tailwind utility on the same element wins. */
 /* ==================================================================== */
 @layer components {
 
-/* ---- 1. Page scaffolding ---------------------------------------- */
+/* ---- Layout ------------------------------------------------------ */
 
-/* nb-wrap: the page gutter. Every full-width band puts one of these inside it. */
-.nb-wrap {
-  width: min(1280px, 100% - (var(--gut) * 2));
+/* .wrap: the content edge. 1280px max, 80 / 48 / 24px gutters, equal both sides. */
+.wrap {
+  width: min(100% - 2 * var(--gut), 1280px);
   margin-inline: auto;
 }
 
-/* nb-scroll: the only sanctioned escape hatch for content wider than the
-   viewport (tables, code, wide diagrams). The page itself never scrolls sideways. */
-.nb-scroll {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  -webkit-overflow-scrolling: touch;
+/* .g12: the 12-column grid inside a .wrap. Place children with col-span-* / col-start-*. */
+.g12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
 }
 
-/* nb-rule: the 2px ink line that separates one section of the binder from the next. */
-.nb-rule { border-top: 2px solid var(--ink); }
+/* .section: one idea. Generous top and bottom padding. */
+.section { padding-block: var(--padt) var(--padb); }
+/* .section--screen: at least one screen tall (homepage-style sections). */
+.section--screen { min-height: 100svh; }
+/* .section--tight: a page body under a page header. */
+.section--tight { padding-block: clamp(40px, 5vw, 64px) var(--padb); }
 
-/* nb-hair: the 1px dashed hairline used inside a card, above a footer row, between list items. */
-.nb-hair { border-top: 1px dashed var(--rule); }
+/* .page: the top of a normal page, under the sticky header. */
+.page { padding-block: clamp(32px, 4vw, 56px) clamp(64px, 8vw, 120px); }
 
-/* ---- 2. Surfaces ------------------------------------------------- */
+/* .sechead: a section header row. h2 on the left 7 columns, lead on the right 5. */
+.sechead { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; margin-bottom: 40px; }
+.sechead > :first-child { grid-column: 1 / span 7; }
+.sechead > :nth-child(2) { grid-column: 8 / span 5; }
 
-/* nb-box: THE container primitive, a hand-ruled index card: 2px ink border at
-   one irregular radius, plus a second inset hairline at a different one. */
-.nb-box {
-  position: relative;
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-a);
-  background: var(--card);
+/* .split: text left on columns 1-6, UI right on columns 8-12. Never mirrored. */
+.split { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: start; }
+.split__text { grid-column: 1 / span 6; }
+.split__ui { grid-column: 8 / span 5; }
+.split--wide .split__text { grid-column: 1 / span 5; }
+.split--wide .split__ui { grid-column: 7 / span 6; }
+
+/* .measure: a readable line length for a block of copy */
+.measure { max-width: 66ch; }
+
+@media (max-width: 1023px) {
+  .sechead > :first-child, .sechead > :nth-child(2),
+  .split__text, .split__ui,
+  .split--wide .split__text, .split--wide .split__ui { grid-column: 1 / -1; }
+  .sechead { margin-bottom: 36px; }
+  .sechead > :nth-child(2) { margin-top: 16px; }
+  .split__ui { margin-top: 40px; }
 }
-.nb-box::after {
-  content: "";
-  position: absolute;
-  inset: 3px;
-  border: 1px solid var(--rule);
-  border-radius: var(--hand-b);
-  pointer-events: none;
+
+/* ---- Type -------------------------------------------------------- */
+.h1 { font: 500 var(--t-h1)/1.02 var(--f-display); letter-spacing: -0.03em; text-wrap: balance; }
+.h2 { font: 500 var(--t-h2)/1.06 var(--f-display); letter-spacing: -0.025em; text-wrap: balance; }
+.h3 { font: 500 var(--t-h3)/1.2 var(--f-display); letter-spacing: -0.012em; text-wrap: balance; }
+.h4 { font: 500 var(--t-h4)/1.3 var(--f-display); letter-spacing: -0.01em; }
+/* .lead: the paragraph under a heading */
+.lead { font-size: var(--t-lead); line-height: 1.5; color: var(--muted); max-width: 52ch; text-wrap: pretty; }
+/* .small: secondary text */
+.small { font-size: var(--t-small); line-height: 1.45; color: var(--muted); }
+/* .label: a short muted label: meta, a stat's unit, a column head */
+.label { font-size: var(--t-label); font-weight: 500; line-height: 1.3; color: var(--muted); }
+/* .num: a figure. Display face, tabular. Size it with a utility. */
+.num { font-family: var(--f-display); font-weight: 500; letter-spacing: -0.025em; font-variant-numeric: tabular-nums; line-height: 1; }
+.num--xl { font-size: clamp(36px, 3.4vw, 46px); }
+.num--l { font-size: 30px; }
+.text-soft { color: var(--muted); }
+
+/* ---- Buttons ----------------------------------------------------- */
+/* .btn + one of: --go (the one main action), --ink, --line (secondary),
+   --ghost (quiet), --night (secondary on a dark band), --danger.
+   Sizes: default 52px, --sm 44px, --lg 56px. --full for 100% width. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px;
+  border-radius: var(--r-m);
+  border: 1px solid transparent;
+  font: 500 16px/1.1 var(--f-text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform var(--m-out) var(--ease),
+    background-color var(--m-out) var(--ease),
+    border-color var(--m-out) var(--ease),
+    color var(--m-out) var(--ease);
+}
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn--go { background: var(--go); color: var(--ink); }
+.btn--ink { background: var(--ink); color: #fff; }
+.btn--line { background: var(--surface); color: var(--text); border-color: var(--line); }
+.btn--ghost { background: transparent; color: var(--text); }
+.btn--night { background: transparent; color: #fff; border-color: rgba(255, 255, 255, 0.42); }
+.btn--danger { background: var(--surface); color: var(--stop-text); border-color: var(--line); }
+/* .btn--apple: Sign in with Apple, in Apple's own black and system face */
+.btn--apple {
+  background: #000; color: #fff; border-color: #000;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-weight: 600;
+}
+.btn--sm { min-height: 44px; padding: 0 16px; font-size: 15px; border-radius: 12px; }
+.btn--lg { min-height: 56px; padding: 0 26px; font-size: 17px; }
+.btn--full { width: 100%; }
+.btn--icon { padding: 0; width: 44px; min-height: 44px; border-radius: 12px; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translateY(-1px); transition-duration: var(--m-in); }
+  .btn--go:hover { background: var(--go-step); }
+  .btn--ink:hover { background: #2A3A31; }
+  .btn--line:hover { border-color: var(--line-strong); background: color-mix(in srgb, var(--surface) 70%, var(--ground)); }
+  .btn--ghost:hover { background: var(--sunk); }
+  .btn--night:hover { border-color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn--danger:hover { border-color: var(--stop); background: var(--stop-soft); }
+}
+.btn:focus-visible { outline-offset: 3px; }
+.btn:active { transform: translateY(1px) scale(0.985); transition-duration: var(--m-press); }
+.btn:disabled, .btn[aria-disabled="true"] {
+  background: var(--sunk);
+  color: var(--muted);
+  border-color: var(--line);
+  transform: none;
+  cursor: not-allowed;
+}
+.btn--apple:disabled, .btn--apple[aria-disabled="true"] { background: #000; color: #fff; border-color: #000; opacity: 0.6; }
+.btn[aria-busy="true"] { cursor: progress; }
+
+/* .m-arrow: an arrow inside a button, .tlink, .tile, .rows link or .nudge
+   parent. It moves 3px on hover. Use <Arrow /> from ui/icons. */
+.m-arrow { width: 18px; height: 18px; flex: none; transition: transform var(--m-out) var(--ease), color var(--m-out) var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover .m-arrow,
+  .tlink:hover .m-arrow,
+  .nudge:hover .m-arrow,
+  .rows a:hover .m-arrow { transform: translateX(3px); transition-duration: var(--m-in); }
+  .nudge:hover .m-arrow--back { transform: translateX(-3px); }
+  .nudge:hover .m-arrow--out { transform: translate(2px, -2px); }
+  /* a back or out arrow keeps its own direction inside a row (tiles: below) */
+  .rows a:hover .m-arrow--back { transform: translateX(-3px); }
+  .rows a:hover .m-arrow--out { transform: translate(2px, -2px); }
 }
 
-/* nb-box-sm: the same card for something small (a chip, a stat, a numbered
-   marker), single-ruled at the small radius because a double rule at that
-   size is just noise. */
-.nb-box-sm {
-  position: relative;
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-s);
-  background: var(--card);
+/* ---- Links ------------------------------------------------------- */
+/* .link: a link in running text. Green, a faint hairline at rest, a full
+   line draws left to right on hover. .link--ink for ink-coloured links. */
+.link {
+  color: var(--link);
+  text-decoration: none;
+  font-weight: 500;
+  background:
+    linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat,
+    linear-gradient(color-mix(in srgb, currentColor 32%, transparent), color-mix(in srgb, currentColor 32%, transparent)) left 100% / 100% 1px no-repeat;
+  padding-bottom: 1px;
+  transition: background-size var(--m-out) var(--ease);
+}
+.link:hover, .link:focus-visible {
+  background-size: 100% 1.5px, 100% 1px;
+  background-position: left 100%, left 100%;
+  transition-duration: var(--m-in);
+}
+.link--ink { color: var(--text); }
+
+/* .tlink: a standalone text action, 44px tall. Put the words in a <span>
+   (the underline draws under it) and an <Arrow /> after it if it moves on. */
+.tlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 500;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.tlink > span:not(.led) {
+  background: linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size var(--m-out) var(--ease);
+}
+.tlink .m-arrow { width: 16px; height: 16px; }
+.tlink:hover > span:not(.led), .tlink:focus-visible > span:not(.led) {
+  background-size: 100% 1.5px;
+  background-position: left 100%;
+  transition-duration: var(--m-in);
+}
+.tlink--go { color: var(--link); }
+.tlink--muted { color: var(--muted); }
+.tlink--muted:hover { color: var(--text); }
+
+/* .uline: the same drawn underline on any element (its own hover) */
+.uline {
+  background: linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size var(--m-out) var(--ease);
+}
+.uline:hover, a:hover .uline, a:focus-visible .uline, button:hover .uline, button:focus-visible .uline {
+  background-size: 100% 1.5px;
+  background-position: left 100%;
+  transition-duration: var(--m-in);
 }
 
-/* nb-panel: one cell of a multi-panel box (a "how it works" strip). Siblings
-   are divided by a 2px ink rule that becomes a horizontal one on narrow screens. */
-.nb-panel {
+/* ---- Surfaces ---------------------------------------------------- */
+
+/* .card: a static box. Surface, 1px line, 22px radius, padding built in.
+   .card--flush drops the padding for a card whose parts pad themselves. */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  padding: var(--card-pad);
+}
+.card--flush { padding: 0; overflow: hidden; }
+
+/* .well: a recessed note inside a card or prose: an aside, an explanation */
+.well {
+  background: var(--sunk);
+  border-radius: var(--r-m);
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* .tile: a whole-card link. Lifts 2px, its border firms up, a soft shadow,
+   its .m-arrow nudges. .tile--ink is the one dark tile in a grid. */
+.tile {
   position: relative;
   display: flex;
   flex-direction: column;
-  padding: clamp(1.3rem, 2.6vw, 2.1rem);
-}
-.nb-panel + .nb-panel { border-left: 2px solid var(--ink); }
-@media (max-width: 860px) {
-  .nb-panel + .nb-panel { border-left: 0; border-top: 2px solid var(--ink); }
-}
-
-/* nb-slab: a full-bleed ballpoint-blue band, the one inverted surface. Card
-   stock is the text colour inside it; focus rings flip to card so they stay visible. */
-.nb-slab {
-  background: var(--blue);
-  color: var(--card);
-  border-block: 2px solid var(--ink);
-}
-.nb-slab :focus-visible { outline-color: var(--card); }
-.nb-slab .nb-hair { border-top-color: rgba(245, 246, 242, 0.42); }
-
-/* nb-surface: a floating sheet for menus, popovers, dialogs and the command
-   palette. Ink border, small hand radius, offset ink drop, never a blur. */
-.nb-surface {
-  background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-s);
-  box-shadow: var(--drop-ink);
-}
-
-/* nb-tape: a torn strip of kraft packing tape holding a card down. Decoration
-   only: it overlaps the card edge, never sits under text, and never carries meaning. */
-.nb-tape {
-  position: absolute;
-  width: 88px;
-  height: 24px;
-  background: var(--kraft);
-  opacity: 0.82;
-  clip-path: polygon(3% 12%, 97% 0%, 100% 88%, 6% 100%, 0% 46%);
-  box-shadow: inset 0 0 0 40px rgba(196, 167, 125, 0.35);
-  pointer-events: none;
-}
-
-/* ---- 3. Placement and motion ------------------------------------- */
-
-/* nb-tilt: a card that was never straightened when it went on the wall. Set
-   `--tilt` yourself, or use a preset; no two pieces on one screen share an angle. */
-.nb-tilt   { transform: rotate(var(--tilt, -0.8deg)); }
-.nb-tilt-1 { transform: rotate(-1.1deg); }
-.nb-tilt-2 { transform: rotate(0.55deg); }
-.nb-tilt-3 { transform: rotate(-0.45deg); }
-.nb-tilt-4 { transform: rotate(0.9deg); }
-
-/* nb-lift: A CARD LIFTING OFF THE PAGE. The one hover in the system. A taped
-   card straightens and rises 3px and the drop deepens, 180ms on the response
-   curve. It starts moving in the first frame, which the old `steps()` version
-   could not: two visible jumps read as a dropped frame, not as a stutter. */
-.nb-lift {
-  box-shadow: var(--drop-1);
+  min-width: 0;
+  padding: 20px 22px;
+  border-radius: var(--r-l);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-decoration: none;
   transition:
-    transform var(--nb-t-lift) var(--nb-ease-out),
-    box-shadow var(--nb-t-lift) var(--nb-ease-out);
+    transform var(--m-out) var(--ease),
+    border-color var(--m-out) var(--ease),
+    box-shadow var(--m-out) var(--ease);
 }
-/* Keyboard focus lifts on every device. Pointer hover is gated, because a
-   touch screen fires :hover on tap and would leave the card stuck up. */
-.nb-lift:focus-visible {
-  transform: rotate(0deg) translateY(-3px);
-  box-shadow: var(--drop-2);
+.tile .m-arrow { color: var(--muted); }
+.tile--ink { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tile--ink .small, .tile--ink .label { color: var(--night-muted); }
+.tile--ink .m-arrow { color: #fff; }
+
+/* .lift: the same hover on any other linked element (a row card, a photo card) */
+.lift { transition: transform var(--m-out) var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
+
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover, .lift:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-strong);
+    box-shadow: var(--shadow-lift);
+    transition-duration: 180ms;
+  }
+  .tile:hover .m-arrow { transform: translateX(3px); color: var(--text); }
+  .tile:hover .m-arrow--back { transform: translateX(-3px); }
+  .tile:hover .m-arrow--out { transform: translate(2px, -2px); }
+  .tile--ink:hover { border-color: var(--ink); }
+  .tile--ink:hover .m-arrow { color: var(--go); }
+}
+.tile:active, .lift:active { transform: scale(0.985); transition-duration: var(--m-press); }
+
+/* .frame: a window of real product UI (a quiz, a calculator, a dashboard).
+   .frame__bar on top (52px), .frame__body, .frame__foot. */
+.frame { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); overflow: hidden; }
+.frame__bar {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  min-height: 52px; padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px; color: var(--muted);
+}
+.frame__bar b, .frame__bar strong { font-weight: 500; color: var(--text); }
+/* a real heading in the bar (for screen-reader navigation) stays bar-sized */
+.frame__bar :is(h2, h3, h4) {
+  font: 500 13px/1.3 var(--f-text);
+  letter-spacing: 0;
+  color: var(--text);
+}
+.frame__body { padding: 28px; }
+.frame__foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  min-height: 56px; padding: 0 20px 0 28px;
+  border-top: 1px solid var(--line);
+}
+@media (max-width: 639px) {
+  .frame__body { padding: 18px; }
+  .frame__foot { padding: 0 14px 0 18px; }
+}
+
+/* ---- Dark band (night) ------------------------------------------- */
+/* .band-night: the ink ground. Re-points the role tokens so every
+   primitive inside it (buttons, links, inputs, LEDs) adapts by itself. */
+.band-night {
+  --text: #fff;
+  --muted: var(--night-muted);
+  --surface: var(--night-2);
+  --sunk: var(--night-2);
+  --line: var(--night-line);
+  --line-strong: #4C6055;
+  --link: var(--go);
+  --focus: var(--go);
+  --stop-text: #F19C8A;
+  background: var(--night);
+  color: var(--text);
+}
+.band-night .lead { color: #C9D4CE; }
+.band-night .btn--ink { background: #fff; color: var(--ink); }
+.band-night .btn:disabled, .band-night .btn[aria-disabled="true"] { background: var(--night-2); color: var(--night-muted); }
+.band-night ::selection { background: var(--go-soft); color: var(--ink); }
+
+/* .photo-band: a full-bleed photograph as a dark band (use <PhotoBand />).
+   At 1024+ the words sit on the quiet side of the photo; below that the
+   photo stacks on top and the words sit on the ink ground. */
+.photo-band {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  align-items: center;
+  min-height: clamp(540px, 78svh, 780px);
+  padding-block: clamp(72px, 9vw, 120px);
+}
+.photo-band__media { position: absolute; inset: 0; z-index: -1; background: #1b2420; overflow: hidden; }
+.photo-band__media img { object-fit: cover; }
+/* a flat ink tint, never a gradient, so white type holds 7:1 on the quiet side */
+.photo-band__media::after { content: ""; position: absolute; inset: 0; background: rgb(20 32 26 / var(--photo-tint, 0.2)); }
+.photo-band__text { grid-column: 8 / span 5; }
+.photo-band[data-side="left"] .photo-band__text { grid-column: 1 / span 5; }
+.photo-band .lead { color: #DCE4DF; }
+@media (max-width: 1023px) {
+  .photo-band { display: block; min-height: 0; padding-block: 0 var(--padb); }
+  .photo-band__media { position: relative; inset: auto; z-index: 0; aspect-ratio: 16 / 10; }
+  .photo-band__media::after { display: none; }
+  .photo-band__text, .photo-band[data-side="left"] .photo-band__text { grid-column: 1 / -1; padding-top: 48px; }
+  .photo-band .lead { color: #C9D4CE; }
+}
+
+/* .still: a framed trailer still or photo (use <Still />). Rounded, no
+   border, no caption ever. Linked stills zoom 1.03 inside their frame. */
+.still {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--r-l);
+  background: #1b2420;
+  aspect-ratio: var(--ratio, 16 / 9);
+}
+.still img { object-fit: cover; transition: transform 400ms var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  a.still:hover img, .still--link:hover img { transform: scale(1.03); transition-duration: 600ms; }
+}
+.still__play {
+  position: absolute; left: 50%; top: 50%;
+  width: 60px; height: 60px; margin: -30px 0 0 -30px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--go); color: var(--ink);
+  box-shadow: 0 0 0 6px rgba(52, 196, 112, 0.22);
+  transition: transform 280ms var(--spring), box-shadow 200ms var(--ease);
+}
+.still__play svg { width: 22px; height: 22px; margin-left: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  a.still:hover .still__play { transform: scale(1.08); box-shadow: 0 0 0 9px rgba(52, 196, 112, 0.26); }
+}
+a.still:active .still__play { transform: scale(0.94); transition-duration: var(--m-press); }
+
+/* ---- LED --------------------------------------------------------- */
+/* .led: the robot-enabled light. Off by default. On with .is-on on the
+   LED, or on any parent that is .is-on, [aria-current], [aria-pressed=true],
+   [aria-selected=true] or [aria-checked=true]. .led--pulse breathes while on
+   (live states only). .led--sm is 8px. Use <Led />. */
+.led {
+  position: relative;
+  display: inline-block;
+  width: 12px; height: 12px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1.5px var(--line-strong);
+  transition:
+    background-color 160ms var(--ease),
+    box-shadow 160ms var(--ease),
+    transform var(--m-spring) var(--spring);
+}
+.led--sm { width: 8px; height: 8px; }
+.led.is-on,
+.is-on > .led,
+[aria-current]:not([aria-current="false"]) > .led,
+[aria-pressed="true"] > .led,
+[aria-selected="true"] > .led,
+[aria-checked="true"] > .led {
+  background: var(--go);
+  box-shadow: inset 0 0 0 1.5px var(--go-ink), 0 0 0 4px var(--go-soft);
+}
+.band-night .led { background: var(--night-2); box-shadow: inset 0 0 0 1.5px #4C6055; }
+.band-night .led.is-on,
+.band-night .is-on > .led,
+.band-night [aria-current]:not([aria-current="false"]) > .led,
+.band-night [aria-pressed="true"] > .led,
+.band-night [aria-selected="true"] > .led {
+  background: var(--go);
+  box-shadow: inset 0 0 0 1.5px var(--go-ink), 0 0 0 4px rgba(52, 196, 112, 0.25);
+}
+.led--pulse.is-on::after {
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  background: var(--go);
+  animation: led-pulse 2.4s var(--ease-enter) infinite;
+}
+.led--stop.is-on { background: var(--stop); box-shadow: inset 0 0 0 1.5px #8A2F22, 0 0 0 4px var(--stop-soft); }
+.led--stop.led--pulse.is-on::after { background: var(--stop); }
+
+/* ---- Chips ------------------------------------------------------- */
+/* .chip: a small pill label (a topic, a difficulty, a status). 28px.
+   .chip--line on a sunk ground, .chip--go (earned / done), .chip--stop.
+   As a <button>/<a> it is a filter chip: 44px, and its pressed state is
+   an ink edge plus an LED (put a <Led /> first inside it). */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px; padding: 0 10px;
+  border-radius: 999px;
+  background: var(--sunk);
+  color: var(--text);
+  border: 1px solid transparent;
+  font: 500 13px/1.2 var(--f-text);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.chip--line { background: var(--surface); border-color: var(--line); }
+.chip--go { background: var(--go-soft); color: var(--ink); }
+.chip--stop { background: var(--stop-soft); color: #8A2F22; }
+.chip--ink { background: var(--ink); color: #fff; }
+button.chip, a.chip, .chip--btn {
+  min-height: 44px; padding: 0 16px;
+  background: var(--surface);
+  border-color: var(--line);
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform var(--m-out) var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
-  .nb-lift:hover {
-    transform: rotate(0deg) translateY(-3px);
-    box-shadow: var(--drop-2);
-  }
+  button.chip:hover, a.chip:hover, .chip--btn:hover { border-color: var(--line-strong); transform: translateY(-1px); transition-duration: var(--m-in); }
+}
+button.chip:active, a.chip:active, .chip--btn:active { transform: translateY(1px) scale(0.985); transition-duration: var(--m-press); }
+button.chip[aria-pressed="true"], a.chip[aria-current], .chip--btn[aria-pressed="true"], .chip--btn[data-on], .chip.is-on {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 0.5px var(--ink);
 }
 
-/* nb-route: the route transition, and the one place a stepped easing earns
-   its keep. Opacity only, deliberately: a transformed ancestor would become
-   the containing block for every `position: fixed` child and quietly break
-   sticky headers and modals on every navigation.
+/* ---- Lane: steps of a path, an LED per step on a connecting line --- */
+.lane { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.lane > li { position: relative; display: grid; grid-template-columns: 12px 1fr; gap: 14px; align-items: start; min-height: 40px; }
+.lane > li > .led { margin-top: 4px; }
+.lane > li::before { content: ""; position: absolute; left: 5px; top: 20px; bottom: -6px; width: 2px; border-radius: 2px; background: var(--line); }
+.lane > li:last-child::before { display: none; }
+.lane b { display: block; font-weight: 500; font-size: 15px; line-height: 1.3; }
+.lane small { display: block; font-size: 13px; line-height: 1.35; color: var(--muted); }
 
-   Two passes, `jump-start`, so the first pass lands on the first frame and
-   the page is on screen immediately. The old `steps(2, end)` showed nothing
-   for the first 70ms of a navigation, which is the worst possible moment to
-   spend on an effect. Shorter now, and it starts sooner.
+/* ---- Pips: a row of small progress pills (a certificate, a quiz) --- */
+.pips { display: grid; grid-template-columns: repeat(var(--pips, 14), minmax(0, 1fr)); gap: 5px; }
+.pips > i { display: block; height: 10px; border-radius: 5px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 200ms var(--ease); }
+.pips > i.is-on { background: var(--go); box-shadow: none; }
+.qpips { display: flex; gap: 6px; }
+.qpips > i { display: block; width: 28px; height: 6px; border-radius: 3px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); transition: background-color 200ms var(--ease), transform var(--m-spring) var(--spring); }
+.qpips > i.is-now { background: var(--ink); box-shadow: none; }
+.qpips > i.is-right { background: var(--go); box-shadow: none; }
+.qpips > i.is-wrong { background: var(--stop); box-shadow: none; }
 
-   FILL IS `backwards`, NOT `both`, AND THAT IS A PERFORMANCE DECISION.
-   `template.tsx` puts this class on a div that wraps the ENTIRE page, so
-   whatever Chrome does to this element it does to the whole document. A
-   filling opacity animation never leaves its "in effect" phase, and an
-   accelerated opacity animation that is in effect holds a render surface:
-   the compositor draws the whole page into an off-screen surface and then
-   composites that surface at opacity 1.0, on every scrolled frame, forever.
-   Measured on /guides with `both`: an "opacity animation" render surface on
-   334 of 334 frames. With `backwards`: zero. It is the same shape of cost as
-   the `mix-blend-mode` that used to be on `body::after`, just cheaper.
+/* ---- Forms ------------------------------------------------------- */
+/* .field: label, control, hint and error stacked with a 6px gap */
+.field { display: grid; gap: 6px; min-width: 0; }
+/* .field-label: the visible label above a control. Never a placeholder. */
+.field-label { font: 500 14px/1.35 var(--f-text); color: var(--text); }
+.field-label .opt-tag { font-weight: 400; color: var(--muted); }
+/* .hint: what a control expects */
+.hint { font-size: 14px; line-height: 1.45; color: var(--muted); }
+/* .error: what went wrong and how to fix it. Pair with aria-invalid on the control. */
+.error { display: block; font: 500 14px/1.45 var(--f-text); color: var(--stop-text); }
 
-   Nothing is lost. There is no `animation-delay` here, so `backwards` and
-   `both` are pixel-identical while the animation plays; `backwards` only
-   declines to keep holding the element hostage after it has finished. The
-   end state is opacity 1, which is already the div's base style, so the page
-   stays exactly where the animation left it. */
-.nb-route { animation: nb-expose var(--nb-t-hover) var(--nb-step-expose) backwards; }
-
-/* ---- 3b. Arrivals ------------------------------------------------ */
-/*
-   Four classes, one per keyframe. They are scroll-driven with `view()`, so
-   there is no IntersectionObserver, no `useEffect` and no "use client": a
-   Server Component page just puts the class on.
-
-   Two safety properties, both load-bearing:
-     - Transform only. If a timeline never runs, the element sits a few
-       pixels low. It is never invisible, and never at opacity 0.
-     - Before `@supports`, the animation is time-based and plays once on
-       load. A browser without scroll-driven animations still lands every
-       element at its end state.
-
-   Put these on a card or a band, not on a 3000px section: the `entry` range
-   is measured in element heights, so a very tall element animates for a very
-   long scroll.
-*/
-
-/* nb-reveal: A SECTION ARRIVING ON SCROLL. The default arrival.
-   nb-reveal-group: the same arrival across a row of children, dealt out one
-   after another. Put it on the grid, not on each card. */
-.nb-reveal,
-.nb-reveal-group > * { animation: nb-settle var(--nb-t-enter) var(--nb-ease-out) both; }
-
-/* nb-straighten: A TAPED ITEM STRAIGHTENING as it arrives. Use on a card that
-   also carries .nb-tilt / .nb-tape; it lands on that card's own angle. */
-.nb-straighten { animation: nb-straighten var(--nb-t-enter) var(--nb-ease-out) both; }
-
-/* nb-draw: A RULED LINE DRAWING ITSELF. Put it on the line, not on the box
-   around it: an <hr>, a <span>, the blue stroke on .nb-marker. */
-.nb-draw {
-  transform-origin: left center;
-  animation: nb-rule-draw var(--nb-t-draw) var(--nb-ease-draw) both;
+/* .input: text inputs, textareas and selects. 48px, 14px radius. */
+.input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  font: 400 16px/1.4 var(--f-text);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+@media (hover: hover) and (pointer: fine) { .input:hover:not(:focus):not(:disabled) { border-color: var(--line-strong); } }
+.input:focus { outline: none; border-color: var(--go-ink); box-shadow: 0 0 0 3px var(--go-soft); }
+.band-night .input:focus { border-color: var(--go); box-shadow: 0 0 0 3px rgba(52, 196, 112, 0.28); }
+.input:disabled { background: var(--sunk); color: var(--muted); cursor: not-allowed; }
+.input[aria-invalid="true"] { border-color: var(--stop); }
+.input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--stop-soft); }
+textarea.input { min-height: 8rem; line-height: 1.55; resize: vertical; }
+/* .select: an .input for a <select>, with a drawn chevron */
+.select, select.input {
+  appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%2356635C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 15px center;
 }
 
-/* nb-ink: INK LANDING ON A STAT. Put it on the figure itself, not the block:
-   .nb-count, .nb-stamp b, a table total. */
-.nb-ink { animation: nb-ink var(--nb-t-lift) var(--nb-ease-out) both; }
+/* .check: a checkbox or radio, custom drawn. Put it in a .choice row. */
+.check {
+  appearance: none;
+  flex: none;
+  width: 22px; height: 22px;
+  margin: 0;
+  display: inline-grid; place-items: center;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform var(--m-spring) var(--spring);
+}
+.check[type="radio"] { border-radius: 50%; }
+.check::after {
+  content: "";
+  width: 12px; height: 12px;
+  transform: scale(0);
+  transition: transform var(--m-spring) var(--spring);
+  background: var(--ink);
+  clip-path: polygon(14% 52%, 0 66%, 38% 100%, 100% 22%, 86% 8%, 38% 72%);
+}
+.check[type="radio"]::after { width: 10px; height: 10px; border-radius: 50%; clip-path: none; }
+.check:checked { background: var(--go); border-color: var(--go-ink); }
+.check:checked::after { transform: scale(1); }
+.check:active { transform: scale(0.9); }
+.check:disabled { background: var(--sunk); cursor: not-allowed; }
+/* .choice: a 44px row: a .check and its label text */
+.choice { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; font-size: 15px; line-height: 1.4; }
+.choice:has(.check:disabled) { color: var(--muted); cursor: not-allowed; }
 
-@supports (animation-timeline: view()) {
-  .nb-reveal, .nb-straighten, .nb-draw, .nb-ink,
-  .nb-reveal-group > * {
-    animation-timeline: view();
-    /* `auto` hands timing to the scroll position. A time duration here would
-       fight the range and finish early. */
-    animation-duration: auto;
-  }
-  .nb-reveal, .nb-straighten, .nb-reveal-group > * { animation-range: entry 0% entry 55%; }
-  .nb-draw { animation-range: entry 5% entry 70%; }
-  .nb-ink  { animation-range: entry 10% entry 50%; }
+/* .switch: an on/off control (role="switch"). The knob is the LED. */
+.switch {
+  position: relative;
+  display: inline-flex; align-items: center;
+  flex: none;
+  width: 52px; height: 32px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--line);
+  border: 0;
+  cursor: pointer;
+  transition: background-color 160ms var(--ease);
+}
+.switch::after {
+  content: "";
+  width: 26px; height: 26px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 32, 26, 0.2), inset 0 0 0 1px var(--line);
+  transition: translate var(--m-spring) var(--spring);
+}
+/* an invisible 44px hit area around the 32px track */
+.switch::before { content: ""; position: absolute; inset: -6px -4px; }
+.switch[aria-checked="true"] { background: var(--go); box-shadow: inset 0 0 0 1px var(--go-ink); }
+.switch[aria-checked="true"]::after { translate: 20px 0; }
+/* the 44px target around it */
+.switch-row { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; }
 
-  /* The stagger. Scroll-driven animations ignore animation-delay, so each
-     child gets a range shifted a little further into its own entry instead.
-     Six is the cap on purpose: past that the cards are off-screen anyway and
-     a longer cascade only makes the page feel slower. */
-  .nb-reveal-group > *:nth-child(1) { animation-range: entry 0%  entry 55%; }
-  .nb-reveal-group > *:nth-child(2) { animation-range: entry 5%  entry 60%; }
-  .nb-reveal-group > *:nth-child(3) { animation-range: entry 10% entry 65%; }
-  .nb-reveal-group > *:nth-child(4) { animation-range: entry 15% entry 70%; }
-  .nb-reveal-group > *:nth-child(5) { animation-range: entry 20% entry 75%; }
-  .nb-reveal-group > *:nth-child(n + 6) { animation-range: entry 25% entry 80%; }
+/* ---- Segmented control and tabs ---------------------------------- */
+/* .seg: a segmented control on a sunk track, the selected segment a white
+   pill that springs across. Use <Segmented />, which sets --n and --i. */
+.seg {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--sunk);
+}
+.seg > button, .seg > a {
+  position: relative; z-index: 1;
+  min-height: 44px; padding: 0 12px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 9px;
+  font-weight: 500; font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+  background: none; border: 0;
+  transition: color 200ms var(--ease);
+}
+.seg > button[aria-selected="true"], .seg > button[aria-checked="true"], .seg > a[aria-current] { color: var(--text); }
+.seg > button:hover, .seg > a:hover { color: var(--text); }
+.seg__ind {
+  position: absolute; top: 4px; bottom: 4px; left: 4px;
+  width: calc((100% - 8px) / var(--n, 3));
+  border-radius: 9px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(20, 32, 26, 0.12);
+  transform: translateX(calc(var(--i, 0) * 100%));
+  transition: transform 260ms var(--spring);
+  pointer-events: none;
+}
+.band-night .seg__ind { background: var(--night-line); }
 
-  /* nb-meter-draw: THE ONE PLACE .nb-draw CANNOT DRIVE ITSELF.
-     Put this on the .nb-meter trough when its bar carries .nb-draw.
+/* .tabs: page-level tabs as a row of links or buttons with a green bar
+   under the current one. For a small in-card switch use .seg. */
+.tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs > a, .tabs > button {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 48px;
+  font-weight: 500; font-size: 15px;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+  background: none; border: 0; padding: 0;
+  transition: color var(--m-out) var(--ease);
+}
+.tabs > a::after, .tabs > button::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: var(--go); border-radius: 2px;
+  transform: scaleX(0); transition: transform 260ms var(--spring);
+}
+.tabs > a:hover, .tabs > button:hover { color: var(--text); }
+.tabs > [aria-current]:not([aria-current="false"]), .tabs > [aria-selected="true"] { color: var(--text); }
+.tabs > [aria-current]:not([aria-current="false"])::after, .tabs > [aria-selected="true"]::after { transform: scaleX(1); }
 
-     `.nb-meter` is `overflow: hidden`, which is what clips the blue fill to the
-     trough's hand-drawn corners. In CSS that also makes it a scroll container,
-     and `view()` resolves against the nearest one, so the bar was measuring its
-     entry into the 13px box it already fills: progress pinned at 50%, fully
-     drawn, forever. Measured live: source DIV.nb-meter, progress 49.9112%, on a
-     bar 960px below the fold.
+/* ---- Stepper ----------------------------------------------------- */
+/* .stepper: a number with a minus and a plus. Use <Stepper />. */
+.stepper__box {
+  display: grid; grid-template-columns: 44px 1fr 44px; align-items: center;
+  border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+}
+.stepper__box:focus-within { border-color: var(--go-ink); box-shadow: 0 0 0 3px var(--go-soft); }
+.stepper__box button {
+  height: 44px; display: grid; place-items: center;
+  color: var(--text); background: none; border: 0; border-radius: 12px;
+  transition: transform 260ms var(--spring), background-color var(--m-out) var(--ease);
+}
+.stepper__box button svg { width: 16px; height: 16px; }
+.stepper__box button:hover:not(:disabled) { background: var(--sunk); }
+.stepper__box button:active:not(:disabled) { transform: scale(0.88); transition-duration: var(--m-press); }
+.stepper__box button:disabled { color: var(--line-strong); }
+.stepper__box input {
+  width: 100%; min-width: 0; border: 0; background: transparent; text-align: center;
+  font: 500 20px/1 var(--f-display); font-variant-numeric: tabular-nums;
+  outline: 0; -moz-appearance: textfield; appearance: textfield;
+}
+.stepper__box input::-webkit-outer-spin-button, .stepper__box input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-     The fix is to measure the thing that actually enters the page. The trough
-     names a view timeline, resolved against ITS nearest scroll container, which
-     is the document, and the bar animates on that name instead. Nothing else
-     changes: duration stays `auto` and the range stays the one .nb-draw sets.
+/* ---- Progress ---------------------------------------------------- */
+/* .meter: a progress bar. Always print the figure beside it. */
+.meter { position: relative; height: 8px; overflow: hidden; border-radius: 999px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
+.meter__bar { display: block; height: 100%; border-radius: inherit; background: var(--go); transition: width 600ms var(--ease-enter); }
+.meter--l { height: 12px; }
 
-     Opt-in on purpose. Twenty files use .nb-meter and none of the others should
-     move; a progress bar you are reading is not a place to spend motion. */
-  .nb-meter-draw { view-timeline-name: --nb-meter; }
-  .nb-meter-draw > .nb-draw { animation-timeline: --nb-meter; }
+/* .ring: a progress ring (use <ProgressRing />) */
+.ring { display: block; flex: none; }
+.ring circle { fill: none; }
+.ring .ring__track { stroke: var(--sunk); }
+.ring .ring__fill { stroke: var(--go); stroke-linecap: round; transform: rotate(-90deg); transform-origin: center; transition: stroke-dashoffset 900ms var(--ease-enter); }
+.ring .ring__check { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- Lists, rows, tables ----------------------------------------- */
+/* .rows: a list of links as full-width rows (calculators, sources, modules).
+   <ul class="rows"><li><a><span>Gear Ratio</span><Arrow /></a></li></ul> */
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.rows > li > a, .rows > li > button, .rows > a {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  width: 100%;
+  min-height: 56px; padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--text); text-decoration: none; font-weight: 500;
+  background: none; border-inline: 0; border-top: 0; text-align: left;
+}
+.rows > li > a > span:first-child:not(.led), .rows > li > button > span:first-child:not(.led), .rows > a > span:first-child:not(.led) {
+  background: linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size var(--m-out) var(--ease);
+}
+.rows a .m-arrow, .rows button .m-arrow { color: var(--muted); }
+.rows > li > a:hover > span:first-child:not(.led), .rows > li > a:focus-visible > span:first-child:not(.led),
+.rows > a:hover > span:first-child:not(.led), .rows > li > button:hover > span:first-child:not(.led) {
+  background-size: 100% 1.5px; background-position: left 100%; transition-duration: var(--m-in);
+}
+.rows a:hover .m-arrow { color: var(--text); }
+.rows .row-meta { font-size: 14px; font-weight: 400; color: var(--muted); white-space: nowrap; }
+
+/* .disclosure: a <summary> row for a <details>. Put a <Caret /> last inside
+   it; the caret turns over while the details is open. */
+.disclosure {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  min-height: 52px;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 500;
+}
+.disclosure::-webkit-details-marker { display: none; }
+.disclosure .caret { flex: none; transition: rotate var(--m-out) var(--ease); }
+details[open] > .disclosure .caret { rotate: 180deg; }
+
+/* .scroll-x: the one escape hatch for content wider than the screen */
+.scroll-x { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+
+/* .table: data. Muted head, 1px rules, tabular figures. Put it in .scroll-x. */
+.table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.table th {
+  text-align: left; padding: 10px 16px 10px 0;
+  font-size: 13px; font-weight: 500; color: var(--muted);
+  border-bottom: 1px solid var(--line-strong);
+  white-space: nowrap;
+}
+.table td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+/* a row header (<th scope="row">) reads as the row's name, not a column head */
+.table tbody th {
+  padding: 12px 16px 12px 0;
+  font-size: 15px; font-weight: 500; color: var(--text);
+  border-bottom: 1px solid var(--line);
+  white-space: normal; vertical-align: middle;
+}
+.table tbody tr { transition: background-color var(--m-out) var(--ease); }
+.table tbody tr:hover { background: color-mix(in srgb, var(--sunk) 55%, transparent); }
+.table .num-col { text-align: right; }
+/* .table--boxed: the table inside a .card--flush, with side padding */
+.table--boxed th:first-child, .table--boxed td:first-child { padding-left: 20px; }
+.table--boxed th:last-child, .table--boxed td:last-child { padding-right: 20px; }
+
+/* ---- Empty states and skeletons ---------------------------------- */
+/* .empty: honest empty state: a dashed edge, an LED that is off, what to
+   do next. Use <EmptyState />. */
+.empty {
+  display: grid; grid-template-columns: 12px 1fr; gap: 6px 16px; align-items: start;
+  padding: 22px 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-l);
+  color: var(--muted);
+}
+.empty > .led { margin-top: 6px; }
+.empty__title { font: 500 16px/1.4 var(--f-text); color: var(--text); }
+.empty__body { font-size: 15px; line-height: 1.5; }
+.empty__act { grid-column: 2; margin-top: 10px; justify-self: start; }
+
+/* .skel: a loading block. A flat pulse, still under reduced motion. */
+.skel { display: block; background: var(--sunk); border-radius: var(--r-s); animation: skel-pulse 1.4s ease-in-out infinite alternate; }
+
+/* ---- Quiz (shared by the homepage and the lesson) ---------------- */
+.q__text { font: 500 20px/1.3 var(--f-display); letter-spacing: -0.01em; margin-bottom: 16px; text-wrap: pretty; }
+.q__opts { display: grid; gap: 10px; }
+.opt {
+  position: relative;
+  display: grid; grid-template-columns: 28px 1fr 22px; gap: 12px; align-items: center;
+  width: 100%; min-height: 56px; padding: 12px 14px;
+  text-align: left; line-height: 1.35; font-size: 15.5px;
+  color: var(--text);
+  border-radius: var(--r-m); border: 1px solid var(--line); background: var(--surface);
+  transition: border-color var(--m-out) var(--ease), background-color var(--m-out) var(--ease), transform var(--m-out) var(--ease);
+}
+.opt__key {
+  width: 28px; height: 28px; border-radius: 8px;
+  display: grid; place-items: center;
+  font: 500 13px/1 var(--f-text); color: var(--muted); background: var(--sunk);
+  transition: background-color 160ms var(--ease), color 160ms var(--ease), transform var(--m-spring) var(--spring);
+}
+.opt__mark { width: 22px; height: 22px; }
+.opt__mark path { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; }
+@media (hover: hover) and (pointer: fine) {
+  .q:not(.is-done) .opt:hover:not(:disabled) { border-color: var(--line-strong); transform: translateY(-1px); transition-duration: var(--m-in); }
+}
+.q:not(.is-done) .opt:active:not(:disabled) { transform: translateY(1px) scale(0.985); transition-duration: var(--m-press); }
+.opt[aria-pressed="true"], .opt.is-picked { border-color: var(--ink); box-shadow: inset 0 0 0 0.5px var(--ink); }
+.q.is-done .opt { cursor: default; }
+.opt.is-right { border-color: var(--go-ink); background: var(--go-soft); box-shadow: none; }
+.opt.is-right .opt__key { background: var(--go); color: var(--ink); transform: scale(1.08); }
+.opt.is-right .mk-ok { stroke: var(--go-ink); stroke-dashoffset: 0; transition: stroke-dashoffset 420ms var(--ease-enter) 80ms; }
+.opt.is-wrong { border-color: var(--stop); background: var(--stop-soft); box-shadow: none; }
+.opt.is-wrong .opt__key { background: var(--stop); color: #fff; }
+.opt.is-wrong .mk-no { stroke: var(--stop); stroke-dashoffset: 0; transition: stroke-dashoffset 300ms var(--ease-enter); }
+.q.is-done .opt:not(.is-right):not(.is-wrong) { opacity: 0.62; }
+.q__why { margin-top: 14px; padding: 14px 16px; border-radius: var(--r-m); background: var(--sunk); font-size: 15px; line-height: 1.5; }
+.q__why[hidden] { display: none; }
+.q__why.is-in { animation: rise 360ms var(--ease-enter); }
+
+/* ---- Prose: lesson and article bodies (the markdown renderer) ----- */
+/* 18px / 1.7 on a 66ch measure. Every element the parser can emit. */
+.prose {
+  max-width: 66ch;
+  font-size: var(--t-prose);
+  line-height: 1.7;
+  color: var(--text);
+}
+.prose > * + * { margin-top: 1.05em; }
+.prose h2 {
+  font: 500 30px/1.15 var(--f-display); letter-spacing: -0.02em;
+  margin-top: 56px; scroll-margin-top: calc(var(--nav) + 24px); text-wrap: balance;
+}
+.prose h3 { font: 500 21px/1.3 var(--f-display); letter-spacing: -0.01em; margin-top: 36px; }
+.prose h4 { font: 600 18px/1.4 var(--f-text); margin-top: 28px; }
+.prose > h2 + *, .prose > h3 + *, .prose > h4 + * { margin-top: 10px; }
+.prose > :first-child { margin-top: 0; }
+.prose strong { font-weight: 600; }
+.prose em { font-style: italic; }
+.prose a:not([class]), .prose a.prose-link {
+  color: var(--link); font-weight: 500; text-decoration: none;
+  background:
+    linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat,
+    linear-gradient(color-mix(in srgb, currentColor 32%, transparent), color-mix(in srgb, currentColor 32%, transparent)) left 100% / 100% 1px no-repeat;
+  padding-bottom: 1px;
+  transition: background-size var(--m-out) var(--ease);
+}
+.prose a:not([class]):hover, .prose a.prose-link:hover { background-size: 100% 1.5px, 100% 1px; background-position: left 100%, left 100%; }
+.prose ul, .prose ol { padding-left: 0; list-style: none; display: grid; gap: 10px; }
+.prose ul > li { position: relative; padding-left: 24px; }
+.prose ul > li::before {
+  content: ""; position: absolute; left: 4px; top: 0.72em;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--go); box-shadow: 0 0 0 1.5px var(--go-ink);
+}
+.prose ol { counter-reset: pl; }
+.prose ol > li { position: relative; padding-left: 32px; counter-increment: pl; }
+.prose ol > li::before {
+  content: counter(pl); position: absolute; left: 0; top: 0.18em;
+  width: 22px; height: 22px; border-radius: 7px;
+  display: grid; place-items: center;
+  font: 500 12.5px/1 var(--f-text); font-variant-numeric: tabular-nums;
+  color: var(--muted); background: var(--sunk);
+}
+.prose li > ul, .prose li > ol { margin-top: 10px; }
+.prose blockquote {
+  padding: 16px 20px;
+  border-radius: var(--r-m);
+  background: var(--sunk);
+  color: var(--text);
+  font-size: 0.94em;
+}
+.prose hr { border: 0; border-top: 1px solid var(--line); margin-block: 40px; }
+.prose table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; line-height: 1.5; }
+.prose th { text-align: left; padding: 10px 16px 10px 0; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+.prose td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.prose :not(pre) > code {
+  font-family: var(--f-code); font-size: 0.86em;
+  padding: 0.12em 0.36em;
+  background: var(--sunk);
+  border-radius: 6px;
+}
+.prose pre {
+  overflow-x: auto;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  font-size: 14px;
+  line-height: 1.6;
+}
+.prose pre code { font-family: var(--f-code); font-size: 14px; background: none; padding: 0; }
+.prose img { border-radius: var(--r-m); }
+.prose figure { margin-inline: 0; }
+
+/* ---- Hero entrance (once on load) -------------------------------- */
+/* Put .enter on the hero. <EnterTitle> splits the h1 into masked words
+   that rise; [data-enter-item] (values 1-6 for order) fade up 12px after
+   it; [data-enter-media] settles from .98. Nothing else on a page enters. */
+.enter-title .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+.enter-title .w > span { display: inline-block; animation: enter-rise 700ms var(--ease-enter) backwards; animation-delay: calc(var(--i, 0) * 40ms); }
+.enter [data-enter-item] { animation: enter-fade 520ms var(--ease-enter) backwards; animation-delay: calc(420ms + var(--n, 0) * 60ms); }
+.enter [data-enter-item="2"] { --n: 1; }
+.enter [data-enter-item="3"] { --n: 2; }
+.enter [data-enter-item="4"] { --n: 3; }
+.enter [data-enter-item="5"] { --n: 4; }
+.enter [data-enter-item="6"] { --n: 5; }
+.enter [data-enter-media] { animation: enter-settle 900ms var(--ease-enter) backwards; }
+.enter [data-enter-photo] img { animation: enter-photo 1100ms var(--ease-enter) backwards; }
+
+/* ---- Misc helpers ------------------------------------------------ */
+.vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* .skip: the keyboard skip link, first focus on every page */
+.skip {
+  position: fixed; left: 16px; top: 12px; z-index: 100;
+  background: var(--ink); color: #fff;
+  padding: 12px 16px; border-radius: var(--r-s);
+  text-decoration: none; font-weight: 500;
+  transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* .avatar: a person's initials in a circle */
+.avatar {
+  display: grid; place-items: center; overflow: hidden; flex: none;
+  border-radius: 999px;
+  background: var(--sunk);
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: 600 13px/1 var(--f-text);
+  letter-spacing: 0.01em;
 }
 
-/* ---- 3c. Scroll readouts ----------------------------------------- */
-/*
-   nb-progress-x / nb-progress-y: A RULE THAT REPORTS HOW FAR DOWN THE SHEET
-   YOU ARE. Two of them exist: the ballpoint line across the very top of the
-   page (x), and the pen overprint down the lesson margin (y).
+/* ==================================================================== */
+/*  5. SHARED CHROME                                                     */
+/* ==================================================================== */
 
-   These are NOT arrivals. An arrival plays once and is over; this answers the
-   reader's own scroll, frame for frame, and is only ever as far along as they
-   are. It uses `scroll(root)`, not `view()`: `view()` measures ONE element's
-   pass through the scrollport, and neither of these elements travels at all,
-   because both are pinned. `scroll(root)` names the document scroller
-   explicitly rather than letting `nearest` resolve up an ancestor chain that,
-   for a `position: fixed` bar, is not the thing being scrolled.
+/* .wordmark: learn + FRC in the rounded green box. Funnel Display 700. */
+.wordmark {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 44px; flex: none;
+  color: var(--text); text-decoration: none; white-space: nowrap;
+  font-family: var(--f-display);
+}
+.wordmark__learn { font: 700 1em/1 var(--f-display); letter-spacing: -0.04em; }
+.wordmark__frc {
+  font: 700 0.66em/1 var(--f-display); letter-spacing: 0.01em;
+  background: var(--go); color: var(--ink);
+  border-radius: 0.3em; padding: 0.33em 0.4em 0.27em;
+  transform: translateY(-0.04em);
+  transition: transform 260ms var(--spring);
+}
+.wordmark:hover .wordmark__frc { transform: translateY(-0.04em) scale(1.06); }
 
-   WHY THIS IS CSS AND NOT `useScroll`. Both bars used to be framer-motion
-   `motion.div`s, and the top one lives in the ROOT LAYOUT, so the animation
-   runtime was in the first-load bundle of every page on the site: measured at
-   124 kB raw / 41 kB gzip, to draw a 3px line. It also put a scroll subscriber
-   and a rAF loop on the main thread of every page, which is the thread that is
-   busy during exactly the navigations when scrolling most needs to stay smooth.
-   A scroll timeline runs off the main thread and costs no bytes. This is the
-   same argument `components/motion/primitives.tsx` makes about reveals, and
-   these two bars are the last two places it had not been applied.
-
-   THE BASE STATE IS UNDRAWN, which is the safe direction. A browser without
-   scroll-driven animations gets no bar at all rather than a full one lying
-   about the reader's position, and both bars are `aria-hidden` decoration
-   whose information is available in words elsewhere on the page. */
-.nb-progress-x { transform-origin: left center; scale: 0 1; }
-.nb-progress-y { transform-origin: center top;  scale: 1 0; }
-
+/* the header */
+.site-head {
+  position: sticky; top: 0; z-index: 40;
+  height: var(--nav);
+  background: var(--ground);
+  border-bottom: 1px solid transparent;
+}
 @supports (animation-timeline: scroll()) {
-  /* Longhands, not the `animation` shorthand: `auto` is only a legal duration
-     on a progress-based timeline, and a shorthand carrying it is thrown away
-     wholesale by any parser that disagrees. The arrivals above set duration the
-     same way for the same reason.
+  .site-head {
+    animation-name: head-line;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 48px;
+  }
+}
+.site-head__row { height: 100%; display: flex; align-items: center; gap: 40px; }
+.site-head__links { display: flex; align-items: center; gap: 28px; }
+.site-link {
+  position: relative;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px;
+  font: 500 15px/1 var(--f-text);
+  color: var(--muted);
+  text-decoration: none;
+  background: none; border: 0; padding: 0;
+  transition: color var(--m-out) var(--ease);
+}
+.site-link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: right;
+  transition: transform var(--m-out) var(--ease);
+}
+.site-link:hover, .site-link[data-state="open"] { color: var(--text); transition-duration: var(--m-in); }
+.site-link:hover::after { transform: scaleX(1); transform-origin: left; transition-duration: var(--m-in); }
+.site-link[aria-current="page"], .site-link[data-active] { color: var(--text); }
+.site-link[aria-current="page"]::after { height: 2px; transform: none; background: var(--go); }
+.site-link .caret { transition: rotate var(--m-out) var(--ease); }
+.site-link[data-state="open"] .caret { rotate: 180deg; }
+.site-link__new { font: 500 11px/1 var(--f-text); color: var(--go-ink); transform: translateY(-6px); }
+.site-head__end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 
-     `linear`, and it has to be: this maps scroll position to line length, so
-     any easing here would make the bar disagree with the scrollbar next to it.
+.search-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  min-height: 44px; padding: 0 10px 0 14px;
+  border-radius: 12px; background: var(--surface); border: 1px solid var(--line);
+  color: var(--muted); font-size: 15px;
+  transition: border-color var(--m-out) var(--ease), transform var(--m-out) var(--ease), color var(--m-out) var(--ease);
+}
+.search-btn svg { width: 17px; height: 17px; flex: none; }
+@media (hover: hover) and (pointer: fine) { .search-btn:hover { border-color: var(--line-strong); color: var(--text); transform: translateY(-1px); } }
+.search-btn:active { transform: translateY(1px) scale(0.985); transition-duration: var(--m-press); }
 
-     NO FILL MODE. A scroll timeline has no before or after phase to fill, and
-     the note on .nb-route explains what a needlessly filling animation costs. */
+.menu-btn {
+  display: none;
+  width: 44px; height: 44px; border-radius: 12px;
+  align-items: center; justify-content: center;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  transition: transform var(--m-out) var(--ease), border-color var(--m-out) var(--ease);
+}
+.menu-btn:hover { border-color: var(--line-strong); }
+.menu-btn:active { transform: scale(0.95); }
+.menu-btn svg { width: 20px; height: 20px; }
+.menu-btn.menu-btn--close { display: inline-flex; }
+
+.acct-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 0 4px;
+  color: var(--muted); background: none; border: 0; border-radius: 12px;
+  transition: color var(--m-out) var(--ease);
+}
+.acct-btn:hover, .acct-btn[data-state="open"] { color: var(--text); }
+.acct-btn .caret { transition: rotate var(--m-out) var(--ease); }
+.acct-btn[data-state="open"] .caret { rotate: 180deg; }
+
+@media (max-width: 1023px) {
+  .site-head__links, .site-head .wide-only { display: none; }
+  .menu-btn { display: inline-flex; }
+  .search-btn kbd { display: none; }
+}
+@media (max-width: 639px) {
+  .search-btn > span { display: none; }
+  .search-btn { padding: 0; width: 44px; justify-content: center; }
+}
+
+/* the full-screen phone menu (a Radix dialog) */
+.menu-sheet {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; flex-direction: column;
+  background: var(--ground);
+  overflow-y: auto;
+}
+.menu-sheet[data-state="open"] { animation: sheet-in 200ms var(--ease); }
+.menu-sheet__top { height: var(--nav); flex: none; display: flex; align-items: center; justify-content: space-between; }
+.menu-sheet__body { padding-bottom: 40px; }
+.menu-sheet__main a {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 60px;
+  font: 500 30px/1.1 var(--f-display); letter-spacing: -0.02em;
+  color: var(--text); text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.menu-sheet__main a[aria-current="page"] .led { background: var(--go); box-shadow: inset 0 0 0 1.5px var(--go-ink), 0 0 0 4px var(--go-soft); }
+.menu-sheet__more { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; margin-top: 24px; }
+.menu-sheet__more a, .menu-sheet__more button {
+  display: flex; align-items: center; min-height: 44px;
+  color: var(--muted); text-decoration: none; font-weight: 500; font-size: 16px;
+  background: none; border: 0; padding: 0; text-align: left;
+}
+.menu-sheet__more a:hover, .menu-sheet__more button:hover, .menu-sheet__more a[aria-current="page"] { color: var(--text); }
+.menu-sheet__h { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+.menu-sheet__acts { display: grid; gap: 10px; margin-top: 28px; }
+
+/* a floating menu (Radix dropdown): the account menu, More */
+.menu {
+  z-index: 50;
+  min-width: 13rem;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+}
+.menu[data-state="open"] { animation: pop 180ms var(--ease-enter); }
+.menu-item {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 44px; padding: 0 12px;
+  border-radius: var(--r-s);
+  color: var(--ink); text-decoration: none; text-align: left;
+  font-size: 15px; font-weight: 500;
+  background: none; border: 0;
+  cursor: pointer; outline: none;
+}
+.menu-item:hover, .menu-item[data-highlighted], .menu-item:focus-visible, .menu-item[aria-selected="true"] { background: var(--sunk); }
+.menu-item[data-disabled] { color: var(--muted); pointer-events: none; }
+.menu-label { padding: 10px 12px 8px; }
+.menu-sep { height: 1px; margin: 6px 4px; background: var(--line); }
+
+/* the search palette (a Radix dialog) */
+.palette-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(20, 32, 26, 0.32); }
+.palette-backdrop[data-state="open"] { animation: fade-in 160ms var(--ease); }
+.palette {
+  position: fixed; z-index: 61;
+  left: 50%; top: 12vh;
+  width: min(640px, calc(100% - 32px));
+  max-height: 76vh;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-l);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+}
+.palette[data-state="open"] { animation: palette-pop 220ms var(--ease-enter); }
+@keyframes palette-pop { from { opacity: 0; transform: translate(-50%, 8px) scale(0.985); } }
+.palette__field { display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--line); flex: none; }
+.palette__field:focus-within { box-shadow: inset 0 -2px 0 var(--go); }
+.palette__field svg { width: 20px; height: 20px; color: var(--muted); flex: none; }
+.palette__field input { flex: 1; min-width: 0; min-height: 60px; border: 0; outline: 0; background: transparent; font-size: 18px; }
+.palette__list { min-height: 0; flex: 1; overflow-y: auto; padding: 8px; }
+.palette__group { padding: 10px 12px 4px; }
+.palette__item {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  width: 100%; min-height: 52px; padding: 8px 12px;
+  border-radius: 12px; border: 0; background: none;
+  text-align: left; color: var(--ink); cursor: pointer;
+}
+.palette__item[aria-selected="true"] { background: var(--sunk); }
+.palette__item b { display: block; font-weight: 500; font-size: 15.5px; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette__item small { display: block; font-size: 13.5px; line-height: 1.35; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette__item > span:first-child { min-width: 0; }
+.palette__meta { flex: none; font-size: 13px; color: var(--muted); }
+.palette__empty { padding: 28px 12px; color: var(--muted); text-align: center; }
+.palette__foot { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); flex: none; }
+.palette__foot span { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 639px) { .palette__foot { display: none; } }
+
+/* the footer: one ink band */
+.site-foot { margin-top: clamp(64px, 8vw, 120px); padding-block: 80px 8px; }
+body:has([data-flush-foot]) .site-foot { margin-top: 0; }
+.site-foot__top { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); row-gap: 40px; }
+.site-foot__brand { grid-column: 1 / span 4; }
+.site-foot__cols { grid-column: 6 / span 7; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.site-foot__cols h2 { font: 500 14px/1.3 var(--f-text); color: var(--night-muted); margin: 0 0 10px; letter-spacing: 0; }
+.site-foot__cols ul { list-style: none; margin: 0; padding: 0; }
+.foot-link {
+  position: relative;
+  display: inline-flex; align-items: center;
+  min-height: 34px; width: fit-content;
+  color: #fff; text-decoration: none; font-size: 15px; line-height: 1.35;
+}
+.foot-link::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 5px; height: 1px;
+  background: currentColor; transform: scaleX(0); transform-origin: right;
+  transition: transform var(--m-out) var(--ease);
+}
+.foot-link:hover::after, .foot-link:focus-visible::after { transform: scaleX(1); transform-origin: left; transition-duration: var(--m-in); }
+.foot-link .m-arrow--out { width: 12px; height: 12px; margin-left: 6px; color: var(--night-muted); }
+.site-foot__note { margin-top: 56px; max-width: 78ch; font-size: 14px; line-height: 1.6; color: var(--night-muted); }
+.site-foot__legal {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 4px 24px;
+  margin-top: 32px; padding-top: 16px;
+  border-top: 1px solid var(--night-line);
+  font-size: 14px; color: var(--night-muted);
+}
+.site-foot__legal nav, .site-foot__legal .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; }
+.site-foot__legal a { display: inline-flex; align-items: center; min-height: 44px; color: var(--night-muted); text-decoration: none; overflow-wrap: anywhere; transition: color var(--m-out) var(--ease); }
+.site-foot__legal a:hover { color: #fff; }
+.site-foot__tm { margin: 8px 0 0; padding-bottom: 24px; max-width: 92ch; font-size: 13px; line-height: 1.55; color: var(--night-muted); }
+.site-foot__tm a { color: var(--night-muted); background: none; padding: 0; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; }
+.site-foot__tm a:hover { color: #fff; }
+@media (max-width: 1023px) {
+  .site-foot__brand, .site-foot__cols { grid-column: 1 / -1; }
+  .site-foot__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+  .foot-link { min-height: 44px; }
+}
+@media (max-width: 639px) { .site-foot { padding-top: 64px; } }
+
+/* the scroll readout across the top of the page */
+.scroll-bar { position: fixed; inset: 0 0 auto 0; z-index: 50; height: 2px; background: var(--go); }
+
+} /* end @layer components */
+
+/* ==================================================================== */
+/*  6. COMPAT: the old nb-* classes, restyled to Pit Lane                */
+/*  The safety net for pages not converted yet, never the target. Each   */
+/*  maps onto a primitive above. Decorative ones (tape, tilt, marker     */
+/*  stroke, pen hand, stamp rule, hand radii, ink drops, grid) are gone. */
+/* ==================================================================== */
+@layer components {
+
+.nb-wrap { width: min(100% - 2 * var(--gut), 1280px); margin-inline: auto; }
+.nb-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.nb-rule { border-top: 1px solid var(--line); }
+.nb-hair { border-top: 1px solid var(--line); }
+
+/* surfaces */
+.nb-box { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-l); }
+.nb-box-sm { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-s); }
+.nb-panel { position: relative; display: flex; flex-direction: column; padding: var(--card-pad); }
+.nb-panel + .nb-panel { border-left: 1px solid var(--line); }
+@media (max-width: 860px) { .nb-panel + .nb-panel { border-left: 0; border-top: 1px solid var(--line); } }
+.nb-slab {
+  --text: #fff; --muted: var(--night-muted); --surface: var(--night-2); --sunk: var(--night-2);
+  --line: var(--night-line); --link: var(--go); --focus: var(--go); --stop-text: #F19C8A;
+  background: var(--night); color: #fff;
+}
+.nb-surface { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--shadow-float); }
+.nb-tape { display: none !important; }
+.nb-note { background: var(--sunk); border-radius: var(--r-m); padding: 14px 16px; }
+
+/* placement and motion: all neutral */
+.nb-tilt, .nb-tilt-1, .nb-tilt-2, .nb-tilt-3, .nb-tilt-4 { transform: none; rotate: none; }
+.nb-lift { transition: transform var(--m-out) var(--ease), border-color var(--m-out) var(--ease), box-shadow var(--m-out) var(--ease); }
+@media (hover: hover) and (pointer: fine) {
+  .nb-lift:hover { transform: translateY(-2px); border-color: var(--line-strong); box-shadow: var(--shadow-lift); transition-duration: 180ms; }
+}
+.nb-lift:focus-visible { transform: none; }
+.nb-route { animation: none; }
+.nb-reveal, .nb-reveal-group > *, .nb-straighten, .nb-draw, .nb-ink, .nb-ink-on-load { animation: none; }
+
+/* scroll readouts stay: they report position, they don't perform */
+.nb-progress-x { transform-origin: left center; scale: 0 1; }
+.nb-progress-y { transform-origin: center top; scale: 1 0; }
+@supports (animation-timeline: scroll()) {
   .nb-progress-x, .nb-progress-y {
     animation-duration: auto;
     animation-timing-function: linear;
@@ -666,766 +1552,268 @@
   .nb-progress-y { animation-name: nb-rule-draw-y; }
 }
 
-/* nb-ink-on-load: THE SAME INK LANDING, OFF THE CLOCK INSTEAD OF THE SCROLL.
-   Pair it with .nb-ink.
-
-   A `view()` timeline takes its progress from where the element sits in the
-   scrollport, so anything ALREADY on screen when the page paints is past its
-   entry range and lands at the end state having played nothing. That is the
-   right default for the arrivals: a section you have not scrolled to yet has
-   no business animating. But it means the one mark that should move the
-   instant you arrive, the stamp on a signed-off certificate, would never move
-   at all.
-
-   So this hands that one case back to the document timeline: 180ms, once, on
-   load, ending exactly where the base style already puts it.
-
-   Spend it only where a person arrives ONCE and the arrival is the event. Not
-   on a surface they open every day: something that replays every visit stops
-   being a moment and becomes a tic. Reduced motion is already covered, because
-   `.nb-ink` is switched off by name at the bottom of this file. */
-.nb-ink-on-load {
-  animation-timeline: auto;
-  animation-duration: var(--nb-t-lift);
+/* buttons */
+.nb-btn, .nb-btn-ghost, .nb-btn-apple {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 20px;
+  border-radius: var(--r-m);
+  border: 1px solid transparent;
+  font: 500 15px/1.1 var(--f-text);
+  white-space: nowrap; text-decoration: none; cursor: pointer;
+  transition: transform var(--m-out) var(--ease), background-color var(--m-out) var(--ease), border-color var(--m-out) var(--ease);
 }
-
-/* ---- 4. Controls ------------------------------------------------- */
-
-/* nb-btn: the primary action. Blue fill, ink offset drop, and it physically
-   presses into its own shadow when you push it.
-   The press is the fastest thing on the site (--nb-t-press) and the release is
-   slower, because the user is deciding on the way down and the system is just
-   answering on the way back up. */
-.nb-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: var(--tap);
-  padding: 0.72rem 1.15rem;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 700;
-  font-size: 0.86rem;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  background: var(--blue);
-  color: var(--card);
-  border: 2px solid var(--blue);
-  border-radius: var(--hand-s);
-  box-shadow: var(--drop-ink);
-  transition:
-    transform var(--nb-t-hover) var(--nb-ease-out),
-    box-shadow var(--nb-t-hover) var(--nb-ease-out),
-    background-color var(--nb-t-hover) var(--nb-ease-out);
-}
+.nb-btn { background: var(--go); color: var(--ink); }
+.nb-btn-ghost { background: var(--surface); color: var(--text); border-color: var(--line); }
+.nb-btn-apple { background: #000; color: #fff; border-color: #000; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; font-weight: 600; }
 @media (hover: hover) and (pointer: fine) {
-  .nb-btn:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .nb-btn:hover, .nb-btn-ghost:hover, .nb-btn-apple:hover { transform: translateY(-1px); transition-duration: var(--m-in); }
+  .nb-btn:hover { background: var(--go-step); }
+  .nb-btn-ghost:hover { border-color: var(--line-strong); }
 }
-.nb-btn:active {
-  transform: translate(3px, 3px);
-  box-shadow: 0 0 0 var(--ink);
-  transition-duration: var(--nb-t-press);
+.nb-btn:active, .nb-btn-ghost:active, .nb-btn-apple:active { transform: translateY(1px) scale(0.985); transition-duration: var(--m-press); }
+.nb-btn:disabled, .nb-btn[aria-disabled="true"],
+.nb-btn-ghost:disabled, .nb-btn-ghost[aria-disabled="true"] {
+  background: var(--sunk); color: var(--muted); border-color: var(--line); transform: none; cursor: not-allowed;
 }
-.nb-btn:disabled,
-.nb-btn[aria-disabled="true"] {
-  background: var(--paper);
-  color: var(--graphite);
-  border-color: var(--graphite);
-  box-shadow: none;
-  transform: none;
-  cursor: not-allowed;
-}
+.nb-btn-apple:disabled, .nb-btn-apple[aria-disabled="true"] { opacity: 0.6; transform: none; cursor: not-allowed; }
+.nb-btn-sm { min-height: 44px; padding-inline: 16px; font-size: 14.5px; border-radius: 12px; }
 
-/* nb-btn-ghost: the secondary action. Same geometry, drawn rather than filled,
-   so only one button per view reads as the thing to do. */
-.nb-btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: var(--tap);
-  padding: 0.72rem 1.15rem;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 700;
-  font-size: 0.86rem;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  background: transparent;
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-s);
-  box-shadow: 3px 3px 0 rgba(22, 24, 27, 0.22);
-  transition:
-    transform var(--nb-t-hover) var(--nb-ease-out),
-    box-shadow var(--nb-t-hover) var(--nb-ease-out),
-    background-color var(--nb-t-hover) var(--nb-ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .nb-btn-ghost:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(22, 24, 27, 0.22); background: rgba(27, 54, 200, 0.06); }
-}
-.nb-btn-ghost:active {
-  transform: translate(3px, 3px);
-  box-shadow: 0 0 0 rgba(22, 24, 27, 0.22);
-  transition-duration: var(--nb-t-press);
-}
-.nb-btn-ghost:disabled,
-.nb-btn-ghost[aria-disabled="true"] {
-  color: var(--graphite);
-  border-color: var(--rule);
-  box-shadow: none;
-  transform: none;
-  cursor: not-allowed;
-}
-
-/* nb-btn-apple: Continue with Apple, drawn to Apple's rules rather than ours.
-   Apple's sign-in button is black with the logo and the words in white, in the
-   system font, so this is the one button not in the palette or in Space Mono.
-   Everything else matches the Google ghost button it sits above: the same
-   width, height, corners and press, so neither reads as the lesser option.
-   The line height is the ghost button's own (0.86rem at the body's 1.55), so
-   the two come out exactly the same height. */
-.nb-btn-apple {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: var(--tap);
-  padding: 0.72rem 1.15rem;
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-weight: 600;
-  font-size: 0.95rem;
-  line-height: calc(0.86rem * 1.55);
-  letter-spacing: 0;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-  background: #000;
-  color: #fff;
-  border: 2px solid #000;
-  border-radius: var(--hand-s);
-  box-shadow: 3px 3px 0 rgba(22, 24, 27, 0.22);
-  transition:
-    transform var(--nb-t-hover) var(--nb-ease-out),
-    box-shadow var(--nb-t-hover) var(--nb-ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .nb-btn-apple:hover { transform: translate(2px, 2px); box-shadow: 1px 1px 0 rgba(22, 24, 27, 0.22); }
-}
-.nb-btn-apple:active {
-  transform: translate(3px, 3px);
-  box-shadow: 0 0 0 rgba(22, 24, 27, 0.22);
-  transition-duration: var(--nb-t-press);
-}
-.nb-btn-apple:disabled,
-.nb-btn-apple[aria-disabled="true"] {
-  opacity: 0.6;
-  box-shadow: none;
-  transform: none;
-  cursor: not-allowed;
-}
-
-/* nb-btn-sm: the same buttons at nav scale. Narrower and quieter, still a
-   44px touch target, because the rule has no small-screen exception. */
-.nb-btn-sm { padding-inline: 0.9rem; font-size: 0.8rem; }
-
-/* nb-navlink: a top-level navigation item. Mono, graphite, and it grows a
-   blue underline when you are on it or over it. */
 .nb-navlink {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.815rem;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  color: var(--graphite);
-  white-space: nowrap;
-  border-bottom: 2px solid transparent;
-  transition:
-    color var(--nb-t-hover) var(--nb-ease-out),
-    border-color var(--nb-t-hover) var(--nb-ease-out);
+  position: relative;
+  display: inline-flex; align-items: center; min-height: 44px;
+  font: 500 15px/1 var(--f-text); color: var(--muted);
+  text-decoration: none; white-space: nowrap;
+  transition: color var(--m-out) var(--ease);
 }
-.nb-navlink:hover,
-.nb-navlink[aria-current] { color: var(--ink); border-bottom-color: var(--blue); }
+.nb-navlink:hover, .nb-navlink[aria-current] { color: var(--text); }
+.nb-navlink[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 8px; height: 2px; background: var(--go); }
 
-/* nb-link: an inline link in running text. Blue is the only colour on this
-   site that means "you can click this", so it always underlines too. */
 .nb-link {
-  color: var(--blue);
-  text-decoration: underline;
-  text-decoration-color: rgba(27, 54, 200, 0.4);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-  transition: text-decoration-color var(--nb-t-hover) var(--nb-ease-out);
+  color: var(--link); font-weight: 500; text-decoration: none;
+  background:
+    linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat,
+    linear-gradient(color-mix(in srgb, currentColor 32%, transparent), color-mix(in srgb, currentColor 32%, transparent)) left 100% / 100% 1px no-repeat;
+  padding-bottom: 1px;
+  transition: background-size var(--m-out) var(--ease);
 }
-.nb-link:hover { text-decoration-color: var(--blue); }
+.nb-link:hover, .nb-link:focus-visible { background-size: 100% 1.5px, 100% 1px; background-position: left 100%, left 100%; }
 
-/* nb-tab: one tab in a strip. Dashed until it is the selected one, then a
-   solid blue rule, so the state survives being printed in greyscale. */
 .nb-tab {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap);
-  padding-inline: 0.15rem;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.815rem;
-  color: var(--graphite);
-  background: none;
-  border: 0;
-  border-bottom: 2px dashed var(--rule);
-  cursor: pointer;
-  white-space: nowrap;
+  position: relative;
+  display: inline-flex; align-items: center; min-height: 44px; padding-inline: 2px;
+  font: 500 15px/1 var(--f-text); color: var(--muted);
+  background: none; border: 0; border-bottom: 2px solid transparent;
+  cursor: pointer; white-space: nowrap;
+  transition: color var(--m-out) var(--ease), border-color var(--m-out) var(--ease);
 }
-.nb-tab:hover { color: var(--ink); }
-.nb-tab[aria-selected="true"],
-.nb-tab[data-active] {
-  color: var(--ink);
-  font-weight: 700;
-  border-bottom: 2px solid var(--blue);
-}
+.nb-tab:hover { color: var(--text); }
+.nb-tab[aria-selected="true"], .nb-tab[data-active] { color: var(--text); border-bottom-color: var(--go); }
 
-/* nb-menu-item: one row inside an nb-surface menu, list or command palette.
-   Highlighted by a blue wash plus a blue bar, never by colour alone. */
 .nb-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  width: 100%;
-  min-height: var(--tap);
-  padding: 0.5rem 0.85rem;
-  text-align: left;
-  text-decoration: none;
-  color: var(--ink);
-  background: none;
-  border: 0;
-  border-left: 3px solid transparent;
-  cursor: pointer;
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; min-height: 44px; padding: 8px 12px;
+  border-radius: var(--r-s);
+  text-align: left; text-decoration: none;
+  color: var(--ink); background: none; border: 0; cursor: pointer;
 }
-.nb-menu-item:hover,
-.nb-menu-item:focus-visible,
-.nb-menu-item[data-highlighted],
-.nb-menu-item[aria-selected="true"] {
-  background: rgba(27, 54, 200, 0.07);
-  border-left-color: var(--blue);
-  outline-offset: -2px;
-}
+.nb-menu-item:hover, .nb-menu-item:focus-visible, .nb-menu-item[data-highlighted], .nb-menu-item[aria-selected="true"] { background: var(--sunk); outline-offset: -2px; }
 
-/* nb-input: text inputs, textareas and selects. Ink border at the small hand
-   radius; the border goes blue on focus so the state is not only the ring. */
+/* forms */
 .nb-input {
-  display: block;
-  width: 100%;
-  min-height: var(--tap);
-  padding: 0.62rem 0.85rem;
-  font: inherit;
-  color: var(--ink);
-  background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-s);
-  transition: border-color var(--nb-t-hover) var(--nb-ease-out);
+  display: block; width: 100%;
+  min-height: 48px; padding: 11px 14px;
+  font: 400 16px/1.4 var(--f-text);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-m);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
-.nb-input:focus { border-color: var(--blue); }
-.nb-input:disabled { background: var(--paper); color: var(--graphite); border-color: var(--rule); cursor: not-allowed; }
-.nb-input[aria-invalid="true"] { border-color: var(--ink); border-width: 3px; }
-textarea.nb-input { min-height: 8rem; line-height: 1.5; resize: vertical; }
-
-/* nb-select: nb-input for a <select>, with the OS chrome removed and a
-   ballpoint caret drawn in its place. */
+.nb-input:focus { outline: none; border-color: var(--go-ink); box-shadow: 0 0 0 3px var(--go-soft); }
+.nb-input:disabled { background: var(--sunk); color: var(--muted); cursor: not-allowed; }
+.nb-input[aria-invalid="true"] { border-color: var(--stop); }
+textarea.nb-input { min-height: 8rem; line-height: 1.55; resize: vertical; }
 .nb-select {
-  appearance: none;
-  padding-right: 2.4rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1 1.4 7 7.6 13 1.4' fill='none' stroke='%2316181B' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.9rem center;
+  appearance: none; padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%2356635C' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 15px center;
 }
+.nb-field { display: grid; gap: 6px; }
+.nb-label { font: 500 14px/1.35 var(--f-text); color: var(--text); }
+.nb-hint { font-size: 14px; line-height: 1.45; color: var(--muted); }
+.nb-error { display: block; font: 500 14px/1.45 var(--f-text); color: var(--stop-text); }
 
-/* nb-field: the label / control / hint stack. Label above, error below, never
-   a placeholder standing in for a label. */
-.nb-field { display: grid; gap: 0.4rem; }
-
-/* nb-label: the mono caption sitting above a control. */
-.nb-label {
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
-  color: var(--ink);
-}
-
-/* nb-hint: the quiet mono line under a control that says what is expected. */
-.nb-hint {
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.75rem;
-  line-height: 1.45;
-  color: var(--graphite);
-}
-
-/* nb-error: a correction stamped in the margin. Bold ink behind a heavy ink
-   bar, so it reads as wrong without needing a colour the palette does not own. */
-.nb-error {
-  display: block;
-  padding-left: 0.6rem;
-  border-left: 3px solid var(--ink);
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.45;
-  color: var(--ink);
-}
-
-/* ---- 5. Type and data furniture ---------------------------------- */
-
-/* nb-slug: Space Mono for anything that is a number or an identifier:
-   `dept / programming-software`, timestamps, table figures, counts, codes. */
-.nb-slug {
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  line-height: 1.4;
-  font-variant-numeric: tabular-nums;
-  color: var(--graphite);
-}
-
-/* nb-pen: a ballpoint annotation a student added after the fact. Margin notes
-   only, never a heading, never a label, never a control. One or two per screen. */
-.nb-pen {
-  font-family: var(--font-caveat), "Segoe Script", cursive;
-  font-weight: 600;
-  color: var(--blue);
-  font-size: clamp(1.15rem, 0.9rem + 0.8vw, 1.5rem);
-  line-height: 1.15;
-}
-
-/* nb-count: a headline figure with its unit, for lesson counts and totals.
-   Put the unit in a <small>. */
-.nb-count {
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 700;
-  font-size: 1.3rem;
-  line-height: 1;
-  color: var(--blue);
-  font-variant-numeric: tabular-nums;
-}
-.nb-count small {
-  font-size: 0.755rem;
-  font-weight: 400;
-  color: var(--graphite);
-  letter-spacing: 0.06em;
-  margin-left: 0.4rem;
-}
-
-/* nb-stamp: the oversized figure used on an nb-slab. <b> is the number,
-   <span> is the caption under its rule. */
-.nb-stamp b {
-  display: block;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 700;
-  font-size: clamp(2.5rem, 1.4rem + 3.6vw, 4.4rem);
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.nb-stamp span {
-  display: block;
-  margin-top: 0.6rem;
-  padding-top: 0.55rem;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.8rem;
-  color: rgba(245, 246, 242, 0.85);
-  border-top: 1px solid rgba(245, 246, 242, 0.4);
-}
-
-/* nb-marker: the mono label above a section heading, struck through by a short
-   blue pen stroke. This replaces the tracked-out all-caps eyebrow entirely. */
-.nb-marker {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.79rem;
-  letter-spacing: 0.05em;
-  color: var(--graphite);
-  margin-bottom: 0.85rem;
-}
-.nb-marker::before {
-  content: "";
-  display: inline-block;
-  width: 34px;
-  height: 2px;
-  background: var(--blue);
-  transform: translateY(-0.28em) rotate(-1deg);
-}
-
-/* nb-lede: the opening paragraph under an h1. Graphite, and it stops before
-   it gets too wide to read in one pass. */
-.nb-lede {
-  max-width: 46ch;
-  font-size: clamp(1.02rem, 0.95rem + 0.35vw, 1.19rem);
-  line-height: 1.5;
-  color: var(--graphite);
-}
-
-/* nb-sub: the supporting paragraph under a section heading. */
-.nb-sub {
-  max-width: 56ch;
-  font-size: 1.02rem;
-  color: var(--graphite);
-}
-
-/* nb-mark: a word highlighted with a ballpoint underline, drawn through the
-   descenders the way a real pen does. Use once per page at most. */
-.nb-mark {
-  background-image: linear-gradient(to top, var(--blue) 0 0.11em, transparent 0.11em);
-  padding-bottom: 0.06em;
-}
-
-/* nb-tag: a small mono chip for a topic, a difficulty or a filter. Add
-   `aria-pressed` or `data-on` for the selected state; it fills in blue. */
+/* type and data furniture */
+.nb-slug { font: 500 13px/1.4 var(--f-text); letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--muted); }
+.nb-pen { font: 400 15px/1.5 var(--f-text); color: var(--muted); }
+.nb-count { font: 500 22px/1 var(--f-display); letter-spacing: -0.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+.nb-count small { font: 500 13px/1 var(--f-text); color: var(--muted); letter-spacing: 0; margin-left: 6px; }
+.nb-stamp b { display: block; font: 500 clamp(36px, 3.4vw, 52px)/1 var(--f-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.nb-stamp span { display: block; margin-top: 8px; font-size: 14px; color: var(--muted); }
+.nb-marker { display: block; font: 500 13px/1.3 var(--f-text); letter-spacing: 0; color: var(--muted); margin-bottom: 12px; }
+.nb-lede { max-width: 52ch; font-size: var(--t-lead); line-height: 1.5; color: var(--muted); }
+.nb-sub { max-width: 56ch; font-size: 17px; line-height: 1.55; color: var(--muted); }
+.nb-mark { background: none; padding: 0; }
 .nb-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.6rem;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.03em;
-  color: var(--ink);
-  background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-s);
-  text-decoration: none;
-  white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 28px; padding: 0 10px;
+  border-radius: 999px;
+  font: 500 13px/1.2 var(--f-text); color: var(--text);
+  background: var(--sunk); border: 1px solid transparent;
+  text-decoration: none; white-space: nowrap;
 }
-.nb-tag[aria-pressed="true"],
-.nb-tag[data-on] {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--card);
-}
-/* The press, and only on the button form. `.nb-tag` is a static caption on a
-   dozen pages ("Team 254", "Joined March", "admin") and a caption that flinches
-   when you touch the card it sits on is a lie about what is clickable. As a
-   button it is the most-pressed control on the four calculators, and it was the
-   one control in the kit with no answer to a finger at all.
-
-   `scale`, not the offset translate the buttons use: those press INTO a 3px ink
-   drop and a chip has no drop to press into, so a translate would read as the
-   chip sliding rather than being pushed into the paper. The independent `scale`
-   property is used so this composes with a tilt instead of wiping it.
-
-   Fill stays instant. Selecting a preset rewrites every field on the page, and
-   the fastest possible confirmation that the click landed is the chip going
-   blue on the same frame. Only the press is eased, on the same asymmetry as
-   .nb-btn: down on --nb-t-press, back up on --nb-t-hover. */
+.nb-tag[aria-pressed="true"], .nb-tag[data-on] { background: var(--surface); border-color: var(--ink); box-shadow: inset 0 0 0 0.5px var(--ink); }
 button.nb-tag {
-  transition: scale var(--nb-t-hover) var(--nb-ease-out);
+  min-height: 44px; padding: 0 16px; background: var(--surface); border-color: var(--line); font-size: 14px; cursor: pointer;
+  transition: transform var(--m-out) var(--ease), border-color var(--m-out) var(--ease);
 }
-button.nb-tag:active {
-  scale: 0.97;
-  transition-duration: var(--nb-t-press);
-}
-button.nb-tag:disabled,
-button.nb-tag[aria-disabled="true"] {
-  scale: 1;
-  cursor: not-allowed;
-}
+button.nb-tag:hover { border-color: var(--line-strong); }
+button.nb-tag[aria-pressed="true"], button.nb-tag[data-on] { border-color: var(--ink); }
+button.nb-tag:active { transform: scale(0.97); transition-duration: var(--m-press); }
+button.nb-tag:disabled, button.nb-tag[aria-disabled="true"] { transform: none; cursor: not-allowed; color: var(--muted); }
 
-/* nb-brand: the LearnFRC logotype. Wrap the last syllable in <b> to get the
-   hand-drawn blue box around it. Shared by the header and the footer. */
-.nb-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  text-decoration: none;
-  color: var(--ink);
-  white-space: nowrap;
-}
-.nb-brand b {
-  display: inline-block;
-  padding: 0.05em 0.34em 0.12em;
-  color: var(--blue);
-  border: 2px solid var(--blue);
-  border-radius: var(--hand-s);
-  transform: rotate(-1.4deg);
-  font-weight: 800;
-}
+.nb-brand { display: inline-flex; align-items: center; gap: 5px; font: 700 1em/1 var(--f-display); letter-spacing: -0.04em; text-decoration: none; color: var(--text); white-space: nowrap; }
+.nb-brand b { display: inline-block; font: 700 0.66em/1 var(--f-display); letter-spacing: 0.01em; background: var(--go); color: var(--ink); border-radius: 0.3em; padding: 0.33em 0.4em 0.27em; }
+.nb-skip { position: fixed; left: 16px; top: 12px; z-index: 200; background: var(--ink); color: #fff; padding: 12px 16px; border-radius: var(--r-s); text-decoration: none; font-weight: 500; transform: translateY(-200%); }
+.nb-skip:focus { transform: none; }
 
-/* nb-skip: the keyboard skip link. Off-screen until it takes focus, then it
-   parks itself in the top-left corner over everything else. */
-.nb-skip {
-  position: absolute;
-  left: -9999px;
-  top: 0;
-  z-index: 200;
-  padding: 0.7rem 1.1rem;
-  background: var(--blue);
-  color: var(--card);
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.82rem;
-  text-decoration: none;
-}
-.nb-skip:focus { left: 0.6rem; top: 0.6rem; }
-
-/* ---- 6. Content blocks ------------------------------------------- */
-
-/* nb-list: the carbon-copy log, a container for nb-row. Opens on a 2px ink rule. */
-.nb-list { border-top: 2px solid var(--ink); }
-
-/* nb-row: one line of that log, for lessons, articles and search results. The
-   whole row is the target, and it slides right under the cursor. */
+/* content blocks */
+.nb-list { border-top: 1px solid var(--line); }
 .nb-row {
   display: grid;
   grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto;
-  gap: clamp(1rem, 3vw, 2.4rem);
-  align-items: baseline;
-  padding: clamp(1.05rem, 2.2vw, 1.6rem) 0;
-  border-bottom: 1px dashed var(--rule);
-  text-decoration: none;
-  color: inherit;
-  transition:
-    background-color var(--nb-t-hover) var(--nb-ease-out),
-    transform var(--nb-t-hover) var(--nb-ease-out);
+  gap: clamp(16px, 3vw, 40px); align-items: baseline;
+  padding: clamp(16px, 2vw, 24px) 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none; color: inherit;
 }
-/* Keyboard focus slides on every device; pointer hover is gated so a tap on a
-   touch screen does not leave the row parked 10px to the right. */
-.nb-row:focus-visible {
-  background: rgba(27, 54, 200, 0.055);
-  transform: translateX(10px);
+.nb-row h3 {
+  background: linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat;
+  padding-bottom: 2px; width: fit-content;
+  transition: background-size var(--m-out) var(--ease);
 }
-@media (hover: hover) and (pointer: fine) {
-  .nb-row:hover {
-    background: rgba(27, 54, 200, 0.055);
-    transform: translateX(10px);
-  }
-}
-.nb-row:hover h3,
-.nb-row:focus-visible h3 {
-  text-decoration: underline;
-  text-decoration-color: var(--blue);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
-}
-@media (max-width: 768px) {
-  .nb-row { grid-template-columns: 1fr; gap: 0.45rem; }
-}
+.nb-row:hover h3, .nb-row:focus-visible h3 { background-size: 100% 1.5px; background-position: left 100%; }
+@media (max-width: 768px) { .nb-row { grid-template-columns: 1fr; gap: 6px; } }
 
-/* nb-table: figures in the binder. Mono head, dashed row rules, tabular
-   numerals. Always put it inside an nb-scroll so a wide table never widens the page. */
-.nb-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-.nb-table th {
-  text-align: left;
-  padding: 0.7rem 0.9rem 0.7rem 0;
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--graphite);
-  border-bottom: 2px solid var(--ink);
-  white-space: nowrap;
-}
-.nb-table td {
-  padding: 0.7rem 0.9rem 0.7rem 0;
-  border-bottom: 1px dashed var(--rule);
-  vertical-align: baseline;
-}
-.nb-table tbody tr:hover { background: rgba(27, 54, 200, 0.045); }
+.nb-table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.nb-table th { text-align: left; padding: 10px 16px 10px 0; font: 500 13px/1.3 var(--f-text); color: var(--muted); border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+.nb-table td { padding: 12px 16px 12px 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.nb-table tbody tr:hover { background: color-mix(in srgb, var(--sunk) 55%, transparent); }
 
-/* nb-note: a callout in the body of a lesson. A dashed frame and an ink bar,
-   for a warning, a shortcut or an aside. Label it with an nb-slug. */
-.nb-note {
-  padding: clamp(0.9rem, 2vw, 1.25rem);
-  border: 1px dashed var(--rule);
-  border-left: 3px solid var(--ink);
-  border-radius: var(--hand-s);
-  background: var(--card);
-}
+.nb-meter { position: relative; height: 8px; overflow: hidden; border-radius: 999px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); }
+.nb-meter-bar { display: block; height: 100%; border-radius: inherit; background: var(--go); }
+.nb-avatar { display: grid; place-items: center; overflow: hidden; border-radius: 999px; background: var(--sunk); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font: 600 13px/1 var(--f-text); }
+.nb-skeleton { background: var(--sunk); border-radius: var(--r-s); animation: skel-pulse 1.4s ease-in-out infinite alternate; }
 
-/* nb-meter: progress through a department or a lesson. An ink trough with a
-   blue fill; always print the number beside it, never the bar alone. */
-.nb-meter {
-  position: relative;
-  height: 0.8rem;
-  overflow: hidden;
-  background: var(--paper);
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-s);
+/* nb-prose: the old name for .prose, same rules */
+.nb-prose { max-width: 66ch; font-size: var(--t-prose); line-height: 1.7; color: var(--text); }
+.nb-prose > * + * { margin-top: 1.05em; }
+.nb-prose h2 { font: 500 30px/1.15 var(--f-display); letter-spacing: -0.02em; margin-top: 56px; text-wrap: balance; }
+.nb-prose h3 { font: 500 21px/1.3 var(--f-display); letter-spacing: -0.01em; margin-top: 36px; }
+.nb-prose h4 { font: 600 18px/1.4 var(--f-text); margin-top: 28px; }
+.nb-prose > h2 + *, .nb-prose > h3 + *, .nb-prose > h4 + * { margin-top: 10px; }
+.nb-prose > :first-child { margin-top: 0; }
+.nb-prose strong { font-weight: 600; }
+.nb-prose a:not([class]) {
+  color: var(--link); font-weight: 500; text-decoration: none;
+  background:
+    linear-gradient(currentColor, currentColor) right 100% / 0% 1.5px no-repeat,
+    linear-gradient(color-mix(in srgb, currentColor 32%, transparent), color-mix(in srgb, currentColor 32%, transparent)) left 100% / 100% 1px no-repeat;
+  padding-bottom: 1px;
+  transition: background-size var(--m-out) var(--ease);
 }
-/* nb-meter-bar: the filled part. Set its width inline from real data. */
-.nb-meter-bar { display: block; height: 100%; background: var(--blue); }
-
-/* nb-avatar: a person. The one place in the system a perfect circle is allowed. */
-.nb-avatar {
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 999px;
-  border: 2px solid var(--ink);
-  background: var(--card);
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-/* nb-skeleton: a loading placeholder. It pulses because a frozen grey block
-   reads as broken rather than as loading; the pulse stops under reduced motion. */
-.nb-skeleton {
-  background: linear-gradient(90deg, var(--paper) 0%, var(--card) 50%, var(--paper) 100%);
-  background-size: 200% 100%;
-  border: 1px dashed var(--rule);
-  border-radius: var(--hand-s);
-  animation: var(--animate-shimmer);
-}
-
-/* nb-prose: long-form lesson and article body, i.e. rendered markdown. Sets
-   the measure, the vertical rhythm and every element the parser can emit. */
-.nb-prose {
-  max-width: 68ch;
-  font-size: 1.02rem;
-  line-height: 1.7;
-  color: var(--ink);
-}
-.nb-prose > * + * { margin-top: 1.1em; }
-.nb-prose h2 {
-  margin-top: 2.4rem;
-  padding-top: 1.1rem;
-  border-top: 2px solid var(--ink);
-  font-size: clamp(1.5rem, 1.1rem + 1.2vw, 2rem);
-}
-.nb-prose h3 { margin-top: 1.9rem; font-size: clamp(1.15rem, 1rem + 0.6vw, 1.45rem); }
-.nb-prose h4 { margin-top: 1.5rem; font-size: 1.05rem; }
-.nb-prose a { color: var(--blue); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.nb-prose strong { font-weight: 700; }
-.nb-prose ul, .nb-prose ol { padding-left: 1.4rem; }
-.nb-prose li + li { margin-top: 0.45rem; }
-.nb-prose ul { list-style: none; padding-left: 1.1rem; }
-.nb-prose ul > li { position: relative; }
+.nb-prose a:not([class]):hover { background-size: 100% 1.5px, 100% 1px; background-position: left 100%, left 100%; }
+.nb-prose ul, .nb-prose ol { padding-left: 0; list-style: none; display: grid; gap: 10px; }
+.nb-prose ul > li { position: relative; padding-left: 24px; }
 .nb-prose ul > li::before {
-  content: "-";
-  position: absolute;
-  left: -1.1rem;
-  color: var(--blue);
-  font-weight: 700;
+  content: ""; position: absolute; left: 4px; top: 0.72em;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--go); box-shadow: 0 0 0 1.5px var(--go-ink);
 }
-.nb-prose ol { list-style: decimal; }
-.nb-prose ol > li::marker { font-family: var(--font-space-mono), ui-monospace, monospace; color: var(--graphite); font-size: 0.85em; }
-.nb-prose blockquote {
-  padding: 0.2rem 0 0.2rem 1rem;
-  border-left: 3px solid var(--blue);
-  color: var(--graphite);
+.nb-prose ol { counter-reset: pl; }
+.nb-prose ol > li { position: relative; padding-left: 32px; counter-increment: pl; }
+.nb-prose ol > li::before {
+  content: counter(pl); position: absolute; left: 0; top: 0.18em;
+  width: 22px; height: 22px; border-radius: 7px; display: grid; place-items: center;
+  font: 500 12.5px/1 var(--f-text); font-variant-numeric: tabular-nums; color: var(--muted); background: var(--sunk);
 }
-.nb-prose hr { border: 0; border-top: 1px dashed var(--rule); margin-block: 2rem; }
-.nb-prose table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
-.nb-prose th { text-align: left; padding: 0.6rem 0.8rem 0.6rem 0; border-bottom: 2px solid var(--ink); font-family: var(--font-space-mono), ui-monospace, monospace; font-size: 0.76rem; letter-spacing: 0.05em; color: var(--graphite); }
-.nb-prose td { padding: 0.6rem 0.8rem 0.6rem 0; border-bottom: 1px dashed var(--rule); }
-.nb-prose :not(pre) > code {
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.86em;
-  padding: 0.1em 0.34em;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-}
-.nb-prose pre {
-  overflow-x: auto;
-  padding: clamp(0.9rem, 2vw, 1.2rem);
-  background: var(--card);
-  border: 2px solid var(--ink);
-  border-radius: var(--hand-s);
-  line-height: 1.55;
-}
-.nb-prose pre code {
-  font-family: var(--font-space-mono), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.84rem;
-  background: none;
-  border: 0;
-  padding: 0;
-}
+.nb-prose li > ul, .nb-prose li > ol { margin-top: 10px; }
+.nb-prose blockquote { padding: 16px 20px; border-radius: var(--r-m); background: var(--sunk); font-size: 0.94em; }
+.nb-prose hr { border: 0; border-top: 1px solid var(--line); margin-block: 40px; }
+.nb-prose table { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; line-height: 1.5; }
+.nb-prose th { text-align: left; padding: 10px 16px 10px 0; font: 500 13px/1.3 var(--f-text); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+.nb-prose td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.nb-prose :not(pre) > code { font-family: var(--f-code); font-size: 0.86em; padding: 0.12em 0.36em; background: var(--sunk); border-radius: 6px; }
+.nb-prose pre { overflow-x: auto; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-m); font-size: 14px; line-height: 1.6; }
+.nb-prose pre code { font-family: var(--f-code); font-size: 14px; background: none; padding: 0; }
+.nb-prose img { border-radius: var(--r-m); }
 
-} /* end @layer components */
+} /* end compat layer */
 
 /* ------------------------------------------------------------------ */
-/*  Reduced motion                                                     */
-/*  Unlayered on purpose, so it beats every rule in @layer components.  */
-/*  Nothing here may leave content invisible: entrances land at their   */
-/*  END state, and the paper simply lies flat.                          */
+/*  7. Unlayered                                                       */
 /* ------------------------------------------------------------------ */
+
+/* Compat: the old tilts. Every arbitrary rotate the notebook pages used is
+   listed exactly, so a real rotation written later still works. */
+.\-rotate-1,
+.rotate-\[-0\.8deg\], .rotate-\[-0\.9deg\], .rotate-\[-1deg\], .rotate-\[-1\.1deg\], .rotate-\[-1\.2deg\],
+.rotate-\[-1\.3deg\], .rotate-\[-1\.4deg\], .rotate-\[-1\.8deg\], .rotate-\[-2deg\], .rotate-\[-2\.4deg\],
+.rotate-\[-2\.6deg\], .rotate-\[-2\.8deg\], .rotate-\[-2\.9deg\], .rotate-\[-3deg\], .rotate-\[-3\.1deg\],
+.rotate-\[-3\.2deg\], .rotate-\[-3\.3deg\], .rotate-\[-3\.4deg\], .rotate-\[-3\.6deg\], .rotate-\[-3\.8deg\],
+.rotate-\[-4deg\], .rotate-\[-4\.2deg\], .rotate-\[-4\.5deg\], .rotate-\[-4\.8deg\], .rotate-\[-5deg\],
+.rotate-\[0\.8deg\], .rotate-\[1\.1deg\], .rotate-\[1\.2deg\], .rotate-\[1\.3deg\], .rotate-\[1\.4deg\],
+.rotate-\[1\.5deg\], .rotate-\[1\.6deg\], .rotate-\[2\.2deg\], .rotate-\[2\.4deg\], .rotate-\[2\.5deg\],
+.rotate-\[2\.6deg\], .rotate-\[2\.7deg\], .rotate-\[2\.8deg\], .rotate-\[2\.9deg\], .rotate-\[3deg\],
+.rotate-\[3\.2deg\], .rotate-\[3\.4deg\], .rotate-\[3\.8deg\], .rotate-\[4\.4deg\], .rotate-\[5\.2deg\] {
+  rotate: none !important;
+}
+
+/* Reduced motion: everything visible and still, moments jump to their end. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
-    animation-duration: 0.001ms !important;
+    animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
-  .nb-route {
-    animation: none !important;
-    opacity: 1 !important;
-  }
-  /* A scroll-driven animation takes its progress from the scroll position,
-     not from a clock, so zeroing animation-duration above does nothing to
-     it. The arrivals have to be switched off by name. Every one of them is
-     transform-only and its base style IS its end state, so `animation: none`
-     leaves the element exactly where it belongs: nothing is left offset,
-     rotated, or invisible. */
-  .nb-reveal, .nb-reveal-group > *,
-  .nb-straighten, .nb-draw, .nb-ink {
-    animation: none !important;
-    animation-timeline: auto !important;
-  }
-  /* The two scroll readouts STAY. They are not motion the reader has to sit
-     through: the line is only ever as far along as they have scrolled, it stops
-     dead when they stop, and switching it off would delete a readout rather
-     than calm one down. What it does need is `auto` put back: the `*` rule
-     above stamps `animation-duration: 0.001ms` on everything, and on a
-     progress-based timeline a time duration is read as a FRACTION of the
-     timeline, which would slam both bars to full inside the first pixel of
-     scroll. Named here so the later, more specific rule wins. */
-  .nb-progress-x, .nb-progress-y { animation-duration: auto !important; }
-  .nb-skeleton { animation: none !important; background: var(--paper); }
-  .nb-tilt, .nb-tilt-1, .nb-tilt-2, .nb-tilt-3, .nb-tilt-4,
-  .nb-brand b, .nb-tape,
-  .nb-lift, .nb-lift:hover, .nb-lift:focus-visible,
-  .nb-btn:hover, .nb-btn:active,
-  .nb-btn-ghost:hover, .nb-btn-ghost:active,
-  .nb-row:hover, .nb-row:focus-visible {
-    transform: none !important;
-  }
-  /* The chip press is written with the independent `scale` property, which the
-     `transform: none` above does not reach. Named separately so it lies flat
-     like everything else. */
-  button.nb-tag:active { scale: none !important; }
+  .enter-title .w > span,
+  .enter [data-enter-item], .enter [data-enter-media], .enter [data-enter-photo] img,
+  .led--pulse.is-on::after, .skel, .nb-skeleton { animation: none !important; }
+  .led--pulse.is-on::after { display: none; }
+  /* the two scroll readouts keep reporting position */
+  .nb-progress-x, .nb-progress-y, .site-head { animation-duration: auto !important; }
 }
 
-/* The grain is a screen effect. On paper it is just toner. */
+/* Performance mode (Settings): the same stillness on request. */
+html[data-perf="on"] *, html[data-perf="on"] *::before, html[data-perf="on"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 1ms !important;
+  transition-delay: 0ms !important;
+}
+html[data-perf="on"] .nb-progress-x, html[data-perf="on"] .nb-progress-y, html[data-perf="on"] .site-head { animation-duration: auto !important; }
+html[data-perf="on"] .led--pulse.is-on::after { display: none; }
+
 @media print {
-  body::after { display: none; }
-  body { background-image: none; }
+  .site-head, .site-foot, .scroll-bar, .menu-sheet, .photo-band, .still { display: none !important; }
+  body { background: #fff; }
 }
 
-/* ------------------------------------------------------------------ */
-/*  Code blocks                                                        */
-/*  A photocopied listing, not a terminal. Six values only: weight,     */
-/*  italics and the single blue accent carry every token class.         */
-/*  Contrast on --card: ink 17:1, blue 8.0:1, graphite 6.2:1.           */
-/* ------------------------------------------------------------------ */
+/* Code blocks: ink, muted and the one green. Contrast on white:
+   ink 16:1, go-ink 5.0:1, muted 6.3:1. */
 .hljs { color: var(--ink); background: transparent; }
-.hljs-comment, .hljs-quote { color: var(--graphite); font-style: italic; }
-.hljs-punctuation, .hljs-operator { color: var(--graphite); }
-.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section, .hljs-link { color: var(--blue); font-weight: 700; }
-.hljs-function .hljs-keyword { color: var(--blue); font-weight: 700; }
-.hljs-string, .hljs-attribute, .hljs-symbol, .hljs-bullet, .hljs-addition { color: var(--blue); }
-.hljs-number, .hljs-meta, .hljs-built_in, .hljs-builtin-name, .hljs-params { color: var(--ink); font-weight: 700; }
-.hljs-title, .hljs-class .hljs-title, .hljs-type, .hljs-function .hljs-title { color: var(--ink); font-weight: 700; }
+.hljs-comment, .hljs-quote { color: var(--muted); font-style: italic; }
+.hljs-punctuation, .hljs-operator { color: var(--muted); }
+.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section, .hljs-link { color: var(--go-ink); font-weight: 600; }
+.hljs-function .hljs-keyword { color: var(--go-ink); font-weight: 600; }
+.hljs-string, .hljs-attribute, .hljs-symbol, .hljs-bullet, .hljs-addition { color: var(--go-ink); }
+.hljs-number, .hljs-meta, .hljs-built_in, .hljs-builtin-name, .hljs-params { color: var(--ink); font-weight: 600; }
+.hljs-title, .hljs-class .hljs-title, .hljs-type, .hljs-function .hljs-title { color: var(--ink); font-weight: 600; }
 .hljs-attr, .hljs-variable, .hljs-template-variable, .hljs-name { color: var(--ink); }
-.hljs-deletion { color: var(--graphite); text-decoration: line-through; }
+.hljs-deletion { color: var(--muted); text-decoration: line-through; }
 .hljs-emphasis { font-style: italic; }
-.hljs-strong { font-weight: 700; }
+.hljs-strong { font-weight: 600; }

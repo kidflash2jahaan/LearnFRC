@@ -5,8 +5,8 @@ import { FirstRunPlan } from "@/components/onboarding/first-run-plan";
  * THE DASHBOARD DROP-IN for an account with nothing ticked off yet.
  *
  * This file draws nothing. It resolves a plan and hands it to `FirstRunPlan`,
- * which is the card that gets drawn: a checklist taped inside the binder
- * cover, one obvious next lesson, and a finish line five rows down.
+ * which is the frame that gets drawn: one obvious next lesson, and a finish
+ * line five lessons down.
  *
  * SELF-CONTAINED ON PURPOSE. It reads the answered goal off the cookie and
  * resolves its own plan, so the only thing the dashboard has to know is the

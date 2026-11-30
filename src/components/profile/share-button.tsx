@@ -12,8 +12,8 @@ import { toast } from "sonner";
  * because "copied" is the whole confirmation and it has to survive being read
  * at arm's length.
  *
- * Drawn as the secondary button: on the record sheet the thing to press is the
- * link into the guides, not this.
+ * The secondary button: on a public profile the one green action is the way
+ * into the lessons, not this.
  */
 export function ShareButton({
   username,
@@ -60,7 +60,7 @@ export function ShareButton({
   };
 
   return (
-    <button type="button" onClick={onShare} className="nb-btn-ghost">
+    <button type="button" onClick={onShare} className="btn btn--line">
       {copied ? "Link copied" : "Share this page"}
     </button>
   );

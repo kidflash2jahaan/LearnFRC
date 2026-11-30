@@ -73,8 +73,8 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
 
   return (
     <form action={formAction} className="flex flex-col gap-5" noValidate>
-      <div className="nb-field">
-        <label htmlFor={id("topic")} className="nb-label">
+      <div className="field">
+        <label htmlFor={id("topic")} className="field-label">
           What it teaches
         </label>
         <select
@@ -85,7 +85,7 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
           disabled={pending}
           aria-invalid={bad("topic")}
           aria-describedby={described("topic", `${id("topic")}-hint`)}
-          className="nb-input nb-select"
+          className="input select"
         >
           <option value="">Pick a lesson or a whole module</option>
           {topics.flatMap((d) =>
@@ -101,17 +101,17 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
             ))
           )}
         </select>
-        <p id={`${id("topic")}-hint`} className="nb-hint">
+        <p id={`${id("topic")}-hint`} className="hint">
           Students see it linked from the class, so they can read ahead.
         </p>
       </div>
 
-      <div className="nb-field">
+      <div className="field">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <label htmlFor={id("title")} className="nb-label">
+          <label htmlFor={id("title")} className="field-label">
             Title
           </label>
-          <span className="nb-slug tabular-nums">
+          <span className="label tabular-nums">
             {title.trim().length} / {CLASS_LIMITS.titleMax}
           </span>
         </div>
@@ -126,16 +126,16 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
           placeholder="Wiring a CAN bus, start to finish"
           aria-invalid={bad("title")}
           aria-describedby={described("title")}
-          className="nb-input"
+          className="input"
         />
       </div>
 
-      <div className="nb-field">
+      <div className="field">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-          <label htmlFor={id("description")} className="nb-label">
+          <label htmlFor={id("description")} className="field-label">
             Description, optional
           </label>
-          <span className="nb-slug tabular-nums">
+          <span className="label tabular-nums">
             {description.length} / {CLASS_LIMITS.descriptionMax}
           </span>
         </div>
@@ -150,17 +150,17 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
           placeholder="What you'll cover and what to bring. Links to LearnFRC and the docs are fine."
           aria-invalid={bad("description")}
           aria-describedby={described("description", `${id("description")}-hint`)}
-          className="nb-input"
+          className="input"
         />
-        <p id={`${id("description")}-hint`} className="nb-hint">
+        <p id={`${id("description")}-hint`} className="hint">
           No contact details: no other links, @handles, emails, phone numbers or other apps&rsquo;
           usernames.
         </p>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="nb-field">
-          <label htmlFor={id("when")} className="nb-label">
+        <div className="field">
+          <label htmlFor={id("when")} className="field-label">
             Starts
           </label>
           <input
@@ -171,17 +171,17 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
             disabled={pending}
             aria-invalid={bad("startsAt")}
             aria-describedby={described("startsAt", `${id("when")}-hint`)}
-            className="nb-input"
+            className="input"
           />
           <input type="hidden" name="startsAt" value={toInstant(local)} />
-          <p id={`${id("when")}-hint`} className="nb-hint">
+          <p id={`${id("when")}-hint`} className="hint">
             {allowSoon ? "Dev server: any time from now" : "2 hours to 30 days from now"}
             {zone ? `, in your time zone (${zone})` : ", in your time zone"}.
           </p>
         </div>
 
-        <div className="nb-field">
-          <label htmlFor={id("length")} className="nb-label">
+        <div className="field">
+          <label htmlFor={id("length")} className="field-label">
             Length
           </label>
           <select
@@ -192,7 +192,7 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
             disabled={pending}
             aria-invalid={bad("durationMinutes")}
             aria-describedby={described("durationMinutes")}
-            className="nb-input nb-select"
+            className="input select"
           >
             {LENGTHS.map((m) => (
               <option key={m} value={m}>
@@ -202,8 +202,8 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
           </select>
         </div>
 
-        <div className="nb-field">
-          <label htmlFor={id("seats")} className="nb-label">
+        <div className="field">
+          <label htmlFor={id("seats")} className="field-label">
             Seats
           </label>
           <select
@@ -214,7 +214,7 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
             disabled={pending}
             aria-invalid={bad("capacity")}
             aria-describedby={described("capacity")}
-            className="nb-input nb-select"
+            className="input select"
           >
             {SEATS.map((n) => (
               <option key={n} value={n}>
@@ -226,12 +226,12 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
       </div>
 
       {state?.error && (
-        <p id={errorId} className="nb-error max-w-[64ch]" role="alert">
+        <p id={errorId} className="error max-w-[64ch]" role="alert">
           {state.error}
           {state.field === "bio" && (
             <>
               {" "}
-              <Link href="/settings" className="nb-link">
+              <Link href="/settings" className="link">
                 Edit your bio
               </Link>
             </>
@@ -239,7 +239,7 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
           {state.field === "username" && (
             <>
               {" "}
-              <Link href="/settings" className="nb-link">
+              <Link href="/settings" className="link">
                 Change your username
               </Link>
             </>
@@ -247,21 +247,21 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
         </p>
       )}
       {state?.ok && (
-        <p className="nb-note max-w-[64ch]" role="status">
+        <p className="well max-w-[64ch]" role="status">
           {state.message}{" "}
           {state.classId && (
-            <Link href={`/classes/${state.classId}`} className="nb-link">
+            <Link href={`/classes/${state.classId}`} className="link">
               Open its page
             </Link>
           )}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <button type="submit" className="nb-btn" disabled={pending}>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <button type="submit" className="btn btn--go" disabled={pending} aria-busy={pending}>
           {pending ? "Scheduling..." : "Schedule the class"}
         </button>
-        <span className="nb-hint">It&rsquo;s listed for students as soon as it&rsquo;s saved.</span>
+        <span className="hint">It&rsquo;s listed for students as soon as it&rsquo;s saved.</span>
       </div>
     </form>
   );

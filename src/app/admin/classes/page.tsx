@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { loadClassesDesk, type DeskClass } from "@/lib/app/admin-classes";
 import { pacificTime } from "@/lib/classes/emails";
+import { AdminLocked, DeskError, DeskHead, DeskSection, Meta } from "@/components/admin/desk";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
 import { ConsentLookup, PauseForm, SafetyLeadForm, SettingsForm, ToolButton } from "./_controls";
 
 export const metadata: Metadata = {
@@ -42,60 +45,95 @@ const STATUS_WORD: Record<string, string> = {
 
 function LockedDrawer() {
   return (
-    <div className="nb-route nb-wrap flex min-h-[60dvh] items-center justify-center py-20">
-      <div className="nb-box nb-tilt-2 w-full max-w-lg p-[clamp(1.4rem,4vw,2.4rem)]">
-        <span className="nb-tape -top-3 left-[18%] rotate-[-3.2deg]" aria-hidden="true" />
-        <p className="nb-slug">access / denied</p>
-        <h1 className="mt-3 text-[clamp(1.9rem,1.3rem+2vw,2.8rem)]">This drawer is locked.</h1>
-        <p className="mt-4 text-graphite">
-          Class reviews hold recordings and transcripts of students, so they&rsquo;re open to
-          LearnFRC&rsquo;s super admins and the safety lead only. Nothing is wrong with your account.
-        </p>
-        <Link href="/dashboard" className="nb-btn mt-6">
-          Back to your dashboard
-        </Link>
-      </div>
-    </div>
+    <AdminLocked title="Class reviewers only">
+      Class reviews hold recordings and transcripts of students, so they&rsquo;re open to
+      LearnFRC&rsquo;s super admins and the safety lead only. Nothing is wrong with your account.
+    </AdminLocked>
   );
+}
+
+/** A class's status as a chip. Live lights its LED; the rest are words. */
+function StatusChip({ status }: { status: string }) {
+  const word = STATUS_WORD[status] ?? status;
+  const label = word.charAt(0).toUpperCase() + word.slice(1);
+  if (status === "live")
+    return (
+      <span className="chip chip--go">
+        <Led on pulse size="sm" />
+        {label}
+      </span>
+    );
+  if (status === "approved")
+    return (
+      <span className="chip chip--go">
+        <Led on size="sm" />
+        {label}
+      </span>
+    );
+  if (status === "rejected") return <span className="chip chip--stop">{label}</span>;
+  return <span className="chip">{label}</span>;
 }
 
 function ClassLine({ c, extra }: { c: DeskClass; extra?: React.ReactNode }) {
   return (
-    <li className="nb-hair flex flex-wrap items-start justify-between gap-x-6 gap-y-2 py-3.5 first:border-t-0">
+    <li className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-[var(--card-pad)] py-4">
       <div className="min-w-0 flex-1">
-        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <Link href={`/admin/classes/${c.id}`} className="nb-link min-w-0 max-w-full truncate font-bold">
-            {c.title}
+        <p className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
+          <Link
+            href={`/admin/classes/${c.id}`}
+            className="inline-flex min-h-11 min-w-0 max-w-full items-center text-[16px] font-medium text-[var(--text)] no-underline"
+          >
+            <span className="uline truncate">{c.title}</span>
           </Link>
-          {c.verdict ? <span className="nb-tag">{VERDICT_WORD[c.verdict]}</span> : null}
-          {c.restricted ? <span className="nb-tag">Dhiren has it</span> : null}
-          {c.firstClass && c.status !== "scheduled" ? <span className="nb-tag">first class</span> : null}
+          <StatusChip status={c.status} />
+          {c.verdict ? (
+            <span className={c.verdict === "urgent" ? "chip chip--stop" : "chip chip--line"}>
+              {VERDICT_WORD[c.verdict].charAt(0).toUpperCase() + VERDICT_WORD[c.verdict].slice(1)}
+            </span>
+          ) : null}
+          {c.restricted ? <span className="chip chip--ink">Dhiren has it</span> : null}
+          {c.firstClass && c.status !== "scheduled" ? <span className="chip chip--line">First class</span> : null}
         </p>
-        <p className="nb-slug mt-1">
-          {c.teacherUsername ? `@${c.teacherUsername}` : "a deleted account"} / {pacificTime(c.startsAt)} /{" "}
-          {c.durationMinutes} min / {STATUS_WORD[c.status] ?? c.status}
-          {c.status === "live" ? ` / ${c.presentNow} in the room` : ` / ${c.enrolled} enrolled`}
-          {c.creditedMinutes != null
-            ? ` / ${c.creditedMinutes} min credited`
-            : c.creditedMinutesComputed != null
-              ? ` / ${c.creditedMinutesComputed} min computed`
-              : ""}
-        </p>
+        <Meta className="mt-1.5">
+          <span>{c.teacherUsername ? `@${c.teacherUsername}` : "A deleted account"}</span>
+          <span className="whitespace-nowrap">{pacificTime(c.startsAt)}</span>
+          <span className="whitespace-nowrap">{c.durationMinutes} min</span>
+          <span className="whitespace-nowrap">
+            {c.status === "live" ? `${c.presentNow} in the room` : `${c.enrolled} enrolled`}
+          </span>
+          {c.creditedMinutes != null ? (
+            <span className="whitespace-nowrap">{c.creditedMinutes} min credited</span>
+          ) : c.creditedMinutesComputed != null ? (
+            <span className="whitespace-nowrap">{c.creditedMinutesComputed} min computed</span>
+          ) : null}
+        </Meta>
       </div>
       {extra ? <div className="flex shrink-0 flex-wrap items-start gap-2">{extra}</div> : null}
     </li>
   );
 }
 
-function Section({ title, count, empty, children }: { title: string; count: number; empty: string; children: React.ReactNode }) {
+function Section({
+  id,
+  title,
+  count,
+  empty,
+  children,
+}: {
+  id: string;
+  title: string;
+  count: number;
+  empty: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="nb-wrap mt-12">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-        <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">{title}</h2>
-        <p className="nb-count shrink-0">{count}</p>
-      </div>
-      {count === 0 ? <p className="nb-hint max-w-[52ch]">{empty}</p> : <ul className="max-w-[62rem]">{children}</ul>}
-    </section>
+    <DeskSection id={id} title={title} count={count}>
+      {count === 0 ? (
+        <EmptyState title={empty} />
+      ) : (
+        <ul className="card card--flush divide-y divide-line">{children}</ul>
+      )}
+    </DeskSection>
   );
 }
 
@@ -109,170 +147,176 @@ export default async function ClassesDeskPage() {
   const res = await loadClassesDesk(user);
   if (!res.ok) {
     if (res.code === "forbidden") return <LockedDrawer />;
-    return (
-      <div className="nb-wrap py-16">
-        <p className="nb-error">{res.error}</p>
-      </div>
-    );
+    return <DeskError message={res.error} />;
   }
   const d = res.desk;
   const sw = d.switches;
 
   return (
-    <div className="nb-route pb-24">
-      <section className="nb-wrap pt-10 lg:pt-16">
-        <p className="nb-slug">
-          {d.isSuperAdmin ? (
-            <>
-              <Link href="/admin" className="nb-link">
-                admin
-              </Link>{" "}
-              /{" "}
-            </>
-          ) : null}
-          classes
+    <div className="wrap page">
+      <DeskHead
+        crumbs={d.isSuperAdmin ? [{ href: "/admin", label: "Admin" }] : undefined}
+        current="Classes"
+        title="Every class, and what it needs"
+      >
+        <p className="lead">
+          Notes land here after each class. Urgent ones come first, then teachers&rsquo; first
+          classes, then the oldest. Approving freezes the teacher&rsquo;s minutes.
         </p>
-        <p className="nb-marker mt-3">sheet / live classes</p>
-        <h1 className="text-[clamp(2.2rem,1rem+3.4vw,3.4rem)]">Every class, and what it needs.</h1>
-        <p className="nb-lede mt-5 max-w-[60ch]">
-          Notes land here after each class. Urgent ones come first, then teachers&rsquo; first classes,
-          then the oldest. Approving freezes the teacher&rsquo;s minutes.
-        </p>
-        <p className="nb-slug mt-4 flex flex-wrap gap-x-5 gap-y-2">
-          <Link href="/admin/classes/teachers" className="nb-link">
-            teachers
+      </DeskHead>
+
+      <nav aria-label="Class desks" className="mt-8 flex flex-wrap gap-2">
+        <Link href="/admin/classes/teachers" className="chip">
+          Teachers
+        </Link>
+        <Link href="/admin/classes/holds" className="chip">
+          Holds
+        </Link>
+        <Link href="/admin/classes/letters" className="chip">
+          Letters
+        </Link>
+        <Link href="/admin/classes/playbook" className="chip">
+          Playbook
+        </Link>
+        {d.isSuperAdmin ? (
+          <Link href="/admin/reports" className="chip">
+            Reports
           </Link>
-          <Link href="/admin/classes/holds" className="nb-link">
-            holds
-          </Link>
-          <Link href="/admin/classes/letters" className="nb-link">
-            letters
-          </Link>
-          <Link href="/admin/classes/playbook" className="nb-link">
-            playbook
-          </Link>
-          {d.isSuperAdmin ? (
-            <Link href="/admin/reports" className="nb-link">
-              reports
-            </Link>
-          ) : null}
-        </p>
-      </section>
+        ) : null}
+      </nav>
 
       {d.emailFailures.length ? (
-        <section className="nb-wrap mt-8">
-          <div className="nb-slab max-w-[62rem] p-[clamp(1rem,2.4vw,1.6rem)]" role="alert">
-            <p className="nb-slug text-[rgba(245,246,242,0.85)]">email / failed</p>
-            <p className="mt-2 text-[1.05rem] font-bold">
-              {d.emailFailures.length === 1 ? "A class email" : `${d.emailFailures.length} class emails`} didn&rsquo;t go out in the last 7 days.
-            </p>
-            <ul className="mt-2 text-[0.93rem]">
-              {d.emailFailures.slice(0, 5).map((f, i) => (
-                <li key={`${f.at}-${i}`} className="mt-1">
-                  {pacificTime(f.at)}: {f.what}
-                  {f.classId ? (
-                    <>
-                      {" "}
-                      (
-                      <Link href={`/admin/classes/${f.classId}`} className="underline">
-                        the class
-                      </Link>
-                      )
-                    </>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[0.88rem] text-[rgba(245,246,242,0.85)]">
-              Safety emails that failed need a person: open the class and read the notes here.
-            </p>
-          </div>
+        <section
+          aria-label="Failed class emails"
+          className="mt-10 rounded-l border border-stop bg-stop-soft p-[var(--card-pad)]"
+          role="alert"
+        >
+          <p className="flex items-center gap-2.5 font-medium">
+            <Led on tone="stop" size="sm" />
+            {d.emailFailures.length === 1 ? "A class email" : `${d.emailFailures.length} class emails`} didn&rsquo;t go out in the last 7 days.
+          </p>
+          <ul className="mt-3 grid gap-1.5 text-[15px]">
+            {d.emailFailures.slice(0, 5).map((f, i) => (
+              <li key={`${f.at}-${i}`}>
+                <span className="tabular-nums text-muted">{pacificTime(f.at)}:</span> {f.what}
+                {f.classId ? (
+                  <>
+                    {" "}
+                    (
+                    <Link href={`/admin/classes/${f.classId}`} className="link link--ink">
+                      the class
+                    </Link>
+                    )
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="small mt-3">
+            Safety emails that failed need a person: open the class and read the notes here.
+          </p>
         </section>
       ) : null}
 
       {d.unknownMeetings.length ? (
-        <section className="nb-wrap mt-6">
-          <div className="nb-note max-w-[62rem]">
-            <p className="nb-slug">realtimekit / unknown meetings</p>
-            <p className="mt-1.5 text-[0.95rem]">
-              Cloudflare sent events for {d.unknownMeetings.length === 1 ? "a meeting" : `${d.unknownMeetings.length} meetings`} LearnFRC
-              didn&rsquo;t create this week. It could be a breakout room.
-            </p>
-            <ul className="nb-slug mt-2">
-              {d.unknownMeetings.slice(0, 5).map((u) => (
-                <li key={u.meetingId}>
-                  {u.meetingId} / {u.event} / {pacificTime(u.at)}
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section aria-label="Unknown meetings" className="well mt-6">
+          <p className="font-medium">Unknown meetings</p>
+          <p className="mt-1.5">
+            Cloudflare sent events for {d.unknownMeetings.length === 1 ? "a meeting" : `${d.unknownMeetings.length} meetings`} LearnFRC
+            didn&rsquo;t create this week. It could be a breakout room.
+          </p>
+          <ul className="mt-2 grid gap-1 text-[14px] text-muted">
+            {d.unknownMeetings.slice(0, 5).map((u) => (
+              <li key={u.meetingId} className="break-all">
+                <code>{u.meetingId}</code> {u.event}, {pacificTime(u.at)}
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
-      <section className="nb-wrap mt-10 grid max-w-[62rem] gap-6 md:grid-cols-2">
-        <div className="nb-box p-[clamp(1rem,2.4vw,1.5rem)]">
-          <p className="nb-slug border-b border-dashed border-rule pb-2">switches</p>
-          <p className="mt-3 text-[0.98rem]">
-            Classes are <b>{sw.visible ? "visible" : "hidden"}</b>.
-          </p>
-          <p className="nb-hint mt-1">
-            CLASSES_VISIBLE is {sw.envVisible ? "on" : "off"} on this server; the database switch is{" "}
-            {sw.dbVisible ? "on" : "off"}. Both must be on.
-            {sw.devOverride ? " This dev server opens both with CLASSES_DEV_SWITCHES." : ""}
-          </p>
-          {d.isSuperAdmin ? (
-            <div className="mt-3">
-              <ToolButton
-                tool="visible"
-                extra={{ visible: sw.dbVisible ? "0" : "1" }}
-                label={sw.dbVisible ? "Hide classes" : "Show classes"}
-                pendingLabel="Saving"
-                ghost={sw.dbVisible}
-              />
-            </div>
-          ) : null}
-          <p className="mt-5 text-[0.98rem]">
-            Joins are <b>{sw.joinsPaused ? "paused" : "open"}</b>.
-          </p>
-          <div className="mt-2">
-            <PauseForm paused={sw.joinsPaused} reason={sw.pausedReason} />
+      <div className="mt-10 grid gap-4 md:grid-cols-2">
+        <section aria-labelledby="switches-h" className="frame">
+          <div className="frame__bar">
+            <h2 id="switches-h" className="font-sans text-[13px] leading-snug font-medium tracking-normal text-[var(--text)]">
+              Switches
+            </h2>
           </div>
-          {!d.configured ? (
-            <p className="nb-hint mt-4">
-              RealtimeKit isn&rsquo;t set up on this server ({d.app} app), so classes say &ldquo;Classes open soon&rdquo; and no one can join.
+          <div className="frame__body">
+            <p className="flex items-center gap-2.5 text-[16px]">
+              <Led on={sw.visible} size="sm" />
+              <span>
+                Classes are <b className="font-medium">{sw.visible ? "visible" : "hidden"}</b>.
+              </span>
             </p>
-          ) : null}
-        </div>
-
-        <div className="nb-box p-[clamp(1rem,2.4vw,1.5rem)]">
-          <p className="nb-slug border-b border-dashed border-rule pb-2">this month</p>
-          <p className="mt-3 font-mono text-[clamp(1.5rem,1.1rem+1.3vw,2.05rem)] font-bold tabular-nums text-blue">
-            {d.minutesThisMonth.toLocaleString("en-US")}
-          </p>
-          <p className="text-[0.95rem]">
-            participant-minutes of {d.settings.monthlyMinuteCap.toLocaleString("en-US")} ({d.capPercent}%)
-          </p>
-          <div className="nb-meter mt-3" aria-hidden="true">
-            <div className="nb-meter-bar" style={{ width: `${d.capPercent}%` }} />
+            <p className="hint mt-1.5">
+              CLASSES_VISIBLE is {sw.envVisible ? "on" : "off"} on this server; the database switch is{" "}
+              {sw.dbVisible ? "on" : "off"}. Both must be on.
+              {sw.devOverride ? " This dev server opens both with CLASSES_DEV_SWITCHES." : ""}
+            </p>
+            {d.isSuperAdmin ? (
+              <div className="mt-4">
+                <ToolButton
+                  tool="visible"
+                  extra={{ visible: sw.dbVisible ? "0" : "1" }}
+                  label={sw.dbVisible ? "Hide classes" : "Show classes"}
+                  pendingLabel="Saving"
+                  ghost={sw.dbVisible}
+                />
+              </div>
+            ) : null}
+            <div className="mt-6 border-t border-line pt-5">
+              <p className="flex items-center gap-2.5 text-[16px]">
+                <Led on={!sw.joinsPaused} size="sm" />
+                <span>
+                  Joins are <b className="font-medium">{sw.joinsPaused ? "paused" : "open"}</b>.
+                </span>
+              </p>
+              <div className="mt-3">
+                <PauseForm paused={sw.joinsPaused} reason={sw.pausedReason} />
+              </div>
+            </div>
+            {!d.configured ? (
+              <p className="hint mt-5">
+                RealtimeKit isn&rsquo;t set up on this server ({d.app} app), so classes say &ldquo;Classes open soon&rdquo; and no one can join.
+              </p>
+            ) : null}
           </div>
-          <p className="nb-hint mt-3">
-            {d.settings.maxLiveClasses} classes live at once at most. Students under {d.settings.minStudentAccountDays}{" "}
-            days old don&rsquo;t count toward teacher minutes.
-          </p>
-          <p className="nb-hint mt-1">
-            Safety lead: {d.settings.safetyLead ? `@${d.settings.safetyLead.username ?? "a deleted account"}` : "not set"}.
-          </p>
-        </div>
-      </section>
+        </section>
 
-      <Section title="Live now" count={d.live.length} empty="No class is live.">
+        <section aria-labelledby="month-h" className="frame">
+          <div className="frame__bar">
+            <h2 id="month-h" className="font-sans text-[13px] leading-snug font-medium tracking-normal text-[var(--text)]">
+              This month
+            </h2>
+          </div>
+          <div className="frame__body">
+            <p className="num num--xl">{d.minutesThisMonth.toLocaleString("en-US")}</p>
+            <p className="label mt-2.5">
+              Participant-minutes of {d.settings.monthlyMinuteCap.toLocaleString("en-US")} ({d.capPercent}%)
+            </p>
+            <div className="meter mt-4" aria-hidden="true">
+              <div className="meter__bar" style={{ width: `${d.capPercent}%` }} />
+            </div>
+            <p className="hint mt-5">
+              {d.settings.maxLiveClasses} classes live at once at most. Students under {d.settings.minStudentAccountDays}{" "}
+              days old don&rsquo;t count toward teacher minutes.
+            </p>
+            <p className="hint mt-1.5">
+              Safety lead: {d.settings.safetyLead ? `@${d.settings.safetyLead.username ?? "a deleted account"}` : "not set"}.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <Section id="live-h" title="Live now" count={d.live.length} empty="No class is live.">
         {d.live.map((c) => (
           <ClassLine
             key={c.id}
             c={c}
             extra={
               <>
-                <Link href={`/classes/${c.id}/room`} className="nb-btn nb-btn-sm">
+                <Link href={`/classes/${c.id}/room`} className="btn btn--ink btn--sm">
                   Join as staff
                 </Link>
                 <ToolButton
@@ -281,6 +325,7 @@ export default async function ClassesDeskPage() {
                   label="End"
                   pendingLabel="Ending"
                   armedText={`One more click ends "${c.title}" for everyone in it.`}
+                  danger
                 />
               </>
             }
@@ -288,38 +333,37 @@ export default async function ClassesDeskPage() {
         ))}
       </Section>
 
-      <Section title="Waiting on review" count={d.waiting.length} empty="Nothing is waiting. Notes arrive about half an hour after a class ends.">
+      <Section id="waiting-h" title="Waiting on review" count={d.waiting.length} empty="Nothing is waiting. Notes arrive about half an hour after a class ends.">
         {d.waiting.map((c) => (
           <ClassLine key={c.id} c={c} />
         ))}
       </Section>
 
-      <Section title="Upcoming" count={d.upcoming.length} empty="No classes are scheduled.">
+      <Section id="upcoming-h" title="Upcoming" count={d.upcoming.length} empty="No classes are scheduled.">
         {d.upcoming.map((c) => (
           <ClassLine key={c.id} c={c} />
         ))}
       </Section>
 
-      <Section title="Recently decided" count={d.decided.length} empty="Nothing decided in the last 30 days.">
+      <Section id="decided-h" title="Recently decided" count={d.decided.length} empty="Nothing decided in the last 30 days.">
         {d.decided.map((c) => (
           <ClassLine key={c.id} c={c} />
         ))}
       </Section>
 
-      <section className="nb-wrap mt-14 border-t-2 border-ink pt-[clamp(2rem,4vw,3rem)]">
-        <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Parent OKs</h2>
-        <p className="nb-sub mt-2 max-w-[60ch]">
-          Look up a student&rsquo;s parent requests. Revoking one blocks their next join at once.
-        </p>
-        <div className="mt-5">
+      <DeskSection
+        id="consent-h"
+        title="Parent OKs"
+        lead="Look up a student's parent requests. Revoking one blocks their next join at once."
+      >
+        <div className="card">
           <ConsentLookup />
         </div>
-      </section>
+      </DeskSection>
 
       {d.isSuperAdmin ? (
-        <section className="nb-wrap mt-14 border-t-2 border-ink pt-[clamp(2rem,4vw,3rem)]">
-          <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Settings</h2>
-          <div className="mt-5 grid max-w-[62rem] gap-10 md:grid-cols-2">
+        <DeskSection id="settings-h" title="Settings">
+          <div className="card grid gap-10 md:grid-cols-2">
             <SettingsForm
               monthlyMinuteCap={d.settings.monthlyMinuteCap}
               maxLiveClasses={d.settings.maxLiveClasses}
@@ -327,7 +371,7 @@ export default async function ClassesDeskPage() {
             />
             <SafetyLeadForm current={d.settings.safetyLead?.username ?? null} />
           </div>
-        </section>
+        </DeskSection>
       ) : null}
     </div>
   );

@@ -28,7 +28,7 @@ export const metadata: Metadata = {
  *
  * The calculator draws its own full-width bands (some of them ruled edge to
  * edge), so it is deliberately NOT wrapped in a gutter container here. Each
- * band puts its own nb-wrap inside itself.
+ * band puts its own wrap inside itself.
  */
 export default async function Page() {
   const { user } = await getSession();

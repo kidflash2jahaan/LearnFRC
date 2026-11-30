@@ -64,22 +64,22 @@ export function AgeForm({ years }: { years: number[] }) {
     <form action={formAction} noValidate>
       {step === "pick" ? (
         <fieldset aria-describedby={`${hintId}${missing ? ` ${errorId}` : ""}`}>
-          <legend className="text-[clamp(1.15rem,1rem+0.6vw,1.4rem)] font-bold">
+          <legend className="h3">
             What&rsquo;s your birth month and year?
           </legend>
-          <p id={hintId} className="mt-2 max-w-[54ch] text-[0.99rem] leading-relaxed text-graphite">
+          <p id={hintId} className="mt-3 max-w-[54ch] text-[16px] leading-[1.6] text-muted">
             We ask once, so we know whether a parent or guardian needs to say OK.
           </p>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <div className="nb-field">
-              <label htmlFor={monthId} className="nb-label">
+          <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            <div className="field">
+              <label htmlFor={monthId} className="field-label">
                 Month
               </label>
               <select
                 id={monthId}
                 ref={monthRef}
-                className="nb-input nb-select"
+                className="input select"
                 value={month}
                 onChange={(e) => setMonth(e.target.value)}
                 aria-invalid={(missing && !month) || undefined}
@@ -94,14 +94,14 @@ export function AgeForm({ years }: { years: number[] }) {
                 ))}
               </select>
             </div>
-            <div className="nb-field">
-              <label htmlFor={yearId} className="nb-label">
+            <div className="field">
+              <label htmlFor={yearId} className="field-label">
                 Year
               </label>
               <select
                 id={yearId}
                 ref={yearRef}
-                className="nb-input nb-select"
+                className="input select"
                 value={year}
                 onChange={(e) => setYear(e.target.value)}
                 aria-invalid={(missing && !year) || undefined}
@@ -119,12 +119,12 @@ export function AgeForm({ years }: { years: number[] }) {
           </div>
 
           {missing && (
-            <p id={errorId} className="nb-error mt-4" role="alert">
+            <p id={errorId} className="error mt-4" role="alert">
               Pick a month and a year.
             </p>
           )}
 
-          <button type="button" className="nb-btn mt-6" onClick={toConfirm}>
+          <button type="button" className="btn btn--go mt-8" onClick={toConfirm}>
             Continue
           </button>
         </fieldset>
@@ -135,29 +135,29 @@ export function AgeForm({ years }: { years: number[] }) {
           <p
             ref={confirmRef}
             tabIndex={-1}
-            className="text-[clamp(1.15rem,1rem+0.6vw,1.4rem)] font-bold outline-none"
+            className="h3 rounded-s outline-none"
           >
             You picked {monthYearLabel(Number(month), Number(year))}. Is that right?
           </p>
 
           {state?.error && (
-            <p className="nb-error mt-4" role="alert" aria-live="assertive">
+            <p className="error mt-4" role="alert" aria-live="assertive">
               {state.error}
             </p>
           )}
 
-          <div className="mt-6 flex flex-wrap items-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <button
               type="submit"
               name="confirmed"
               value="yes"
-              className="nb-btn"
+              className="btn btn--go"
               disabled={isPending}
               aria-busy={isPending}
             >
               {isPending ? "Saving" : "Yes"}
             </button>
-            <button type="button" className="nb-btn-ghost" onClick={changeIt} disabled={isPending}>
+            <button type="button" className="btn btn--line" onClick={changeIt} disabled={isPending}>
               Change it
             </button>
           </div>

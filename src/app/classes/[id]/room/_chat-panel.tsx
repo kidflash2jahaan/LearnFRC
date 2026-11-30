@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import { sendClassChatAction } from "@/app/actions/class-chat";
 import { CHAT_LIMITS } from "@/lib/classes/constants";
 import type { ChatMessage, ClassRole } from "@/lib/classes/types";
+import { Badge } from "@/components/ui/badge";
+import { Led } from "@/components/ui/led";
 
 /**
  * The class chat panel (section 6.5), beside the meeting, for everyone in
@@ -229,13 +231,14 @@ export function ChatPanel({
   const left = CHAT_LIMITS.maxChars - text.trim().length;
 
   return (
-    <aside className="nb-box flex min-h-[22rem] flex-col p-3 lg:h-[min(72dvh,46rem)]" aria-labelledby={`${uid}-h`}>
-      <div className="flex items-baseline justify-between gap-2">
-        <h2 id={`${uid}-h`} className="nb-slug">
-          class chat
+    <aside className="frame flex min-h-[22rem] flex-col lg:h-[min(72dvh,46rem)]" aria-labelledby={`${uid}-h`}>
+      <div className="frame__bar">
+        <h2 id={`${uid}-h`} className="text-[14px] font-medium text-[var(--text)]">
+          Class chat
         </h2>
-        <span className="nb-slug text-graphite">
-          {mode === "live" ? "live" : mode === "polling" ? "checking every few seconds" : "connecting"}
+        <span className="inline-flex items-center gap-2">
+          <Led on={mode === "live"} size="sm" />
+          {mode === "live" ? "Live" : mode === "polling" ? "Checking every few seconds" : "Connecting"}
         </span>
       </div>
 
@@ -248,25 +251,25 @@ export function ChatPanel({
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
         }}
-        className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1"
+        className="min-h-0 flex-1 overflow-y-auto px-4 py-2"
       >
         {messages.length === 0 ? (
-          <li className="nb-hint">No messages yet. Say hi, or ask a question.</li>
+          <li className="hint py-3">No messages yet. Say hi, or ask a question.</li>
         ) : (
           messages.map((m) => (
-            <li key={m.id} className="nb-hair py-1.5 first:border-t-0">
-              <p className="text-[0.82rem] leading-tight">
-                <b className={m.senderId === viewerId ? "text-blue" : undefined}>@{m.senderUsername}</b>
-                {TAG[m.senderRole] ? <span className="nb-tag ml-1.5 align-middle">{TAG[m.senderRole]}</span> : null}
+            <li key={m.id} className="border-t border-line py-2.5 first:border-t-0">
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-tight">
+                <b className={`font-semibold ${m.senderId === viewerId ? "text-go-ink" : ""}`}>@{m.senderUsername}</b>
+                {TAG[m.senderRole] ? <Badge>{TAG[m.senderRole]}</Badge> : null}
               </p>
-              <p className="mt-0.5 whitespace-pre-wrap break-words text-[0.95rem] leading-snug">{m.body}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-[1.45]">{m.body}</p>
             </li>
           ))
         )}
       </ol>
 
       <form
-        className="mt-2 border-t-2 border-ink pt-2"
+        className="border-t border-line p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -293,18 +296,18 @@ export function ChatPanel({
           aria-invalid={note ? true : undefined}
           aria-describedby={note ? noteId : undefined}
           placeholder="Message the class"
-          className="nb-input min-h-[3.2rem] w-full"
+          className="input min-h-[3.2rem] w-full resize-none"
         />
         <div aria-live="polite">
           {note ? (
-            <p id={noteId} className="nb-error mt-1 text-[0.88rem]">
+            <p id={noteId} className="error mt-1.5">
               {note}
             </p>
           ) : null}
         </div>
         <div className="mt-2 flex items-center justify-between gap-2">
-          <span className="nb-hint">{left < 60 ? `${Math.max(0, left)} left` : "Enter sends"}</span>
-          <button type="submit" className="nb-btn nb-btn-sm" disabled={sending || !text.trim()} aria-busy={sending}>
+          <span className="hint">{left < 60 ? `${Math.max(0, left)} left` : "Enter sends"}</span>
+          <button type="submit" className="btn btn--ink btn--sm" disabled={sending || !text.trim()} aria-busy={sending}>
             {sending ? "Sending" : "Send"}
           </button>
         </div>

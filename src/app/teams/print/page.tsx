@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { PrintButton } from "@/components/certificate/print-button";
 import { HandoutSheet } from "@/components/team/handout-sheet";
+import { ArrowBack, Arrow } from "@/components/ui/icons";
 
 /**
  * THE MEETING HANDOUT: one printed page you hand round at a first meeting.
@@ -49,9 +50,9 @@ const PRINT_CSS = `
     background: #ffffff !important;
   }
   /* The sheet is drawn so that nothing depends on a fill surviving: its
-     numerals are ruled boxes, not knocked-out white on a disc. Opting colour
-     adjustment back in is therefore about fidelity, not legibility, and it
-     costs ink only on the two rules that are actually blue. */
+     numerals are outlined squares, not knocked-out white on a disc. Opting
+     colour adjustment back in is about fidelity, not legibility: it keeps the
+     green FRC box in the wordmark. */
   #sheet, #sheet * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -78,26 +79,27 @@ export default async function TeamHandoutPage() {
 
   return (
     <Shell>
-      <div className="mb-[clamp(1.2rem,2.6vw,1.8rem)] flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href="/teams" className="nb-navlink">
-          back to your team
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href="/teams" className="tlink tlink--muted nudge">
+          <ArrowBack />
+          <span>Back to your team</span>
         </Link>
         <PrintButton />
       </div>
 
-      <div className="nb-note mb-[clamp(1.2rem,2.6vw,1.8rem)] print:hidden">
-        <p className="nb-slug">before you print</p>
-        <p className="mt-2 text-[0.95rem] leading-snug">
-          One page, one code. Print a stack before your next meeting and hand
-          them round: anyone who scans it lands on a free signup credited to
-          you. The code has no expiry and no limit, so the same sheet works all
-          season
-          {teamNumber ? ` for team ${teamNumber}` : ""}, and you both get +25 XP
-          for every teammate who confirms their email.
-        </p>
-      </div>
+      {/* The sheet below carries the page's h1, so this is a plain lead. */}
+      <p className="lead mt-8 max-w-[62ch] print:hidden">
+        One page, one code. Print a stack before your next meeting and hand
+        them round: anyone who scans it lands on a free signup credited to
+        you. The code has no expiry and no limit, so the same sheet works all
+        season
+        {teamNumber ? ` for team ${teamNumber}` : ""}, and you both get +25 XP
+        for every teammate who confirms their email.
+      </p>
 
-      <HandoutSheet username={username} teamNumber={teamNumber} />
+      <div className="mt-10">
+        <HandoutSheet username={username} teamNumber={teamNumber} />
+      </div>
     </Shell>
   );
 }
@@ -108,9 +110,9 @@ export default async function TeamHandoutPage() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(1.6rem,4vw,2.8rem)]">
+    <section className="wrap page">
       <style>{PRINT_CSS}</style>
-      <div className="mx-auto max-w-[52rem]">{children}</div>
+      <div className="mx-auto max-w-[832px]">{children}</div>
     </section>
   );
 }
@@ -121,23 +123,16 @@ function Shell({ children }: { children: ReactNode }) {
  */
 function NoUsername() {
   return (
-    <div className="nb-box nb-tilt-2 relative p-[clamp(1.4rem,3.2vw,2.2rem)] print:hidden">
-      <span className="nb-tape -top-3 left-[18%] rotate-[-4deg]" aria-hidden="true" />
-
-      <p className="nb-marker">handout / needs a username</p>
-
-      <h1 className="text-[clamp(1.6rem,1.2rem+1.8vw,2.4rem)]">
-        Pick a username first.
-      </h1>
-
-      <p className="nb-lede mt-3">
+    <div className="max-w-[560px] print:hidden">
+      <h1 className="h1">Pick a username first</h1>
+      <p className="lead mt-6">
         The code on the handout is your own invite link, so it needs a username
         to credit. Choose one and the sheet is ready to print.
       </p>
-
-      <div className="mt-[clamp(1.2rem,2.4vw,1.7rem)]">
-        <Link href="/settings" className="nb-btn">
+      <div className="mt-10">
+        <Link href="/settings" className="btn btn--go">
           Choose a username
+          <Arrow />
         </Link>
       </div>
     </div>

@@ -7,9 +7,8 @@ import { useArmed } from "@/components/use-armed";
 
 /**
  * Block, as a two-click control: the first click says what is about to
- * happen, the second does it. Not a `confirm()`, for the reason the review
- * desk gives: a browser dialog is the one piece of chrome on the site that
- * can't be drawn by hand. The block itself (no blocking yourself, the cap, the
+ * happen, the second does it. Not a `confirm()`: a browser dialog can't carry
+ * the explanation of what blocking does. The block itself (no blocking yourself, the cap, the
  * rate limit) is blockUser on the server; the page refreshes from it.
  */
 export function BlockButton({ username }: { username: string }) {
@@ -44,12 +43,12 @@ export function BlockButton({ username }: { username: string }) {
         disabled={pending}
         aria-busy={pending}
         aria-describedby={armed ? armedId : undefined}
-        className="nb-btn-ghost nb-btn-sm"
+        className={armed ? "btn btn--danger btn--sm" : "btn btn--ghost btn--sm"}
         {...armScope}
       >
         {pending ? "Blocking" : armed ? `Yes, block @${username}` : `Block @${username}`}
       </button>
-      <span id={armedId} role="status" className="nb-hint max-w-[44ch] empty:hidden" {...armScope}>
+      <span id={armedId} role="status" className="hint max-w-[44ch] empty:hidden" {...armScope}>
         {armed
           ? `You won't see their profile, their rows on the leaderboards or their row on your team sheet. They aren't told. You can undo it in Settings.`
           : null}
@@ -61,7 +60,7 @@ export function BlockButton({ username }: { username: string }) {
 /** Undo a block: one click, because it takes nothing away from anyone. */
 export function UnblockButton({
   username,
-  className = "nb-btn-ghost nb-btn-sm",
+  className = "btn btn--line btn--sm",
 }: {
   username: string;
   className?: string;

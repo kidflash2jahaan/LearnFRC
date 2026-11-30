@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ShareButton } from "@/components/profile/share-button";
-import { Ink } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
+import { PhotoBand } from "@/components/ui/photo-band";
+import { Arrow } from "@/components/ui/icons";
 import { getPublicRecord } from "@/lib/app/public-profile";
 import { levelForXp, tierFor } from "@/lib/app/levels";
 import { createClient } from "@/lib/supabase/server";
@@ -13,22 +17,17 @@ import { BlockButton, UnblockButton } from "@/components/safety/block-button";
 import { RankStamp } from "./_trophy-panel";
 
 /**
- * Somebody's public page, rebuilt as a record of work.
+ * Somebody's public page, usually opened from a link a member sent their
+ * team. A calm header (the handle, role, team, joined, bio, the share link)
+ * with the rank frame beside it, then the badges as a list you read down,
+ * then, for a stranger, the way in: the lit 5835 robot as the page's one dark
+ * photo band, pointing at the lessons all of this came out of.
  *
- * This is the one page in the account area a stranger opens, usually from a
- * link a member sent their team. So it is a single sheet, the way a signed-off
- * certificate is a single sheet: one drawn card carrying the handle, the rank
- * stamp and the share link; a ruled band of figures under it; then the badges
- * as a roster you read down.
- *
- * NO RANK COLOURS. The old page gave each of the five tiers its own hue and
- * painted the ring, the pill, the glow and the XP rail with it, which is four
- * colours this palette does not own to say a thing the word "Veteran" already
- * says. The tier is stamped in mono instead.
+ * NO RANK COLOURS. The tier is a word, the level a figure.
  *
  * Behaviour is unchanged: same `force-dynamic`, same admin client with the same
  * explicit column allow-lists, same three queries, same `notFound()`, same
- * generated metadata.
+ * generated metadata, same report and block controls.
  */
 
 export const dynamic = "force-dynamic";
@@ -115,163 +114,118 @@ export default async function PublicProfilePage({
     year: "numeric",
   });
 
+  // Level is the big figure in the rank frame, so the totals under it are
+  // the other three.
   const figures = [
-    { value: p.xp.toLocaleString(), label: "xp" },
-    { value: level.toLocaleString(), label: "level" },
-    { value: lessons.toLocaleString(), label: lessons === 1 ? "lesson" : "lessons" },
+    { value: p.xp.toLocaleString(), label: "XP" },
+    { value: lessons.toLocaleString(), label: lessons === 1 ? "Lesson" : "Lessons" },
     {
       value: achievements.length.toLocaleString(),
-      label: achievements.length === 1 ? "badge" : "badges",
+      label: achievements.length === 1 ? "Badge" : "Badges",
     },
   ];
 
   return (
     <>
-      {/* ===================== THE RECORD SHEET =====================
-          One card, the whole identity. It is the thing a screenshot of this
-          page is a screenshot of, so nothing else on the sheet competes with
-          it. */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)] pt-[clamp(2.2rem,5vw,4rem)]">
-        <div className="nb-box nb-tilt-3 mx-auto max-w-[58rem] p-[clamp(1.3rem,3vw,2.4rem)]">
-          <span className="nb-tape -top-3 left-[18%] rotate-[-3.4deg]" aria-hidden="true" />
-          <span className="nb-tape -bottom-3 right-[14%] rotate-[2.2deg]" aria-hidden="true" />
+      {/* ===================== WHO ===================== */}
+      <section className="wrap page enter pb-0" aria-labelledby="who-h">
+        <div className="g12 items-start">
+          <div className="col-span-12 lg:col-span-7">
+            <EnterTitle id="who-h" className="h1 [overflow-wrap:anywhere]">
+              {`@${displayName}`}
+            </EnterTitle>
 
-          <p className="nb-slug border-b border-dashed border-rule pb-2.5">
-            learnfrc / record of work
-          </p>
-
-          <div className="mt-[clamp(1.2rem,2.6vw,1.8rem)] grid items-start gap-[clamp(1.4rem,3.4vw,2.6rem)] min-[760px]:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="min-w-0">
-              <h1 className="text-[clamp(2rem,1.3rem+2.4vw,3.4rem)]">
-                @{displayName}
-              </h1>
-
-              <div className="mt-[clamp(1rem,2.2vw,1.4rem)] flex flex-wrap gap-2">
-                <span className="nb-tag">{ROLE_LABEL[p.role] ?? "Member"}</span>
-                {p.team_number && (
-                  <span className="nb-tag">Team {p.team_number}</span>
-                )}
-                <span className="nb-tag">Joined {joined}</span>
-              </div>
-
-              {p.bio && (
-                <p className="mt-[clamp(1rem,2.2vw,1.4rem)] max-w-[54ch] text-[0.99rem] leading-relaxed text-graphite">
-                  {p.bio}
-                </p>
-              )}
+            <div className="mt-6 flex flex-wrap gap-2" data-enter-item="1">
+              <span className="chip">{ROLE_LABEL[p.role] ?? "Member"}</span>
+              {p.team_number && <span className="chip">Team {p.team_number}</span>}
+              <span className="chip">Joined {joined}</span>
             </div>
 
-            <div className="min-[760px]:justify-self-end">
-              <RankStamp
-                level={level}
-                levelFraction={levelFraction}
-                xpToNext={xpToNext}
-                tierName={tierName}
-                avatarName={displayName}
-                avatarSeed={p.id}
-              />
+            {p.bio && (
+              <p className="lead mt-6" data-enter-item="2">
+                {p.bio}
+              </p>
+            )}
+
+            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2" data-enter-item="3">
+              <ShareButton username={username} name={displayName} />
+              <p className="small [overflow-wrap:anywhere]">learnfrc.com/u/{displayName}</p>
             </div>
           </div>
 
-          <div className="nb-hair mt-[clamp(1.4rem,3vw,2.2rem)] flex flex-wrap items-center gap-x-4 gap-y-3 pt-[clamp(1rem,2.2vw,1.4rem)]">
-            <ShareButton username={username} name={displayName} />
-            <p className="nb-slug">learnfrc.com/u/{displayName}</p>
+          <div className="col-span-12 mt-10 lg:col-span-5 lg:col-start-8 lg:mt-0" data-enter-media>
+            <RankStamp
+              level={level}
+              levelFraction={levelFraction}
+              xpToNext={xpToNext}
+              tierName={tierName}
+              avatarName={displayName}
+              avatarSeed={p.id}
+              figures={figures}
+            />
           </div>
         </div>
       </section>
 
-      {/* ===================== THE FIGURES =====================
-          The one inverted surface on the page. A record sheet states its own
-          totals once, in figures big enough to read from across the pit.
-
-          THE FOUR FIGURES LAND. `Ink` is the system's ink-landing motion: the
-          number comes down 5px and stops dead, no bounce, because a stamp does
-          not bounce. It is on the <b>, never the band, per the kit's own rule
-          that the motion goes on the figure and not the block around it.
-
-          They land together rather than one after another, which is the point:
-          this is a totals row, so it gets stamped once, the way a total is.
-          Nothing else on this page moves as you scroll it, so the only thing
-          that does is the only thing a stranger came here to read. Transform
-          only, and the caption keeps its own line because `.nb-stamp b` is a
-          block and the primitive is told to stay one. */}
-      <section className="nb-slab py-[clamp(2rem,4.5vw,3.4rem)]">
-        <div className="nb-wrap grid gap-[clamp(1.2rem,3vw,2.4rem)] min-[520px]:grid-cols-2 min-[860px]:grid-cols-4">
-          {figures.map((f) => (
-            <p key={f.label} className="nb-stamp">
-              <Ink as="b" className="block">
-                {f.value}
-              </Ink>
-              <span>{f.label}</span>
-            </p>
-          ))}
-        </div>
-      </section>
-
-      {/* ===================== THE ROSTER ===================== */}
-      <section className="nb-wrap py-[clamp(2.2rem,4.5vw,3.6rem)]">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+      {/* ===================== BADGES ===================== */}
+      <section className="wrap mt-[clamp(64px,8vw,112px)]" aria-labelledby="badges-h">
+        <div className="sechead">
           <div>
-            <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
+            <h2 id="badges-h" className="h3">
               Badges earned
             </h2>
-            <p className="nb-sub mt-3">
+            <p className="small mt-2">
               Each one is signed off by a quiz, not by time spent on the page.
             </p>
           </div>
           {achievements.length > 0 && (
-            <p className="nb-count shrink-0">
-              {achievements.length}
-              <small>{achievements.length === 1 ? "badge" : "badges"}</small>
+            <p className="lg:text-right">
+              <span className="num num--l">{achievements.length}</span>
+              <span className="text-[18px] text-muted">
+                {achievements.length === 1 ? " badge" : " badges"}
+              </span>
             </p>
           )}
         </div>
 
         {achievements.length === 0 ? (
-          <div className="nb-note mt-[clamp(1.2rem,2.6vw,1.8rem)] max-w-[46rem]">
-            <p className="nb-slug">nothing signed off yet</p>
-            <p className="mt-1.5 text-[0.95rem] leading-snug">
-              The first badges land after a handful of lessons.{" "}
-              <Link href="/guides" className="nb-link">
-                The same catalogue
-              </Link>{" "}
-              is open to you, and it needs no account to read.
-            </p>
-          </div>
+          <EmptyState
+            title="No badges yet"
+            action={
+              <Link href="/guides" className="tlink">
+                <span>Browse the same lessons</span>
+                <Arrow />
+              </Link>
+            }
+          >
+            The first badges land after a handful of lessons. The lessons are
+            open to you too, with no account needed to read them.
+          </EmptyState>
         ) : (
-          <ul className="nb-list mt-[clamp(1.2rem,2.6vw,1.8rem)]">
+          <ul className="border-t border-line">
             {achievements.map((a) => (
               <li
                 key={a.slug}
-                className="grid items-baseline gap-x-[clamp(1rem,3vw,2.2rem)] gap-y-1.5 border-b border-dashed border-rule py-[clamp(0.9rem,2vw,1.3rem)] min-[720px]:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]"
+                className="grid grid-cols-[12px_minmax(0,1fr)] items-start gap-x-4 gap-y-1 border-b border-line py-4 md:grid-cols-[12px_minmax(0,18rem)_minmax(0,1fr)] md:items-baseline md:gap-x-6"
               >
-                <h3 className="text-[1.02rem] leading-tight">{a.name}</h3>
-                <p className="text-[0.93rem] leading-snug text-graphite">
-                  {a.description}
-                </p>
+                <Led on className="mt-1.5 md:mt-0 md:translate-y-px" />
+                <h3 className="font-sans text-[16px] font-medium leading-snug tracking-normal">{a.name}</h3>
+                <p className="small col-start-2 md:col-start-auto">{a.description}</p>
               </li>
             ))}
           </ul>
         )}
-
-        <p className="nb-sub mt-[clamp(1.4rem,3vw,2.2rem)]">
-          Everything on this page came out of{" "}
-          <Link href="/guides" className="nb-link">
-            394 free lessons
-          </Link>
-          . No account is needed to read them.
-        </p>
       </section>
 
       {/* ===================== REPORT OR BLOCK =====================
-          Last on the sheet and quiet on purpose: it is for the rare visit
-          that needs it, and a stranger reading somebody's record should not
-          have to read past it first. */}
+          Quiet on purpose: it is for the rare visit that needs it, and a
+          stranger reading somebody's record should not have to read past it
+          first. */}
       {!isOwn && (
-        <section aria-labelledby="safety-h" className="nb-wrap pb-[clamp(2.4rem,5vw,3.6rem)]">
-          <div className="border-t border-dashed border-rule pt-[clamp(1.2rem,2.6vw,1.8rem)]">
-            <h2 id="safety-h" className="nb-slug">
-              something wrong with this profile?
+        <section aria-labelledby="safety-h" className="wrap mt-[clamp(56px,7vw,88px)]">
+          <div className="border-t border-line pt-6">
+            <h2 id="safety-h" className="h4">
+              Something wrong with this profile?
             </h2>
             {viewer ? (
               <div className="mt-3 flex flex-wrap items-start gap-3">
@@ -285,8 +239,8 @@ export default async function PublicProfilePage({
                 <BlockButton username={displayName} />
               </div>
             ) : (
-              <p className="mt-2 max-w-[56ch] text-[0.95rem] leading-snug text-graphite">
-                <Link href={`/login?next=/u/${displayName}`} className="nb-link">
+              <p className="small mt-2 max-w-[56ch]">
+                <Link href={`/login?next=/u/${displayName}`} className="link">
                   Sign in
                 </Link>{" "}
                 to report it or to block @{displayName}. Every report is read
@@ -296,6 +250,30 @@ export default async function PublicProfilePage({
           </div>
         </section>
       )}
+
+      {/* ===================== THE WAY IN =====================
+          The page's one dark photo band, joined to the footer. */}
+      <PhotoBand
+        name="robotOnField"
+        tint={0.35}
+        labelledBy="way-in-h"
+        flushFoot
+        className="mt-[clamp(72px,9vw,128px)]"
+      >
+        <h2 id="way-in-h" className="h2">
+          All of this came out of 394 free lessons
+        </h2>
+        <p className="lead mt-5">
+          Every job on an FRC team, from wiring to the Impact Award, with a
+          short quiz at the end of each lesson. No account needed to read them.
+        </p>
+        <div className="mt-9 flex flex-wrap gap-3">
+          <Link href="/guides" className="btn btn--go">
+            Browse the lessons
+            <Arrow />
+          </Link>
+        </div>
+      </PhotoBand>
     </>
   );
 }
@@ -308,19 +286,17 @@ export default async function PublicProfilePage({
  */
 function BlockedRecord({ handle }: { handle: string }) {
   return (
-    <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(2.2rem,5vw,4rem)]">
-      <div className="nb-box nb-tilt-2 mx-auto max-w-[44rem] p-[clamp(1.3rem,3vw,2.2rem)]">
-        <span className="nb-tape -top-3 left-[18%] rotate-[-3.4deg]" aria-hidden="true" />
-        <p className="nb-slug">learnfrc / blocked</p>
-        <h1 className="mt-3 text-[clamp(1.8rem,1.2rem+2vw,2.6rem)]">
-          You blocked @{handle}.
+    <section className="wrap page" aria-labelledby="blocked-h">
+      <div className="mx-auto max-w-[40rem]">
+        <h1 id="blocked-h" className="h2 [overflow-wrap:anywhere]">
+          You blocked @{handle}
         </h1>
-        <p className="nb-lede mt-4">
+        <p className="lead mt-5">
           Their profile, their rows on the leaderboards and their row on your
           team sheet are hidden from you. They aren&rsquo;t told.
         </p>
-        <div className="mt-6 flex flex-wrap items-start gap-3">
-          <UnblockButton username={handle} className="nb-btn nb-btn-sm" />
+        <div className="mt-8 flex flex-wrap items-start gap-3">
+          <UnblockButton username={handle} className="btn btn--ink btn--sm" />
           <ReportControl
             reasons={REPORT_REASONS}
             username={handle}
@@ -329,9 +305,9 @@ function BlockedRecord({ handle }: { handle: string }) {
             what="this profile"
           />
         </div>
-        <p className="nb-hint mt-5">
+        <p className="small mt-6 border-t border-line pt-5">
           Everyone you&rsquo;ve blocked is listed in{" "}
-          <Link href="/settings#blocked" className="nb-link">
+          <Link href="/settings#blocked" className="link">
             Settings
           </Link>
           .

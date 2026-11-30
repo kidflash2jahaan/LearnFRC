@@ -3,15 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { submitNewContent } from "@/app/actions/content-submissions";
+import { Arrow, CloseIcon } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 
 /**
  * Community authoring entry point on a department page. A signed-in reader
  * proposes a whole new lesson, into an existing module or a new one they name;
  * an admin reviews it and, on accept, it becomes a real lesson.
  *
- * The dialog is an `nb-surface`, the one floating sheet in this system: a
- * drawn sheet with an offset ink drop, laid over a flat ink scrim. Not a
- * blurred pane, because nothing here gets depth from a blur.
+ * The dialog is a floating white panel with the overlay shadow, over a flat
+ * ink scrim. No blur, no glass.
  *
  * Three things the old dialog was missing and a dialog has to have: Escape
  * closes it, focus moves into it on open and back to the trigger on close, and
@@ -131,14 +132,12 @@ export function SuggestNewContent({
   }
 
   // The signed-out form of the trigger. It stands where a button stands, so it
-  // gets a button's 44px target rather than the 27px an inline link measures.
+  // gets a 44px target.
   if (!isLoggedIn) {
     return (
-      <Link
-        href={loginPath}
-        className="nb-link inline-flex min-h-11 items-center"
-      >
-        Log in to contribute a lesson
+      <Link href={loginPath} className="tlink tlink--go text-[15px]">
+        <span>Log in to contribute a lesson</span>
+        <Arrow />
       </Link>
     );
   }
@@ -153,14 +152,14 @@ export function SuggestNewContent({
           setError(null);
           setOpen(true);
         }}
-        className="nb-btn-ghost nb-btn-sm"
+        className="btn btn--line btn--sm"
       >
         Contribute a lesson
       </button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(22,24,27,0.55)] p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgb(20_32_26/0.32)] p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) close();
           }}
@@ -170,65 +169,45 @@ export function SuggestNewContent({
             role="dialog"
             aria-modal="true"
             aria-labelledby="contribute-heading"
-            className="nb-surface flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden"
+            className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-l border border-line bg-surface shadow-overlay"
           >
-            <div className="flex items-center justify-between gap-3 border-b-2 border-ink px-5 py-4">
+            <div className="flex min-h-[64px] items-center justify-between gap-3 border-b border-line px-6 py-3 max-sm:px-4">
               <div className="min-w-0">
-                <h2
-                  id="contribute-heading"
-                  className="truncate text-[1.15rem] font-extrabold tracking-[-0.025em]"
-                >
+                <h2 id="contribute-heading" className="h4 truncate">
                   Contribute a lesson
                 </h2>
-                <p className="nb-slug truncate">dept / {departmentName}</p>
+                <p className="small truncate">{departmentName}</p>
               </div>
               <button
                 type="button"
                 onClick={close}
                 disabled={pending}
-                className="nb-box-sm grid size-11 shrink-0 place-items-center font-mono text-lg leading-none disabled:cursor-not-allowed disabled:text-graphite"
+                className="btn btn--ghost btn--icon shrink-0"
                 aria-label="Close"
               >
-                <span aria-hidden="true">x</span>
+                <CloseIcon />
               </button>
             </div>
 
             {done ? (
               <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-                <svg
-                  viewBox="0 0 40 40"
-                  className="size-12"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M6 21.5 15.5 31 34 9"
-                    stroke="var(--blue)"
-                    strokeWidth="4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <h3
-                  ref={doneRef}
-                  tabIndex={-1}
-                  className="text-[1.2rem] focus-visible:outline-2 focus-visible:outline-blue"
-                >
+                <Led on />
+                <h3 ref={doneRef} tabIndex={-1} className="h3 mt-2">
                   Lesson submitted
                 </h3>
-                <p className="max-w-[42ch] text-[0.95rem] text-graphite">
-                  An admin reads every submission. If it is accepted it becomes a
+                <p className="small max-w-[42ch] text-[15px]">
+                  An admin reads every submission. If it&rsquo;s accepted it becomes a
                   real lesson in this department, with your name on it.
                 </p>
-                <button type="button" onClick={close} className="nb-btn mt-2">
+                <button type="button" onClick={close} className="btn btn--ink mt-3">
                   Done
                 </button>
               </div>
             ) : (
               <>
-                <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-5">
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="contribute-module">
+                <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-6 max-sm:px-4">
+                  <div className="field">
+                    <label className="field-label" htmlFor="contribute-module">
                       Module
                     </label>
                     <select
@@ -237,7 +216,7 @@ export function SuggestNewContent({
                       value={moduleId}
                       onChange={(e) => setModuleId(e.target.value)}
                       disabled={pending}
-                      className="nb-input nb-select"
+                      className="input select"
                     >
                       {modules.map((m) => (
                         <option key={m.id} value={m.id}>
@@ -249,8 +228,8 @@ export function SuggestNewContent({
                   </div>
 
                   {moduleId === "__new" && (
-                    <div className="nb-field">
-                      <label className="nb-label" htmlFor="contribute-new-module">
+                    <div className="field">
+                      <label className="field-label" htmlFor="contribute-new-module">
                         New module name
                       </label>
                       <input
@@ -259,14 +238,14 @@ export function SuggestNewContent({
                         onChange={(e) => setNewModule(e.target.value)}
                         disabled={pending}
                         placeholder="Advanced swerve tuning"
-                        className="nb-input"
+                        className="input"
                         maxLength={120}
                       />
                     </div>
                   )}
 
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="contribute-title">
+                  <div className="field">
+                    <label className="field-label" htmlFor="contribute-title">
                       Lesson title
                     </label>
                     <input
@@ -275,30 +254,31 @@ export function SuggestNewContent({
                       onChange={(e) => setTitle(e.target.value)}
                       disabled={pending}
                       placeholder="Wiring the roboRIO safely"
-                      className="nb-input"
+                      className="input"
                       maxLength={160}
+                      aria-describedby="contribute-title-hint"
                     />
-                    <p className="nb-hint">
+                    <p className="hint" id="contribute-title-hint">
                       Name the thing someone would search for, not the topic.
                     </p>
                   </div>
 
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="contribute-summary">
-                      One-line summary, optional
+                  <div className="field">
+                    <label className="field-label" htmlFor="contribute-summary">
+                      One-line summary <span className="opt-tag">(optional)</span>
                     </label>
                     <input
                       id="contribute-summary"
                       value={summary}
                       onChange={(e) => setSummary(e.target.value)}
                       disabled={pending}
-                      className="nb-input"
+                      className="input"
                       maxLength={200}
                     />
                   </div>
 
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="contribute-content">
+                  <div className="field">
+                    <label className="field-label" htmlFor="contribute-content">
                       Lesson content
                     </label>
                     <textarea
@@ -308,43 +288,45 @@ export function SuggestNewContent({
                       disabled={pending}
                       spellCheck
                       placeholder={"## Overview\n\nWrite the lesson here."}
-                      className="nb-input h-[34vh] min-h-[12rem] font-mono text-[0.83rem] leading-relaxed"
+                      className="input h-[34vh] min-h-[12rem] font-code text-[14px] leading-relaxed"
+                      aria-describedby="contribute-content-hint"
                     />
-                    <p className="nb-hint">
+                    <p className="hint" id="contribute-content-hint">
                       Markdown. Headings, lists, tables and code blocks all render.
                     </p>
                   </div>
 
-                  <div className="nb-field">
-                    <label className="nb-label" htmlFor="contribute-note">
-                      Note to the reviewer, optional
+                  <div className="field">
+                    <label className="field-label" htmlFor="contribute-note">
+                      Note to the reviewer <span className="opt-tag">(optional)</span>
                     </label>
                     <input
                       id="contribute-note"
                       value={note}
                       onChange={(e) => setNote(e.target.value)}
                       disabled={pending}
-                      className="nb-input"
+                      className="input"
                       maxLength={1000}
+                      aria-describedby="contribute-note-hint"
                     />
-                    <p className="nb-hint">
-                      Where the information came from, or what you were unsure about.
+                    <p className="hint" id="contribute-note-hint">
+                      Where the information came from, or what you weren&rsquo;t sure about.
                     </p>
                   </div>
 
                   {error && (
-                    <p className="nb-error" role="alert">
+                    <p className="error" role="alert">
                       {error}
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-end gap-3 border-t-2 border-ink px-5 py-4">
+                <div className="flex items-center justify-end gap-3 border-t border-line px-6 py-3 max-sm:px-4">
                   <button
                     type="button"
                     onClick={close}
                     disabled={pending}
-                    className="nb-btn-ghost nb-btn-sm"
+                    className="btn btn--ghost btn--sm"
                   >
                     Cancel
                   </button>
@@ -352,7 +334,8 @@ export function SuggestNewContent({
                     type="button"
                     onClick={submit}
                     disabled={pending}
-                    className="nb-btn nb-btn-sm"
+                    aria-busy={pending}
+                    className="btn btn--go btn--sm"
                   >
                     {pending ? "Sending" : "Submit lesson"}
                   </button>

@@ -8,6 +8,11 @@ import { classesConfigured, classesVisible } from "@/lib/classes/config";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { usernameStepHref } from "@/lib/usernames";
 import { ClassCard } from "@/components/classes/class-card";
+import { EnterTitle } from "@/components/motion/primitives";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
+import { Still } from "@/components/ui/still";
+import { Arrow } from "@/components/ui/icons";
 import { ClassDayList } from "./_day-list";
 
 export const metadata: Metadata = {
@@ -51,23 +56,23 @@ async function viewerOf() {
   }
 }
 
-const FACTS: { slug: string; text: string }[] = [
+const FACTS: { label: string; text: string }[] = [
   {
-    slug: "who teaches",
-    text: "FRC students aged 13 to 17 who’ve finished at least one full FRC season, on a LearnFRC lesson or module.",
+    label: "Who teaches",
+    text: "FRC students aged 13 to 17 who\u2019ve finished at least one full FRC season, on a LearnFRC lesson or module.",
   },
-  { slug: "cost", text: "Free. No ads, nothing to buy, the same as the lessons." },
-  { slug: "length", text: "15 to 90 minutes, up to 15 students in each class." },
+  { label: "Cost", text: "Free. No ads, nothing to buy, the same as the lessons." },
+  { label: "Length", text: "15 to 90 minutes, up to 15 students in each class." },
   {
-    slug: "recorded",
+    label: "Recorded",
     text: "Every class is recorded on video and transcribed, and LearnFRC reviews every one afterwards.",
   },
-  { slug: "cameras", text: "Student cameras stay off and can't be turned on. Students can unmute to ask questions." },
+  { label: "Cameras", text: "Student cameras stay off and can't be turned on. Students can unmute to ask questions." },
   {
-    slug: "chat",
+    label: "Chat",
     text: "One class chat, no private messages. It won't send links outside LearnFRC and the docs, @handles, emails, phone numbers or other apps' usernames.",
   },
-  { slug: "names", text: "Everyone in a class sees each other's LearnFRC usernames. Visitors who aren't signed in never do." },
+  { label: "Names", text: "Everyone in a class sees each other's LearnFRC usernames. Visitors who aren't signed in never do." },
 ];
 
 export default async function ClassesPage() {
@@ -98,187 +103,220 @@ export default async function ClassesPage() {
           : null;
 
   return (
-    <div className="nb-wrap py-[clamp(2.2rem,5vw,3.8rem)]">
-      <header className="max-w-[52rem]">
-        <p className="nb-marker">classes / live</p>
-        <h1 className="text-[clamp(2.2rem,1.2rem+3.4vw,3.4rem)]">
-          Learn it <span className="nb-mark">live</span>, from FRC students.
-        </h1>
-        <p className="nb-lede mt-5">
-          Free live online classes on LearnFRC lessons, taught by students on FRC teams. Pick a class,
-          sign up, and join from this site when it starts.
-        </p>
-        <p className="nb-pen mt-5 max-w-[30ch] rotate-[-1.1deg]">no app to install, it runs in your browser</p>
-      </header>
-
-      {statusNote && (
-        <div className="nb-note mt-6 max-w-[64ch]" role="status">
-          <p className="nb-slug">before you join a class</p>
-          <p className="mt-2 text-[0.99rem] leading-relaxed">{statusNote}</p>
-          {statusLink && (
-            <Link href={statusLink.href} className="nb-btn nb-btn-sm mt-4">
-              {statusLink.label}
-            </Link>
-          )}
-        </div>
-      )}
-
-      {/* ---- live now ---------------------------------------------------- */}
-      {live.length > 0 && (
-        <section
-          aria-labelledby="live"
-          className="mt-[clamp(2rem,4vw,3rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id="live" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-              Live now
-            </h2>
-            <p className="nb-slug">
-              {live.length} {live.length === 1 ? "class" : "classes"} running
+    <>
+      {/* ===================== HERO =====================
+          The words on six columns, the wide dark field on five. */}
+      <section className="enter page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:items-center">
+        <div className="wrap g12 items-center gap-y-12">
+          <div className="col-span-6 max-lg:col-span-12">
+            <EnterTitle className="h1 max-w-[14ch]">Free live classes, taught by FRC students</EnterTitle>
+            <p className="lead mt-6" data-enter-item="1">
+              Online classes on LearnFRC lessons, taught by students on FRC teams. Pick a class, sign up,
+              and join from this site when it starts. There&rsquo;s no app to install.
             </p>
+
+            {statusNote && (
+              <div className="well mt-8 max-w-[56ch]" role="status" data-enter-item="2">
+                <p className="text-[15px] leading-[1.5]">{statusNote}</p>
+                {statusLink && (
+                  <Link href={statusLink.href} className="btn btn--ink btn--sm mt-4">
+                    {statusLink.label}
+                    <Arrow />
+                  </Link>
+                )}
+              </div>
+            )}
+
+            <div className="mt-10 flex flex-wrap gap-3" data-enter-item="3">
+              <Link href="#upcoming" className="btn btn--go">
+                See upcoming classes
+                <Arrow />
+              </Link>
+              {teacher ? (
+                <Link href="/classes/teaching" className="btn btn--line">
+                  Your teaching page
+                </Link>
+              ) : (
+                <Link href="/apply/teach" className="btn btn--line">
+                  Apply to teach
+                </Link>
+              )}
+            </div>
           </div>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {live.map((c) => (
-              <ClassCard key={c.id} c={c} showTeacher={signedIn} />
-            ))}
+
+          <div
+            className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1"
+            data-enter-media
+            data-enter-photo
+          >
+            <Still name="fieldWide" ratio="4 / 3" preload sizes="(min-width: 1024px) 40vw, 100vw" />
+          </div>
+        </div>
+      </section>
+
+      {/* ===================== LIVE NOW ===================== */}
+      {live.length > 0 && (
+        <section aria-labelledby="live" className="section--tight">
+          <div className="wrap">
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+              <h2 id="live" className="h2 flex items-center gap-4">
+                <Led on pulse />
+                Live now
+              </h2>
+              <p className="label">
+                {live.length} {live.length === 1 ? "class" : "classes"} running
+              </p>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 max-sm:gap-3">
+              {live.map((c) => (
+                <ClassCard key={c.id} c={c} showTeacher={signedIn} />
+              ))}
+            </div>
           </div>
         </section>
       )}
 
-      {/* ---- upcoming, by day -------------------------------------------- */}
-      <section
-        aria-labelledby="upcoming"
-        className="mt-[clamp(2rem,4vw,3rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="upcoming" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-            Upcoming classes
-          </h2>
-          <p className="nb-slug">times in your time zone</p>
-        </div>
-
-        {upcoming.length > 0 ? (
-          <div className="mt-5">
-            <ClassDayList classes={upcoming} showTeacher={signedIn} />
+      {/* ===================== UPCOMING, BY DAY ===================== */}
+      <section aria-labelledby="upcoming" className="section--tight">
+        <div className="wrap">
+          <div className="sechead">
+            <h2 id="upcoming" className="h2">
+              Upcoming classes
+            </h2>
+            <p className="lead">Grouped by day. Every time on this page is in your own time zone.</p>
           </div>
-        ) : (
-          <div className="nb-box nb-tilt-2 mt-6 max-w-[40rem] p-[clamp(1.1rem,2.6vw,1.8rem)]">
-            <span className="nb-tape -top-3 left-[18%] rotate-[-2.8deg]" aria-hidden="true" />
-            <p className="nb-slug">{configured ? "nothing on the calendar yet" : "classes open soon"}</p>
-            <p className="mt-3 max-w-[54ch] text-[0.99rem] leading-relaxed">
+
+          {upcoming.length > 0 ? (
+            <div className="max-w-[1040px]">
+              <ClassDayList classes={upcoming} showTeacher={signedIn} />
+            </div>
+          ) : (
+            <EmptyState
+              title={configured ? "Nothing on the calendar yet" : "Classes open soon"}
+              className="max-w-[40rem]"
+              action={
+                <Link href="/apply/teach" className="btn btn--line btn--sm">
+                  Want to teach one?
+                </Link>
+              }
+            >
               {configured
                 ? "The first classes are being scheduled. Check back soon, or teach one yourself."
                 : "Classes open soon. The first ones are being set up now."}
-            </p>
-            <Link href="/apply/teach" className="nb-btn mt-5">
-              Want to teach one?
-            </Link>
-          </div>
-        )}
-      </section>
-
-      {/* ---- what a class is --------------------------------------------- */}
-      <section
-        aria-labelledby="what"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] max-w-[52rem] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="what" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-          What a class is like
-        </h2>
-        <dl className="mt-5">
-          {FACTS.map((f) => (
-            <div
-              key={f.slug}
-              className="grid gap-x-[clamp(1rem,3vw,2.4rem)] gap-y-1 border-t border-dashed border-rule py-4 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
-            >
-              <dt className="nb-slug font-bold text-ink">{f.slug}</dt>
-              <dd className="text-[0.99rem] leading-relaxed text-graphite">{f.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* ---- teach ------------------------------------------------------- */}
-      <section
-        aria-labelledby="teach"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] max-w-[52rem] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="teach" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-          Teach a class
-        </h2>
-        <div className="mt-4 flex max-w-[64ch] flex-col gap-4 text-[0.99rem] leading-relaxed text-graphite">
-          <p>
-            Teachers are FRC students aged 13 to 17 who&rsquo;ve finished at least one full FRC season. Once
-            you&rsquo;re accepted,
-            you schedule classes on any LearnFRC lesson or module, for up to 15 students each. Every
-            class is recorded on video and reviewed, the first one included.
-          </p>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-          {teacher ? (
-            <Link href="/classes/teaching" className="nb-btn">
-              Your teaching page
-            </Link>
-          ) : (
-            <Link href="/apply/teach" className="nb-btn">
-              Apply to teach
-            </Link>
+            </EmptyState>
           )}
         </div>
       </section>
 
-      {/* ---- questions --------------------------------------------------- */}
-      <section
-        aria-labelledby="faq"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] max-w-[52rem] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="faq" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-          Questions
-        </h2>
-        <div className="mt-5 flex flex-col gap-6">
-          <div>
-            <h3 className="text-[1.08rem]">How do I join?</h3>
-            {/* Neutral on purpose (design section 5): nothing before the
-                one-time question says what answer it's looking for. */}
-            <p className="mt-2 max-w-[64ch] text-[0.99rem] leading-relaxed text-graphite">
-              You need a free LearnFRC account with a username. The first time you sign up for a
-              class, we ask one quick question, and a parent or guardian says OK by email. Every lesson
-              stays free to read either way.
+      {/* ===================== WHAT A CLASS IS ===================== */}
+      <section aria-labelledby="what" className="section--tight">
+        <div className="wrap split">
+          <div className="split__text">
+            <h2 id="what" className="h2">
+              What a class is like
+            </h2>
+            <p className="lead mt-5">
+              The same rules for every class, so you know what you&rsquo;re walking into before you sign up.
             </p>
           </div>
-          <div>
-            <h3 className="text-[1.08rem]">How do you keep classes safe?</h3>
-            <p className="mt-2 max-w-[64ch] text-[0.99rem] leading-relaxed text-graphite">
-              Every class is recorded on video and transcribed, and LearnFRC reviews every one
-              afterwards, with help from an AI that writes notes on each class. Student cameras stay
-              off, there&rsquo;s no private messaging, and the class chat blocks contact details. Anyone
-              in a class can press Report, and LearnFRC&rsquo;s adult volunteer safety lead looks at
-              anything flagged. Teachers can mute and remove people, and LearnFRC can end any class.
-            </p>
-          </div>
-          <div>
-            <h3 className="text-[1.08rem]">I&rsquo;m a parent. What should I know?</h3>
-            <p className="mt-2 max-w-[64ch] text-[0.99rem] leading-relaxed text-graphite">
-              You get one email about classes before your teen can join, and you decide. It explains
-              the recording, who sees what, and how to change your mind. Recordings are deleted after 7
-              days unless there&rsquo;s a safety problem. The details are in the{" "}
-              <Link href="/privacy#classes" className="nb-link">
-                privacy policy
-              </Link>
-              , and you can write to {PUBLIC_CONTACT_EMAIL} with any question.
-            </p>
-          </div>
-          <div>
-            <h3 className="text-[1.08rem]">Can teachers get service hours?</h3>
-            <p className="mt-2 max-w-[64ch] text-[0.99rem] leading-relaxed text-graphite">
-              Teachers can ask for a letter listing their teaching time, signed by LearnFRC&rsquo;s
-              volunteer coordinator. Only classes LearnFRC has reviewed and approved count. Check your
-              school&rsquo;s rules first: some don&rsquo;t count online service, and some need a
-              registered nonprofit or an adult at every session.
-            </p>
+          <dl className="split__ui border-t border-line">
+            {FACTS.map((f) => (
+              <div
+                key={f.label}
+                className="grid gap-x-6 gap-y-1 border-b border-line py-4 sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)]"
+              >
+                <dt className="text-[15px] font-medium">{f.label}</dt>
+                <dd className="text-[15px] leading-[1.55] text-muted">{f.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* ===================== TEACH ===================== */}
+      <section aria-labelledby="teach" className="section--tight">
+        <div className="wrap">
+          <div className="card grid gap-6 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-12">
+            <div className="min-w-0">
+              <h2 id="teach" className="h3">
+                Teach a class
+              </h2>
+              <p className="mt-3 max-w-[64ch] text-[15px] leading-[1.6] text-muted">
+                Teachers are FRC students aged 13 to 17 who&rsquo;ve finished at least one full FRC season. Once
+                you&rsquo;re accepted, you schedule classes on any LearnFRC lesson or module, for up to 15
+                students each. Every class is recorded on video and reviewed, the first one included.
+              </p>
+            </div>
+            <div className="shrink-0">
+              {teacher ? (
+                <Link href="/classes/teaching" className="btn btn--ink">
+                  Your teaching page
+                  <Arrow />
+                </Link>
+              ) : (
+                <Link href="/apply/teach" className="btn btn--ink">
+                  Apply to teach
+                  <Arrow />
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </section>
-    </div>
+
+      {/* ===================== QUESTIONS ===================== */}
+      <section aria-labelledby="faq" className="section--tight">
+        <div className="wrap split">
+          <div className="split__text">
+            <h2 id="faq" className="h2">
+              Questions
+            </h2>
+          </div>
+          <div className="split__ui grid gap-8">
+            <div>
+              <h3 className="h4">How do I join?</h3>
+              {/* Neutral on purpose (design section 5): nothing before the
+                  one-time question says what answer it's looking for. */}
+              <p className="mt-2 text-[15px] leading-[1.6] text-muted">
+                You need a free LearnFRC account with a username. The first time you sign up for a
+                class, we ask one quick question, and a parent or guardian says OK by email. Every lesson
+                stays free to read either way.
+              </p>
+            </div>
+            <div>
+              <h3 className="h4">How do you keep classes safe?</h3>
+              <p className="mt-2 text-[15px] leading-[1.6] text-muted">
+                Every class is recorded on video and transcribed, and LearnFRC reviews every one
+                afterwards, with help from an AI that writes notes on each class. Student cameras stay
+                off, there&rsquo;s no private messaging, and the class chat blocks contact details. Anyone
+                in a class can press Report, and LearnFRC&rsquo;s adult volunteer safety lead looks at
+                anything flagged. Teachers can mute and remove people, and LearnFRC can end any class.
+              </p>
+            </div>
+            <div>
+              <h3 className="h4">I&rsquo;m a parent. What should I know?</h3>
+              <p className="mt-2 text-[15px] leading-[1.6] text-muted">
+                You get one email about classes before your teen can join, and you decide. It explains
+                the recording, who sees what, and how to change your mind. Recordings are deleted after 7
+                days unless there&rsquo;s a safety problem. The details are in the{" "}
+                <Link href="/privacy#classes" className="link">
+                  privacy policy
+                </Link>
+                , and you can write to {PUBLIC_CONTACT_EMAIL} with any question.
+              </p>
+            </div>
+            <div>
+              <h3 className="h4">Can teachers get service hours?</h3>
+              <p className="mt-2 text-[15px] leading-[1.6] text-muted">
+                Teachers can ask for a letter listing their teaching time, signed by LearnFRC&rsquo;s
+                volunteer coordinator. Only classes LearnFRC has reviewed and approved count. Check your
+                school&rsquo;s rules first: some don&rsquo;t count online service, and some need a
+                registered nonprofit or an adult at every session.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }

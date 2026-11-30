@@ -4,7 +4,9 @@ import * as React from "react";
 import Link from "next/link";
 
 /**
- * The one account ask on an article page.
+ * The one account ask on an article page, drawn as the lesson page's "save
+ * your progress" prompt: a dashed box, an LED that is still off, one line of
+ * why, and one button.
  *
  * The blog route has no server-side auth, so this probes /api/me on mount and
  * unmounts once the reader is known to be signed in. Its initial state is
@@ -12,13 +14,8 @@ import Link from "next/link";
  * for logged-out readers; a signed-in reader sees it only until the probe
  * resolves.
  *
- * It is a card taped to the page rather than a banner. A banner is something a
- * site does to a reader; a sign-up sheet stuck on the wall of a shop is
- * something a reader can walk past, and this one comes after the article, the
- * lessons that continue it, and everything else the page owes them.
- *
- * The headline was a two-tone gradient span. The binder prints in one colour,
- * so it is one sentence now, and the intent still decides which sentence.
+ * It comes after the article, the lessons that continue it, and everything
+ * else the page owes the reader, and it can be walked past.
  */
 
 /**
@@ -99,28 +96,22 @@ export function ArticleSignupHook({
   const cta = intent?.cta ?? "Create a free account";
 
   return (
-    <section className="nb-wrap pt-[clamp(2.4rem,5vw,3.6rem)]">
-      <div className="nb-box nb-tilt-1 max-w-[44rem] p-[clamp(1.3rem,2.8vw,2rem)]">
-        <span className="nb-tape -top-3 left-[14%] rotate-[-3.8deg]" aria-hidden="true" />
-
-        <p className="nb-slug">if you want to keep the ticks</p>
-
-        <h2 className="mt-2 max-w-[22ch] text-[clamp(1.35rem,1.05rem+1.2vw,2rem)]">
-          {headline}
-        </h2>
-
-        <p className="mt-3 max-w-[52ch] text-[0.98rem] text-graphite">{body}</p>
-
+    <section className="wrap pt-[clamp(64px,8vw,104px)]" aria-labelledby="save-h">
+      <div className="grid max-w-[860px] grid-cols-[12px_minmax(0,1fr)] gap-x-5 gap-y-5 rounded-l border border-dashed border-line-strong p-[var(--card-pad)] sm:grid-cols-[12px_minmax(0,1fr)_auto] sm:items-center">
+        <span aria-hidden="true" className="led mt-1.5 self-start sm:mt-0 sm:self-center" />
+        <div className="min-w-0">
+          <h2 id="save-h" className="h4">
+            {headline}
+          </h2>
+          <p className="mt-1.5 max-w-[58ch] text-[15px] leading-[1.55] text-muted">{body}</p>
+          <p className="hint mt-2">Reading never needs one. This is only for saving where you got to.</p>
+        </div>
         <Link
           href={`/signup?next=${encoded}&ref=article-hook`}
-          className="nb-btn mt-[clamp(1.1rem,2.2vw,1.5rem)]"
+          className="btn btn--line btn--sm col-start-2 justify-self-start sm:col-start-3"
         >
           {cta}
         </Link>
-
-        <p className="nb-hint mt-3">
-          Reading never needs one. This is only for saving where you got to.
-        </p>
       </div>
     </section>
   );

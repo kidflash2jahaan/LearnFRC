@@ -19,28 +19,29 @@ export function EnrollButton({ classId, waitingParent }: { classId: string; wait
   const [state, formAction, pending] = useActionState<ClassFormState, FormData>(enrollAction, undefined);
   const errorId = React.useId();
   return (
-    <form action={formAction} className="flex flex-col items-start gap-3">
+    <form action={formAction} className="flex flex-col gap-3">
       <input type="hidden" name="classId" value={classId} />
       <button
         type="submit"
-        className="nb-btn"
+        className="btn btn--go btn--full"
         disabled={pending}
+        aria-busy={pending}
         aria-describedby={state?.error ? errorId : undefined}
       >
         {pending ? "Signing you up..." : "Sign up for this class"}
       </button>
       {waitingParent && !state?.error && (
-        <p className="nb-hint max-w-[52ch]">
+        <p className="hint">
           You can sign up now. Joining the class waits for your parent or guardian&rsquo;s OK.
         </p>
       )}
       {state?.error && (
-        <p id={errorId} className="nb-error max-w-[56ch]" role="alert">
+        <p id={errorId} className="error" role="alert">
           {state.error}
           {state.field === "bio" && (
             <>
               {" "}
-              <Link href="/settings" className="nb-link">
+              <Link href="/settings" className="link">
                 Edit your bio
               </Link>
             </>
@@ -48,7 +49,7 @@ export function EnrollButton({ classId, waitingParent }: { classId: string; wait
           {state.field === "username" && (
             <>
               {" "}
-              <Link href="/settings" className="nb-link">
+              <Link href="/settings" className="link">
                 Change your username
               </Link>
             </>
@@ -66,11 +67,11 @@ export function LeaveButton({ classId }: { classId: string }) {
   if (!asking) {
     return (
       <div className="flex flex-col items-start gap-2">
-        <button type="button" className="nb-btn-ghost nb-btn-sm" onClick={() => setAsking(true)}>
+        <button type="button" className="btn btn--danger btn--sm" onClick={() => setAsking(true)}>
           Leave this class
         </button>
         {state?.error && (
-          <p className="nb-error" role="alert">
+          <p className="error" role="alert">
             {state.error}
           </p>
         )}
@@ -78,19 +79,19 @@ export function LeaveButton({ classId }: { classId: string }) {
     );
   }
   return (
-    <form action={formAction} className="nb-note flex max-w-[44ch] flex-col gap-3">
+    <form action={formAction} className="well flex flex-col gap-3">
       <input type="hidden" name="classId" value={classId} />
-      <p className="text-[0.95rem]">Give your seat back? You can sign up again while there&rsquo;s room.</p>
+      <p className="text-[15px]">Give your seat back? You can sign up again while there&rsquo;s room.</p>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="nb-btn nb-btn-sm" disabled={pending}>
+        <button type="submit" className="btn btn--danger btn--sm" disabled={pending} aria-busy={pending}>
           {pending ? "Leaving..." : "Yes, leave it"}
         </button>
-        <button type="button" className="nb-btn-ghost nb-btn-sm" onClick={() => setAsking(false)} disabled={pending}>
+        <button type="button" className="btn btn--line btn--sm" onClick={() => setAsking(false)} disabled={pending}>
           Stay in
         </button>
       </div>
       {state?.error && (
-        <p className="nb-error" role="alert">
+        <p className="error" role="alert">
           {state.error}
         </p>
       )}

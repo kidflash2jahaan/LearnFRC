@@ -86,22 +86,27 @@ export function RoomControls({
   }
 
   return (
-    <section className="nb-box mb-3 p-3" aria-label="Class controls">
-      <p className="nb-slug">class controls</p>
+    <section className="frame mb-4" aria-label="Class controls">
+      <div className="frame__bar">
+        <b>Class controls</b>
+        <span>In the room</span>
+      </div>
 
-      <div className="mt-2">
-        <p className="text-[0.9rem] font-bold">In the room</p>
+      <div className="px-5 py-3">
         {joined.length === 0 ? (
-          <p className="nb-hint mt-1">Nobody else is in the room yet.</p>
+          <p className="hint py-2">Nobody else is in the room yet.</p>
         ) : (
-          <ul className="mt-1 grid gap-1">
+          <ul className="grid">
             {joined.map((p) => {
               const r = roleOf(p.customParticipantId);
               const removable = r === "student";
               const username = usernameOf(p.customParticipantId);
               return (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="min-w-0 break-words">{p.name}</span>
+                <li
+                  key={p.id}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2.5 last:border-b-0"
+                >
+                  <span className="min-w-0 break-words font-medium">{p.name}</span>
                   <span className="flex flex-wrap justify-end gap-2">
                     {username ? (
                       <ReportControl
@@ -118,7 +123,7 @@ export function RoomControls({
                     ) : null}
                     <button
                       type="button"
-                      className="nb-btn-ghost nb-btn-sm"
+                      className="btn btn--line btn--sm"
                       disabled={!p.audioEnabled}
                       onClick={() => void mute(p)}
                     >
@@ -127,7 +132,7 @@ export function RoomControls({
                     {removable ? (
                       <button
                         type="button"
-                        className="nb-btn-ghost nb-btn-sm"
+                        className="btn btn--danger btn--sm"
                         disabled={busy === `remove:${p.id}` || !p.customParticipantId}
                         aria-busy={busy === `remove:${p.id}`}
                         onClick={() => void remove(p)}
@@ -144,10 +149,10 @@ export function RoomControls({
         )}
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-3 border-t-2 border-ink pt-3">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line px-5 py-3">
         <button
           type="button"
-          className="nb-btn nb-btn-sm"
+          className="btn btn--danger btn--sm"
           disabled={busy === "end"}
           aria-busy={busy === "end"}
           onClick={() => void endForEveryone()}
@@ -157,7 +162,7 @@ export function RoomControls({
         </button>
       </div>
 
-      <p role="status" className="nb-hint mt-2 empty:mt-0" {...armScope}>
+      <p role="status" className="hint px-5 pb-3 empty:pb-0" {...armScope}>
         {armed?.startsWith("remove:")
           ? "One more press removes them for good: they leave the room, lose the chat and can't rejoin this class."
           : armed === "end"

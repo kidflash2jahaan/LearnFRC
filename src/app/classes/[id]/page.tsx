@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -16,6 +17,9 @@ import { LocalTime } from "@/components/classes/local-time";
 import { usernameStepHref } from "@/lib/usernames";
 import { lengthLabel, seatsLabel } from "@/components/classes/class-card";
 import { ClassReportPanel } from "@/components/classes/class-report-panel";
+import { Badge } from "@/components/ui/badge";
+import { Led } from "@/components/ui/led";
+import { Arrow, ArrowBack } from "@/components/ui/icons";
 import { EnrollButton, LeaveButton } from "./_enroll";
 
 /**
@@ -122,77 +126,101 @@ export default async function ClassPage({ params }: Params) {
   const roster = canReport ? await classRoster(c.id) : [];
   const reportRoster = c.canReportFromClass ? roster : roster.filter((r) => r.role === "teacher");
 
+  const liveNow = c.status === "live" && !t.over;
+  const facts = [
+    {
+      k: "When",
+      v: (
+        <>
+          <LocalTime iso={c.startsAt} />
+          <span className="text-muted">, in your time zone</span>
+        </>
+      ),
+    },
+    { k: "Length", v: lengthLabel(c.durationMinutes) },
+    { k: "Seats", v: seatsLabel(c.seats) },
+    {
+      k: "Teacher",
+      v: showHandle && c.teacher ? `@${c.teacher.username}` : TEACHER_LABEL,
+    },
+  ];
+
   return (
-    <div className="nb-wrap max-w-[52rem] py-[clamp(2.2rem,5vw,3.8rem)]">
-      <p className="nb-slug">
-        <Link href="/classes" className="nb-link">
-          Live classes
-        </Link>{" "}
-        / {c.status === "live" && !t.over ? "live now" : "class"}
-      </p>
+    <div className="wrap page">
+      <nav aria-label="Breadcrumb">
+        <Link href="/classes" className="tlink tlink--muted nudge">
+          <ArrowBack />
+          <span>Live classes</span>
+        </Link>
+      </nav>
 
-      <header className="mt-3">
-        <h1 className="text-[clamp(2rem,1.2rem+3vw,3rem)]">{c.title}</h1>
-        {c.topic && (
-          <p className="nb-lede mt-4">
-            On{" "}
-            <Link href={new URL(c.topic.url).pathname} className="nb-link">
-              {c.topic.title}
-            </Link>
-            {c.topic.kind === "module" ? " (the whole module)" : ""}
-          </p>
-        )}
-      </header>
+      <div className="g12 mt-6 gap-y-12">
+        <div className="col-span-7 max-lg:col-span-12">
+          <header className="enter">
+            {liveNow && (
+              <p className="mb-5" data-enter-item="1">
+                <Badge variant="go">
+                  <Led on pulse size="sm" />
+                  Live now
+                </Badge>
+              </p>
+            )}
+            {/* A student's own words, so a plain h1 that wraps anywhere. */}
+            <h1 className="h1 break-words" data-enter-item="1">
+              {c.title}
+            </h1>
+            {c.topic && (
+              <p className="lead mt-6" data-enter-item="2">
+                On{" "}
+                <Link href={new URL(c.topic.url).pathname} className="link">
+                  {c.topic.title}
+                </Link>
+                {c.topic.kind === "module" ? " (the whole module)" : ""}
+              </p>
+            )}
+          </header>
 
-      {/* ---- the facts, as a record strip -------------------------------- */}
-      <dl className="mt-6 border-t-2 border-ink">
-        {[
-          {
-            k: "when",
-            v: (
-              <>
-                <LocalTime iso={c.startsAt} />
-                <span className="text-graphite">, times in your time zone</span>
-              </>
-            ),
-          },
-          { k: "length", v: lengthLabel(c.durationMinutes) },
-          { k: "seats", v: seatsLabel(c.seats) },
-          {
-            k: "teacher",
-            v: showHandle && c.teacher ? `@${c.teacher.username}` : TEACHER_LABEL,
-          },
-        ].map((row) => (
-          <div
-            key={row.k}
-            className="grid gap-x-[clamp(1rem,3vw,2.4rem)] gap-y-1 border-b border-dashed border-rule py-3 sm:grid-cols-[minmax(0,9rem)_minmax(0,1fr)]"
+          {/* ---- the facts ---------------------------------------------- */}
+          <dl className="mt-10 border-t border-line">
+            {facts.map((row) => (
+              <div
+                key={row.k}
+                className="grid gap-x-6 gap-y-1 border-b border-line py-4 sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)]"
+              >
+                <dt className="text-[15px] font-medium">{row.k}</dt>
+                <dd className="text-[16px]">{row.v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {c.description && (
+            <p className="measure mt-8 whitespace-pre-line text-[17px] leading-[1.7]">{c.description}</p>
+          )}
+        </div>
+
+        {/* ---- the one next step ---------------------------------------- */}
+        <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1">
+          <section
+            aria-label="Your place in this class"
+            className="frame lg:sticky lg:top-[calc(var(--nav)+24px)]"
           >
-            <dt className="nb-slug font-bold text-ink">{row.k}</dt>
-            <dd className="text-[0.99rem]">{row.v}</dd>
-          </div>
-        ))}
-      </dl>
+            <div className="frame__bar">
+              <b>Your place in this class</b>
+            </div>
+            <div className="frame__body">
+              <NextStep c={c} state={state} t={t} isTeacher={isTeacher} isStaff={isStaff} enrolled={enrolled} blocked={blocked} />
+            </div>
+          </section>
+        </div>
+      </div>
 
-      {c.description && (
-        <p className="mt-6 max-w-[64ch] text-[0.99rem] leading-relaxed whitespace-pre-line">{c.description}</p>
-      )}
-
-      {/* ---- the one next step ------------------------------------------- */}
-      <section aria-label="Your place in this class" className="nb-box nb-tilt-1 mt-8 p-[clamp(1.1rem,2.6vw,1.8rem)]">
-        <span className="nb-tape -top-3 left-[18%] rotate-[-2.6deg]" aria-hidden="true" />
-        <NextStep c={c} state={state} t={t} isTeacher={isTeacher} isStaff={isStaff} enrolled={enrolled} blocked={blocked} />
-      </section>
-
-      {/* ---- what to expect ---------------------------------------------- */}
-      <section
-        aria-labelledby="expect"
-        className="mt-[clamp(2rem,4vw,3rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="expect" className="text-[clamp(1.3rem,1.1rem+0.9vw,1.7rem)]">
+      {/* ---- what to expect ------------------------------------------------ */}
+      <section aria-labelledby="expect" className="mt-20 max-w-[760px] border-t border-line pt-12">
+        <h2 id="expect" className="h3">
           What to expect
         </h2>
-        <p className="nb-hint mt-2">Everyone reads and accepts this before joining, every time.</p>
-        <div className="mt-4 flex max-w-[64ch] flex-col gap-4 text-[0.99rem] leading-relaxed text-graphite">
+        <p className="small mt-2">Everyone reads and accepts this before joining, every time.</p>
+        <div className="well mt-6 flex flex-col gap-3 p-6 text-[15px] leading-[1.6]">
           {CLASS_NOTICE.map((p) => (
             <p key={p.slice(0, 24)}>{p}</p>
           ))}
@@ -200,7 +228,7 @@ export default async function ClassPage({ params }: Params) {
       </section>
 
       {canReport && reportRoster.length > 0 && (
-        <section aria-label="Report" className="mt-8">
+        <section aria-label="Report" className="mt-10">
           <ClassReportPanel
             classId={c.id}
             roster={reportRoster}
@@ -212,6 +240,16 @@ export default async function ClassPage({ params }: Params) {
         </section>
       )}
     </div>
+  );
+}
+
+/** The state line at the top of the next-step frame, with its light. */
+function Status({ on = false, children }: { on?: boolean; children: ReactNode }) {
+  return (
+    <p className="flex items-center gap-3 text-[17px] font-medium">
+      <Led on={on} />
+      <span>{children}</span>
+    </p>
   );
 }
 
@@ -237,10 +275,11 @@ function NextStep({
   if (t.canceled) {
     return (
       <>
-        <p className="nb-slug">canceled</p>
-        <p className="mt-3 text-[0.99rem]">This class was canceled.</p>
-        <Link href="/classes" className="nb-btn mt-5">
+        <Status>Canceled</Status>
+        <p className="small mt-3">This class was canceled.</p>
+        <Link href="/classes" className="btn btn--ink btn--full mt-6">
           See other classes
+          <Arrow />
         </Link>
       </>
     );
@@ -248,10 +287,11 @@ function NextStep({
   if (t.over) {
     return (
       <>
-        <p className="nb-slug">over</p>
-        <p className="mt-3 text-[0.99rem]">This class has ended.</p>
-        <Link href="/classes" className="nb-btn mt-5">
+        <Status>Over</Status>
+        <p className="small mt-3">This class has ended.</p>
+        <Link href="/classes" className="btn btn--ink btn--full mt-6">
           See upcoming classes
+          <Arrow />
         </Link>
       </>
     );
@@ -260,19 +300,20 @@ function NextStep({
   if (isTeacher || isStaff) {
     return (
       <>
-        <p className="nb-slug">{isTeacher ? "you're teaching this one" : "you're staff in this class"}</p>
+        <Status on>{isTeacher ? "You're teaching this one" : "You're staff in this class"}</Status>
         {t.roomOpen ? (
-          <Link href={roomHref} className="nb-btn mt-4">
+          <Link href={roomHref} className="btn btn--go btn--full mt-6">
             Open the room
+            <Arrow />
           </Link>
         ) : (
-          <p className="mt-3 text-[0.99rem]">
+          <p className="small mt-3">
             The room opens {t.earlyMinutes} minutes before the start.
           </p>
         )}
         {isTeacher && (
-          <p className="nb-hint mt-4">
-            <Link href="/classes/teaching" className="nb-link">
+          <p className="hint mt-5">
+            <Link href="/classes/teaching" className="link">
               Your teaching page
             </Link>{" "}
             has who signed up and the cancel button.
@@ -285,16 +326,16 @@ function NextStep({
   if (blocked) {
     return (
       <>
-        <p className="nb-slug">not for you</p>
-        <p className="mt-3 text-[0.99rem]">{CLASS_SENTENCES.blocked}</p>
+        <Status>Not for you</Status>
+        <p className="small mt-3">{CLASS_SENTENCES.blocked}</p>
       </>
     );
   }
   if (c.enrollment === "removed") {
     return (
       <>
-        <p className="nb-slug">removed</p>
-        <p className="mt-3 text-[0.99rem]">{CLASS_SENTENCES.removed}</p>
+        <Status>Removed</Status>
+        <p className="small mt-3">{CLASS_SENTENCES.removed}</p>
       </>
     );
   }
@@ -303,22 +344,24 @@ function NextStep({
     const ready = state === "ready";
     return (
       <>
-        <p className="nb-slug">you&rsquo;re in</p>
+        {/* "you’re in" stays lowercase: the classes pages check looks for it. */}
+        <Status on>Seat saved, you&rsquo;re in</Status>
         {t.roomOpen && ready ? (
-          <Link href={roomHref} className="nb-btn mt-4">
+          <Link href={roomHref} className="btn btn--go btn--full mt-6">
             Join the class
+            <Arrow />
           </Link>
         ) : (
-          <p className="mt-3 text-[0.99rem]">
+          <p className="small mt-3">
             {ready
               ? `The room opens ${t.earlyMinutes} minutes before the start. Come back here to join.`
               : eligibilitySentence(state)}
           </p>
         )}
-        <p className="nb-hint mt-3 max-w-[56ch]">
+        <p className="hint mt-4">
           You&rsquo;ll show as your LearnFRC username to everyone in the class. Your camera stays off.
         </p>
-        <div className="mt-5">
+        <div className="mt-6 border-t border-line pt-5">
           <LeaveButton classId={c.id} />
         </div>
       </>
@@ -328,17 +371,17 @@ function NextStep({
   if (t.enrollClosed) {
     return (
       <>
-        <p className="nb-slug">closed</p>
-        <p className="mt-3 text-[0.99rem]">{CLASS_SENTENCES.closed}</p>
+        <Status>Closed</Status>
+        <p className="small mt-3">{CLASS_SENTENCES.closed}</p>
       </>
     );
   }
   if (c.seats.left <= 0) {
     return (
       <>
-        <p className="nb-slug">full</p>
-        <p className="mt-3 text-[0.99rem]">{CLASS_SENTENCES.full}</p>
-        <Link href="/classes" className="nb-btn-ghost nb-btn-sm mt-5">
+        <Status>Full</Status>
+        <p className="small mt-3">{CLASS_SENTENCES.full}</p>
+        <Link href="/classes" className="btn btn--line btn--sm mt-6">
           See other classes
         </Link>
       </>
@@ -348,8 +391,8 @@ function NextStep({
   if (state === "ready" || state === "waiting_parent") {
     return (
       <>
-        <p className="nb-slug">free / {seatsLabel(c.seats).toLowerCase()}</p>
-        <div className="mt-4">
+        <Status>Free, {seatsLabel(c.seats).toLowerCase()}</Status>
+        <div className="mt-6">
           <EnrollButton classId={c.id} waitingParent={state === "waiting_parent"} />
         </div>
       </>
@@ -359,15 +402,16 @@ function NextStep({
   const step = stepFor(state, c.id);
   return (
     <>
-      <p className="nb-slug">{state === "signed_out" ? "free, with an account" : "one more step"}</p>
-      <p className="mt-3 max-w-[58ch] text-[0.99rem]">
+      <Status>{state === "signed_out" ? "Free, with an account" : "One more step"}</Status>
+      <p className="small mt-3">
         {state === "signed_out"
           ? "Classes are free. You need a LearnFRC account to sign up, and making one takes a minute."
           : eligibilitySentence(state)}
       </p>
       {step && (
-        <Link href={step.href} className="nb-btn mt-5">
+        <Link href={step.href} className="btn btn--go btn--full mt-6">
           {step.label}
+          <Arrow />
         </Link>
       )}
     </>

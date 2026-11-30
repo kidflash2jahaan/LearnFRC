@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Space_Mono, Caveat } from "next/font/google";
+import { Funnel_Display, Funnel_Sans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Navbar } from "@/components/navbar";
@@ -12,34 +12,22 @@ import { SiteAnalytics } from "@/components/site-analytics";
 import { getOverviewStats } from "@/lib/queries";
 import { classesVisibleOnStaticPages } from "@/lib/classes/static-pages";
 
-/* Three faces with fixed jobs, per docs/NOTEBOOK-SYSTEM.md. Nothing else is
-   loaded, and nothing else may be. */
+/* Two faces, per docs/DESIGN.md. Funnel Display for headings, figures and
+   the wordmark; Funnel Sans for everything else. Both are variable (wght
+   300 to 800), so each is one file per subset. No monospace face is loaded:
+   code falls back to the system mono stack in globals.css. */
 
-// Everything structural: headings at 800, body at 400. `axes` is the load-
-// bearing part here: next/font ships only the `wght` axis of a variable font
-// by default, so without opsz and wdth the `font-variation-settings` the
-// stylesheet asks for would silently do nothing.
-const bricolage = Bricolage_Grotesque({
+const funnelDisplay = Funnel_Display({
   subsets: ["latin"],
-  variable: "--font-bricolage",
-  axes: ["opsz", "wdth"],
+  variable: "--font-funnel-display",
   display: "swap",
 });
 
-// All data furniture: counts, department slugs, timestamps, figures, hints,
-// buttons, code. Not a variable family, so both weights are named.
-const spaceMono = Space_Mono({
+// Lesson prose uses italics, so Funnel Sans loads its italic cut too.
+const funnelSans = Funnel_Sans({
   subsets: ["latin"],
-  variable: "--font-space-mono",
-  weight: ["400", "700"],
-  display: "swap",
-});
-
-// Ballpoint margin annotations only. The variable cut covers 400 to 700, which
-// is the 500 and 600 the system uses, in one file.
-const caveat = Caveat({
-  subsets: ["latin"],
-  variable: "--font-caveat",
+  style: ["normal", "italic"],
+  variable: "--font-funnel-sans",
   display: "swap",
 });
 
@@ -127,8 +115,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  // The paper ground, so the mobile browser chrome matches the page edge.
-  themeColor: "#E6E8E3",
+  // The pit-floor ground, so the mobile browser chrome matches the page edge.
+  themeColor: "#F3F6F4",
 };
 
 export default async function RootLayout({
@@ -144,7 +132,7 @@ export default async function RootLayout({
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${bricolage.variable} ${spaceMono.variable} ${caveat.variable} h-full`}
+      className={`${funnelDisplay.variable} ${funnelSans.variable} h-full`}
     >
       <body className="flex min-h-full flex-col antialiased">
         {/* Feed autodiscovery. React hoists this into <head> on every route,
@@ -200,11 +188,10 @@ export default async function RootLayout({
             ],
           }}
         />
-        {/* `nb-skip` parks itself off-screen and jumps to the top-left corner
-            on focus. Kept as a plain class rather than sr-only utilities so
-            the skip link is styled by the same kit as everything else. */}
-        <a href="#main-content" className="nb-skip">
-          Skip to content
+        {/* The skip link sits above the viewport and drops into the top-left
+            corner on focus: the first Tab on every page. */}
+        <a href="#main-content" className="skip">
+          Skip to the content
         </a>
         <Providers>
           <ScrollProgress />

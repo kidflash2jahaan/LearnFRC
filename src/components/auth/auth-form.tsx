@@ -13,27 +13,18 @@ import { USERNAME_MAX, USERNAME_MIN } from "@/lib/usernames";
 type Mode = "login" | "signup";
 
 /**
- * The sign-in sheet, and the roster line you fill in to get on it.
+ * The sign-in form and the sign-up form. One component, two jobs, because
+ * the wiring is the same and only the fields differ: two to sign in, five to
+ * sign up.
  *
- * One component, two jobs, because the fields and the wiring are the same and
- * only the count differs: two lines to sign in, five to sign up.
- *
- * WHAT THE REBUILD CHANGED, AND WHY
- * ---------------------------------
- * There are no icons in the fields any more. A magnifier-shaped hint inside an
- * input is decoration that costs 40px of the field it sits in, and this system
- * writes what a control is above it in Space Mono instead. Every control is a
- * real `nb-field`: label, control, hint, in that order, with the hint present
- * in the markup rather than hidden in a placeholder.
- *
- * The show/hide password control moved out of the input and up into the label
- * row. Inside the field it was a 44px-wide button with `tabIndex={-1}`, i.e.
- * unreachable by keyboard, sitting on top of the text it reveals. In the label
- * row it is a plain mono toggle with a real focus stop and a real target.
+ * Pit Lane forms: the label above every control, the hint under it, the
+ * error in red under the thing it is about, one green submit across the
+ * column. The show/hide password control is a real 44px button in the label
+ * row, reachable by keyboard, saying which state it is in.
  *
  * Nothing about the submission changed: same two server actions, same
- * `useActionState`, same hidden `next` / `ref` / `via`, same full page load on
- * success.
+ * `useActionState`, same hidden `next` / `ref` / `via`, same field names and
+ * ids, same full page load on success.
  */
 export function AuthForm({
   mode,
@@ -78,7 +69,7 @@ export function AuthForm({
     : `/signup${nextValue ? `?next=${encodeURIComponent(nextValue)}` : ""}`;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4" noValidate>
+    <form action={formAction} className="grid gap-5" noValidate>
       <input type="hidden" name="next" value={nextValue} />
       {isSignup && referrer && <input type="hidden" name="ref" value={referrer} />}
       {/* Which share surface produced the referral. Only meaningful when a
@@ -86,25 +77,28 @@ export function AuthForm({
       {isSignup && referrer && via && <input type="hidden" name="via" value={via} />}
 
       {notice === "exists" && (
-        <div className="nb-note" role="status">
-          <p className="nb-slug">already on the roster</p>
-          <p className="mt-1.5 text-[0.95rem] leading-snug">
-            That email already has an account. Sign in below and you&rsquo;re
-            straight back where you were.
+        <div className="well" role="status">
+          <p className="font-medium">That email already has an account.</p>
+          <p className="mt-1 text-muted">
+            Sign in below and you&rsquo;re straight back where you were.
           </p>
         </div>
       )}
 
       {/* BANNED_SIGNUP in src/lib/app/accounts.ts, word for word. */}
       {notice === "banned" && (
-        <p className="nb-error" role="alert">
+        <p className="error rounded-[var(--r-m)] bg-stop-soft px-4 py-3" role="alert">
           This account can&rsquo;t be created. If you believe this is a mistake,
           contact support.
         </p>
       )}
 
       {state?.error && (
-        <p className="nb-error" role="alert" aria-live="assertive">
+        <p
+          className="error rounded-[var(--r-m)] bg-stop-soft px-4 py-3"
+          role="alert"
+          aria-live="assertive"
+        >
           {state.error}
         </p>
       )}
@@ -112,31 +106,31 @@ export function AuthForm({
       {/* Apple first and the same size as Google: Apple's guidelines ask for
           Sign in with Apple to be at least as prominent as any other provider.
           Hidden until the Apple keys exist (src/lib/auth-providers.ts). */}
-      {APPLE_SIGN_IN_ENABLED && (
-        <AppleSignInButton
+      <div className="grid gap-3">
+        {APPLE_SIGN_IN_ENABLED && (
+          <AppleSignInButton
+            next={nextValue}
+            referrer={isSignup ? referrer : undefined}
+            via={isSignup ? via : undefined}
+          />
+        )}
+
+        <GoogleSignInButton
           next={nextValue}
           referrer={isSignup ? referrer : undefined}
           via={isSignup ? via : undefined}
         />
-      )}
+      </div>
 
-      <GoogleSignInButton
-        next={nextValue}
-        referrer={isSignup ? referrer : undefined}
-        via={isSignup ? via : undefined}
-      />
-
-      {/* A ruled break, the way a form on paper separates two ways of filling
-          it in. The word sits in the rule rather than floating above it. */}
-      <p className="flex items-center gap-3" aria-hidden="true">
-        <span className="h-px flex-1 border-t border-dashed border-rule" />
-        <span className="nb-slug">or write it in</span>
-        <span className="h-px flex-1 border-t border-dashed border-rule" />
+      <p className="label flex items-center gap-3" aria-hidden="true">
+        <span className="h-px flex-1 bg-line" />
+        or use your email
+        <span className="h-px flex-1 bg-line" />
       </p>
 
       {isSignup && (
-        <div className="nb-field">
-          <label htmlFor="full_name" className="nb-label">
+        <div className="field">
+          <label htmlFor="full_name" className="field-label">
             Full name
           </label>
           <input
@@ -145,17 +139,18 @@ export function AuthForm({
             type="text"
             autoComplete="name"
             disabled={busy}
-            className="nb-input"
+            aria-describedby="full_name-hint"
+            className="input"
           />
-          <p className="nb-hint">
-            Private. It goes on your certificate and nowhere else, everyone on
+          <p id="full_name-hint" className="hint">
+            Private. It goes on your certificates and nowhere else. Everyone on
             the site sees your username.
           </p>
         </div>
       )}
 
-      <div className="nb-field">
-        <label htmlFor={isSignup ? "email" : "identifier"} className="nb-label">
+      <div className="field">
+        <label htmlFor={isSignup ? "email" : "identifier"} className="field-label">
           {isSignup ? "Email" : "Email or username"}
         </label>
         <input
@@ -167,17 +162,20 @@ export function AuthForm({
           required
           defaultValue={!isSignup ? defaultEmail : undefined}
           disabled={busy}
-          className="nb-input"
+          aria-describedby={!isSignup ? "identifier-hint" : undefined}
+          className="input"
         />
         {!isSignup && (
-          <p className="nb-hint">Either one works, whichever you remember.</p>
+          <p id="identifier-hint" className="hint">
+            Either one works.
+          </p>
         )}
       </div>
 
       {isSignup && (
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-          <div className="nb-field">
-            <label htmlFor="username" className="nb-label">
+        <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
+          <div className="field">
+            <label htmlFor="username" className="field-label">
               Username
             </label>
             <input
@@ -192,15 +190,16 @@ export function AuthForm({
               maxLength={USERNAME_MAX}
               pattern="[A-Za-z0-9_]+"
               disabled={busy}
-              className="nb-input"
+              aria-describedby="username-hint"
+              className="input"
             />
-            <p className="nb-hint">
+            <p id="username-hint" className="hint">
               Public. Letters, numbers and underscores.
             </p>
           </div>
-          <div className="nb-field">
-            <label htmlFor="team_number" className="nb-label">
-              Team #, optional
+          <div className="field">
+            <label htmlFor="team_number" className="field-label">
+              Team number<span className="opt-tag"> (optional)</span>
             </label>
             <input
               id="team_number"
@@ -209,30 +208,32 @@ export function AuthForm({
               inputMode="numeric"
               min={1}
               disabled={busy}
-              className="nb-input"
+              aria-describedby="team_number-hint"
+              className="input"
             />
-            <p className="nb-hint">Like 254.</p>
+            <p id="team_number-hint" className="hint">
+              Like 5835.
+            </p>
           </div>
         </div>
       )}
 
-      <div className="nb-field">
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="password" className="nb-label">
+      <div className="field">
+        <div className="-mb-2.5 -mt-2.5 flex items-center justify-between gap-3">
+          <label htmlFor="password" className="field-label">
             Password
           </label>
-          {/* A real button in the flow, not a decoration parked inside the
-              field: it takes focus, it has a 44px target, and it says which
-              state it is in rather than leaving that to an eye glyph. */}
+          {/* A real button in the flow, not a glyph parked inside the field:
+              it takes focus, it has a 44px target, and it says its state. */}
           <button
             type="button"
             onClick={() => setShowPassword((s) => !s)}
             disabled={busy}
             aria-pressed={showPassword}
             aria-controls="password"
-            className="nb-navlink"
+            className="tlink tlink--muted text-[14px]"
           >
-            {showPassword ? "hide it" : "show it"}
+            <span>{showPassword ? "Hide password" : "Show password"}</span>
           </button>
         </div>
         <input
@@ -243,14 +244,17 @@ export function AuthForm({
           required
           minLength={isSignup ? 8 : undefined}
           disabled={busy}
-          className="nb-input"
+          aria-describedby="password-hint"
+          className="input"
         />
         {isSignup ? (
-          <p className="nb-hint">At least 8 characters, letters and numbers.</p>
+          <p id="password-hint" className="hint">
+            At least 8 characters, letters and numbers.
+          </p>
         ) : (
-          <p className="nb-hint">
-            Can&rsquo;t place it?{" "}
-            <Link href="/forgot-password" className="nb-link">
+          <p id="password-hint" className="hint">
+            Forgot it?{" "}
+            <Link href="/forgot-password" className="link">
               Get a reset link
             </Link>
             .
@@ -261,19 +265,19 @@ export function AuthForm({
       {/* Reminder emails are opt-in (owner, 2026-10-12). Unticked by default,
           and the account is created with email_opt_in false unless this is
           ticked; it can be changed later in Settings. The whole row is the
-          label, so the tap target is the sentence, not just the 16px box. */}
+          label, so the tap target is the sentence, not just the box. */}
       {isSignup && (
-        <label className="flex cursor-pointer items-start gap-3 text-[0.95rem] leading-snug">
+        <label className="choice items-start">
           <input
             type="checkbox"
             name="email_opt_in"
             disabled={busy}
-            className="mt-0.5 size-4 shrink-0"
+            className="check mt-px"
           />
           <span>
-            Email me the occasional reminder about my next lesson. Optional, and you can change it in Settings. Here&rsquo;s
-            the{" "}
-            <Link href="/privacy" className="nb-link">
+            Email me the occasional reminder about my next lesson. Optional, and
+            you can change it in Settings. Here&rsquo;s the{" "}
+            <Link href="/privacy" className="link">
               privacy policy
             </Link>
             .
@@ -283,7 +287,7 @@ export function AuthForm({
 
       <button
         type="submit"
-        className="nb-btn mt-1 w-full"
+        className="btn btn--go btn--full"
         disabled={busy}
         aria-busy={isPending}
       >
@@ -300,18 +304,18 @@ export function AuthForm({
           where an account is made. On the sign-in form too, because Google and
           Apple make an account the first time. The app's sign-up and sign-in
           sheets say the same (TermsAgreementNote). */}
-      <p className="nb-hint">
+      <p className="small">
         By creating an account or continuing with{" "}
         {APPLE_SIGN_IN_ENABLED ? "Apple or Google" : "Google"}, you agree to the{" "}
-        <Link href="/terms" className="nb-link">
+        <Link href="/terms" className="link">
           Terms of Service
         </Link>
         . LearnFRC has zero tolerance for objectionable content and abuse.
       </p>
 
-      <p className="nb-hair pt-4 text-[0.95rem] text-graphite">
-        {isSignup ? "Already on the roster? " : "First time here? "}
-        <Link href={switchHref} className="nb-link">
+      <p className="border-t border-line pt-5 text-[15px] text-muted">
+        {isSignup ? "Already have an account? " : "First time here? "}
+        <Link href={switchHref} className="link">
           {isSignup ? "Sign in instead" : "Create a free account"}
         </Link>
       </p>

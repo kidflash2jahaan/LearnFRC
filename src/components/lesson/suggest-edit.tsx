@@ -3,20 +3,16 @@
 import * as React from "react";
 import Link from "next/link";
 import { submitContentEdit } from "@/app/actions/content-edits";
-import { Button } from "@/components/ui/button";
+import { Led } from "@/components/ui/led";
 
 /**
  * "This is wrong" as a control the reader can actually use.
  *
  * A signed-in reader opens the page's raw markdown, edits it, and submits a
- * proposal an admin reviews. Everyone else is pointed at signup. The trigger is
- * one ruled line, because it lives at the bottom of the colophon and a second
- * framed box inside a section that is already ruled would be noise; the editor
- * is an `nb-surface`, the system's floating sheet, which is the only thing on
- * the site allowed to sit above the page.
- *
- * The scrim is a flat ink wash, not a blur. Depth in this system comes from a
- * misregistered second impression, never from frosted glass.
+ * proposal an admin reviews. Everyone else is pointed at signup. The trigger
+ * is one line of text ("Spotted a mistake? Suggest an edit"); the editor is a
+ * floating white panel with the overlay shadow, over a flat ink scrim (no
+ * blur, no glass).
  *
  * The panel renders identically on the server (just the trigger row); the editor
  * only mounts on interaction, so the markdown body never ships to a reader who
@@ -38,9 +34,8 @@ export function SuggestEdit({
   content: string;
   isLoggedIn: boolean;
   /**
-   * Tightens the trigger row for use inside the colophon, where the section
-   * already supplies the opening rule. Standalone it opens on the 2px ink rule
-   * that separates one part of the binder from the next.
+   * Tightens the trigger row for use inside the sources block, which already
+   * supplies the spacing. Standalone it opens on a 1px rule.
    */
   dense?: boolean;
 }) {
@@ -99,11 +94,13 @@ export function SuggestEdit({
 
   const trigger = (
     <div
-      className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${
-        dense ? "nb-hair mt-5 pt-4" : "nb-rule mt-[clamp(2rem,4vw,3rem)] pt-4"
-      }`}
+      className={
+        dense
+          ? "mt-4 flex flex-wrap items-center gap-x-4 gap-y-0"
+          : "mt-12 flex flex-wrap items-center gap-x-4 gap-y-0 border-t border-line pt-6"
+      }
     >
-      <span className="nb-slug">found something wrong?</span>
+      <span className="small text-[15px]">Spotted a mistake?</span>
       {isLoggedIn ? (
         <button
           type="button"
@@ -115,16 +112,16 @@ export function SuggestEdit({
             setError(null);
             setOpen(true);
           }}
-          className="nb-slug inline-flex min-h-11 cursor-pointer items-center font-bold text-blue underline decoration-2 underline-offset-4 hover:decoration-blue"
+          className="tlink tlink--go text-[15px]"
         >
-          Suggest an edit
+          <span>Suggest an edit</span>
         </button>
       ) : (
         <Link
           href={`/signup?next=${encodeURIComponent(path)}`}
-          className="nb-slug inline-flex min-h-11 items-center font-bold text-blue underline decoration-2 underline-offset-4"
+          className="tlink tlink--go text-[15px]"
         >
-          Make a free account to suggest an edit
+          <span>Make a free account to suggest an edit</span>
         </Link>
       )}
     </div>
@@ -135,10 +132,8 @@ export function SuggestEdit({
   return (
     <>
       {trigger}
-      {/* z-50 sits under the page grain at z-90, so the sheet gets the same
-          toner as everything else rather than looking freshly printed. */}
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(22,24,27,0.55)] p-4"
+        className="fixed inset-0 z-[60] flex items-center justify-center bg-[rgb(20_32_26/0.32)] p-4"
         onClick={(e) => {
           if (e.target === e.currentTarget && !pending) setOpen(false);
         }}
@@ -147,44 +142,42 @@ export function SuggestEdit({
           role="dialog"
           aria-modal="true"
           aria-labelledby="suggest-edit-title"
-          className="nb-surface flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden"
+          className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-l border border-line bg-surface shadow-overlay"
         >
-          <div className="flex items-start justify-between gap-4 border-b-2 border-ink px-[clamp(1rem,3vw,1.4rem)] py-3.5">
+          <div className="flex min-h-[64px] items-center justify-between gap-4 border-b border-line px-6 py-3 max-sm:px-4">
             <div className="min-w-0">
-              <h2 id="suggest-edit-title" className="truncate text-[1.15rem]">
+              <h2 id="suggest-edit-title" className="h4 truncate">
                 Suggest an edit
               </h2>
-              <p className="nb-slug truncate">{title}</p>
+              <p className="small truncate">{title}</p>
             </div>
             <button
               type="button"
               onClick={() => !pending && setOpen(false)}
               disabled={pending}
-              className="nb-slug inline-flex min-h-11 shrink-0 cursor-pointer items-center font-bold text-ink underline decoration-rule decoration-2 underline-offset-4 hover:decoration-blue disabled:cursor-not-allowed disabled:text-graphite"
+              className="btn btn--ghost btn--sm shrink-0"
             >
               Close
             </button>
           </div>
 
           {done ? (
-            <div className="px-[clamp(1.2rem,4vw,2.4rem)] py-[clamp(2.4rem,6vw,4rem)] text-center">
-              <p className="nb-slug">filed</p>
-              <h3 className="mt-1.5 text-[clamp(1.3rem,1.1rem+0.8vw,1.7rem)]">
-                Thanks, that is in the queue
-              </h3>
-              <p className="mx-auto mt-2 max-w-[42ch] text-[0.95rem] leading-relaxed text-graphite">
+            <div className="flex flex-col items-center px-6 py-14 text-center">
+              <Led on />
+              <h3 className="h3 mt-4">Thanks, that&rsquo;s in the queue</h3>
+              <p className="small mx-auto mt-2 max-w-[42ch] text-[15px]">
                 An admin reads every suggestion. If yours is right, the change
                 goes live and the fix gets written up in the corrections log.
               </p>
-              <Button variant="brand" onClick={() => setOpen(false)} className="mt-5">
+              <button type="button" onClick={() => setOpen(false)} className="btn btn--ink mt-6">
                 Done
-              </Button>
+              </button>
             </div>
           ) : (
             <>
-              <div className="nb-scroll flex-1 overflow-y-auto px-[clamp(1rem,3vw,1.4rem)] py-4">
-                <div className="nb-field">
-                  <label className="nb-label" htmlFor="suggest-edit-body">
+              <div className="flex-1 overflow-y-auto px-6 py-5 max-sm:px-4">
+                <div className="field">
+                  <label className="field-label" htmlFor="suggest-edit-body">
                     The {noun}, in Markdown
                   </label>
                   <textarea
@@ -195,17 +188,18 @@ export function SuggestEdit({
                     spellCheck
                     disabled={pending}
                     aria-invalid={error ? true : undefined}
-                    className="nb-input h-[42dvh] resize-none font-mono text-[0.82rem] leading-relaxed"
+                    aria-describedby="suggest-edit-body-hint"
+                    className="input h-[42dvh] resize-none font-code text-[13.5px] leading-relaxed"
                   />
-                  <p className="nb-hint">
-                    Edit it the way you would edit a shared doc. Only what you
+                  <p className="hint" id="suggest-edit-body-hint">
+                    Edit it the way you&rsquo;d edit a shared doc. Only what you
                     change is up for review.
                   </p>
                 </div>
 
-                <div className="nb-field mt-5">
-                  <label className="nb-label" htmlFor="suggest-edit-note">
-                    What did you change, and why? Optional.
+                <div className="field mt-5">
+                  <label className="field-label" htmlFor="suggest-edit-note">
+                    What did you change, and why? <span className="opt-tag">(optional)</span>
                   </label>
                   <input
                     id="suggest-edit-note"
@@ -213,27 +207,37 @@ export function SuggestEdit({
                     onChange={(e) => setNote(e.target.value)}
                     disabled={pending}
                     placeholder="Kraken X60 mounts with #10-32, not M5"
-                    className="nb-input"
+                    className="input"
                     maxLength={1000}
                   />
                 </div>
 
                 {error && (
-                  <p role="alert" className="nb-error mt-4">
+                  <p role="alert" className="error mt-4">
                     {error}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center justify-end gap-3 border-t-2 border-ink px-[clamp(1rem,3vw,1.4rem)] py-3.5">
-                <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
+              <div className="flex items-center justify-end gap-3 border-t border-line px-6 py-3 max-sm:px-4">
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  disabled={pending}
+                  className="btn btn--ghost btn--sm"
+                >
                   Cancel
-                </Button>
-                <Button variant="brand" onClick={submit} disabled={pending} aria-busy={pending}>
-                  {/* The word carries the pending state. A spinner would be a
-                      seventh thing on a page made of ink and paper. */}
+                </button>
+                <button
+                  type="button"
+                  onClick={submit}
+                  disabled={pending}
+                  aria-busy={pending}
+                  className="btn btn--go btn--sm"
+                >
+                  {/* The word carries the pending state. */}
                   {pending ? "Sending…" : "Send suggestion"}
-                </Button>
+                </button>
               </div>
             </>
           )}

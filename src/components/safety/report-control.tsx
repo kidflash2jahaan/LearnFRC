@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useActionState } from "react";
 import { reportContent, type ReportState } from "@/app/actions/safety";
+import { Led } from "@/components/ui/led";
 
 /**
  * One of REPORT_REASONS or CLASS_REPORT_REASONS (src/lib/report-reasons.ts),
@@ -16,8 +17,7 @@ export type ReasonOption = { id: string; label: string };
  * form in place: a reason, a line of detail, Send.
  *
  * In place rather than in a dialog, the way the review desk's two-click Reject
- * is: a browser dialog can't be drawn by hand, and a modal for three controls
- * is more chrome than the job. Everything about the report itself (the reasons
+ * is: a modal for three controls is more chrome than the job. Everything about the report itself (the reasons
  * it accepts, the lengths, one open report per person per thing, the rate
  * limit, the email to the owner) is decided by fileReport on the server, and
  * the sentence shown afterwards is the server's.
@@ -77,32 +77,39 @@ export function ReportControl({
 
   if (state?.success) {
     return (
-      <div ref={doneRef} tabIndex={-1} role="status" className="nb-note max-w-[52ch]">
-        <p className="nb-slug">report / sent</p>
-        <p className="mt-1.5 text-[0.95rem] leading-snug">{state.message}</p>
+      <div
+        ref={doneRef}
+        tabIndex={-1}
+        role="status"
+        className="well grid max-w-[52ch] grid-cols-[12px_minmax(0,1fr)] gap-x-4"
+      >
+        <Led on className="mt-1.5" />
+        <p className="text-[15px] leading-snug">
+          <span className="font-medium">Report sent.</span> {state.message}
+        </p>
       </div>
     );
   }
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="nb-btn-ghost nb-btn-sm">
+      <button type="button" onClick={() => setOpen(true)} className="btn btn--ghost btn--sm">
         {label}
       </button>
     );
   }
 
   return (
-    <form action={action} className="nb-box w-full max-w-[34rem] p-[clamp(1rem,2.4vw,1.4rem)]">
-      <p className="nb-slug">report / {what}</p>
+    <form action={action} className="card w-full max-w-[34rem]">
+      <p className="font-medium">Report {what}</p>
       <input type="hidden" name="contentKind" value={contentKind} />
       <input type="hidden" name="surface" value={surface} />
       {username ? <input type="hidden" name="username" value={username} /> : null}
       {userId ? <input type="hidden" name="userId" value={userId} /> : null}
       {contentId ? <input type="hidden" name="contentId" value={contentId} /> : null}
 
-      <div className="nb-field mt-3">
-        <label htmlFor={reasonId} className="nb-label">
+      <div className="field mt-4">
+        <label htmlFor={reasonId} className="field-label">
           What&rsquo;s wrong with it?
         </label>
         <select
@@ -115,7 +122,7 @@ export function ReportControl({
           onChange={(e) => setReason(e.target.value)}
           aria-invalid={state?.field === "reason" || undefined}
           aria-describedby={state?.field === "reason" ? errorId : undefined}
-          className="nb-input nb-select"
+          className="input select"
         >
           <option value="" disabled>
             Pick a reason
@@ -128,9 +135,15 @@ export function ReportControl({
         </select>
       </div>
 
-      <div className="nb-field mt-3">
-        <label htmlFor={detailsId} className="nb-label">
-          {reason === "other" ? "Tell us what's wrong" : "Anything to add, optional"}
+      <div className="field mt-4">
+        <label htmlFor={detailsId} className="field-label">
+          {reason === "other" ? (
+            "Tell us what's wrong"
+          ) : (
+            <>
+              Anything to add <span className="opt-tag">(optional)</span>
+            </>
+          )}
         </label>
         <textarea
           id={detailsId}
@@ -142,9 +155,9 @@ export function ReportControl({
           onChange={(e) => setDetails(e.target.value)}
           aria-invalid={state?.field === "details" || undefined}
           aria-describedby={state?.field === "details" ? errorId : undefined}
-          className="nb-input min-h-[4.5rem]"
+          className="input min-h-[4.5rem]"
         />
-        <p className="nb-hint">
+        <p className="hint">
           It goes to the LearnFRC team, who read every report within 24 hours. The
           person you report isn&rsquo;t told who sent it.
         </p>
@@ -152,21 +165,21 @@ export function ReportControl({
 
       <div aria-live="polite">
         {state?.error ? (
-          <p id={errorId} className="nb-error mt-2">
+          <p id={errorId} className="error mt-2">
             {state.error}
           </p>
         ) : null}
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="submit" className="nb-btn nb-btn-sm" disabled={pending} aria-busy={pending}>
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <button type="submit" className="btn btn--ink btn--sm" disabled={pending} aria-busy={pending}>
           {pending ? "Sending" : "Send report"}
         </button>
         <button
           type="button"
           onClick={() => setOpen(false)}
           disabled={pending}
-          className="nb-btn-ghost nb-btn-sm"
+          className="btn btn--ghost btn--sm"
         >
           Cancel
         </button>

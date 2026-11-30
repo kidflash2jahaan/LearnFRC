@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { describeRhythm, type Rhythm } from "@/lib/streaks";
 import { cn } from "@/lib/utils";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 import { DayStrip } from "./day-strip";
 import { WeekRing } from "./week-ring";
 
@@ -44,9 +46,8 @@ export function WeekGoalCard({
   /** Where "next lesson" goes. Null hides the CTA rather than linking nowhere. */
   resume?: { href: string; lessonTitle: string; deptName: string } | null;
   /**
-   * `accent` and `ink` are still accepted so the department page does not have
-   * to change. The binder has one accent and department hues do not exist here,
-   * so both are ignored: the week is the same week in every department.
+   * `accent` and `ink` are still accepted so callers don't have to change.
+   * There is one accent, so both are ignored.
    */
   accent?: string;
   ink?: string;
@@ -54,10 +55,12 @@ export function WeekGoalCard({
 }) {
   const copy = describeRhythm(rhythm);
   const met = rhythm.phase === "goal-met";
+  // The shared copy table carries a party emoji on the goal-met headline;
+  // emoji aren't part of this system, so it is dropped at the edge.
+  const headline = copy.headline.replace(/\s*\p{Extended_Pictographic}+/gu, "").trim();
 
   // Permanent records. Only rendered once they exist, so a new account never
-  // reads "best week: 0". Nothing on this line can ever go down, which is the
-  // whole reason for printing it.
+  // reads "best week: 0". Nothing on this line can ever go down.
   const records: string[] = [];
   if (rhythm.lifetime > 0)
     records.push(
@@ -68,59 +71,54 @@ export function WeekGoalCard({
 
   return (
     <section
-      className={cn("nb-box p-[clamp(1.2rem,3vw,2.1rem)]", className)}
+      className={cn("frame", className)}
       aria-labelledby="week-goal-heading"
     >
-      <span className="nb-tape -top-3 left-[12%] rotate-[-3.2deg]" aria-hidden="true" />
+      {/* The window's name is the panel's title bar, not an eyebrow over the
+          heading. Hitting the mark lights the LED and says so in words. */}
+      <div className="frame__bar">
+        <b>{copy.eyebrow}</b>
+        {met ? (
+          <span className="chip chip--go">
+            <Led on size="sm" />
+            Week made
+          </span>
+        ) : null}
+      </div>
 
-      <div className="flex flex-col gap-6 md:flex-row md:items-start md:gap-8">
+      <div className="frame__body flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <div className="min-w-0 flex-1">
-          <p className="nb-marker">
-            <span>{copy.eyebrow}</span>
-            {/* Hitting the mark is the one state change on this card, and it is
-                a stamp rather than a colour swap: there is no second accent to
-                swap to, and a filled chip reads on a photocopy. */}
-            {met && (
-              <span className="nb-tag" data-on="">
-                week cleared
-              </span>
-            )}
-          </p>
-
-          <h2 id="week-goal-heading" className="text-[clamp(1.4rem,1.1rem+1.2vw,2rem)]">
-            {copy.headline}
+          <h2 id="week-goal-heading" className="h3">
+            {headline}
           </h2>
+          <p className="small mt-2 max-w-[52ch] text-[15px]">{copy.body}</p>
 
-          <p className="nb-sub mt-3">{copy.body}</p>
-
-          <DayStrip days={rhythm.days} className="mt-5 max-w-sm" />
+          <DayStrip days={rhythm.days} className="mt-6 max-w-sm" />
 
           {resume && (
-            <div className="mt-6">
-              <Link href={resume.href} className="nb-btn">
+            <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Link href={resume.href} className="btn btn--ink btn--sm">
                 {copy.cta}
+                <Arrow />
               </Link>
-              <p className="nb-slug mt-2">
-                {resume.lessonTitle} / {resume.deptName}
+              <p className="small">
+                {resume.lessonTitle}, {resume.deptName}
               </p>
             </div>
           )}
-
-          {records.length > 0 && (
-            <p className="nb-slug nb-hair mt-6 pt-3">{records.join("  /  ")}</p>
-          )}
         </div>
 
-        {/* The count sits in its own ruled column on desktop, under a
-            horizontal rule on narrow screens, so it never crowds the strip. */}
-        <div className="nb-hair shrink-0 pt-5 md:border-l md:border-t-0 md:border-dashed md:border-l-[var(--rule)] md:pl-8 md:pt-1">
-          <WeekRing
-            count={rhythm.windowCount}
-            goal={rhythm.goal}
-            label={rhythm.windowKind === "first-week" ? "your first week" : "this week"}
-          />
-        </div>
+        <WeekRing
+          count={rhythm.windowCount}
+          goal={rhythm.goal}
+          label={rhythm.windowKind === "first-week" ? "Your first week" : "This week"}
+          className="shrink-0"
+        />
       </div>
+
+      {records.length > 0 && (
+        <p className="frame__foot small">{records.join(", ")}</p>
+      )}
     </section>
   );
 }

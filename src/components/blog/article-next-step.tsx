@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { getArticleBridge } from "@/lib/article-bridge";
+import { Arrow } from "@/components/ui/icons";
+import { Still } from "@/components/ui/still";
+import type { StillName } from "@/components/ui/stills";
 
 /**
- * The bridge out of an article and into the guides.
+ * The bridge out of an article and into the lessons.
  *
  * Measured problem: of the people who land on an article since instrumentation
  * became reliable on Aug 3, 85% never visit another page on the site. They
@@ -16,10 +19,10 @@ import { getArticleBridge } from "@/lib/article-bridge";
  * content promise instead: three named lessons that continue this exact
  * subject, plus the department they live in, none of which needs an account.
  *
- * WHY IT IS THE BLUE BAND. The binder has exactly one inverted surface, and it
- * is spent where the page changes subject. This is that moment: everything
- * above it is the article, everything below it is what to read next. Full
- * bleed, ruled top and bottom in ink, so it works like a page break.
+ * It is the page's one dark band, because this is where the page changes
+ * subject: everything above it is the article, everything below it is what
+ * to read next. The lessons on the left, a trailer still that fits the
+ * department on the right, the way the home page closes.
  *
  * Server component on purpose. It renders from a generated static map, so it
  * costs no query, adds no client JS, and is in the HTML for crawlers.
@@ -28,62 +31,80 @@ import { getArticleBridge } from "@/lib/article-bridge";
  * genuine lesson match are absent from it and this renders nothing for them,
  * which is deliberate: a dead end beats a confident wrong turn.
  */
+
+/** The still that fits each department, cropped square. canWiring is
+    cropped to the right so its burned-in label stays out of frame. */
+const DEPT_STILL: Record<string, { name: StillName; focus?: string }> = {
+  "mechanical-build": { name: "robotMechanism" },
+  "cad-design": { name: "robotMechanism" },
+  "programming-software": { name: "robotWithPhone" },
+  "electrical-wiring": { name: "canWiring", focus: "86% 55%" },
+  "scouting-strategy": { name: "fieldWide", focus: "18% 78%" },
+  "drive-team": { name: "fieldWide", focus: "18% 78%" },
+};
+
 export function ArticleNextStep({ slug }: { slug: string }) {
   const bridge = getArticleBridge(slug);
   if (!bridge || bridge.lessons.length === 0) return null;
 
   const { deptName, deptCount, dept, lessons } = bridge;
+  const still = DEPT_STILL[dept] ?? { name: "robotOnField" as StillName };
 
   return (
-    <section className="nb-slab mt-[clamp(2.4rem,5vw,3.6rem)] py-[clamp(2.2rem,4.5vw,3.4rem)]">
-      <div className="nb-wrap">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div className="min-w-0">
-            <p className="nb-slug text-[rgba(245,246,242,0.8)]">
-              dept / {dept}
-            </p>
-            <h2 className="mt-2 max-w-[20ch] text-[clamp(1.55rem,1.1rem+1.7vw,2.5rem)]">
-              This article is one page of {deptName}.
-            </h2>
-            <p className="mt-3 max-w-[48ch] text-[0.98rem] text-[rgba(245,246,242,0.85)]">
-              You came for one answer. These teach the same subject properly,
-              in the order a team actually learns it. All {deptCount} are free,
-              and none of them need an account to read.
-            </p>
-          </div>
+    <section
+      className="band-night mt-[clamp(64px,8vw,104px)] py-[clamp(72px,9vw,120px)]"
+      aria-labelledby="bridge-h"
+    >
+      <div className="wrap split items-center">
+        <div className="split__text">
+          <h2 id="bridge-h" className="h2">
+            This article is one page of {deptName}
+          </h2>
+          <p className="lead mt-5">
+            You came for one answer. These teach the same subject properly, in
+            the order a team actually learns it. All {deptCount} lessons are
+            free, and none of them need an account.
+          </p>
 
-          {/* Card stock on ballpoint, because the slab's own blue is what a
-              `nb-btn` fills with: a blue button on a blue band is a hole. */}
-          <Link
-            href={`/guides/${dept}`}
-            className="nb-btn shrink-0 border-[var(--card)] bg-[var(--card)] text-[var(--blue)]"
-          >
-            Open all {deptCount}
+          <ol className="mt-8 border-t border-line">
+            {lessons.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  className="group flex items-start justify-between gap-6 border-b border-line py-4 text-[var(--text)] no-underline"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-medium leading-snug">
+                      <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                        {l.title}
+                      </span>
+                    </span>
+                    {l.summary ? (
+                      <span className="mt-1 block text-[15px] leading-[1.5] text-muted">
+                        {l.summary}
+                      </span>
+                    ) : null}
+                  </span>
+                  <Arrow className="mt-1 text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+
+          <Link href={`/guides/${dept}`} className="btn btn--go mt-9">
+            Open all {deptCount} lessons
+            <Arrow />
           </Link>
         </div>
 
-        {/* Three ruled columns rather than three cards: on an inverted band a
-            card would be a bright rectangle competing with the heading, and
-            `nb-hair` already flips to card stock inside a slab. */}
-        <ol className="mt-[clamp(1.5rem,3vw,2.2rem)] grid gap-x-[clamp(1.4rem,3vw,2.6rem)] gap-y-0 min-[860px]:grid-cols-3">
-          {lessons.map((l, i) => (
-            <li key={l.href} className="nb-hair min-w-0">
-              <Link href={l.href} className="group block py-[clamp(0.9rem,1.8vw,1.15rem)]">
-                <span className="nb-slug block text-[rgba(245,246,242,0.8)]">
-                  lesson {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="mt-1.5 block font-bold leading-[1.12] tracking-[-0.02em] group-hover:underline group-hover:decoration-2 group-hover:underline-offset-[5px]">
-                  {l.title}
-                </span>
-                {l.summary ? (
-                  <span className="mt-2 block text-[0.9rem] leading-snug text-[rgba(245,246,242,0.85)]">
-                    {l.summary}
-                  </span>
-                ) : null}
-              </Link>
-            </li>
-          ))}
-        </ol>
+        <div className="split__ui max-lg:max-w-[420px]">
+          <Still
+            name={still.name}
+            focus={still.focus}
+            ratio="1 / 1"
+            sizes="(min-width: 1024px) 40vw, 100vw"
+          />
+        </div>
       </div>
     </section>
   );

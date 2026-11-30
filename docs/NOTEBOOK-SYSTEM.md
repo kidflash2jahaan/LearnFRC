@@ -1,3 +1,5 @@
+> **Superseded.** The notebook look is retired. The current system is Pit Lane: see [`DESIGN.md`](./DESIGN.md). The old `nb-*` classes still work through a compat layer in `src/app/globals.css`, restyled to Pit Lane.
+
 # The notebook design system
 
 The whole site is one artifact: a student's FRC build binder, photocopied and

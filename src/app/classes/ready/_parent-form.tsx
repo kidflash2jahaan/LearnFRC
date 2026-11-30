@@ -27,9 +27,9 @@ export function ParentForm({ again = false, initialEmail = "" }: { again?: boole
   const invalid = !!state?.error && (state.field === "parent_email" || !state.field);
 
   return (
-    <form action={formAction} noValidate className="mt-5 flex flex-col gap-5">
-      <div className="nb-field">
-        <label htmlFor={inputId} className="nb-label">
+    <form action={formAction} noValidate className="mt-6 flex flex-col gap-5">
+      <div className="field">
+        <label htmlFor={inputId} className="field-label">
           {again ? "Send it again, or to a different address" : "Your parent or guardian’s email"}
         </label>
         <input
@@ -45,26 +45,26 @@ export function ParentForm({ again = false, initialEmail = "" }: { again?: boole
           onChange={(e) => setEmail(e.target.value)}
           aria-describedby={`${hintId}${state?.error ? ` ${errorId}` : ""}`}
           aria-invalid={invalid || undefined}
-          className="nb-input"
+          className="input"
         />
-        <p id={hintId} className="nb-hint">
+        <p id={hintId} className="hint">
           We&rsquo;ll send them one email about classes. Classes open for you when they say OK.
         </p>
       </div>
 
       {state?.error && (
-        <p id={errorId} className="nb-error" role="alert" aria-live="assertive">
+        <p id={errorId} className="error" role="alert" aria-live="assertive">
           {state.error}
         </p>
       )}
       {!state?.error && state?.message && (
-        <p className="nb-hint" role="status">
+        <p className="well" role="status">
           {state.message}
         </p>
       )}
 
       <div>
-        <button type="submit" className="nb-btn" disabled={isPending} aria-busy={isPending}>
+        <button type="submit" className="btn btn--go" disabled={isPending} aria-busy={isPending}>
           {isPending ? "Sending" : again ? "Send it again" : "Send the email"}
         </button>
       </div>

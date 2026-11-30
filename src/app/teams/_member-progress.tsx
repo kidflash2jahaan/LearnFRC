@@ -1,5 +1,9 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Led } from "@/components/ui/led";
+import { Progress } from "@/components/ui/progress";
+import { Caret } from "@/components/ui/icons";
 import { clampPct } from "@/lib/utils";
 import type { MemberDeptProgress } from "@/lib/queries";
 
@@ -12,13 +16,13 @@ export type ProgressMember = {
 };
 
 /**
- * EACH PERSON'S PROGRESS, DEPARTMENT BY DEPARTMENT.
+ * Each person's progress, department by department.
  *
  * One fold per teammate. Closed, it's a name, an overall figure and a strip of
- * small cells, one per department, filled by how much of that department
- * they've done, so a coach can scan the whole team for gaps without opening
- * anything. Open, it lists the departments they've started with a bar, the
- * furthest lesson they've reached in course order and the next one, then the
+ * small cells, one per department, filled from the bottom by how much of that
+ * department they've done, so a coach can scan the whole team for gaps
+ * without opening anything. Open, it lists the departments they've started
+ * with a bar, the furthest lesson they've reached and the next one, then the
  * departments they haven't touched in one line.
  *
  * Server Component: native <details>, so it opens and closes with no
@@ -34,23 +38,21 @@ export function MemberProgress({ members }: { members: ProgressMember[] }) {
         const untouched = m.depts.filter((d) => d.completed === 0);
         return (
           <li key={m.userId}>
-            <details
-              open={m.isYou}
-              className={`nb-box group p-[clamp(0.8rem,1.6vw,1.1rem)] ${m.isYou ? "border-l-[4px] border-l-blue" : ""}`}
-            >
-              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-2 [&::-webkit-details-marker]:hidden">
+            <details open={m.isYou} className="group rounded-l border border-line bg-surface">
+              <summary className="flex min-h-[72px] rounded-l cursor-pointer list-none flex-wrap items-center gap-x-5 gap-y-3 px-[var(--card-pad)] py-4 [&::-webkit-details-marker]:hidden">
                 <span className="flex min-w-0 flex-1 items-center gap-3">
-                  <Avatar name={m.name} seed={m.userId} className="h-9 w-9 shrink-0 text-[0.7rem]" />
+                  <Avatar name={m.name} seed={m.userId} className="h-10 w-10 shrink-0 text-[13px]" />
                   <span className="min-w-0">
-                    <span className="block truncate font-bold">
-                      {m.name}{" "}
+                    <span className="flex min-w-0 flex-wrap items-center gap-2">
+                      <span className="truncate font-medium">{m.name}</span>
                       {m.isYou && (
-                        <span className="nb-tag align-middle" data-on>
-                          you
-                        </span>
+                        <Badge variant="go">
+                          <Led on size="sm" />
+                          You
+                        </Badge>
                       )}
                     </span>
-                    <span className="nb-slug mt-0.5 block tabular-nums">
+                    <span className="small mt-0.5 block tabular-nums">
                       {m.completed} of {total} lessons, {Math.round(pct)}%
                     </span>
                   </span>
@@ -68,56 +70,60 @@ export function MemberProgress({ members }: { members: ProgressMember[] }) {
                       <span
                         key={d.slug}
                         title={`${d.name}: ${d.completed} of ${d.total}`}
-                        className="relative block h-6 w-3 overflow-hidden rounded-[3px] border-2 border-ink bg-paper"
+                        className="relative block h-7 w-2.5 overflow-hidden rounded-[3px] bg-sunk shadow-[inset_0_0_0_1px_var(--line)]"
                       >
-                        <span className="absolute inset-x-0 bottom-0 bg-blue" style={{ height: `${Math.round(p * 100)}%` }} />
+                        <span className="absolute inset-x-0 bottom-0 bg-go" style={{ height: `${Math.round(p * 100)}%` }} />
                       </span>
                     );
                   })}
                 </span>
-                <span aria-hidden="true" className="nb-slug shrink-0 group-open:hidden">
-                  open
-                </span>
-                <span aria-hidden="true" className="nb-slug hidden shrink-0 group-open:inline">
-                  close
+                <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-2 text-[14px] font-medium text-muted">
+                  <span className="group-open:hidden">Open</span>
+                  <span className="hidden group-open:inline">Close</span>
+                  <Caret className="transition-transform duration-200 ease-pit group-open:rotate-180" />
                 </span>
               </summary>
 
-              <div className="mt-4 border-t-2 border-ink pt-4">
+              <div className="border-t border-line px-[var(--card-pad)] pb-[var(--card-pad)] pt-5">
                 {started.length === 0 ? (
-                  <p className="text-[0.95rem] text-graphite">
+                  <p className="text-[15px] text-muted">
                     {m.isYou ? "You haven't" : `${m.name} hasn't`} finished a lesson yet.
                   </p>
                 ) : (
-                  <ul className="grid gap-4 min-[760px]:grid-cols-2">
+                  <ul className="grid gap-x-8 gap-y-6 min-[760px]:grid-cols-2">
                     {started.map((d) => {
                       const dp = d.total ? clampPct((d.completed / d.total) * 100) : 0;
                       return (
                         <li key={d.slug} className="min-w-0">
-                          <span className="nb-slug flex items-baseline justify-between gap-2">
-                            <span className="truncate font-bold text-ink">{d.name}</span>
-                            <span className="shrink-0 tabular-nums">
-                              {d.completed}/{d.total}, {Math.round(dp)}%
+                          <span className="flex items-baseline justify-between gap-2 text-[14px]">
+                            <span className="truncate font-medium">{d.name}</span>
+                            <span className="shrink-0 tabular-nums text-muted">
+                              {d.completed} of {d.total}, {Math.round(dp)}%
                             </span>
                           </span>
-                          <span className="nb-meter mt-1.5 block">
-                            <span className="nb-meter-bar" style={{ width: `${dp}%` }} />
-                          </span>
+                          <Progress
+                            value={dp}
+                            className="mt-2"
+                            label={`${d.name}: ${d.completed} of ${d.total} lessons`}
+                          />
                           {d.furthest && (
-                            <p className="mt-1.5 text-[0.85rem] leading-snug text-graphite">
+                            <p className="small mt-2">
                               Furthest: {d.furthest.moduleTitle}, &ldquo;{d.furthest.title}&rdquo;
                             </p>
                           )}
-                          <p className="mt-0.5 text-[0.85rem] leading-snug">
+                          <p className="mt-1 text-[14px] leading-[1.45]">
                             {d.next ? (
                               <>
                                 Next:{" "}
-                                <Link href={d.next.href} className="nb-link">
+                                <Link href={d.next.href} className="link">
                                   {d.next.title}
                                 </Link>
                               </>
                             ) : (
-                              <span className="font-bold">Department finished</span>
+                              <span className="inline-flex items-center gap-2 font-medium">
+                                <Led on size="sm" />
+                                Department finished
+                              </span>
                             )}
                           </p>
                         </li>
@@ -126,7 +132,7 @@ export function MemberProgress({ members }: { members: ProgressMember[] }) {
                   </ul>
                 )}
                 {untouched.length > 0 && started.length > 0 && (
-                  <p className="mt-4 text-[0.85rem] leading-snug text-graphite">
+                  <p className="small mt-6">
                     Not started yet: {untouched.map((d) => d.name).join(", ")}
                   </p>
                 )}

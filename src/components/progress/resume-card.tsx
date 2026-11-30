@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 
 /**
  * "Pick up where you left off", extracted so it can sit on every surface a
@@ -12,21 +14,19 @@ import { cn } from "@/lib/utils";
  * never have to remember where they were; the product already knows.
  *
  * TWO SHAPES, deliberately unalike so a page never shows the same card twice:
- *   bar   one ruled line in the log, the slug on the left and the way in on
- *         the right. Sprinkle it widely; it disappears when there is nothing
- *         to resume.
- *   tile  the taped card, straightened only when you reach for it. For a page
- *         with room, where this IS the answer.
+ *   bar   one row: the lesson on the left and the way in on the right.
+ *         Sprinkle it widely; it disappears when there is nothing to resume.
+ *   tile  a bigger linked card, for a page where this IS the answer.
  *
- * Server Component and purely presentational. `.nb-lift` is CSS, so the hover
- * costs no client bundle. Renders nothing when `href` is empty, so a caller can
- * pass a null-ish target without guarding.
+ * Both are `.tile`s, so the whole card is the link and it lifts on hover.
+ * The button inside is drawn, not a second link (aria-hidden), so the card
+ * has one accessible name. Server Component; renders nothing when `href` is
+ * empty, so a caller can pass a null-ish target without guarding.
  */
 export function ResumeCard({
   href,
   lessonTitle,
   deptName,
-  deptSlug,
   moduleTitle,
   pct,
   fresh = false,
@@ -36,6 +36,7 @@ export function ResumeCard({
   href: string;
   lessonTitle: string;
   deptName: string;
+  /** Accepted for compatibility; the card names the department instead. */
   deptSlug: string;
   moduleTitle?: string;
   /** Department completion 0-100. Omitted or 0 hides the meter. */
@@ -47,71 +48,66 @@ export function ResumeCard({
 }) {
   if (!href || !lessonTitle) return null;
 
-  const kicker = fresh ? "start here" : "pick up where you left off";
+  const kicker = fresh ? "Start here" : "Pick up where you left off";
   const action = fresh ? "Begin" : "Resume";
 
   if (variant === "bar") {
     return (
       <Link
         href={href}
-        className={cn(
-          "nb-box nb-lift flex items-center justify-between gap-4 p-[clamp(0.85rem,1.8vw,1.15rem)]",
-          className
-        )}
+        className={cn("tile flex-row items-center justify-between gap-4", className)}
       >
         <span className="min-w-0">
-          <span className="nb-slug block truncate">
-            {kicker} / dept / {deptSlug}
+          <span className="label flex items-center gap-2">
+            <Led on={!fresh} size="sm" />
+            {kicker}
           </span>
-          <span className="mt-1 block truncate text-[1.02rem] font-bold leading-tight">
+          <span className="mt-1.5 block truncate text-[17px] font-medium leading-tight">
             {lessonTitle}
           </span>
-          <span className="mt-0.5 block truncate text-[0.9rem] text-graphite">
+          <span className="small mt-0.5 block truncate">
             {deptName}
             {moduleTitle ? `, ${moduleTitle}` : ""}
           </span>
         </span>
-        <span className="nb-btn nb-btn-sm shrink-0 self-center">{action}</span>
+        <span className="btn btn--ink btn--sm shrink-0" aria-hidden="true">
+          {action}
+          <Arrow />
+        </span>
       </Link>
     );
   }
 
   return (
-    <Link
-      href={href}
-      className={cn(
-        "nb-box nb-lift nb-tilt-3 block p-[clamp(1.2rem,3vw,2rem)]",
-        className
-      )}
-    >
-      <span className="nb-tape -top-3 left-[18%] rotate-[-3.4deg]" aria-hidden="true" />
-
-      <span className="nb-slug block">{kicker}</span>
-
-      <span className="mt-3 block text-[clamp(1.35rem,1rem+1.6vw,2rem)] font-extrabold leading-[1.04] tracking-[-0.025em] text-balance">
-        {lessonTitle}
+    <Link href={href} className={cn("tile p-[var(--card-pad)]", className)}>
+      <span className="label flex items-center gap-2">
+        <Led on={!fresh} size="sm" />
+        {kicker}
       </span>
 
-      <span className="nb-slug mt-2 block">
-        dept / {deptSlug}
-        {moduleTitle ? ` / ${moduleTitle}` : ""}
+      <span className="h3 mt-3 block">{lessonTitle}</span>
+
+      <span className="small mt-1.5 block">
+        {deptName}
+        {moduleTitle ? `, ${moduleTitle}` : ""}
       </span>
 
       {typeof pct === "number" && pct > 0 && (
-        <span className="mt-5 block max-w-sm">
-          <span className="nb-slug flex items-baseline justify-between gap-2">
-            <span>{deptName}</span>
-            <span className="font-bold text-ink">{pct}%</span>
+        <span className="mt-6 flex max-w-sm items-center gap-3">
+          <span className="meter block flex-1" aria-hidden="true">
+            <span className="meter__bar" style={{ width: `${pct}%` }} />
           </span>
-          <span className="nb-meter mt-1.5 block">
-            <span className="nb-meter-bar" style={{ width: `${pct}%` }} />
+          <span className="num text-[15px] text-muted">
+            {pct}%<span className="sr-only"> of {deptName} done</span>
           </span>
         </span>
       )}
 
-      <span className="nb-hair mt-6 flex items-center justify-between gap-4 pt-4">
-        <span className="nb-slug">{deptName}</span>
-        <span className="nb-btn nb-btn-sm">{action}</span>
+      <span className="mt-6 flex">
+        <span className="btn btn--ink btn--sm" aria-hidden="true">
+          {action}
+          <Arrow />
+        </span>
       </span>
     </Link>
   );

@@ -7,6 +7,7 @@ import { LocalTime } from "@/components/classes/local-time";
 import { SWEEP_RULES } from "@/lib/classes/sweep-rules";
 import type { ClassRole } from "@/lib/classes/types";
 import { usernameStepHref } from "@/lib/usernames";
+import { Arrow, CheckCircle } from "@/components/ui/icons";
 
 /**
  * The pre-join screen (section 6.5): the class, the recording notice with its
@@ -113,115 +114,127 @@ export function Prejoin({
   const canPress = !blocked && !joining && !waiting && accepted;
 
   return (
-    <div className="nb-wrap max-w-[46rem] pb-[clamp(3rem,6vw,4.5rem)] pt-[clamp(2rem,4.5vw,3.2rem)]">
-      <p className="nb-marker">live class / before you join</p>
-      <h1 className="mt-2 text-[clamp(1.9rem,1.2rem+2.4vw,2.8rem)] leading-tight">{title}</h1>
-      <p className="nb-sub mt-2">
-        {teacherUsername ? <>Taught by @{teacherUsername}</> : "Taught by an FRC student"}
-      </p>
-
-      <section className="nb-box mt-6 p-[clamp(1rem,2.6vw,1.6rem)]" aria-labelledby={`${uid}-h`}>
-        <h2 id={`${uid}-h`} className="nb-slug">
-          recording notice
-        </h2>
-        {CLASS_NOTICE.map((p) => (
-          <p key={p.slice(0, 24)} className="mt-3 text-[0.98rem] leading-relaxed">
-            {p}
-          </p>
-        ))}
-        <label htmlFor={boxId} className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 text-[0.98rem] font-bold leading-snug">
-          <input
-            id={boxId}
-            type="checkbox"
-            checked={accepted}
-            onChange={(e) => setAccepted(e.target.checked)}
-            disabled={joining || waiting}
-            className="mt-1 size-4 shrink-0"
-          />
-          <span>{CLASS_NOTICE_CHECKBOX}</span>
-        </label>
-      </section>
-
-      {role ? (
-        <section className="mt-6">
-          <h2 className="nb-slug">the rules, in plain words</h2>
-          <ul className="nb-list mt-2 grid gap-1.5 text-[0.98rem] leading-snug">
-            {RULES[role].map((r) => (
-              <li key={r}>{r}</li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {displayName ? (
-        <p className="mt-6 text-[0.98rem]">
-          You&rsquo;ll show as <b>{displayName}</b> to everyone in this class.
+    <div className="wrap page">
+      <div className="max-w-[720px]">
+        <h1 className="h1 break-words">{title}</h1>
+        <p className="lead mt-5">
+          {teacherUsername ? <>Taught by @{teacherUsername}</> : "Taught by an FRC student"}
         </p>
-      ) : null}
 
-      <div aria-live="polite">
-        {refusal && !(refusal.reason === "early" && opened) ? (
-          <div id={errorId} className="nb-note mt-5 max-w-[40rem]">
-            <p className="text-[0.95rem] leading-snug">
-              {refusal.reason === "waiting_for_teacher" && waiting ? WAITING_NOTE : refusal.message}
-            </p>
-            {refusal.reason === "waiting_for_teacher" && !waiting ? (
-              <p className="nb-hint mt-1">Press Join class and you&rsquo;ll go in as soon as they arrive.</p>
-            ) : null}
-            {refusal.reason === "waiting_for_teacher" && waiting ? (
-              <p className="nb-hint mt-1">
-                If they aren&rsquo;t here {NO_TEACHER_MINUTES} minutes after the start time, the class ends and this
-                page tells you.
-              </p>
-            ) : null}
-            {refusal.reason === "early" && refusal.opensAt ? (
-              <p className="nb-hint mt-1">
-                The room opens for you at <LocalTime iso={refusal.opensAt} style="time" />. This page will let you in
-                then.
-              </p>
-            ) : null}
-            {refusal.reason === "eligibility" ? (
-              <Link href="/classes/ready" className="nb-link mt-2 inline-block">
-                Finish getting ready for classes
-              </Link>
-            ) : null}
-            {refusal.reason === "needs_handle" ? (
-              <Link href={usernameStepHref(`/classes/${classId}/room`)} className="nb-link mt-2 inline-block">
-                Choose your username
-              </Link>
-            ) : null}
-            {refusal.reason === "bio" ? (
-              <Link href="/settings" className="nb-link mt-2 inline-block">
-                Edit your bio in Settings
-              </Link>
-            ) : null}
-            {refusal.reason === "username" ? (
-              <Link href="/settings" className="nb-link mt-2 inline-block">
-                Change your username in Settings
-              </Link>
-            ) : null}
+        <section className="frame mt-10" aria-labelledby={`${uid}-h`}>
+          <div className="frame__bar">
+            <h2 id={`${uid}-h`} className="text-[13px] font-medium text-[var(--text)]">
+              Recording notice
+            </h2>
+            <span>Before you join</span>
           </div>
+          <div className="frame__body">
+            <div className="flex flex-col gap-3 text-[15px] leading-[1.6]">
+              {CLASS_NOTICE.map((p) => (
+                <p key={p.slice(0, 24)}>{p}</p>
+              ))}
+            </div>
+          </div>
+          <div className="border-t border-line px-[28px] py-3 max-sm:px-[18px]">
+            <label htmlFor={boxId} className="choice items-start py-2 font-medium">
+              <input
+                id={boxId}
+                type="checkbox"
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+                disabled={joining || waiting}
+                className="check mt-px"
+              />
+              <span>{CLASS_NOTICE_CHECKBOX}</span>
+            </label>
+          </div>
+        </section>
+
+        {role ? (
+          <section className="mt-12">
+            <h2 className="h3">The rules, in plain words</h2>
+            <ul className="mt-5 grid gap-3 text-[15px] leading-[1.55]">
+              {RULES[role].map((r) => (
+                <li key={r} className="flex items-start gap-3">
+                  <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-go-ink" />
+                  <span>{r}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {displayName ? (
+          <p className="mt-10 border-t border-line pt-6 text-[16px]">
+            You&rsquo;ll show as <b className="font-semibold">{displayName}</b> to everyone in this class.
+          </p>
+        ) : null}
+
+        <div aria-live="polite">
+          {refusal && !(refusal.reason === "early" && opened) ? (
+            <div id={errorId} className="well mt-6">
+              <p className="text-[15px] leading-[1.5]">
+                {refusal.reason === "waiting_for_teacher" && waiting ? WAITING_NOTE : refusal.message}
+              </p>
+              {refusal.reason === "waiting_for_teacher" && !waiting ? (
+                <p className="hint mt-1">Press Join class and you&rsquo;ll go in as soon as they arrive.</p>
+              ) : null}
+              {refusal.reason === "waiting_for_teacher" && waiting ? (
+                <p className="hint mt-1">
+                  If they aren&rsquo;t here {NO_TEACHER_MINUTES} minutes after the start time, the class ends and this
+                  page tells you.
+                </p>
+              ) : null}
+              {refusal.reason === "early" && refusal.opensAt ? (
+                <p className="hint mt-1">
+                  The room opens for you at <LocalTime iso={refusal.opensAt} style="time" />. This page will let you in
+                  then.
+                </p>
+              ) : null}
+              {refusal.reason === "eligibility" ? (
+                <Link href="/classes/ready" className="link mt-2 inline-block">
+                  Finish getting ready for classes
+                </Link>
+              ) : null}
+              {refusal.reason === "needs_handle" ? (
+                <Link href={usernameStepHref(`/classes/${classId}/room`)} className="link mt-2 inline-block">
+                  Choose your username
+                </Link>
+              ) : null}
+              {refusal.reason === "bio" ? (
+                <Link href="/settings" className="link mt-2 inline-block">
+                  Edit your bio in Settings
+                </Link>
+              ) : null}
+              {refusal.reason === "username" ? (
+                <Link href="/settings" className="link mt-2 inline-block">
+                  Change your username in Settings
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className="btn btn--go"
+            disabled={!canPress}
+            aria-busy={joining || waiting}
+            aria-describedby={refusal ? errorId : undefined}
+            onClick={() => onJoin(accepted)}
+          >
+            {joining ? "Joining" : waiting ? "Waiting for your teacher" : "Join class"}
+            {!joining && !waiting ? <Arrow /> : null}
+          </button>
+          <Link href={`/classes/${classId}`} className="btn btn--line">
+            Back to the class page
+          </Link>
+        </div>
+        {!accepted && !blocked ? (
+          <p className="hint mt-3">Tick the box above to join.</p>
         ) : null}
       </div>
-
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          className="nb-btn"
-          disabled={!canPress}
-          aria-busy={joining || waiting}
-          aria-describedby={refusal ? errorId : undefined}
-          onClick={() => onJoin(accepted)}
-        >
-          {joining ? "Joining" : waiting ? "Waiting for your teacher" : "Join class"}
-        </button>
-        <Link href={`/classes/${classId}`} className="nb-btn-ghost">
-          Back to the class page
-        </Link>
-      </div>
-      {!accepted && !blocked ? (
-        <p className="nb-hint mt-2">Tick the box above to join.</p>
-      ) : null}
     </div>
   );
 }

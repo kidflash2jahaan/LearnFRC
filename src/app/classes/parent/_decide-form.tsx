@@ -25,9 +25,9 @@ export function DecideForm() {
   const errorId = `${uid}-error`;
 
   return (
-    <form action={formAction} noValidate className="mt-5 flex flex-col gap-5">
-      <div className="nb-field">
-        <label htmlFor={nameId} className="nb-label">
+    <form action={formAction} noValidate className="mt-8 flex max-w-[460px] flex-col gap-5">
+      <div className="field">
+        <label htmlFor={nameId} className="field-label">
           Your name
         </label>
         <input
@@ -41,31 +41,31 @@ export function DecideForm() {
           onChange={(e) => setName(e.target.value)}
           aria-describedby={`${hintId}${state?.error ? ` ${errorId}` : ""}`}
           aria-invalid={state?.field === "parent_name" || undefined}
-          className="nb-input"
+          className="input"
         />
-        <p id={hintId} className="nb-hint">
+        <p id={hintId} className="hint">
           Kept with your answer as the record that a parent or guardian decided. Needed to agree.
         </p>
       </div>
 
       {state?.error && (
-        <p id={errorId} className="nb-error" role="alert" aria-live="assertive">
+        <p id={errorId} className="error" role="alert" aria-live="assertive">
           {state.error}
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="mt-2 flex flex-wrap items-center gap-3">
         <button
           type="submit"
           name="decision"
           value="agree"
-          className="nb-btn"
+          className="btn btn--go"
           disabled={isPending}
           aria-busy={isPending}
         >
           I agree
         </button>
-        <button type="submit" name="decision" value="decline" className="nb-btn-ghost" disabled={isPending}>
+        <button type="submit" name="decision" value="decline" className="btn btn--line" disabled={isPending}>
           I don&rsquo;t agree
         </button>
       </div>

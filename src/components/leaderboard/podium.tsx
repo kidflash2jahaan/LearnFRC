@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Led } from "@/components/ui/led";
 
 export type PodiumEntry = {
   id: string;
@@ -14,127 +16,87 @@ export type PodiumEntry = {
   isYou: boolean;
 };
 
-/**
- * THE TOP THREE, AND EVERYONE ELSE.
- *
- * Two shapes, deliberately unalike, because they answer different questions.
- * The top three are three index cards taped to the wall, so the shape of the
- * standing reads before a single number does. Ranks four and down are a table,
- * because past third place nobody is looking at a picture, they are looking
- * for a name in a column and their own row.
- *
- * NOBODY IS GOLD, SILVER OR BRONZE. Three medal hues is three colours this
- * palette does not have, and rank read as colour alone dies in a photocopy.
- * Rank one is centred, raised, larger and labelled "leader"; that survives
- * greyscale, and it survives a screen reader.
- *
- * Server Components. There is no state here and nothing animates: the cards
- * straighten on hover through `.nb-lift`, which is CSS, so this ships no
- * JavaScript of its own.
- */
+/** "Team 5835, student" or "Student": who someone is, in sentence case. */
+export function memberLine(e: Pick<PodiumEntry, "teamNumber" | "role">): string {
+  const role = e.role.toLowerCase();
+  if (e.teamNumber != null) return `Team ${e.teamNumber}, ${role}`;
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}
 
-/** Placement of each plinth. Rank one goes to the middle and sits higher. */
-const PLINTH: Record<number, { order: string; lift: string; tilt: string }> = {
-  1: { order: "order-first sm:order-2", lift: "sm:-mt-7", tilt: "nb-tilt-3" },
-  2: { order: "order-2 sm:order-1", lift: "", tilt: "nb-tilt-1" },
-  3: { order: "order-3", lift: "", tilt: "nb-tilt-4" },
-};
-
-function Plinth({ entry }: { entry: PodiumEntry }) {
-  const p = PLINTH[entry.rank] ?? PLINTH[3];
-  const first = entry.rank === 1;
-
-  const nameTag = (
-    <span className="block truncate text-[clamp(1.02rem,0.95rem+0.4vw,1.28rem)] font-extrabold tracking-[-0.02em]">
-      {entry.name}
-    </span>
-  );
-
+/** The "You" chip: a lit LED and the word, on pale green. */
+export function YouChip({ label = "You" }: { label?: string }) {
   return (
-    <div
-      className={`nb-box nb-lift flex flex-col items-center px-[clamp(0.9rem,2vw,1.4rem)] pb-[clamp(1rem,2vw,1.4rem)] pt-[clamp(1.4rem,2.6vw,2rem)] text-center ${p.order} ${p.lift} ${p.tilt}`}
-    >
-      <span
-        className={`nb-tape -top-3 ${first ? "left-[22%]" : "left-[16%]"} rotate-[-3.8deg]`}
-        aria-hidden="true"
-      />
-
-      <p className="nb-slug">
-        rank {String(entry.rank).padStart(2, "0")}
-        {first ? " / leader" : ""}
-      </p>
-
-      <Avatar
-        name={entry.name}
-        seed={entry.username ?? entry.id}
-        className={`mt-3 ${first ? "h-[4.5rem] w-[4.5rem] text-[1.1rem]" : "h-16 w-16 text-[1rem]"}`}
-      />
-
-      <div className="mt-3 w-full min-w-0">
-        {entry.username ? (
-          // A member with a public page and one without were drawn exactly
-          // alike, so the only thing separating a link from a plain name was a
-          // colour that appeared on hover. The ballpoint underline is on all
-          // the time and survives greyscale; it darkens to blue on hover the
-          // way every other link in the binder does.
-          <Link
-            href={`/u/${entry.username}`}
-            className="inline-flex min-h-[var(--tap)] w-full min-w-0 items-center justify-center underline decoration-rule decoration-2 underline-offset-[4px] hover:text-blue hover:decoration-blue"
-          >
-            {nameTag}
-          </Link>
-        ) : (
-          nameTag
-        )}
-        <p className="nb-slug mt-0.5 truncate">
-          {entry.teamNumber != null ? `team ${entry.teamNumber} / ` : ""}
-          {entry.role.toLowerCase()}
-        </p>
-        {entry.isYou && (
-          <p className="mt-2">
-            <span className="nb-tag" data-on>
-              you
-            </span>
-          </p>
-        )}
-      </div>
-
-      <p
-        className={`nb-count mt-4 ${first ? "text-[clamp(1.9rem,1.2rem+2vw,2.6rem)]" : "text-[clamp(1.6rem,1.1rem+1.5vw,2.1rem)]"}`}
-      >
-        {entry.xp.toLocaleString()}
-        <small>xp</small>
-      </p>
-
-      <p className="nb-hair nb-slug mt-4 w-full pt-3">
-        level {entry.level} / {entry.lessons}{" "}
-        {entry.lessons === 1 ? "lesson" : "lessons"}
-      </p>
-    </div>
+    <Badge variant="go">
+      <Led on size="sm" />
+      {label}
+    </Badge>
   );
 }
 
+/**
+ * The top three, and everyone else.
+ *
+ * Two shapes on purpose. The top three are one frame split in three, in rank
+ * order left to right, so the shape of the race reads before a number does.
+ * Ranks four and down are a table, because past third place nobody is looking
+ * at a picture, they are looking for a name in a column and their own row.
+ *
+ * Nobody is gold, silver or bronze: rank is a number, and the only colour on
+ * the board is the green light on your own row.
+ *
+ * Server Components, no client JavaScript of their own.
+ */
 export function Podium({ entries }: { entries: PodiumEntry[] }) {
-  // Render in rank order so the DOM matches the standing; CSS `order` moves
-  // rank one to the middle on wide screens without reordering it for a reader.
   const ordered = [...entries].sort((a, b) => a.rank - b.rank);
   return (
-    <div className="mx-auto grid max-w-[54rem] grid-cols-1 items-end gap-[clamp(0.9rem,2vw,1.4rem)] sm:grid-cols-3">
-      {ordered.map((e) => (
-        <Plinth key={e.id} entry={e} />
+    <ol className="frame grid grid-cols-1 sm:grid-cols-3">
+      {ordered.map((e, i) => (
+        <li
+          key={e.id}
+          className={`flex min-w-0 flex-col p-[var(--card-pad)] ${
+            i > 0 ? "border-line max-sm:border-t sm:border-l" : ""
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <span className="num num--l text-muted">{e.rank}</span>
+            {e.isYou && <YouChip />}
+          </div>
+
+          <div className="mt-5 flex min-w-0 items-center gap-3">
+            <Avatar name={e.name} seed={e.username ?? e.id} className="h-12 w-12 text-[14px]" />
+            <div className="min-w-0">
+              {e.username ? (
+                <Link
+                  href={`/u/${e.username}`}
+                  className="link link--ink -my-3 inline-block max-w-full truncate py-3 text-[17px]"
+                >
+                  {e.name}
+                </Link>
+              ) : (
+                <span className="block truncate text-[17px] font-medium">{e.name}</span>
+              )}
+              <span className="small block truncate">{memberLine(e)}</span>
+            </div>
+          </div>
+
+          <p className="num num--l mt-6">
+            {e.xp.toLocaleString()}
+            <span className="text-[15px] text-muted"> XP</span>
+          </p>
+          <p className="label mt-2">
+            Level {e.level}, {e.lessons} {e.lessons === 1 ? "lesson" : "lessons"}
+          </p>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }
 
 /**
- * Ranks four and down, as figures in the binder.
- *
- * A real <table>, so the header and the rows cannot drift out of alignment,
- * which is the one thing the old flexbox rows needed a shared column map to
- * prevent. Level and lesson count drop out on narrow screens rather than
- * forcing a sideways scroll, and the two columns that identify a person and
- * rank them, name and XP, are never the ones that go.
+ * Ranks four and down, as a real <table>, so the header and the rows cannot
+ * drift out of alignment. Level and lesson count drop out on narrow screens
+ * rather than forcing a sideways scroll; name and XP, the two columns that
+ * identify a person and rank them, never go.
  */
 export function LeaderTable({
   entries,
@@ -145,91 +107,67 @@ export function LeaderTable({
   caption: string;
 }) {
   return (
-    <div className="nb-scroll">
-      <table className="nb-table">
-        <caption className="nb-slug pb-3 text-left">{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col" className="w-[3.5rem]">
-              rank
-            </th>
-            <th scope="col">learner</th>
-            <th scope="col" className="hidden text-right sm:table-cell">
-              level
-            </th>
-            <th scope="col" className="hidden text-right md:table-cell">
-              lessons
-            </th>
-            <th scope="col" className="text-right">
-              xp
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {entries.map((e) => (
-            <tr
-              key={e.id}
-              // Your own row is washed blue AND barred in blue on the left, so
-              // it is still findable when the page is printed in greyscale.
-              className={e.isYou ? "bg-blue/[0.07]" : undefined}
-            >
-              <td
-                className={`nb-slug text-ink ${e.isYou ? "border-l-[3px] border-l-blue pl-2" : ""}`}
-              >
-                {e.rank}
-              </td>
-              <td>
-                <span className="flex min-w-0 items-center gap-3">
-                  <Avatar
-                    name={e.name}
-                    seed={e.username ?? e.id}
-                    className="h-9 w-9 text-[0.7rem]"
-                  />
-                  <span className="min-w-0">
-                    <span className="flex flex-wrap items-center gap-2">
-                      {e.username ? (
-                        // Same two jobs as the plinth name. The underline says
-                        // "this one has a page" without a colour, and the
-                        // cancelled vertical padding lifts a three-letter
-                        // handle from a 27px tap target to a 47px one without
-                        // changing the height of the row.
-                        <Link
-                          href={`/u/${e.username}`}
-                          className="-my-2.5 min-w-0 truncate py-2.5 font-bold underline decoration-rule decoration-2 underline-offset-[3px] hover:text-blue hover:decoration-blue"
-                        >
-                          {e.name}
-                        </Link>
-                      ) : (
-                        <span className="min-w-0 truncate font-bold">
-                          {e.name}
-                        </span>
-                      )}
-                      {e.isYou && (
-                        <span className="nb-tag" data-on>
-                          you
-                        </span>
-                      )}
-                    </span>
-                    <span className="nb-slug block truncate">
-                      {e.teamNumber != null ? `team ${e.teamNumber} / ` : ""}
-                      {e.role.toLowerCase()}
+    <div className="card card--flush">
+      <div className="scroll-x">
+        <table className="table table--boxed">
+          <caption className="label px-5 pb-3 pt-4 text-left">{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="w-[4.5rem]">
+                Rank
+              </th>
+              <th scope="col">Learner</th>
+              <th scope="col" className="num-col hidden sm:table-cell">
+                Level
+              </th>
+              <th scope="col" className="num-col hidden md:table-cell">
+                Lessons
+              </th>
+              <th scope="col" className="num-col">
+                XP
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((e) => (
+              <tr key={e.id} className={e.isYou ? "bg-sunk/60" : undefined}>
+                <td>
+                  <span className="flex items-center gap-2.5">
+                    <Led on={e.isYou} size="sm" className={e.isYou ? undefined : "invisible"} />
+                    <span className="num text-[16px]">{e.rank}</span>
+                  </span>
+                </td>
+                <td>
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Avatar name={e.name} seed={e.username ?? e.id} className="h-9 w-9 text-[12px]" />
+                    <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-2">
+                        {e.username ? (
+                          // The cancelled vertical padding lifts a short handle
+                          // to a 44px tap target without changing the row height.
+                          <Link
+                            href={`/u/${e.username}`}
+                            className="link link--ink -my-3 min-w-0 truncate py-3"
+                          >
+                            {e.name}
+                          </Link>
+                        ) : (
+                          <span className="min-w-0 truncate font-medium">{e.name}</span>
+                        )}
+                        {e.isYou && <YouChip />}
+                      </span>
+                      <span className="small block truncate">{memberLine(e)}</span>
                     </span>
                   </span>
-                </span>
-              </td>
-              <td className="nb-slug hidden text-right text-ink sm:table-cell">
-                {e.level}
-              </td>
-              <td className="nb-slug hidden text-right text-ink md:table-cell">
-                {e.lessons}
-              </td>
-              <td className="nb-slug text-right font-bold text-ink">
-                {e.xp.toLocaleString()}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                </td>
+                <td className="num-col hidden sm:table-cell">{e.level}</td>
+                <td className="num-col hidden md:table-cell">{e.lessons}</td>
+                <td className="num-col font-medium">{e.xp.toLocaleString()}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

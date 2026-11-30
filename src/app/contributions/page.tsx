@@ -5,6 +5,10 @@ import { getSession } from "@/lib/auth";
 import { blockedSetFor, withoutBlockedUsernames } from "@/lib/app/blocks";
 import { REPORT_REASONS } from "@/lib/app/reports";
 import { ReportControl } from "@/components/safety/report-control";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const metadata: Metadata = {
   // The root template appends " · LearnFRC", so it is not repeated here.
@@ -21,34 +25,27 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 /**
- * The change log, clipped to the wall of the shop.
+ * /contributions: every change to the site, in the open.
  *
  * WHAT THIS PAGE IS FOR: a stranger or a member asks "is this site edited by
  * one person behind a curtain, or can I fix the thing I just found wrong?" So
- * the page has exactly two jobs, and the layout is those two jobs: show the
- * queue as it actually stands, and tell somebody how to add a line to it.
+ * the page has two jobs: show the queue as it actually stands, and tell
+ * somebody how to add to it. The hero does the second, with the queue's two
+ * counts in a small frame beside it; the rest of the page is the queue.
  *
- * WHY IT IS SHAPED LIKE A LEDGER, not like the other account pages. A ledger is
- * read down the margin: you scan the left gutter for the state of each line,
- * then step right into the one that interests you. So every entry hangs its
- * status and its kind in a fixed left column and puts the work in the wide one.
- * That is also why the two lists are drawn differently. An open item is a thing
- * you might act on, so it gets room and it quotes the author's note; a resolved
- * item is a receipt, so it collapses to one line and runs two columns. Printing
- * both lists in the same shape would say they deserve the same attention, and
- * they do not.
+ * Open items get room and quote the author's note, because they are things
+ * you might act on. Resolved items are receipts, so they are one line each and
+ * run in two columns.
  *
- * THREE STATES, NEVER BY COLOUR ALONE. Open is a drawn chip, merged is a filled
- * chip, declined is a dashed one, and all three carry the word. The old page
- * used a green pill, a grey pill and a blue pill, which is three hues this
- * palette does not own to say what three words already say.
+ * THREE STATES, NEVER BY COLOUR ALONE. Open is a plain chip with an unlit LED,
+ * merged a green chip with a lit one, declined a plain chip in muted text,
+ * and all three carry the word.
  *
- * Behaviour is unchanged: same route, same `revalidate`, same metadata, same
- * single `getPublicContributions()` call, same links out.
+ * Behaviour is unchanged: same route, same `dynamic`, same metadata, same
+ * `getPublicContributions()` and `getSession()` calls, same block filtering,
+ * same report control, same links out.
  *
- * Server Component. The old page wrapped every block in a scroll-reveal and lay
- * two drifting blurred blobs behind it; both are gone, and with them the client
- * bundle they cost.
+ * Server Component.
  */
 
 function timeAgo(iso: string): string {
@@ -67,58 +64,65 @@ function timeAgo(iso: string): string {
 }
 
 /** `edit` and `submission` are the two things a member can file. */
-function kindSlug(kind: PublicContribution["kind"]): string {
-  return kind === "edit" ? "edit / suggestion" : "lesson / proposal";
+function kindLabel(kind: PublicContribution["kind"]): string {
+  return kind === "edit" ? "Edit suggestion" : "Lesson proposal";
 }
 
-/**
- * The state of one line, stamped three ways so it survives a photocopy: a
- * filled chip for merged, a drawn chip for open, a dashed chip for declined,
- * each of them carrying the word as well as the shape.
- */
+/** The state of one line, in words as well as shape. */
 function StatusStamp({ status }: { status: PublicContribution["status"] }) {
   if (status === "merged")
     return (
-      <span className="nb-tag" data-on="">
+      <span className="chip chip--go">
+        <Led size="sm" on />
         Merged
       </span>
     );
   if (status === "declined")
-    return <span className="nb-tag border-dashed text-graphite">Declined</span>;
-  return <span className="nb-tag">Open</span>;
+    return (
+      <span className="chip chip--line text-muted">
+        <Led size="sm" />
+        Declined
+      </span>
+    );
+  return (
+    <span className="chip chip--line">
+      <Led size="sm" />
+      Open
+    </span>
+  );
 }
 
-/** The byline, as it is written on a work order: who filed it, and when. */
+/** Who filed it, and when. */
 function Byline({ c }: { c: PublicContribution }) {
   const when = timeAgo(c.date);
   return (
-    <p className="nb-slug mt-1.5">
-      filed by{" "}
+    <p className="mt-1.5 text-[14px] text-muted">
+      Filed by{" "}
       {c.byUsername ? (
-        <Link href={`/u/${c.byUsername}`} className="nb-link">
+        <Link href={`/u/${c.byUsername}`} className="link">
           @{c.byUsername}
         </Link>
       ) : (
-        <span className="text-ink">a member</span>
+        <span className="text-[var(--text)]">a member</span>
       )}
-      {when ? ` / ${when}` : ""}
+      {when ? `, ${when}` : ""}
     </p>
   );
 }
 
-/** One open line: status in the gutter, the work in the wide column. */
+/** One open item: status and kind on the left, the work on the right. */
 function OpenEntry({ c, canReport }: { c: PublicContribution; canReport: boolean }) {
   return (
-    <li className="grid items-baseline gap-x-[clamp(1rem,3vw,2.2rem)] gap-y-2 border-b border-dashed border-rule py-[clamp(1rem,2.2vw,1.5rem)] min-[760px]:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
-      <div className="flex flex-wrap items-center gap-2">
+    <li className="grid gap-x-8 gap-y-3 border-b border-line py-7 lg:grid-cols-12">
+      <div className="flex flex-wrap items-center gap-3 lg:col-span-3 lg:block">
         <StatusStamp status={c.status} />
-        <span className="nb-slug">{kindSlug(c.kind)}</span>
+        <p className="text-[14px] text-muted lg:mt-3">{kindLabel(c.kind)}</p>
       </div>
 
-      <div className="min-w-0">
-        <h3 className="text-[1.02rem] leading-tight">
+      <div className="min-w-0 lg:col-span-8 lg:col-start-5">
+        <h3 className="text-[18px] font-medium leading-snug">
           {c.targetPath ? (
-            <Link href={c.targetPath} className="nb-link">
+            <Link href={c.targetPath} className="link link--ink">
               {c.targetTitle}
             </Link>
           ) : (
@@ -128,16 +132,15 @@ function OpenEntry({ c, canReport }: { c: PublicContribution; canReport: boolean
 
         <Byline c={c} />
 
-        {/* The author's own words, quoted rather than paraphrased. This is the
-            part that tells a reader whether the change is worth their time, so
-            it gets the callout frame instead of being folded into the byline. */}
+        {/* The author's own words, quoted rather than paraphrased: this is
+            what tells a reader whether the change is worth their time. */}
         {c.note && (
-          <div className="nb-note mt-3 max-w-[62ch]">
-            <p className="nb-slug">what they wrote</p>
-            <p className="mt-1 text-[0.93rem] leading-snug">
+          <figure className="mt-4 max-w-[64ch]">
+            <figcaption className="label">What they wrote</figcaption>
+            <blockquote className="well mt-2 text-[15px] leading-[1.55]">
               &ldquo;{c.note.slice(0, 400)}&rdquo;
-            </p>
-          </div>
+            </blockquote>
+          </figure>
         )}
 
         {/* Signed in and not your own: the author's words are theirs, so
@@ -159,22 +162,22 @@ function OpenEntry({ c, canReport }: { c: PublicContribution; canReport: boolean
   );
 }
 
-/** One resolved line: a receipt, so it is one line and it runs two columns. */
+/** One resolved line: a receipt, so it is one line. */
 function ResolvedLine({ c }: { c: PublicContribution }) {
   const when = timeAgo(c.date);
   return (
-    <li className="nb-hair flex flex-wrap items-baseline gap-x-3 gap-y-1.5 py-[clamp(0.75rem,1.6vw,1.05rem)]">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line py-3.5">
       <StatusStamp status={c.status} />
-      <span className="min-w-0 flex-1 text-[0.97rem] font-bold leading-snug">
+      <span className="min-w-0 flex-1 text-[16px] font-medium leading-snug">
         {c.targetPath ? (
-          <Link href={c.targetPath} className="nb-link">
+          <Link href={c.targetPath} className="link link--ink">
             {c.targetTitle}
           </Link>
         ) : (
           c.targetTitle
         )}
       </span>
-      <span className="nb-slug shrink-0">{when}</span>
+      <span className="shrink-0 text-[14px] text-muted">{when}</span>
     </li>
   );
 }
@@ -191,143 +194,122 @@ export default async function ContributionsPage() {
 
   return (
     <>
-      {/* ===================== THE MASTHEAD =====================
-          Full width and left aligned, deliberately not the split card the rest
-          of the account area opens with. There is no personal figure to put in
-          the second column here: this page is about everybody else's work. */}
-      <section className="nb-wrap pb-[clamp(1.6rem,3.4vw,2.4rem)] pt-[clamp(2.2rem,5vw,4rem)]">
-        <p className="nb-marker">
-          <span>learnfrc / change log</span>
-        </p>
-
-        <h1 className="max-w-[18ch] text-[clamp(2.1rem,1.3rem+2.8vw,3.4rem)]">
-          Every change to this site, in the open.
-        </h1>
-
-        <p className="nb-lede mt-[clamp(0.9rem,2vw,1.4rem)]">
-          Anyone with an account can suggest an edit or propose a lesson. This is
-          the whole queue, both the part waiting on a review and the part that
-          already went live.
-        </p>
-
-        <p className="nb-pen mt-4 max-w-[26ch] rotate-[-1.1deg]">
-          if a lesson is wrong, you can be the one who fixes it
-        </p>
-      </section>
-
-      {/* ===================== THE INTAKE STRIP =====================
-          One drawn frame split into two unequal panels: what the ledger holds
-          right now, and how a person adds to it. Two panels rather than a
-          numbered three-step, because there are only two things to say and a
-          third would have to be invented to fill the frame. */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3.2rem)]">
-        {/* No `overflow-hidden` on this box, deliberately: the tape has to hang
-            over the top edge to read as holding the card down, and a clip would
-            slice it off. The panel divider is a vertical rule in the middle of
-            the frame, so it never reaches a rounded corner and needs no clip. */}
-        <div className="nb-box grid min-[861px]:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-          <span
-            className="nb-tape -top-3 left-[14%] rotate-[-3.6deg]"
-            aria-hidden="true"
-          />
-
-          <div className="nb-panel">
-            <p className="nb-slug">the ledger, right now</p>
-
-            <div className="mt-[clamp(1rem,2.2vw,1.5rem)] flex flex-wrap gap-x-[clamp(1.6rem,4vw,3rem)] gap-y-4">
-              <p className="nb-count text-[clamp(1.8rem,1.3rem+1.6vw,2.6rem)]">
-                {open.length}
-                <small>open</small>
-              </p>
-              <p className="nb-count text-[clamp(1.8rem,1.3rem+1.6vw,2.6rem)]">
-                {resolved.length}
-                <small>recently resolved</small>
-              </p>
-            </div>
-
-            <p className="nb-hair mt-auto pt-[clamp(1rem,2.2vw,1.4rem)] text-[0.95rem] leading-snug text-graphite">
-              Every suggestion is read by a person, and the decision is written
-              here either way. Nothing gets quietly dropped.
+      {/* ===================== HERO ===================== */}
+      <section className="enter wrap page" aria-labelledby="contrib-h">
+        <div className="g12 items-center gap-y-10">
+          <div className="col-span-12 lg:col-span-6">
+            <EnterTitle id="contrib-h" className="h1">
+              Every change to this site, in the open
+            </EnterTitle>
+            <p className="lead mt-6" data-enter-item="1">
+              Anyone with an account can suggest an edit or propose a lesson.
+              This is the whole queue: the part waiting on a review and the part
+              that already went live.
             </p>
-          </div>
-
-          <div className="nb-panel">
-            <p className="nb-slug">how to file one</p>
-
-            <p className="mt-[clamp(1rem,2.2vw,1.5rem)] max-w-[42ch] text-[0.98rem] leading-relaxed">
-              Open the lesson or article that is wrong, scroll to the bottom, and
-              hit &ldquo;Suggest an edit&rdquo;. Say what is wrong and what it
+            <p className="mt-5 max-w-[52ch] text-[16px] leading-[1.6]" data-enter-item="2">
+              Open the lesson or article that is wrong, scroll to the bottom,
+              and hit &ldquo;Suggest an edit&rdquo;. Say what is wrong and what it
               should say instead. You keep the credit when it lands.
             </p>
-
-            <div className="mt-auto pt-[clamp(1.1rem,2.4vw,1.6rem)]">
-              <Link href="/guides" className="nb-btn">
+            <div className="mt-9" data-enter-item="3">
+              <Link href="/guides" className="btn btn--go">
                 Find something to improve
+                <Arrow />
               </Link>
             </div>
           </div>
+
+          {/* The queue right now, as two honest counts. */}
+          <div className="col-span-12 lg:col-span-5 lg:col-start-8" data-enter-media>
+            <div className="frame">
+              <div className="frame__bar">
+                <b>The queue right now</b>
+              </div>
+              <div className="frame__body grid grid-cols-2 gap-6">
+                <div>
+                  <p className="num num--xl">{open.length}</p>
+                  <p className="label mt-2.5">Waiting on a review</p>
+                </div>
+                <div>
+                  <p className="num num--xl">{resolved.length}</p>
+                  <p className="label mt-2.5">Recently decided</p>
+                </div>
+              </div>
+              <div className="frame__foot py-3">
+                <p className="small">
+                  Every suggestion is read by a person, and the decision is written
+                  here either way.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* ===================== OPEN, WAITING ON A REVIEW ===================== */}
-      <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <div>
-            <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
-              Waiting on a review
-            </h2>
-            <p className="nb-sub mt-3">
-              Filed, not yet decided. The note under each one is the author&rsquo;s
-              own, so you can see the argument before you open the page.
-            </p>
+      {/* ===================== WAITING ON A REVIEW ===================== */}
+      <section className="wrap pb-[var(--padb)]" aria-labelledby="open-h">
+        <div className="border-t border-line pt-10">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+            <div>
+              <h2 id="open-h" className="h2">
+                Waiting on a review
+              </h2>
+              <p className="lead mt-4">
+                Filed, not yet decided. The note under each one is the
+                author&rsquo;s own, so you can see the argument before you open
+                the page.
+              </p>
+            </div>
+            {open.length > 0 && (
+              <p className="small tabular-nums">
+                {open.length} {open.length === 1 ? "item" : "items"}
+              </p>
+            )}
           </div>
-          {open.length > 0 && (
-            <p className="nb-count shrink-0">
-              {open.length}
-              <small>{open.length === 1 ? "item" : "items"}</small>
-            </p>
+
+          {open.length === 0 ? (
+            <EmptyState
+              className="mt-8 max-w-[560px]"
+              title="Nothing is waiting on a review"
+              action={
+                <Link href="/guides" className="btn btn--line btn--sm">
+                  Open a lesson
+                </Link>
+              }
+            >
+              Every suggestion filed so far has been decided. Spot something
+              wrong? Open a lesson and suggest the fix.
+            </EmptyState>
+          ) : (
+            <ul className="mt-4">
+              {open.map((c) => (
+                <OpenEntry key={`${c.kind}-${c.id}`} c={c} canReport={canReport(c)} />
+              ))}
+            </ul>
           )}
         </div>
-
-        {open.length === 0 ? (
-          <div className="nb-note mt-[clamp(1.2rem,2.6vw,1.8rem)] max-w-[46rem]">
-            <p className="nb-slug">queue empty</p>
-            <p className="mt-1.5 text-[0.95rem] leading-snug">
-              Every suggestion filed so far has been decided. Spot something
-              wrong?{" "}
-              <Link href="/guides" className="nb-link">
-                Open a lesson
-              </Link>{" "}
-              and suggest the fix.
-            </p>
-          </div>
-        ) : (
-          <ul className="nb-list mt-[clamp(1.2rem,2.6vw,1.8rem)]">
-            {open.map((c) => (
-              <OpenEntry key={`${c.kind}-${c.id}`} c={c} canReport={canReport(c)} />
-            ))}
-          </ul>
-        )}
       </section>
 
-      {/* ===================== RECENTLY RESOLVED =====================
-          Deliberately the densest block on the page. These are receipts: the
-          reader wants to know the queue moves, not to study each line. */}
+      {/* ===================== ALREADY DECIDED =====================
+          The densest block on the page. These are receipts: the reader wants
+          to know the queue moves, not to study each line. */}
       {resolved.length > 0 && (
-        <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-          <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
-            Already decided
-          </h2>
-          <p className="nb-sub mt-3">
-            The last few that were merged or turned down. A declined suggestion
-            stays on the record too.
-          </p>
+        <section className="wrap pb-[var(--padb)]" aria-labelledby="decided-h">
+          <div className="border-t border-line pt-10">
+            <h2 id="decided-h" className="h2">
+              Already decided
+            </h2>
+            <p className="lead mt-4">
+              The last few that were merged or turned down. A declined suggestion
+              stays on the record too.
+            </p>
 
-          <ul className="mt-[clamp(1.2rem,2.6vw,1.8rem)] grid gap-x-[clamp(1.6rem,4vw,3.2rem)] min-[900px]:grid-cols-2">
-            {resolved.map((c) => (
-              <ResolvedLine key={`${c.kind}-${c.id}`} c={c} />
-            ))}
-          </ul>
+            <ul className="mt-8 grid gap-x-12 lg:grid-cols-2">
+              {resolved.map((c) => (
+                <ResolvedLine key={`${c.kind}-${c.id}`} c={c} />
+              ))}
+            </ul>
+          </div>
         </section>
       )}
     </>

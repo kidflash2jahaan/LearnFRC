@@ -12,7 +12,7 @@ export function BioContactLine() {
   return (
     <>
       Your profile bio has contact details in it. Take them out on your{" "}
-      <Link href="/settings" className="nb-link">
+      <Link href="/settings" className="link">
         settings page
       </Link>
       , since everyone in a class can open your profile.

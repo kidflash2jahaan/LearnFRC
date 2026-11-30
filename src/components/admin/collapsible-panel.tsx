@@ -1,20 +1,17 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/utils";
+import { Caret } from "@/components/ui/icons";
 
 /**
- * A drawer in the binder: a section divider you flip open to read what is
- * filed behind it.
- *
- * The old shell was a rounded card with a tinted icon chip in a per-panel hue,
- * resolved from a Lucide name passed down as a string. Both are gone. This
- * system has one accent and no icon set, and a thing is identified by its name
- * and its mono slug, so that is what the header prints. What is left is a 2px
- * ink rule, the title, and the state, written out.
+ * A panel on a staff desk that opens to show its detail: a card whose header
+ * row is the toggle. Closed on arrival unless `defaultOpen`, so a desk reads
+ * as figures first and detail second.
  *
  * Three things here are load-bearing and should not be "simplified":
  *
- *  1. LAZY MOUNT, THEN KEEP MOUNTED. Children are not rendered until the drawer
+ *  1. LAZY MOUNT, THEN KEEP MOUNTED. Children are not rendered until the panel
  *     has been opened once (`hasOpened`), because one child is a chart that
  *     measures its container with a ResizeObserver and would latch onto a
  *     zero-height box if mounted while collapsed. After the first open the
@@ -27,23 +24,21 @@ import * as React from "react";
  *  3. `inert={!open}` keeps collapsed content out of the tab order and the
  *     accessibility tree without removing it from the document.
  *
- * The state is a WORD as well as a rotated chevron. This page gets printed and
- * screenshotted, and a rotation is not a state you can read in a screenshot of
- * a closed drawer sitting next to an open one.
+ * The state is a WORD as well as a turned caret, so a screenshot of a closed
+ * panel next to an open one still says which is which.
  */
 export function CollapsiblePanel({
   title,
-  slug,
   badge,
   defaultOpen = false,
+  className,
   children,
 }: {
   title: string;
-  /** The mono identifier printed above the title, e.g. `drawer / growth`. */
-  slug: string;
-  /** A short mono chip: a count, a window, the worst drop. Kept short: it must not wrap. */
+  /** A short chip: a count, a window, the worst drop. Kept short: it must not wrap. */
   badge?: string;
   defaultOpen?: boolean;
+  className?: string;
   children: React.ReactNode;
 }): React.JSX.Element {
   const [open, setOpen] = React.useState(defaultOpen);
@@ -61,59 +56,36 @@ export function CollapsiblePanel({
   }, []);
 
   return (
-    <section className="nb-rule" data-state={open ? "open" : "closed"}>
-      {/* A real heading, so a screen reader can jump drawer to drawer rather
-          than walking the whole page. */}
-      <h2>
+    <section className={cn("card card--flush min-w-0", className)} data-state={open ? "open" : "closed"}>
+      {/* A real heading, so a screen reader can jump panel to panel. The card
+          clips its corners, so the focus ring sits just inside the edge. */}
+      <h2 className="m-0 font-sans text-[16px] leading-[1.4] tracking-normal">
         <button
           type="button"
           onClick={toggle}
           aria-expanded={open}
           aria-controls={panelId}
-          className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-1 py-4 text-left transition-[background-color] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)] hover:bg-[rgba(27,54,200,0.055)]"
+          className="flex min-h-16 w-full cursor-pointer items-center justify-between gap-4 px-[var(--card-pad)] py-3 text-left focus-visible:outline-offset-[-3px] transition-colors duration-[var(--m-out)] ease-pit hover:bg-[color-mix(in_srgb,var(--sunk)_45%,transparent)]"
         >
-          <span className="nb-slug col-start-1 row-start-1">{slug}</span>
-
-          {/* Title and badge share a wrapping row: at 375px a long title takes
-              the line and the badge drops under it, rather than shoving the
-              control off the page. `min-w-0` on both, because a flex item's
-              automatic minimum is its longest word and `break-words` does not
-              lower it. */}
-          <span className="col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <span className="min-w-0 font-display text-[1.12rem] font-extrabold leading-tight tracking-[-0.02em] break-words">
-              {title}
-            </span>
-            {badge ? <span className="nb-tag">{badge}</span> : null}
+          {/* Title and badge share a wrapping row: at 390px a long title takes
+              the line and the badge drops under it. `min-w-0` because a flex
+              item's automatic minimum is its longest word. */}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="h4 min-w-0 break-words">{title}</span>
+            {badge ? <span className="chip">{badge}</span> : null}
           </span>
 
-          {/* Hidden from the accessibility tree, both of them: `aria-expanded`
-              already announces the state, and a closed drawer whose visible
-              word is the ACTION ("open") would otherwise be read out as
-              "collapsed, open", which is a contradiction. */}
-          <span
-            aria-hidden="true"
-            className="col-start-2 row-span-2 row-start-1 flex shrink-0 items-center gap-2"
-          >
-            <span className="nb-slug">{open ? "close" : "open"}</span>
-            {/* Drawn in ink at the same 2px weight as every rule on the page. */}
-            <svg
-              width="15"
-              height="10"
-              viewBox="0 0 14 9"
-              aria-hidden="true"
-              focusable="false"
-              className={`transition-transform duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)] motion-reduce:transition-none ${
-                open ? "rotate-180" : ""
-              }`}
-            >
-              <path
-                d="M1 1.4 7 7.6 13 1.4"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
-            </svg>
+          {/* Hidden from the accessibility tree: `aria-expanded` already
+              announces the state, and a visible word that is the ACTION
+              ("Open") would otherwise be read out as "collapsed, open". */}
+          <span aria-hidden="true" className="label flex shrink-0 items-center gap-2">
+            {open ? "Close" : "Open"}
+            <Caret
+              className={cn(
+                "text-[var(--text)] transition-transform duration-[var(--m-out)] ease-pit motion-reduce:transition-none",
+                open && "rotate-180",
+              )}
+            />
           </span>
         </button>
       </h2>
@@ -123,14 +95,17 @@ export function CollapsiblePanel({
         role="region"
         aria-label={title}
         inert={!open}
-        className={`grid transition-[grid-template-rows,opacity] duration-[var(--nb-t-enter)] ease-[var(--nb-ease-out)] motion-reduce:transition-none ${
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-        }`}
+        className={cn(
+          "grid transition-[grid-template-rows,opacity] duration-300 ease-arrive motion-reduce:transition-none",
+          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+        )}
       >
-        <div className="overflow-hidden">
-          {/* Padding lives INSIDE the collapsing box, so a closed drawer is a
+        <div className="min-w-0 overflow-hidden">
+          {/* Padding lives INSIDE the collapsing box, so a closed panel is a
               clean single header row with no leftover gap under it. */}
-          <div className="px-1 pt-1 pb-6">{hasOpened ? children : null}</div>
+          <div className="border-t border-line px-[var(--card-pad)] pt-5 pb-[var(--card-pad)]">
+            {hasOpened ? children : null}
+          </div>
         </div>
       </div>
     </section>

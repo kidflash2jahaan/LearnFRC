@@ -2,17 +2,17 @@
 
 import * as React from "react";
 import { SourceChart } from "@/components/admin/source-pie";
+import { Led } from "@/components/ui/led";
 
 type Range = "7d" | "all";
 type Metric = "users" | "visitors";
 type Series = { name: string; count: number }[];
 
 /**
- * A strip of `.nb-tab`s. The selected one is a solid blue rule and bold ink,
- * the rest are a dashed hairline, so the state reads with the colour taken
- * away. `aria-pressed` rather than `role="tab"`: these are buttons that swap
- * the figures below, and claiming tab semantics would promise arrow-key
- * navigation that is not implemented.
+ * A group of filter chips. The selected one gets an ink edge and a lit LED,
+ * so the state reads with the colour taken away. `aria-pressed` rather than
+ * `role="tab"`: these are buttons that swap the figures below, and claiming
+ * tab semantics would promise arrow-key navigation that is not implemented.
  */
 function Strip<T extends string>({
   label,
@@ -26,16 +26,16 @@ function Strip<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div className="flex items-center gap-4" role="group" aria-label={label}>
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={label}>
       {options.map(([key, text]) => (
         <button
           key={key}
           type="button"
           onClick={() => onChange(key)}
           aria-pressed={value === key}
-          data-active={value === key || undefined}
-          className="nb-tab"
+          className="chip"
         >
+          <Led size="sm" />
           {text}
         </button>
       ))}
@@ -53,7 +53,7 @@ function Strip<T extends string>({
  *
  * THE AUTHORITATIVE TOTAL MUST MATCH THE SELECTED WINDOW. Visitor rows overlap
  * (one person arriving direct on Monday and from Google on Friday is counted
- * under both), so summing them is not a headcount — that is the bug that once
+ * under both), so summing them is not a headcount; that is the bug that once
  * printed 10,637 against a real 8,937. The fix is to hand the chart a measured
  * total instead of a sum, and it is only a fix while the total covers the same
  * days as the rows: handing the all-time figure to a seven-day breakdown swaps
@@ -104,7 +104,7 @@ export function SourceBreakdown({
 
   return (
     <div className="min-w-0">
-      <div className="mb-5 flex flex-wrap items-center gap-x-7 gap-y-1 border-b border-dashed border-rule">
+      <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-3">
         <Strip<Metric>
           label="Count"
           value={metric}
@@ -130,7 +130,7 @@ export function SourceBreakdown({
       </div>
 
       {total === 0 ? (
-        <p className="nb-slug py-6">
+        <p className="small py-4">
           {range === "7d"
             ? `Nothing recorded in the last 7 days. No ${noun} attributed yet in that window.`
             : `No ${noun} attributed to a source yet.`}

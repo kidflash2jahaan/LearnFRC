@@ -4,27 +4,26 @@ import * as React from "react";
 import Link from "next/link";
 import { glossarySlug, type GlossaryTerm } from "@/lib/glossary-data";
 import { cn } from "@/lib/utils";
+import { Arrow, SearchIcon } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
-const TILT = ["nb-tilt-1", "nb-tilt-2", "nb-tilt-3", "nb-tilt-4"] as const;
 
 /**
- * The card catalogue: every term in FRC, filed once.
+ * The glossary: every FRC term, searchable, as a list of rows.
  *
- * What changed, and why:
+ * A search box, two rows of filters (category, then first letter), a live
+ * count, and the terms as rows, because this is a list you scan for one word,
+ * not a wall of cards. Each row is the term, the first lines of its
+ * definition and its category, and the whole row is the link.
  *
- *  - Nine categories used to each get their own colour, which meant nine hues
- *    the palette does not have, plus `inkFor()` doing contrast maths on them.
- *    A category is a mono slug on the card now. That is how everything else in
- *    this binder says what drawer it came from.
- *  - The grid was wrapped in a framer-motion LayoutGroup, so changing a filter
- *    made 400 cards spring into new positions. Filtering is a reader narrowing
- *    a list, not an animation; the list just becomes shorter.
- *  - Every filter is a real toggle with `aria-pressed`, and the selected state
- *    fills the chip in blue AND inverts its text, so it survives greyscale.
+ * Every filter is a real toggle with `aria-pressed`, and the pressed one
+ * lights its LED and gets an ink edge, so the state never rests on colour
+ * alone. Filtering just makes the list shorter: nothing animates.
  *
- * Still a Client Component, because three filters and a search box are genuine
- * state. Nothing else in here is.
+ * A Client Component, because three filters and a search box are genuine
+ * state. The filtering itself is unchanged.
  */
 export function GlossaryBrowser({
   terms,
@@ -79,152 +78,179 @@ export function GlossaryBrowser({
 
   return (
     <div>
-      <div className="nb-field mx-auto max-w-xl">
-        <label htmlFor={searchId} className="nb-label">
-          Search the catalogue
+      {/* ---- search ---- */}
+      <div className="field max-w-[560px]">
+        <label htmlFor={searchId} className="field-label">
+          Search the glossary
         </label>
-        <input
-          id={searchId}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="a term, an acronym, or a phrase from a definition"
-          className="nb-input"
-        />
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
+          <input
+            id={searchId}
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="A term, an acronym, or a phrase from a definition"
+            className="input pl-11"
+          />
+        </div>
       </div>
 
-      <fieldset className="mt-6 border-0 p-0">
-        <legend className="nb-slug mb-2 w-full text-center">
-          filter / category
-        </legend>
-        <div className="flex flex-wrap justify-center gap-2">
+      {/* ---- category ---- */}
+      <fieldset className="mt-8 min-w-0 border-0 p-0">
+        <legend className="label mb-3">Category</legend>
+        <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setActiveCategory(c)}
               aria-pressed={activeCategory === c}
-              className="nb-tag min-h-[var(--tap)] cursor-pointer px-3"
+              className="chip"
             >
+              <Led size="sm" />
               {c}
             </button>
           ))}
         </div>
       </fieldset>
 
-      <fieldset className="mt-6 border-0 p-0">
-        <legend className="nb-slug mb-2 w-full text-center">
-          filter / first letter
-        </legend>
-        <div className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => setActiveLetter("All")}
-            aria-pressed={activeLetter === "All"}
-            className="nb-tag min-h-[var(--tap)] cursor-pointer px-3 font-bold"
-          >
-            All
-          </button>
-          {LETTERS.map((letter) => {
-            const count = letterCounts[letter] ?? 0;
-            return (
-              <button
-                key={letter}
-                type="button"
-                disabled={count === 0}
-                onClick={() => setActiveLetter(letter)}
-                aria-pressed={activeLetter === letter}
-                title={
-                  count > 0
-                    ? `${count} term${count === 1 ? "" : "s"}`
-                    : "Nothing filed under this letter"
-                }
-                className={cn(
-                  "nb-tag h-[var(--tap)] w-[var(--tap)] justify-center font-bold",
-                  count === 0
-                    ? "cursor-not-allowed border-rule text-graphite"
-                    : "cursor-pointer"
-                )}
-              >
-                {letter}
-              </button>
-            );
-          })}
+      {/* ---- first letter ----
+          One row that scrolls sideways on a phone (inside its own scroller,
+          the page never does), and wraps from 640px up. */}
+      <fieldset className="mt-6 min-w-0 border-0 p-0">
+        <legend className="label mb-3">First letter</legend>
+        <div className="scroll-x -mx-1 px-1 pb-1">
+          <div className="flex w-max gap-[3px] sm:w-auto sm:flex-wrap">
+            <LetterButton
+              label="All"
+              pressed={activeLetter === "All"}
+              onClick={() => setActiveLetter("All")}
+              wide
+            />
+            {LETTERS.map((letter) => {
+              const count = letterCounts[letter] ?? 0;
+              return (
+                <LetterButton
+                  key={letter}
+                  label={letter}
+                  disabled={count === 0}
+                  pressed={activeLetter === letter}
+                  onClick={() => setActiveLetter(letter)}
+                  title={
+                    count > 0
+                      ? `${count} term${count === 1 ? "" : "s"}`
+                      : "No terms start with this letter"
+                  }
+                />
+              );
+            })}
+          </div>
         </div>
       </fieldset>
 
+      {/* ---- results ---- */}
       <div
-        className="mt-7 flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+        className="mt-12 flex min-h-11 flex-wrap items-center justify-between gap-x-6 gap-y-2"
         aria-live="polite"
       >
-        {/* A real h2, because the cards below are h3s and the page heading is
-            the h1: as a <p> this line left every term title one level adrift
-            with nothing in between. `font-normal` holds the mono weight the
-            rest of the filter furniture uses, so the heading looks identical
-            to the paragraph it replaces. */}
-        <h2 className="nb-slug font-normal">
-          <span className="text-[1.1rem] font-bold text-blue tabular-nums">
-            {filtered.length}
-          </span>{" "}
-          {filtered.length === 1 ? "term" : "terms"} showing
+        {/* A real h2: the page heading is the h1 and every term below is an h3. */}
+        <h2 className="h4">
+          <span className="num">{filtered.length}</span>{" "}
+          {filtered.length === 1 ? "term" : "terms"}
+          {hasFilters ? " match" : ""}
         </h2>
         {hasFilters && (
-          <button type="button" onClick={clearFilters} className="nb-btn-ghost nb-btn-sm">
+          <button type="button" onClick={clearFilters} className="btn btn--ghost btn--sm">
             Clear filters
           </button>
         )}
       </div>
 
       {filtered.length > 0 ? (
-        <ul className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((t, i) => (
-            <li key={t.term} className="flex">
+        <ul className="mt-4 border-t border-line">
+          {filtered.map((t) => (
+            <li key={t.term}>
               <Link
                 href={`/glossary/${glossarySlug(t.term)}`}
-                className={cn(
-                  "nb-box nb-lift group flex w-full flex-col p-[clamp(1rem,1.9vw,1.35rem)]",
-                  TILT[i % TILT.length]
-                )}
+                className="group grid gap-x-8 gap-y-1.5 border-b border-line py-5 text-[var(--text)] no-underline lg:grid-cols-12 lg:items-baseline"
               >
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="nb-slug min-w-0 truncate">{t.category}</p>
-                  {t.abbr && t.abbr !== t.term && (
-                    <span className="nb-tag shrink-0">{t.abbr}</span>
-                  )}
-                </div>
-
-                <h3 className="mt-2.5">{t.term}</h3>
-
-                <p className="mt-2 flex-1 text-[0.92rem] leading-snug text-graphite">
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-1 lg:col-span-4">
+                  <h3 className="h4">
+                    <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px] group-focus-visible:[background-size:100%_1.5px]">
+                      {t.term}
+                    </span>
+                  </h3>
+                  {t.abbr && t.abbr !== t.term && <span className="chip">{t.abbr}</span>}
+                </span>
+                <span className="line-clamp-2 text-[15px] leading-[1.55] text-muted lg:col-span-6">
                   {t.definition}
-                </p>
-
-                {/* `border-b-transparent`, not `border-transparent`: the
-                    latter would clear nb-hair's dashed top rule as well. */}
-                <span className="nb-slug nb-hair mt-4 border-b-2 border-b-transparent pt-3 text-ink group-hover:border-b-blue group-hover:text-blue">
-                  read the entry
+                </span>
+                <span className="flex items-center justify-between gap-4 text-[14px] text-muted lg:col-span-2 lg:justify-end">
+                  {t.category}
+                  <Arrow className="text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
                 </span>
               </Link>
             </li>
           ))}
         </ul>
       ) : (
-        <div className="nb-note mx-auto mt-9 max-w-md text-center">
-          <p className="nb-slug">no match</p>
-          <p className="mt-2 text-[0.95rem]">
-            Nothing is filed under{" "}
-            {query ? <>&ldquo;{query}&rdquo;</> : "those filters"}. Clear them
-            and start again, or send it in as a term worth adding.
-          </p>
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="nb-btn-ghost nb-btn-sm mt-4"
-          >
-            Clear filters
-          </button>
-        </div>
+        <EmptyState
+          className="mt-4 max-w-[560px]"
+          title={
+            query.trim() ? (
+              <>No terms match &ldquo;{query.trim()}&rdquo;</>
+            ) : (
+              "No terms match those filters"
+            )
+          }
+          action={
+            <button type="button" onClick={clearFilters} className="btn btn--line btn--sm">
+              Clear filters
+            </button>
+          }
+        >
+          Clear the filters and start again, or send it in as a term worth adding.
+        </EmptyState>
       )}
     </div>
+  );
+}
+
+/** One 44px letter toggle. A letter with no terms is disabled, not hidden,
+    so the alphabet keeps its shape. */
+function LetterButton({
+  label,
+  pressed,
+  onClick,
+  disabled = false,
+  title,
+  wide = false,
+}: {
+  label: string;
+  pressed: boolean;
+  onClick: () => void;
+  disabled?: boolean;
+  title?: string;
+  wide?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      aria-pressed={pressed}
+      title={title}
+      className={cn(
+        "inline-grid h-11 shrink-0 place-items-center rounded-s border border-line bg-surface text-[15px] font-medium text-[var(--text)]",
+        "transition-[border-color,background-color,transform] duration-[var(--m-out)] ease-pit",
+        "hover:border-line-strong active:scale-[0.96]",
+        "aria-pressed:border-ink aria-pressed:bg-go-soft aria-pressed:shadow-[inset_0_0_0_0.5px_var(--ink)]",
+        "disabled:cursor-not-allowed disabled:border-transparent disabled:bg-transparent disabled:text-line-strong disabled:hover:border-transparent",
+        wide ? "px-4" : "w-11"
+      )}
+    >
+      {label}
+    </button>
   );
 }

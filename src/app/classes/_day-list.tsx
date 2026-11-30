@@ -28,17 +28,19 @@ export function ClassDayList({ classes, showTeacher }: { classes: ClassListing[]
     g.items.push(c);
   }
   return (
-    <div className="flex flex-col gap-[clamp(1.6rem,3.4vw,2.4rem)]">
+    <div className="flex flex-col gap-12">
       {groups.map((g) => (
         <section key={g.key} aria-label={g.label}>
-          {/* Not a heading: each row's title is the h3, and the row CSS
-              underlines that h3 on hover. The section carries the label. */}
-          <p className="nb-slug mb-2 font-bold text-ink">{g.label}</p>
-          <div className="nb-list">
+          {/* Not a heading: each row's title is the h3. The section carries
+              the label. */}
+          <p className="pb-3 text-[15px] font-medium">{g.label}</p>
+          <ul className="border-t border-line">
             {g.items.map((c) => (
-              <ClassRow key={c.id} c={c} showTeacher={showTeacher} />
+              <li key={c.id}>
+                <ClassRow c={c} showTeacher={showTeacher} />
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
       ))}
     </div>

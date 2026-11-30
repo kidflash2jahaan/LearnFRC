@@ -6,9 +6,8 @@ import { NewsletterForm } from "@/components/newsletter-form";
 /**
  * The mailing-list slip at the bottom of a finished lesson.
  *
- * It sits inside the completion card, so it draws no box of its own: a second
- * ruled frame inside a ruled frame is just noise. A dashed hairline and a mono
- * caption are enough to say "different thing, same sheet".
+ * It sits inside the done panel, so it draws no box of its own: a 1px rule
+ * and a plain heading are enough to say "different thing, same panel".
  *
  * Don't-nag rules, unchanged:
  *  - `alreadySubscribed` (server-checked from the subscribers table) hides it
@@ -64,18 +63,14 @@ export function LessonNewsletter({
   if (!mounted || hidden) return null;
 
   return (
-    <div className="nb-hair mt-8 pt-5 text-left">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="nb-slug">new lessons, by email</p>
-        <button
-          type="button"
-          onClick={dismiss}
-          className="nb-slug inline-flex min-h-11 items-center text-ink underline decoration-rule underline-offset-4 hover:decoration-blue"
-        >
-          Not now
+    <div className="mt-8 border-t border-line pt-5 text-left">
+      <div className="flex flex-wrap items-center justify-between gap-x-4">
+        <p className="font-medium">New lessons, by email</p>
+        <button type="button" onClick={dismiss} className="tlink tlink--muted text-[15px]">
+          <span>Not now</span>
         </button>
       </div>
-      <p className="mt-1.5 max-w-[46ch] text-[0.95rem] leading-snug text-graphite">
+      <p className="small mt-1 max-w-[46ch] text-[15px]">
         A short note when new guides ship. Nothing else, and you can leave any
         time.
       </p>

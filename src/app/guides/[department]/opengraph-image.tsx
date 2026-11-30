@@ -1,42 +1,19 @@
 import { ImageResponse } from "next/og";
 import { DEPT_CATALOG } from "@/lib/dept-catalog";
-import { ogFonts, OG_DISPLAY, OG_MONO } from "@/app/_og/font";
+import { ogFonts, OG_DISPLAY, OG_TEXT } from "@/app/_og/font";
+import { OG, ogRobotStill } from "@/app/_og/pit-lane";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "LearnFRC department";
 
-const PAPER = "#E6E8E3";
-const CARD = "#F5F6F2";
-const INK = "#16181B";
-const GRAPHITE = "#565C60";
-const BLUE = "#1B36C8";
-const KRAFT = "#C4A77D";
-const RULE = "rgba(22,24,27,0.30)";
-const GRID = "rgba(27,54,200,0.055)";
-
-const COLS = Math.ceil(size.width / 23);
-const ROWS = Math.ceil(size.height / 23);
-
 /**
- * A department's link preview: the tab divider out of the binder.
- *
- * Same construction as the site-wide card, because a preview has to be
- * recognisably the same artifact. Three things Satori (what renders an
- * ImageResponse) cannot do, and how each is handled:
- *
- *  - No repeating background, so the 23px graph ruling is drawn as absolutely
- *    positioned 1px divs. It is what makes the card read as paper at the size a
- *    preview is actually seen.
- *  - No clip-path, so the tape is a plain kraft rectangle, rotated. It has to be
- *    the LAST child: Satori paints siblings in document order, and a strip
- *    declared before the card simply vanishes behind it.
- *  - No eight-value elliptical radius, but the four-value corner shorthand
- *    works, and a big corner opposite a tight one is enough to read as ruled by
- *    hand rather than as a rounded rectangle.
- *
- * The department is named by its slug in mono and its name in display type. It
- * gets no colour of its own, because in this system no department does.
+ * A department's link preview, in the same construction as the site-wide
+ * card so a preview is recognisably the same thing: the pit-floor ground,
+ * the wordmark, the department's name and tagline on the left, and the lit
+ * 5835 robot from the trailer in a rounded frame on the right. No caption,
+ * no tilt, no tape. Satori can't read CSS variables, so the colours come
+ * from _og/pit-lane.ts.
  */
 export default async function Image({
   params,
@@ -46,8 +23,8 @@ export default async function Image({
   const { department } = await params;
   const entry = DEPT_CATALOG.find((d) => d.slug === department);
   const name = entry?.name ?? "FRC Department";
-  const tagline = entry?.tagline ?? "every job on an FRC team, written down";
-  const fonts = await ogFonts();
+  const tagline = entry?.tagline ?? "Every job on an FRC team, written down.";
+  const [fonts, robot] = await Promise.all([ogFonts(), ogRobotStill()]);
 
   return new ImageResponse(
     (
@@ -56,151 +33,124 @@ export default async function Image({
           width: "100%",
           height: "100%",
           display: "flex",
-          position: "relative",
-          background: PAPER,
-          fontFamily: OG_DISPLAY,
-          color: INK,
+          background: OG.ground,
+          fontFamily: OG_TEXT,
+          color: OG.ink,
+          padding: 40,
         }}
       >
-        {/* graph ruling */}
-        {Array.from({ length: COLS }, (_, i) => (
-          <div
-            key={`c${i}`}
-            style={{
-              position: "absolute",
-              left: i * 23,
-              top: 0,
-              width: 1,
-              height: size.height,
-              background: GRID,
-            }}
-          />
-        ))}
-        {Array.from({ length: ROWS }, (_, i) => (
-          <div
-            key={`r${i}`}
-            style={{
-              position: "absolute",
-              left: 0,
-              top: i * 23,
-              width: size.width,
-              height: 1,
-              background: GRID,
-            }}
-          />
-        ))}
-
-        {/* the card */}
         <div
           style={{
-            position: "absolute",
-            left: 54,
-            top: 52,
-            width: size.width - 108,
-            height: size.height - 104,
+            flex: 1,
             display: "flex",
             flexDirection: "column",
-            justifyContent: "center",
-            padding: "56px 64px",
-            background: CARD,
-            border: `2px solid ${INK}`,
-            borderRadius: "34px 10px 30px 12px",
-            transform: "rotate(0.5deg)",
+            justifyContent: "space-between",
+            padding: "28px 40px 28px 28px",
           }}
         >
-          {/* the inset hairline */}
-          <div
-            style={{
-              position: "absolute",
-              left: 3,
-              top: 3,
-              right: 3,
-              bottom: 3,
-              border: `1px solid ${RULE}`,
-              borderRadius: "30px 8px 26px 10px",
-              display: "flex",
-            }}
-          />
-
-          {/* the tab: which part of the binder this sheet came out of */}
+          {/* wordmark */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              fontFamily: OG_MONO,
+              fontFamily: OG_DISPLAY,
               fontWeight: 700,
+              fontSize: 40,
+              letterSpacing: "-0.04em",
+            }}
+          >
+            <span>learn</span>
+            <span
+              style={{
+                marginLeft: 7,
+                padding: "6px 9px 5px",
+                fontSize: 27,
+                letterSpacing: "0.01em",
+                background: OG.go,
+                color: OG.ink,
+                borderRadius: 9,
+                display: "flex",
+              }}
+            >
+              FRC
+            </span>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            <div
+              style={{
+                fontFamily: OG_DISPLAY,
+                fontSize: name.length > 26 ? 56 : 68,
+                fontWeight: 500,
+                lineHeight: 1.04,
+                letterSpacing: "-0.03em",
+                maxWidth: 600,
+                display: "flex",
+              }}
+            >
+              {name}
+            </div>
+            <div
+              style={{
+                marginTop: 22,
+                fontSize: 26,
+                lineHeight: 1.4,
+                color: OG.muted,
+                maxWidth: 580,
+                display: "flex",
+              }}
+            >
+              {tagline}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
               fontSize: 24,
-              color: GRAPHITE,
+              fontWeight: 500,
+              color: OG.ink,
             }}
           >
-            <div style={{ display: "flex", width: 46, height: 3, background: BLUE, marginRight: 16 }} />
-            dept / {department}
-          </div>
-
-          <div
-            style={{
-              marginTop: 28,
-              fontSize: name.length > 26 ? 66 : 80,
-              fontWeight: 800,
-              lineHeight: 1.02,
-              letterSpacing: "-0.03em",
-              maxWidth: 940,
-              display: "flex",
-            }}
-          >
-            {name}
-          </div>
-
-          <div
-            style={{
-              marginTop: 24,
-              fontSize: 30,
-              fontWeight: 400,
-              lineHeight: 1.32,
-              color: GRAPHITE,
-              maxWidth: 800,
-              display: "flex",
-            }}
-          >
-            {tagline}
-          </div>
-
-          {/* the slug line, ruled off */}
-          <div
-            style={{
-              marginTop: 38,
-              paddingTop: 22,
-              borderTop: `1px dashed ${RULE}`,
-              display: "flex",
-              alignItems: "center",
-              fontFamily: OG_MONO,
-              fontWeight: 700,
-              fontSize: 23,
-              color: GRAPHITE,
-            }}
-          >
-            <span style={{ color: INK }}>free to read</span>
-            <span style={{ margin: "0 14px" }}>/</span>
-            <span style={{ color: INK }}>no account needed</span>
-            <span style={{ margin: "0 14px" }}>/</span>
-            <span>learnfrc.com</span>
+            <div
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: 7,
+                background: OG.go,
+                boxShadow: `0 0 0 5px ${OG.goSoft}`,
+                marginRight: 16,
+                display: "flex",
+              }}
+            />
+            Free to read, no account needed
+            <span style={{ color: OG.muted, marginLeft: 14 }}>learnfrc.com</span>
           </div>
         </div>
 
-        {/* the tape, over the card's top edge */}
-        <div
-          style={{
-            position: "absolute",
-            left: 690,
-            top: 32,
-            width: 168,
-            height: 44,
-            background: KRAFT,
-            opacity: 0.82,
-            transform: "rotate(2.8deg)",
-            display: "flex",
-          }}
-        />
+        {robot ? (
+          <div
+            style={{
+              width: 470,
+              height: 550,
+              display: "flex",
+              borderRadius: 22,
+              overflow: "hidden",
+              background: OG.night,
+            }}
+          >
+            {/* The still at its own 16:9 at the frame's height, shifted so the
+                robot sits in the middle: Satori ignores object-position. */}
+            <img
+              src={robot}
+              width={978}
+              height={550}
+              alt=""
+              style={{ width: 978, height: 550, marginLeft: -122, flexShrink: 0 }}
+            />
+          </div>
+        ) : null}
       </div>
     ),
     { ...size, fonts }

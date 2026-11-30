@@ -6,9 +6,9 @@ import { LessonComplete } from "@/components/lesson/lesson-complete";
 import { SuggestEdit } from "@/components/lesson/suggest-edit";
 import { useMyProgress } from "@/components/progress/my-progress";
 import { sendFunnelEvent } from "@/lib/funnel-client";
-import type { TocHeading } from "@/components/markdown";
 import type { QuizQuestion } from "@/lib/types";
-import { ReadingRail } from "./_reading-rail";
+import { Led } from "@/components/ui/led";
+import { ReadingRail, type RailLesson } from "./_reading-rail";
 
 /**
  * Client islands for the (static/ISR) lesson page.
@@ -19,7 +19,7 @@ import { ReadingRail } from "./_reading-rail";
  * the server used to render from the session. Before hydration, and for a
  * logged-out reader, the store is empty, so the output matches the logged-out
  * server render exactly and there is no mismatch to reconcile. Completion
- * toggles push back into the store, so the state chip, the margin rail, the
+ * toggles push back into the store, so the status chip, the module rail, the
  * contents list and the mobile strip stay in lockstep, which is the end state a
  * router.refresh() used to produce.
  *
@@ -65,19 +65,16 @@ export function LessonOpenBeacon() {
 }
 
 /**
- * The "state" value in the lesson's fact row: has this reader read it.
- *
- * A chip rather than another figure, because it is the one entry in that row
- * that is about the reader instead of about the lesson. It fills in ballpoint
- * when the lesson is done, and the WORD changes with it, so the state is never
- * carried by colour alone.
+ * Has this reader done this lesson. A chip in the meta row whose LED lights
+ * and whose WORD changes with it, so the state is never colour alone.
  */
 export function LessonStatusChip({ lessonId }: { lessonId: string }) {
   const { completed } = useMyProgress();
   const done = completed.has(lessonId);
   return (
-    <span className="nb-tag" {...(done ? { "data-on": "" } : {})}>
-      {done ? "read" : "not yet"}
+    <span className={done ? "chip chip--go" : "chip"}>
+      <Led on={done} size="sm" />
+      {done ? "Done" : "Not done yet"}
     </span>
   );
 }
@@ -112,29 +109,39 @@ export function LessonActionsIsland({
   );
 }
 
-/** The writing down the sheet's left margin: contents, department, the week. */
+/** The module rail: this module's lessons, the department meter, the week. */
 export function ReadingRailIsland({
   deptName,
   deptSlug,
-  headings,
+  moduleTitle,
+  moduleHref,
+  moduleLessons,
+  currentId,
   lessonIds,
   lessonPath,
 }: {
   deptName: string;
   deptSlug: string;
-  headings: TocHeading[];
+  moduleTitle: string;
+  moduleHref: string;
+  moduleLessons: RailLesson[];
+  currentId: string;
   lessonIds: string[];
   lessonPath: string;
 }) {
   const { authed, guest, done, total, pct } = useDeptCounts(lessonIds);
-  // Server-computed (see /api/me/progress), the rail never derives a day
+  // Server-computed (see /api/me/progress): the rail never derives a day
   // boundary itself, it just draws the object it was handed.
-  const { rhythm } = useMyProgress();
+  const { rhythm, completed } = useMyProgress();
   return (
     <ReadingRail
       deptName={deptName}
       deptSlug={deptSlug}
-      headings={headings}
+      moduleTitle={moduleTitle}
+      moduleHref={moduleHref}
+      lessons={moduleLessons}
+      currentId={currentId}
+      completed={completed}
       authed={authed}
       guest={guest}
       pct={pct}
@@ -185,19 +192,13 @@ export function LessonCompleteIsland({
 }
 
 /**
- * What the margin carries, for a screen with no margin.
- *
- * Under 1024px the rail is gone, so its two figures are re-set as a ruled strip
- * at the foot of the article: an opening ink rule, the mono caption, the
- * percentage as a stamped figure, the meter, and the count printed beside it.
- * Deliberately NOT a card. The completion panel above it is the only card in
- * this part of the page, and a second one here would compete with the one
- * control that records that the lesson was read.
+ * What the rail's department block carries, for a screen under 1024 where
+ * that block is hidden: the percentage, the meter, the count.
  *
  * Shown to signed-in readers, and to guests who have finished something: a
- * reader who has done four lessons without an account should be able to SEE the
- * four, otherwise the ask to sign up is asking them to protect a number they
- * have never been shown.
+ * reader who has done four lessons without an account should be able to SEE
+ * the four, otherwise the ask to sign up is asking them to protect a number
+ * they have never been shown.
  */
 export function MobileProgressCard({
   deptName,
@@ -211,48 +212,37 @@ export function MobileProgressCard({
   return (
     <section
       aria-label={`Your progress through ${deptName}`}
-      className="nb-rule mt-[clamp(2rem,4vw,3rem)] pt-4 lg:hidden"
+      className="card mt-12 lg:hidden"
     >
-      <p className="nb-slug">
-        {authed ? "your progress" : "your progress / this browser"}
+      <p className="label">
+        {authed ? "Your progress" : "Your progress, saved in this browser"}
       </p>
-      <div className="mt-2 flex items-baseline gap-2.5">
-        <span className="nb-count text-[2rem]">{pct}%</span>
-        <span className="min-w-0 text-[0.95rem] font-bold leading-tight">
-          through {deptName}
-        </span>
+      <div className="mt-3 flex items-baseline gap-2.5">
+        <span className="num num--l">{pct}%</span>
+        <span className="min-w-0 text-[15px] leading-tight">through {deptName}</span>
       </div>
-      <div className="nb-meter mt-3">
-        <span className="nb-meter-bar" style={{ width: `${pct}%` }} />
-      </div>
-      <p className="nb-slug mt-2">
-        {done} of {total} lessons read
+      <span className="meter mt-4 block" aria-hidden="true">
+        <span className="meter__bar" style={{ width: `${pct}%` }} />
+      </span>
+      <p className="small mt-2">
+        {done} of {total} lessons done
       </p>
     </section>
   );
 }
 
 /**
- * The mark beside a lesson in the folded-away contents list.
- *
- * A filled ballpoint square when it is read, a drawn empty one when it is not.
- * The difference is shape and fill, not hue, so it survives a greyscale
- * photocopy; the sr-only label carries it for a screen reader.
+ * The LED beside a lesson in the folded-away contents list: lit when it is
+ * done. The sr-only word carries it for a screen reader, so the state is never
+ * the light alone.
  */
 export function LessonStatusDot({ lessonId }: { lessonId: string }) {
   const { completed } = useMyProgress();
   const done = completed.has(lessonId);
   return (
     <>
-      <span
-        aria-hidden="true"
-        className={
-          done
-            ? "size-2.5 shrink-0 border-2 border-blue bg-blue"
-            : "size-2.5 shrink-0 border border-dashed border-graphite"
-        }
-      />
-      <span className="sr-only">{done ? "Read:" : "Not read yet:"}</span>
+      <Led on={done} size="sm" className="shrink-0" />
+      <span className="sr-only">{done ? "Done:" : "Not done yet:"}</span>
     </>
   );
 }

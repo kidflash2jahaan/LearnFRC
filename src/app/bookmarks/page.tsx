@@ -10,16 +10,16 @@ import { ShelfIndex, type ShelfRow } from "./_shelf-panel";
 import { getSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { pluralize } from "@/lib/utils";
+import { EnterTitle } from "@/components/motion/primitives";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Still } from "@/components/ui/still";
+import { Arrow } from "@/components/ui/icons";
 
 /**
- * Bookmarks, rebuilt as the folder at the back of the binder.
- *
- * The page has exactly one job: pick one of the lessons you set aside and open
- * it now. So it is a masthead, an index slip saying what is in the folder, and
- * then the folder itself: one drawn container holding ruled entries. No card
- * grid, no rail, no per-entry frame. The old page put every saved lesson in its
- * own bordered, glowing, department-coloured card, which meant a reader scanned
- * eleven frames to find one title.
+ * Bookmarks. One job: pick one of the lessons you set aside and open it now.
+ * So it is a short hero (how many, from where, the phone on the robot beside
+ * it), then the list as rows with the summary frame beside it. An empty list
+ * says it is empty and how to fill it.
  *
  * Behaviour is unchanged: same auth gate, same handle gate, same single
  * bookmarks query, same newest-first order, same optimistic removal.
@@ -105,94 +105,95 @@ export default async function BookmarksPage() {
 
   return (
     <>
-      {/* ===================== MASTHEAD ===================== */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)] pt-[clamp(2.2rem,5vw,4rem)]">
-        <div className="grid items-start gap-[clamp(1.6rem,4vw,3.2rem)] min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)]">
-          <div className="min-w-0">
-            <p className="nb-marker">your reading list</p>
-
-            <h1 className="max-w-[16ch]">
+      {/* ===================== HERO ===================== */}
+      <section className="wrap page enter pb-0" aria-labelledby="bookmarks-h">
+        <div className="split items-center">
+          <div className="split__text">
+            <EnterTitle id="bookmarks-h" className="h1">
               {total > 0
-                ? `${pluralize(total, "lesson")} you set aside.`
-                : "A folder for the lessons you'll want twice."}
-            </h1>
+                ? `${pluralize(total, "lesson")} saved for later`
+                : "Save lessons to read later"}
+            </EnterTitle>
 
-            <p className="nb-lede mt-[clamp(1rem,2vw,1.5rem)]">
+            <p className="lead mt-5" data-enter-item="1">
               {total > 0
-                ? `Filed from ${pluralize(
+                ? `From ${pluralize(
                     deptCount,
                     "department"
-                  )}, newest first. Pull one down when build season leaves you ten minutes.`
-                : "Hit the bookmark on any lesson while you are reading and it lands here, so the thing you needed in week one is still findable in week five."}
+                  )}, newest first. Pick one up when build season leaves you ten minutes.`
+                : "Tap the bookmark on any lesson while you read and it lands here, so the thing you needed in week one is still easy to find in week five."}
             </p>
 
-            <div className="mt-[clamp(1.4rem,2.6vw,2rem)] flex flex-wrap gap-3">
-              <Link href="/guides" className="nb-btn">
-                {total > 0 ? "Add to the folder" : "Browse the guides"}
+            <div className="mt-9 flex flex-wrap gap-3" data-enter-item="2">
+              <Link href="/guides" className="btn btn--go">
+                {total > 0 ? "Find more lessons" : "Browse the guides"}
+                <Arrow />
               </Link>
-              <Link href="/guides/getting-started" className="nb-btn-ghost">
+              <Link href="/guides/getting-started" className="btn btn--line">
                 Start with the basics
               </Link>
             </div>
           </div>
 
-          <div className="min-[900px]:justify-self-end">
-            <ShelfIndex shelves={shelves} readMinutes={readMinutes} total={total} />
+          <div className="split__ui" data-enter-media>
+            <Still
+              name="robotWithPhone"
+              ratio="4 / 3"
+              preload
+              sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+            />
           </div>
         </div>
       </section>
 
-      {/* ===================== THE FOLDER =====================
-          One drawn container. The entries live inside its edge rather than
-          carrying edges of their own, so what a reader scans is a column of
-          titles and not a column of frames. */}
-      <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
+      {/* ===================== THE LIST ===================== */}
+      <section className="wrap mt-[clamp(64px,8vw,112px)]" aria-labelledby="list-h">
         {total === 0 ? (
-          <div className="nb-box max-w-[46rem] p-[clamp(1.3rem,3vw,2.1rem)]">
-            <p className="nb-slug">the folder</p>
-            <h2 className="mt-2 text-[clamp(1.4rem,1.1rem+1.2vw,2rem)]">
-              Empty, for now.
-            </h2>
-            <p className="nb-sub mt-3">
-              Every lesson page has a bookmark on it. Nothing about saving one is
-              a commitment: it is a note that says come back to this, and this is
-              where the notes pile up.
-            </p>
-            <p className="nb-hair mt-5 pt-4">
-              <span className="nb-count">
-                11<small>departments to file from</small>
-              </span>
-            </p>
-          </div>
-        ) : (
           <>
-            <div className="mb-[clamp(1.1rem,2.4vw,1.6rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-              <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
-                The folder
-              </h2>
-              <p className="nb-slug">newest first</p>
-            </div>
+            <h2 id="list-h" className="vh">
+              Your bookmarks
+            </h2>
+            {/* No action of its own: the hero's green button right above is
+                the way to fill it, and one action twice on a screen is noise. */}
+            <EmptyState title="No bookmarks yet">
+              Every lesson page has a bookmark button. Saving one isn&rsquo;t a
+              commitment, it&rsquo;s a note to come back, and this is where the
+              notes pile up. There are 11 departments to save from.
+            </EmptyState>
+          </>
+        ) : (
+          <div className="g12 items-start">
+            <div className="col-span-12 lg:col-span-8">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
+                <h2 id="list-h" className="h3">
+                  Your bookmarks
+                </h2>
+                <p className="label">Newest first</p>
+              </div>
 
-            <div className="nb-box">
-              <ul>
+              <ul className="mt-5 border-t border-line">
                 {bookmarks.map((b) => (
                   <BookmarkCard key={b.lessonId} data={b} />
                 ))}
               </ul>
+
+              {/* Not a second call to action. By this point the reader has
+                  scrolled the whole list, so the only thing left worth saying
+                  is where the next one comes from. */}
+              <p className="small mt-8">
+                Run out of things to read?{" "}
+                <Link href="/guides" className="link">
+                  The catalogue
+                </Link>{" "}
+                has {deptCount === 11 ? "all eleven" : "eleven"} departments, and
+                the bookmark is on every lesson in it.
+              </p>
             </div>
 
-            {/* Not a second call to action. By this point the reader has
-                scrolled the whole folder, so the only thing left worth saying
-                is where the next one comes from. */}
-            <p className="nb-sub mt-[clamp(1.4rem,3vw,2.2rem)]">
-              Run out of things to read?{" "}
-              <Link href="/guides" className="nb-link">
-                The catalogue
-              </Link>{" "}
-              has {deptCount === 11 ? "all eleven" : "eleven"} departments, and
-              the bookmark is on every lesson in it.
-            </p>
-          </>
+            <div className="col-span-12 mt-10 lg:sticky lg:top-[calc(var(--nav)+24px)] lg:col-span-4 lg:col-start-9 lg:mt-0">
+              <ShelfIndex shelves={shelves} readMinutes={readMinutes} total={total} />
+            </div>
+          </div>
         )}
       </section>
     </>

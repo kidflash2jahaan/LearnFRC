@@ -15,7 +15,10 @@ import {
 import { subteamLabel } from "@/components/team/subteam-label";
 import { SubteamGapCard } from "@/components/team/subteam-gap-card";
 import { TeamInvite } from "@/components/team/team-invite";
-import { Straighten } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Still } from "@/components/ui/still";
+import { Arrow, CheckCircle } from "@/components/ui/icons";
 import { Roster, type RosterMember } from "./_roster";
 import { CrewPanel, type CrewMember } from "./_crew-panel";
 import { MemberProgress, type ProgressMember } from "./_member-progress";
@@ -28,13 +31,13 @@ export const metadata: Metadata = {
 };
 
 /**
- * /teams is the sign-out sheet on the pit wall.
+ * /teams: the team sheet.
  *
  * A member comes here to answer three questions in order: who else from my
  * team is here, which subteams has nobody picked up, and how do I get more
- * people in. The page is laid out in exactly that order, and the middle
- * question gets the most room because it is the only one that ends in
- * somebody doing something.
+ * people in. The page is laid out in exactly that order, one section each,
+ * and the middle question gets the most room because it's the only one that
+ * ends in somebody doing something.
  */
 export default async function TeamsPage() {
   const { user, profile } = await getSession();
@@ -50,39 +53,52 @@ export default async function TeamsPage() {
 /* ------------------------------------------------------------------ */
 
 /**
- * There is no team to draw, so the page is one card and one field to fill in.
- * Nothing is faked here: an empty roster and four zeroed figures would be a
- * report on a team that does not exist yet.
+ * There is no team to draw, so the page is one ask and one button, beside
+ * the lit 5835 robot. Nothing is faked: an empty roster and four zeroed
+ * figures would be a report on a team that doesn't exist yet.
  */
 function NoTeamNumber() {
   return (
-    <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(2.2rem,5vw,3.8rem)]">
-      <div className="nb-box nb-tilt-2 relative mx-auto max-w-[44rem] p-[clamp(1.4rem,3.2vw,2.4rem)]">
-        <span className="nb-tape -top-3 left-[18%] rotate-[-4deg]" aria-hidden="true" />
-        <span className="nb-tape -bottom-3 right-[16%] rotate-[2.8deg]" aria-hidden="true" />
+    <section className="enter page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:items-center">
+      <div className="wrap g12 items-center gap-y-12">
+        <div className="col-span-6 max-lg:col-span-12">
+          <EnterTitle className="h1 max-w-[13ch]">Put your team number on your profile</EnterTitle>
+          <p className="lead mt-6" data-enter-item="1">
+            It&rsquo;s the number you already use at every event. Everyone who
+            signs up with it lands on the same team sheet: no codes, no invites
+            to accept, no admin.
+          </p>
+          <ul className="mt-8 grid gap-3 text-[16px]" data-enter-item="2">
+            {[
+              "Who on your team is here, and how far each of them has got",
+              "Which of the 11 subteams nobody has picked up yet",
+              "One link and one QR code for pulling the rest of them in",
+            ].map((t) => (
+              <li key={t} className="flex items-start gap-3">
+                <CheckCircle className="mt-0.5 h-5 w-5 shrink-0 text-go-ink" />
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10" data-enter-item="3">
+            <Link href="/settings" className="btn btn--go">
+              Add your team number
+              <Arrow />
+            </Link>
+          </div>
+        </div>
 
-        <p className="nb-marker">team / not set</p>
-
-        <h1 className="text-[clamp(1.9rem,1.3rem+2vw,2.9rem)]">
-          Put your team number on your profile.
-        </h1>
-
-        <p className="nb-lede mt-[clamp(1rem,2vw,1.4rem)]">
-          It is the one you already use at every event, and it is the only
-          setup this page has. Everyone who signs up with the same number lands
-          on the same sheet: no codes, no invites to accept, no admin.
-        </p>
-
-        <ul className="nb-hair mt-[clamp(1.2rem,2.4vw,1.8rem)] flex flex-col gap-2 pt-[clamp(1.2rem,2.4vw,1.8rem)] text-[0.95rem] text-graphite">
-          <li>- who on your team is here, and how far each of them has got</li>
-          <li>- which of the 11 subteams nobody has picked up yet</li>
-          <li>- one link and one QR code for pulling the rest of them in</li>
-        </ul>
-
-        <div className="mt-[clamp(1.3rem,2.6vw,1.9rem)]">
-          <Link href="/settings" className="nb-btn">
-            Add your team number
-          </Link>
+        <div
+          className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1"
+          data-enter-media
+          data-enter-photo
+        >
+          <Still
+            name="robotOnField"
+            ratio="4 / 3"
+            preload
+            sizes="(min-width: 1024px) 40vw, 100vw"
+          />
         </div>
       </div>
     </section>
@@ -169,242 +185,222 @@ async function renderTeam(
   const tally: { figure: string; label: string }[] = [
     {
       figure: String(members.length),
-      label: members.length === 1 ? "member" : "members",
+      label: members.length === 1 ? "Member" : "Members",
     },
     {
-      figure: `${claimedCount}/${subteamRows.length}`,
-      label: "subteams claimed",
+      figure: `${claimedCount} of ${subteamRows.length}`,
+      label: "Subteams claimed",
     },
     {
       figure: totalCompleted.toLocaleString(),
-      label: "lessons finished, counting everyone",
+      label: "Lessons finished, counting everyone",
     },
-    { figure: `${avgPct}%`, label: "average through the catalogue" },
+    { figure: `${avgPct}%`, label: "Average through the catalogue" },
   ];
 
   return (
     <>
-      {/* ===================== MASTHEAD ===================== */}
-      <section className="nb-wrap grid items-start gap-[clamp(1.8rem,4vw,3.4rem)] pb-[clamp(1.8rem,3.6vw,2.8rem)] pt-[clamp(2.2rem,5vw,3.8rem)] lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.8fr)]">
-        <div>
-          <p className="nb-marker">the pit sheet</p>
+      {/* ===================== HERO =====================
+          The team and its figures on the left, the crew frame on the right. */}
+      <section className="enter page">
+        <div className="wrap g12 items-center gap-y-12">
+          <div className="col-span-7 max-lg:col-span-12">
+            <EnterTitle className="h1">{`Team ${teamNumber}`}</EnterTitle>
+            <p className="lead mt-6" data-enter-item="1">
+              {solo
+                ? `You're the only one from ${teamNumber} here so far. All ${subteamRows.length} subteams are below: what you've covered, and what's still open.`
+                : `Everyone who signed up with team ${teamNumber} is on this sheet, with all ${subteamRows.length} subteams below, so you can see who's on what and what nobody has picked up.`}
+            </p>
+            <div className="mt-10 flex flex-wrap gap-3" data-enter-item="2">
+              <Link href="/guides" className="btn btn--go">
+                Open the guides
+                <Arrow />
+              </Link>
+              <Link href="#subteams" className="btn btn--line">
+                {gapRows.length > 0 ? "See what's open" : "See who's on what"}
+              </Link>
+            </div>
+          </div>
 
-          <h1 className="max-w-[14ch]">Team {teamNumber}, and who is on what.</h1>
-
-          <p className="nb-lede mt-[clamp(1rem,2vw,1.5rem)]">
-            {solo
-              ? `You are the only one from ${teamNumber} here so far. Every subteam on the team is ruled out below: what you have covered, and what is still wide open.`
-              : `Everyone who signed up with team ${teamNumber} is on this sheet, with all 11 subteams ruled out so you can see who is covering what and what nobody has picked up.`}
-          </p>
-
-          <div className="mt-[clamp(1.4rem,2.6vw,2rem)] flex flex-wrap gap-3">
-            <Link href="/guides" className="nb-btn">
-              Open the guides
-            </Link>
-            <Link href="#subteams" className="nb-btn-ghost">
-              {gapRows.length > 0 ? "See what is open" : "See who is on what"}
-            </Link>
+          <div
+            className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1"
+            data-enter-media
+          >
+            <CrewPanel
+              teamNumber={teamNumber}
+              avgPct={avgPct}
+              totalCompleted={totalCompleted}
+              totalNeeded={totalNeeded}
+              memberCount={members.length}
+              members={crewMembers}
+            />
           </div>
         </div>
 
-        <CrewPanel
-          teamNumber={teamNumber}
-          avgPct={avgPct}
-          totalCompleted={totalCompleted}
-          totalNeeded={totalNeeded}
-          memberCount={members.length}
-          members={crewMembers}
-        />
-      </section>
-
-      {/* ===================== THE TALLY =====================
-          Four figures ruled across the page. Not cards: a card per number
-          would make four objects to compare where there are only four
-          numbers to read. */}
-      <section className="nb-wrap pb-[clamp(2.4rem,5vw,3.6rem)]">
-        <div className="nb-rule grid grid-cols-2 gap-x-[clamp(1rem,3vw,2.4rem)] gap-y-[clamp(1.2rem,2.4vw,1.6rem)] pt-[clamp(1.2rem,2.4vw,1.8rem)] sm:grid-cols-4">
-          {tally.map((t, i) => (
-            <div
-              key={t.label}
-              className={
-                i > 0
-                  ? "sm:border-l sm:border-dashed sm:pl-[clamp(1rem,2.4vw,1.8rem)]"
-                  : undefined
-              }
-            >
-              <p className="nb-count text-[clamp(1.7rem,1.2rem+1.4vw,2.3rem)]">
-                {t.figure}
-              </p>
-              <p className="nb-slug mt-1.5 leading-relaxed">{t.label}</p>
-            </div>
-          ))}
+        {/* THE TALLY: four figures ruled across the page, not four cards. */}
+        <div className="wrap mt-16">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-8 border-t border-line pt-8 lg:grid-cols-4">
+            {tally.map((t) => (
+              <div key={t.label} className="flex flex-col-reverse gap-2.5">
+                <dt className="label">{t.label}</dt>
+                <dd className="num num--xl">{t.figure}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
       {/* ================= INVITE, FOR A TEAM OF ONE =================
-          109 of 144 teams here are exactly one person, and for that person a
-          roster is a list of themselves. The empty roster IS the invite
-          moment, so on a team of one the invite runs directly under the
-          masthead: an offer, not a report that nobody else showed up. On a
-          team with a crew it stays at the bottom where it always was. */}
+          Most teams here are exactly one person, and for that person a
+          roster is a list of themselves. So on a team of one the invite runs
+          right under the hero: an offer, not a report that nobody else
+          showed up. On a team with a crew it stays at the bottom. */}
       {solo && username ? (
-        <section id="invite" className="nb-wrap pb-[clamp(2.4rem,5vw,3.6rem)]">
-          <TeamInvite
-            username={username}
-            teamNumber={teamNumber}
-            referralCount={referralCount}
-            tone="solo"
-          />
+        <section id="invite" className="section--tight">
+          <div className="wrap">
+            <TeamInvite
+              username={username}
+              teamNumber={teamNumber}
+              referralCount={referralCount}
+              tone="solo"
+            />
+          </div>
         </section>
       ) : null}
 
       {/* ===================== COVERAGE =====================
-          The section that makes this a team tool rather than a profile. A
-          named, checkable gap ("nobody is on Electrical") is a specific person
-          to go and ask, and it reads the same on a team of one. */}
-      <section id="subteams" className="nb-wrap pb-[clamp(2.6rem,5vw,4rem)]">
-        <div className="mb-[clamp(1.2rem,2.6vw,1.8rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div>
-            <h2>Subteam coverage</h2>
-            <p className="nb-sub mt-3">
-              {claimedCount} of {subteamRows.length} subteams have somebody from{" "}
-              {teamNumber} on them
-              {gapRows.length > 0
-                ? ". The dashed lines are the ones nobody has picked up."
-                : ", which is the whole robot covered."}
-            </p>
+          A named, checkable gap ("nobody is on Electrical") is a specific
+          person to go and ask, and it reads the same on a team of one. */}
+      <section id="subteams" className="section--tight" aria-labelledby="subteams-h">
+        <div className="wrap">
+          <div className="sechead">
+            <h2 id="subteams-h" className="h2">
+              Subteam coverage
+            </h2>
+            <div>
+              <p className="lead">
+                {claimedCount} of {subteamRows.length} subteams have somebody from{" "}
+                {teamNumber} on them
+                {gapRows.length > 0
+                  ? ". The ones with the light off are open."
+                  : ", which is the whole robot covered."}
+              </p>
+              {/* Distinct lessons, worded apart from the tally: that one sums
+                  every member, this one counts each lesson once however many
+                  people finished it. */}
+              <p className="small mt-3">
+                Covers {distinctDone.toLocaleString()} of {totalLessons.toLocaleString()} lessons
+              </p>
+            </div>
           </div>
-          {/* Distinct lessons, deliberately worded apart from the tally above:
-              that one sums every member, this one counts each lesson once
-              however many people finished it. */}
-          <p className="nb-slug shrink-0">
-            covers {distinctDone.toLocaleString()} of{" "}
-            {totalLessons.toLocaleString()} lessons
-          </p>
-        </div>
 
-        <SubteamMeter rows={subteamRows} />
+          <SubteamMeter rows={subteamRows} />
 
-        {/* THE ASK GOES UP CROOKED AND GETS PUSHED SQUARE.
-            `Straighten` is the taped-item arrival: the card comes in at
-            -1.6deg and lands on its OWN resting angle, not on zero, because the
-            motion writes `rotate` and `translate` rather than a `transform`
-            string that would wipe the card's `nb-tilt-3`.
+          <div className="mt-8">
+            <SubteamGapCard
+              teamNumber={teamNumber}
+              username={username}
+              gaps={gapRows.map((r) => subteamLabel(r.name))}
+              coveredCount={claimedCount}
+              totalSubteams={subteamRows.length}
+              soloMember={solo}
+              teamCompleted={distinctDone}
+              totalLessons={totalLessons}
+            />
+          </div>
 
-            It is the one card on this page that moves, and it is the one card
-            worth moving. "Nobody is on Electrical" is the highest-leverage
-            thing on the sheet, it is already a taped, tilted card, and it sits
-            well below the fold, so the arrival actually plays instead of
-            landing at its end state before anyone sees it.
-
-            The wrapper carries the motion rather than the card, so the card's
-            own hand-ruled border and its API are both untouched. */}
-        <Straighten className="mt-[clamp(1.4rem,3vw,2.2rem)]">
-          <SubteamGapCard
-            teamNumber={teamNumber}
-            username={username}
-            gaps={gapRows.map((r) => subteamLabel(r.name))}
-            coveredCount={claimedCount}
-            totalSubteams={subteamRows.length}
-            soloMember={solo}
-            teamCompleted={distinctDone}
-            totalLessons={totalLessons}
-          />
-        </Straighten>
-
-        <div className="mt-[clamp(1.6rem,3.4vw,2.6rem)]">
-          <SubteamBoard rows={subteamRows} />
+          <div className="mt-10">
+            <SubteamBoard rows={subteamRows} />
+          </div>
         </div>
       </section>
 
       {/* ===================== ROSTER ===================== */}
-      <section className="nb-wrap pb-[clamp(2.6rem,5vw,4rem)]">
-        <div className="mb-[clamp(1.2rem,2.6vw,1.8rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div>
-            <h2>{solo ? "Where you are at" : "Who is furthest along"}</h2>
-            <p className="nb-sub mt-3">
-              {solo
-                ? `One row, for now. Anyone who signs up with ${teamNumber} lands on this sheet automatically, ranked by lessons finished.`
-                : "Your own row is washed blue and barred in the margin, so you can find yourself on it even printed in greyscale."}
-            </p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="nb-slug">{pluralize(members.length, "member")}</p>
-            {/* Blocked teammates are left off the whole sheet
-                (src/lib/app/team.ts), so the counts above add up to the rows
-                below. This says so rather than letting it look like a miscount. */}
-            {hiddenMembers > 0 && (
-              <p className="nb-slug mt-1">
-                {hiddenMembers === 1
-                  ? "plus 1 you blocked, not shown"
-                  : `plus ${hiddenMembers} you blocked, not shown`}
+      <section className="section--tight" aria-labelledby="roster-h">
+        <div className="wrap">
+          <div className="sechead">
+            <h2 id="roster-h" className="h2">
+              {solo ? "Where you're at" : "Who is furthest along"}
+            </h2>
+            <div>
+              <p className="lead">
+                {solo
+                  ? `One row, for now. Anyone who signs up with ${teamNumber} lands here on their own, ranked by lessons finished.`
+                  : "Ranked by lessons finished. Your own row has the green light."}
               </p>
-            )}
+              <p className="small mt-3">
+                {pluralize(members.length, "member")}
+                {/* Blocked teammates are left off the whole sheet
+                    (src/lib/app/team.ts), so the counts above add up to the
+                    rows below. This says so rather than look like a miscount. */}
+                {hiddenMembers > 0
+                  ? hiddenMembers === 1
+                    ? ", plus 1 you blocked, not shown"
+                    : `, plus ${hiddenMembers} you blocked, not shown`
+                  : ""}
+              </p>
+            </div>
           </div>
-        </div>
 
-        {members.length === 0 ? (
-          <div className="nb-note max-w-[46rem]">
-            <p className="nb-slug">roster / empty</p>
-            <p className="mt-2 text-[0.95rem] leading-snug">
-              You are the first one here. Tell your teammates to sign up with
-              team {teamNumber} and they appear on this sheet on their own.
-            </p>
-          </div>
-        ) : (
-          // Capped for the same reason as the leaderboard's board: a
-          // five-column sheet stretched to the full gutter puts the XP figure
-          // a hand's width from the name it belongs to.
-          <div className="max-w-[58rem]">
-            <Roster members={rosterMembers} totalLessons={totalLessons} />
-          </div>
-        )}
+          {members.length === 0 ? (
+            <EmptyState title="You're the first one here" className="max-w-[46rem]">
+              Tell your teammates to sign up with team {teamNumber} and they
+              appear on this sheet on their own.
+            </EmptyState>
+          ) : (
+            // Capped: a five-column sheet stretched to the full wrap puts the
+            // XP figure a hand's width from the name it belongs to.
+            <div className="max-w-[920px]">
+              <Roster members={rosterMembers} totalLessons={totalLessons} />
+            </div>
+          )}
+        </div>
       </section>
 
       {/* ===================== EACH PERSON'S PROGRESS =====================
           The roster says who is furthest along overall; this says where. One
-          fold per teammate: a strip of department cells closed, the
-          departments they've started (bar, furthest lesson, next lesson)
-          open. Your own fold starts open. */}
+          fold per teammate, your own open. */}
       {members.length > 0 && (
-        <section id="progress" className="nb-wrap pb-[clamp(2.6rem,5vw,4rem)]">
-          <div className="mb-[clamp(1.2rem,2.6vw,1.8rem)]">
-            <h2>Each person&rsquo;s progress</h2>
-            <p className="nb-sub mt-3">
-              How far everyone is in every department. Each little bar is one
-              department; open a name to see where they are and what&rsquo;s next.
-            </p>
-          </div>
-          <div className="max-w-[58rem]">
-            <MemberProgress members={progressMembers} />
+        <section id="progress" className="section--tight" aria-labelledby="progress-h">
+          <div className="wrap">
+            <div className="sechead">
+              <h2 id="progress-h" className="h2">
+                Each person&rsquo;s progress
+              </h2>
+              <p className="lead">
+                Each little bar is one department. Open a name to see where they
+                are and what&rsquo;s next.
+              </p>
+            </div>
+            <div className="max-w-[920px]">
+              <MemberProgress members={progressMembers} />
+            </div>
           </div>
         </section>
       )}
 
       {/* ===================== INVITE =====================
-          The real referral panel, not a bare homepage link. Both share
-          controls on this page used to point at https://learnfrc.com with no
-          `?ref=`, so every teammate recruited from the team page landed
-          unattributed and neither side ever got the +25 XP the copy promises.
           TeamInvite hands out ONE url across its copy control, its share
           sheet, its QR and the printable handout, so a signup from any of
           them is credited to the same person and stamped `via=team-invite`.
           (The gap card above still emits a bare `?ref=` with no `&via=`:
           attributed, just not surface-tagged.)
 
-          Rendered here only when it is not already up under the masthead, so
-          a solo member never gets the same panel twice. */}
+          Rendered here only when it isn't already up under the hero, so a
+          solo member never gets the same panel twice. */}
       {!solo || !username ? (
-        <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)]">
-          {username ? (
-            <TeamInvite
-              username={username}
-              teamNumber={teamNumber}
-              referralCount={referralCount}
-            />
-          ) : (
-            <UnattributedInvite teamNumber={teamNumber} />
-          )}
+        <section className="section--tight">
+          <div className="wrap">
+            {username ? (
+              <TeamInvite
+                username={username}
+                teamNumber={teamNumber}
+                referralCount={referralCount}
+              />
+            ) : (
+              <UnattributedInvite teamNumber={teamNumber} />
+            )}
+          </div>
         </section>
       ) : null}
     </>
@@ -419,14 +415,13 @@ async function renderTeam(
  */
 function UnattributedInvite({ teamNumber }: { teamNumber: number }) {
   return (
-    <div className="nb-box flex flex-col gap-5 p-[clamp(1.2rem,2.6vw,1.9rem)] sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+    <div className="card flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between sm:gap-10">
       <div className="min-w-0">
-        <p className="nb-marker">invite / free for your team</p>
-        <h2 className="text-[clamp(1.2rem,1rem+0.9vw,1.6rem)]">Grow the crew</h2>
-        <p className="nb-sub mt-2.5 text-[0.95rem]">
+        <h2 className="h3">Grow the crew</h2>
+        <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.55] text-muted">
           Anyone who signs up with team {teamNumber} joins this sheet on their
           own: no codes, no setup.{" "}
-          <Link href="/settings" className="nb-link">
+          <Link href="/settings" className="link">
             Pick a username
           </Link>{" "}
           and the link starts crediting you the +25 XP too.

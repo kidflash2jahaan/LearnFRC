@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { CloseIcon } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 import { useMyProgress } from "@/components/progress/my-progress";
 import { scrollToElement } from "@/components/perf-mode";
 
@@ -29,9 +30,8 @@ import { scrollToElement } from "@/components/perf-mode";
  *
  * CONTRACT
  * --------
- * - It is `.nb-surface`: an ink border, the small hand radius and an offset
- *   ink drop. Never a blur, the binder gets depth from a misregistered second
- *   impression, not from frosted glass.
+ * - It is a floating white bar with the overlay shadow (the one place a
+ *   shadow is allowed: things that float). No blur, no glass.
  * - The wrapper is always in the tree and starts hidden, identically on the
  *   server and on the first client render, so it cannot produce a hydration
  *   mismatch and being fixed it cannot shift layout. That is also what makes
@@ -123,53 +123,54 @@ export function LessonStickyCta({
   // anonymous visitor id, which is also the copy the completion toast uses.
   const reward = loaded && authed ? "+10 XP" : "saved in this browser";
   const subtitle = done
-    ? "saved, keep the run going"
+    ? "Saved. Keep the run going"
     : quizCount > 0
-      ? `${quizCount} question${quizCount === 1 ? "" : "s"} / ${reward}`
-      : `one tap / ${reward}`;
+      ? `${quizCount} question${quizCount === 1 ? "" : "s"}, ${reward}`
+      : `One tap, ${reward}`;
 
   return (
     <div
       inert={!visible}
       aria-hidden={!visible}
-      className={`fixed inset-x-0 bottom-0 z-40 transition-opacity duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)] print:hidden ${
-        visible ? "opacity-100" : "pointer-events-none opacity-0"
+      className={`fixed inset-x-0 bottom-0 z-40 transition-[opacity,translate] duration-200 ease-pit print:hidden ${
+        visible ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0"
       }`}
     >
-      <div className="nb-wrap pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {/* "Lesson actions", not "Finish this lesson": the signup aside further
+      <div className="wrap pb-[max(12px,env(safe-area-inset-bottom))]">
+        {/* "Lesson actions", not "Finish this lesson": the save prompt further
             down the page already announces itself with that name, and two
             landmarks sharing one name are indistinguishable in a screen
             reader's landmark list. */}
         <div
           role="region"
           aria-label="Lesson actions"
-          className="nb-surface flex items-center gap-3 px-3 py-2.5 sm:px-4"
+          className="ml-auto flex max-w-[34rem] items-center gap-3 rounded-l border border-line bg-surface py-2.5 pl-4 pr-2.5 shadow-overlay"
         >
+          <Led on={done} className="shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[0.95rem] font-bold leading-tight">
+            <p className="truncate text-[15px] font-medium leading-tight">
               {done ? "Lesson complete" : "Finish this lesson"}
             </p>
-            <p className="nb-slug truncate">{subtitle}</p>
+            <p className="small truncate text-[13px]">{subtitle}</p>
           </div>
 
           {done && nextHref ? (
-            <Button asChild variant="brand" size="sm">
-              <Link href={nextHref}>Next lesson</Link>
-            </Button>
+            <Link href={nextHref} className="btn btn--go btn--sm shrink-0">
+              Next lesson
+            </Link>
           ) : (
-            <Button variant="brand" size="sm" onClick={goToPanel}>
+            <button type="button" onClick={goToPanel} className="btn btn--go btn--sm shrink-0">
               {quizCount > 0 ? "Take the quiz" : "Mark complete"}
-            </Button>
+            </button>
           )}
 
           <button
             type="button"
             onClick={() => setDismissed(true)}
             aria-label="Hide this bar"
-            className="nb-slug inline-flex min-h-11 shrink-0 items-center px-1 text-ink underline decoration-rule underline-offset-4 hover:decoration-blue"
+            className="btn btn--ghost btn--icon shrink-0"
           >
-            Hide
+            <CloseIcon className="size-[18px]" />
           </button>
         </div>
       </div>

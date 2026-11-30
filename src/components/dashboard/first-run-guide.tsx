@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { Led } from "@/components/ui/led";
+import { Arrow } from "@/components/ui/icons";
 
 /**
- * The only surface a zero-progress learner meets on the dashboard.
+ * The first thing a zero-progress learner meets on the dashboard, when they
+ * haven't answered the one question on /start yet.
  *
  * 45% of accounts never finish a single lesson, and the loss is entirely
  * upstream of the content: a new learner lands on a page built for someone with
@@ -9,26 +12,22 @@ import Link from "next/link";
  * This replaces the choice with one action, and sets the come-back-tomorrow
  * expectation, which are the two things that move day-one retention.
  *
- * Numbered because it genuinely is a sequence: read, quiz, return. The rules
- * above the steps are the ledger rules the whole binder uses, so the three
- * steps read as an ordered list rather than as three feature cards.
+ * It genuinely is a sequence (read, quiz, return), so the steps are a lane:
+ * one LED per step, the first one lit because it is where you start.
  *
  * Server Component. Nothing here has state.
  */
 
 const STEPS = [
   {
-    n: "step one",
     title: "Finish one lesson",
     body: "One topic, about five minutes. Nothing is gated, so you can read it on the shop floor.",
   },
   {
-    n: "step two",
     title: "Pass the quiz",
-    body: "It checks the thing that actually breaks robots, not the vocabulary word you skimmed. Retakes are unlimited.",
+    body: "It checks the thing that actually breaks robots, not the word you skimmed. Retakes are unlimited.",
   },
   {
-    n: "step three",
     title: "Come back tomorrow",
     body: "One a day builds a streak, and a streak multiplies the XP every lesson pays out.",
   },
@@ -44,42 +43,44 @@ export function FirstRunGuide({
   deptName: string;
 }) {
   return (
-    <section
-      aria-labelledby="first-run-heading"
-      className="nb-box nb-tilt-3 p-[clamp(1.2rem,2.8vw,2rem)]"
-    >
-      <span className="nb-tape -top-3 left-[14%] rotate-[-3.2deg]" aria-hidden="true" />
+    <section aria-labelledby="first-run-heading" className="frame">
+      <div className="frame__bar">
+        <b>Your first five minutes</b>
+        <span>3 steps</span>
+      </div>
 
-      <p className="nb-marker">new here</p>
+      <div className="frame__body grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <h2 id="first-run-heading" className="h3 max-w-[22ch]">
+            Read one lesson, pass its quiz, and the account starts keeping score
+          </h2>
+          <p className="mt-3 max-w-[48ch] text-muted">
+            You don&rsquo;t have to pick a department to start. This one is a
+            good first read.
+          </p>
 
-      <h2 id="first-run-heading" className="max-w-[20ch] text-[clamp(1.4rem,1.1rem+1.2vw,2.1rem)]">
-        The whole loop takes five minutes.
-      </h2>
-
-      <p className="nb-sub mt-3">
-        You do not have to pick a department to start. Read one lesson, answer
-        the quiz at the end of it, and the account starts keeping score.
-      </p>
-
-      <ol className="mt-[clamp(1.3rem,2.6vw,1.9rem)] grid gap-[clamp(0.9rem,2.2vw,1.5rem)] min-[720px]:grid-cols-3">
-        {STEPS.map((s) => (
-          <li key={s.title} className="border-t-2 border-ink pt-3">
-            <p className="nb-slug">{s.n}</p>
-            <h3 className="mt-1.5 text-[1.02rem] leading-tight">{s.title}</h3>
-            <p className="mt-1.5 text-[0.9rem] leading-snug text-graphite">
-              {s.body}
+          <div className="mt-6">
+            <Link href={href} className="btn btn--ink">
+              Start with this one
+              <Arrow />
+            </Link>
+            <p className="small mt-3">
+              {lessonTitle}, {deptName}
             </p>
-          </li>
-        ))}
-      </ol>
+          </div>
+        </div>
 
-      <div className="nb-hair mt-[clamp(1.3rem,2.6vw,1.9rem)] pt-4">
-        <Link href={href} className="nb-btn">
-          Start with this one
-        </Link>
-        <p className="nb-slug mt-2.5">
-          {lessonTitle} / {deptName}
-        </p>
+        <ol className="lane" aria-label="How it works">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <Led on={i === 0} />
+              <span>
+                <b>{s.title}</b>
+                <small className="mt-0.5 max-w-[44ch]">{s.body}</small>
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );

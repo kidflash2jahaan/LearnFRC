@@ -5,6 +5,10 @@ import { getSession } from "@/lib/auth";
 import { COORDINATOR } from "@/lib/classes/coordinator";
 import { loadLettersDesk, type DeskClass, type DeskLetter } from "@/lib/classes/letters";
 import { hoursAndMinutes, pacificDate, shortDate } from "@/lib/classes/letter-rules";
+import { AdminLocked, DeskError, DeskHead, DeskSection, Meta } from "@/components/admin/desk";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 import { LetterControls } from "./_letter-controls";
 
 export const metadata: Metadata = {
@@ -52,14 +56,14 @@ function ClassRow({ c }: { c: DeskClass }) {
     <tr>
       <td className="whitespace-nowrap">{shortDate(c.date)}</td>
       <td>
-        <Link href={c.reviewPath} className="nb-link">
+        <Link href={c.reviewPath} className="link">
           {c.title}
         </Link>
-        {c.topic ? <span className="block text-[0.85rem] text-graphite">{c.topic}</span> : null}
-        {c.minutesNote ? <span className="block text-[0.85rem] text-graphite">{c.minutesNote}</span> : null}
+        {c.topic ? <span className="block text-[14px] text-muted">{c.topic}</span> : null}
+        {c.minutesNote ? <span className="block text-[14px] text-muted">{c.minutesNote}</span> : null}
       </td>
-      <td className="text-right">{c.minutes}</td>
-      <td className="text-[0.88rem] text-graphite">{notes.length ? notes.join(" / ") : "no flags"}</td>
+      <td className="num-col">{c.minutes}</td>
+      <td className="text-[14px] text-muted">{notes.length ? notes.join(", ") : "no flags"}</td>
     </tr>
   );
 }
@@ -76,43 +80,43 @@ function Request({ l, canSign }: { l: DeskLetter; canSign: boolean }) {
     ...l.drift,
   ];
   return (
-    <li id={`letter-${l.id}`} className="nb-hair py-6 first:border-t-0 first:pt-0">
-      <p className="nb-slug flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-bold text-ink">
+    <li id={`letter-${l.id}`} className="card">
+      <Meta>
+        <span className="font-medium text-[var(--text)]">
           {l.teacherHandle ? (
-            <Link href={`/u/${l.teacherHandle}`} className="nb-link">
+            <Link href={`/u/${l.teacherHandle}`} className="link link--ink">
               {who(l)}
             </Link>
           ) : (
             who(l)
           )}
         </span>
-        <span>asked {when(l.requestedAt)}</span>
+        <span>Asked {when(l.requestedAt)}</span>
         {l.suspendedAt ? (
-          <span className="font-bold text-ink">
-            suspended {when(l.suspendedAt)}
+          <span className="chip chip--stop">
+            Suspended {when(l.suspendedAt)}
             {l.suspendedReason ? `: ${l.suspendedReason}` : ""}
           </span>
         ) : null}
-      </p>
-      <h3 className="mt-2 break-words text-[1.2rem] leading-tight">{l.letterName}</h3>
-      <p className="mt-1 text-[0.95rem]">
-        <b>{hoursAndMinutes(l.totalMinutes)}</b>{" "}
-        <span className="text-graphite">
+      </Meta>
+      <h3 className="h3 mt-3 break-words">{l.letterName}</h3>
+      <p className="mt-1.5 text-[15px]">
+        <b className="num text-[20px]">{hoursAndMinutes(l.totalMinutes)}</b>{" "}
+        <span className="text-muted">
           across {l.classCount} {l.classCount === 1 ? "class" : "classes"}, {shortDate(l.start)} to {shortDate(l.end)}
         </span>
       </p>
 
-      <div className="nb-scroll mt-3">
-        <table className="nb-table min-w-[40rem]">
+      <div className="scroll-x mt-5 rounded-m border border-line">
+        <table className="table table--boxed min-w-[40rem]">
           <thead>
             <tr>
-              <th scope="col">date</th>
-              <th scope="col">class</th>
-              <th scope="col" className="text-right">
-                minutes
+              <th scope="col">Date</th>
+              <th scope="col">Class</th>
+              <th scope="col" className="num-col">
+                Minutes
               </th>
-              <th scope="col">review</th>
+              <th scope="col">Review</th>
             </tr>
           </thead>
           <tbody>
@@ -124,9 +128,12 @@ function Request({ l, canSign }: { l: DeskLetter; canSign: boolean }) {
       </div>
 
       {problems.length ? (
-        <div className="nb-note mt-3 max-w-[62ch]">
-          <p className="nb-slug">can&rsquo;t be signed as it is</p>
-          <ul className="mt-1.5 list-disc pl-5 text-[0.93rem] leading-snug">
+        <div className="mt-5 max-w-[64ch] rounded-m border border-stop bg-stop-soft p-4 text-[15px] leading-[1.5]">
+          <p className="flex items-center gap-2.5 font-medium">
+            <Led on tone="stop" size="sm" />
+            Can&rsquo;t be signed as it is
+          </p>
+          <ul className="mt-2 grid gap-1 pl-5 [list-style:disc]">
             {problems.map((p) => (
               <li key={p}>{p}</li>
             ))}
@@ -141,26 +148,28 @@ function Request({ l, canSign }: { l: DeskLetter; canSign: boolean }) {
 
 function Issued({ l }: { l: DeskLetter }) {
   return (
-    <li className="nb-hair py-5 first:border-t-0 first:pt-0">
-      <p className="nb-slug flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="font-bold text-ink">{who(l)}</span>
-        <span>signed {when(l.issuedAt)}</span>
+    <li className="px-[var(--card-pad)] py-5">
+      <Meta>
+        <span className="font-medium text-[var(--text)]">{who(l)}</span>
+        <span>Signed {when(l.issuedAt)}</span>
         {l.decidedByHandle ? <span>by @{l.decidedByHandle}</span> : null}
-      </p>
-      <p className="mt-1.5 break-words text-[1rem] leading-snug">
-        <b>{l.letterName}</b>{" "}
-        <span className="text-graphite">
-          / {hoursAndMinutes(l.totalMinutes)}, {l.classCount} {l.classCount === 1 ? "class" : "classes"},{" "}
+      </Meta>
+      <p className="mt-1.5 break-words text-[16px] leading-snug">
+        <b className="font-medium">{l.letterName}</b>{" "}
+        <span className="text-muted">
+          {hoursAndMinutes(l.totalMinutes)}, {l.classCount} {l.classCount === 1 ? "class" : "classes"},{" "}
           {shortDate(l.start)} to {shortDate(l.end)}
         </span>
       </p>
       {l.code ? (
-        <p className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[0.93rem]">
-          <Link href={`/letters/${l.code}`} className="nb-link">
-            Open {l.code}
+        <p className="mt-1 flex flex-wrap gap-x-6">
+          <Link href={`/letters/${l.code}`} className="tlink tlink--go nudge">
+            <span>Open {l.code}</span>
+            <Arrow />
           </Link>
-          <Link href={`/verify/${l.code}`} className="nb-link">
-            Its verify page
+          <Link href={`/verify/${l.code}`} className="tlink tlink--go nudge">
+            <span>Its verify page</span>
+            <Arrow />
           </Link>
         </p>
       ) : null}
@@ -172,37 +181,25 @@ function Issued({ l }: { l: DeskLetter }) {
 function Closed({ l }: { l: DeskLetter }) {
   const revoked = l.status === "revoked";
   return (
-    <li className="nb-hair flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5">
-      <span className="nb-tag">{revoked ? "withdrawn" : "declined"}</span>
-      <span className="min-w-0 flex-1 text-[0.95rem] leading-snug">
-        <b>{who(l)}</b>{" "}
-        <span className="text-graphite">
-          / {l.letterName}
-          {l.code ? ` / ${l.code}` : ""}
+    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 px-[var(--card-pad)] py-3.5">
+      <span className="chip">{revoked ? "Withdrawn" : "Declined"}</span>
+      <span className="min-w-0 flex-1 text-[15px] leading-snug">
+        <b className="font-medium">{who(l)}</b>{" "}
+        <span className="text-muted">
+          {l.letterName}
+          {l.code ? `, ${l.code}` : ""}
         </span>
-        <span className="mt-0.5 block break-words text-[0.88rem] text-graphite">
+        <span className="mt-0.5 block break-words text-[14px] text-muted">
           {revoked ? l.revokedReason : l.declineReason}
         </span>
       </span>
-      <span className="nb-slug shrink-0">{revoked ? when(l.revokedAt) : when(l.requestedAt)}</span>
+      <span className="shrink-0 text-[14px] tabular-nums text-muted">{revoked ? when(l.revokedAt) : when(l.requestedAt)}</span>
     </li>
   );
 }
 
 function Locked({ message }: { message: string }) {
-  return (
-    <div className="nb-route nb-wrap flex min-h-[60dvh] items-center justify-center py-20">
-      <div className="nb-box nb-tilt-2 w-full max-w-lg p-[clamp(1.4rem,4vw,2.4rem)]">
-        <span className="nb-tape -top-3 left-[18%] rotate-[-3.2deg]" aria-hidden="true" />
-        <p className="nb-slug">access / denied</p>
-        <h1 className="mt-3 text-[clamp(1.9rem,1.3rem+2vw,2.8rem)]">This drawer is locked.</h1>
-        <p className="mt-4 text-graphite">{message}</p>
-        <Link href="/dashboard" className="nb-btn mt-6">
-          Back to your dashboard
-        </Link>
-      </div>
-    </div>
-  );
+  return <AdminLocked title="Class reviewers only">{message}</AdminLocked>;
 }
 
 export default async function LettersDeskPage() {
@@ -212,85 +209,68 @@ export default async function LettersDeskPage() {
   const result = await loadLettersDesk(user);
   if (!result.ok) {
     if (result.code === "forbidden") return <Locked message={result.error} />;
-    return (
-      <div className="nb-wrap py-16">
-        <p className="nb-error">{result.error}</p>
-      </div>
-    );
+    return <DeskError message={result.error} back={{ href: "/admin/classes", label: "Back to classes" }} />;
   }
   const desk = result.desk;
 
   return (
-    <div className="nb-route pb-24">
-      <section className="nb-wrap pt-10 lg:pt-16">
-        <p className="nb-slug">
-          <Link href="/admin/classes" className="nb-link">
-            classes
-          </Link>{" "}
-          / letters
-        </p>
-        <p className="nb-marker mt-3">sheet / hours letters</p>
-        <h1 className="text-[clamp(2.2rem,1rem+3.4vw,3.4rem)]">Letters to sign, and letters signed.</h1>
-        <p className="nb-lede mt-5 max-w-[62ch]">
+    <div className="wrap page">
+      <DeskHead
+        crumbs={[{ href: "/admin/classes", label: "Classes" }]}
+        current="Letters"
+        title="Letters to sign, and letters signed"
+      >
+        <p className="lead">
           Each request lists the approved classes it counts, with links to their reviews. Signing gives the
           letter its code and emails the teacher. A signed letter can be withdrawn later, and its verify page
           then says so.
         </p>
         {!desk.canSign ? (
-          <p className="nb-hint mt-3 max-w-[62ch]">
+          <p className="small">
             Only {COORDINATOR.name}, as the safety lead, signs letters, since each one carries his signature. You
             can decline a request or withdraw a signed letter.
           </p>
         ) : null}
-      </section>
+      </DeskHead>
 
-      <section className="nb-wrap mt-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">Waiting to be signed</h2>
-          <p className="nb-count shrink-0">
-            {desk.requests.length}
-            <small>waiting</small>
-          </p>
-        </div>
+      <DeskSection id="waiting-h" title="Waiting to be signed" count={desk.requests.length} countLabel="waiting">
         {desk.requests.length === 0 ? (
-          <div className="nb-note max-w-[46rem]">
-            <p className="nb-slug">desk / clear</p>
-            <p className="mt-1.5 text-[0.95rem] leading-snug">
-              Nothing is waiting. New requests land here and in the safety lead&rsquo;s inbox.
-            </p>
-          </div>
+          <EmptyState title="Nothing is waiting">
+            New requests land here and in the safety lead&rsquo;s inbox.
+          </EmptyState>
         ) : (
-          <ul className="max-w-[60rem]">
+          <ul className="grid gap-4">
             {desk.requests.map((l) => (
               <Request key={l.id} l={l} canSign={desk.canSign} />
             ))}
           </ul>
         )}
-      </section>
+      </DeskSection>
 
-      <section className="nb-wrap mt-14 border-t-2 border-ink pt-[clamp(2rem,4vw,3rem)]">
-        <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">Signed</h2>
+      <DeskSection id="signed-h" title="Signed" count={desk.issued.length}>
         {desk.issued.length === 0 ? (
-          <p className="nb-sub mt-3">No letters signed yet.</p>
+          <EmptyState title="No letters signed yet" />
         ) : (
-          <ul className="mt-5 max-w-[60rem]">
+          <ul className="card card--flush divide-y divide-line">
             {desk.issued.map((l) => (
               <Issued key={l.id} l={l} />
             ))}
           </ul>
         )}
-      </section>
+      </DeskSection>
 
       {desk.closed.length > 0 ? (
-        <section className="nb-wrap mt-14 border-t-2 border-ink pt-[clamp(2rem,4vw,3rem)]">
-          <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">Declined and withdrawn</h2>
-          <p className="nb-sub mt-3">The last {desk.closed.length}, newest first.</p>
-          <ul className="mt-5 max-w-[60rem]">
+        <DeskSection
+          id="closed-h"
+          title="Declined and withdrawn"
+          lead={`The last ${desk.closed.length}, newest first.`}
+        >
+          <ul className="card card--flush divide-y divide-line">
             {desk.closed.map((l) => (
               <Closed key={l.id} l={l} />
             ))}
           </ul>
-        </section>
+        </DeskSection>
       ) : null}
     </div>
   );

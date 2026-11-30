@@ -46,13 +46,9 @@ export function useSignOut() {
 }
 
 /**
- * There is no red in this palette and inventing one would put a seventh colour
- * on the page to say something the label already says. Severity is carried the
- * way `nb-error` and an invalid input carry it: a heavier ink edge, which
- * survives a greyscale photocopy where a hue would not.
- *
- * Both places it sits are wrapping flex rows, so the error takes a line of its
- * own under the button.
+ * Sign out as a plain secondary button. Not red: signing out loses nothing,
+ * so it is not a destructive action. Both places it sits are wrapping flex
+ * rows, so the error takes a line of its own under the button.
  */
 export function SignOutButton({ className }: { className?: string }) {
   const { busy, error, run } = useSignOut();
@@ -63,13 +59,13 @@ export function SignOutButton({ className }: { className?: string }) {
         type="button"
         disabled={busy}
         aria-busy={busy}
-        className={cn("nb-btn-ghost border-[3px]", className)}
+        className={cn("btn btn--line", className)}
         onClick={run}
       >
         {busy ? "Signing out" : "Sign out"}
       </button>
       {error && (
-        <p className="nb-error basis-full" role="alert">
+        <p className="error basis-full" role="alert">
           {error}
         </p>
       )}

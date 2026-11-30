@@ -73,12 +73,12 @@ export function MemberControls({
       <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
         <form action={action} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="userId" value={userId} />
-          <div className="nb-field">
+          <div className="field">
             {/* Every row on the team prints a control called "Role" and one
                 called "Remove". Tabbing through by control, that is three
                 identical names and no way to tell which row you are on, so
                 the handle rides along where only a screen reader hears it. */}
-            <label className="nb-label" htmlFor={roleId}>
+            <label className="field-label" htmlFor={roleId}>
               Role<span className="sr-only"> for {handle}</span>
             </label>
             <select
@@ -87,10 +87,10 @@ export function MemberControls({
               value={role}
               onChange={(e) => setRole(e.target.value as Role)}
               disabled={pending}
-              className="nb-input nb-select w-auto min-w-[10rem]"
+              className="input select w-auto min-w-[11rem]"
             >
-              <option value="admin">admin</option>
-              <option value="superadmin">super admin</option>
+              <option value="admin">Admin</option>
+              <option value="superadmin">Super admin</option>
             </select>
           </div>
           <button
@@ -98,7 +98,7 @@ export function MemberControls({
             onClick={() => setIntent("role")}
             disabled={pending || role === current}
             aria-busy={pending && intent === "role"}
-            className="nb-btn nb-btn-sm"
+            className="btn btn--ink btn--sm"
           >
             {pending && intent === "role" ? "Saving" : "Save role"}
             <span className="sr-only"> for {handle}</span>
@@ -120,7 +120,7 @@ export function MemberControls({
             disabled={pending}
             aria-busy={pending && intent === "remove"}
             aria-describedby={armed ? armedId : undefined}
-            className="nb-btn-ghost nb-btn-sm"
+            className="btn btn--danger btn--sm"
             {...armScope}
           >
             {pending && intent === "remove"
@@ -136,16 +136,16 @@ export function MemberControls({
       {/* Always in the document, empty until it has something to say. A live
           region inserted at the same moment as its text is announced
           unreliably, and `empty:` takes the margin back when it is silent. */}
-      <p id={armedId} role="status" className="nb-hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
+      <p id={armedId} role="status" className="hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
         {armed
           ? `One more click takes ${handle} off the team. They keep their account and their progress, they just lose /admin.`
           : null}
       </p>
 
-      {/* The toast is easy to miss if the drawer has scrolled, so a failure is
+      {/* The toast is easy to miss if the panel has scrolled, so a failure is
           also printed against the row that caused it. */}
       {state?.error ? (
-        <p className="nb-error mt-2 max-w-[42ch]">{state.error}</p>
+        <p className="error mt-2 max-w-[42ch]">{state.error}</p>
       ) : null}
     </div>
   );

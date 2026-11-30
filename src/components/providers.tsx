@@ -4,37 +4,35 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { CommandPalette } from "@/components/search/command-palette";
 
 /**
- * A toast is a correction slip: a small piece of the same card stock, dropped
- * onto the page, with the same 2px ink border and the same offset ink drop as
- * every other surface in the binder.
+ * A toast: a white surface, 1px line, 14px radius and the overlay shadow,
+ * the same as the menus and the palette.
  *
  * The styles go on `toastOptions.style` rather than a class, deliberately.
  * Sonner injects its own stylesheet unlayered, and everything this project
  * writes lives in a Tailwind cascade layer, so a class would always lose to
- * sonner's default 8px radius and blurred grey shadow no matter how specific it
- * was. An inline style wins outright and needs no `!important` to do it.
+ * sonner's defaults. An inline style wins outright.
  *
- * `richColors` is off: it paints success green and error red, which is two more
- * colours than this system owns. Sonner still draws its own type icon, so a
- * success and an error are still told apart without them.
+ * `richColors` stays off: green is the one accent and means "on", so a toast
+ * never paints itself a status colour. Sonner's own type icon tells a success
+ * from an error.
  */
 const SLIP: CSSProperties = {
-  background: "var(--card)",
+  background: "var(--surface)",
   color: "var(--ink)",
-  border: "2px solid var(--ink)",
-  borderRadius: "var(--hand-s)",
-  boxShadow: "var(--drop-ink)",
-  fontFamily: "var(--font-bricolage), Archivo, Helvetica, Arial, sans-serif",
-  fontSize: "0.95rem",
+  border: "1px solid var(--line)",
+  borderRadius: "var(--r-m)",
+  boxShadow: "var(--shadow-float)",
+  fontFamily: "var(--f-text)",
+  fontSize: "15px",
   lineHeight: "1.45",
 };
 
 // The close button and the swipe affordance read these off the container.
 const TOASTER_VARS = {
-  "--normal-bg": "var(--card)",
+  "--normal-bg": "var(--surface)",
   "--normal-text": "var(--ink)",
-  "--normal-border": "var(--ink)",
-  "--border-radius": "var(--hand-s)",
+  "--normal-border": "var(--line)",
+  "--border-radius": "var(--r-m)",
 } as CSSProperties;
 
 /**

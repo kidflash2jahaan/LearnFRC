@@ -10,6 +10,10 @@ import { CODE_KIND_WORDS, VIDEO_LINE } from "@/lib/classes/safety-routing";
 import { HoldForm, ToolButton } from "../_controls";
 import { DecisionForm } from "./_decision";
 import { ClassRecord } from "./_record";
+import { AdminLocked, DeskError, DeskHead, DeskSection, Meta } from "@/components/admin/desk";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 
 export const metadata: Metadata = {
   title: "Class review",
@@ -69,27 +73,30 @@ const REASON_WORD: Record<string, string> = {
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="nb-slug">{label}</dt>
-      <dd className="mt-0.5 text-[0.98rem] leading-snug">{value}</dd>
+      <dt className="label">{label}</dt>
+      <dd className="mt-1 text-[15px] leading-snug">{value}</dd>
     </div>
   );
 }
 
 function Locked() {
   return (
-    <div className="nb-route nb-wrap flex min-h-[60dvh] items-center justify-center py-20">
-      <div className="nb-box nb-tilt-2 w-full max-w-lg p-[clamp(1.4rem,4vw,2.4rem)]">
-        <p className="nb-slug">access / denied</p>
-        <h1 className="mt-3 text-[clamp(1.9rem,1.3rem+2vw,2.8rem)]">This drawer is locked.</h1>
-        <p className="mt-4 text-graphite">
-          Class reviews are open to LearnFRC&rsquo;s super admins and the safety lead only.
-        </p>
-        <Link href="/dashboard" className="nb-btn mt-6">
-          Back to your dashboard
-        </Link>
-      </div>
-    </div>
+    <AdminLocked title="Class reviewers only">
+      Class reviews are open to LearnFRC&rsquo;s super admins and the safety lead only.
+    </AdminLocked>
   );
+}
+
+/** "in_review" to "In review". */
+function word(s: string): string {
+  const w = s.replace(/_/g, " ");
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+
+/** A flag's severity as a chip: urgent reads as a stop, the rest as a word. */
+function Severity({ level }: { level: string }) {
+  const stop = level === "urgent";
+  return <span className={stop ? "chip chip--stop" : "chip"}>{word(level)}</span>;
 }
 
 export default async function ClassReviewPage({
@@ -111,11 +118,7 @@ export default async function ClassReviewPage({
   if (!res.ok) {
     if (res.code === "forbidden") return <Locked />;
     if (res.code === "not_found") notFound();
-    return (
-      <div className="nb-wrap py-16">
-        <p className="nb-error">{res.error}</p>
-      </div>
-    );
+    return <DeskError message={res.error} back={{ href: "/admin/classes", label: "Back to classes" }} />;
   }
   const p = res.page;
   const decide = sp.decide === "approve" || sp.decide === "reject" ? sp.decide : null;
@@ -123,289 +126,311 @@ export default async function ClassReviewPage({
   const rev = p.review;
 
   return (
-    <div className="nb-route pb-24">
-      <section className="nb-wrap pt-10 lg:pt-16">
-        <p className="nb-slug">
-          <Link href="/admin/classes" className="nb-link">
-            classes
-          </Link>{" "}
-          / review
+    <div className="wrap page">
+      <DeskHead crumbs={[{ href: "/admin/classes", label: "Classes" }]} current="Review" title={p.title}>
+        <p className="flex flex-wrap gap-2">
+          <span className={p.status === "live" || p.status === "approved" ? "chip chip--go" : p.status === "rejected" ? "chip chip--stop" : "chip"}>
+            {p.status === "live" || p.status === "approved" ? <Led on pulse={p.status === "live"} size="sm" /> : null}
+            {word(p.status)}
+          </span>
+          {p.firstClass ? <span className="chip chip--line">Teacher&rsquo;s first class</span> : null}
+          {rev?.verdict ? (
+            <span className={rev.verdict === "urgent" ? "chip chip--stop" : "chip chip--line"}>
+              {rev.verdict === "urgent" ? <Led on tone="stop" size="sm" /> : null}
+              {VERDICT_WORD[rev.verdict]}
+            </span>
+          ) : null}
+          {p.restricted ? <span className="chip chip--ink">Restricted</span> : null}
+          {p.keepEvidence ? <span className="chip chip--line">Evidence kept</span> : null}
+          {p.app === "dev" ? <span className="chip">Dev app</span> : null}
         </p>
-        <p className="nb-marker mt-3">sheet / one class</p>
-        <h1 className="max-w-[28ch] text-[clamp(2rem,1rem+3vw,3.1rem)]">{p.title}</h1>
-        <p className="mt-3 flex flex-wrap gap-2">
-          <span className="nb-tag">{p.status.replace("_", " ")}</span>
-          {p.firstClass ? <span className="nb-tag">Teacher&rsquo;s first class</span> : null}
-          {rev?.verdict ? <span className="nb-tag" data-on={rev.verdict === "urgent" || undefined}>{VERDICT_WORD[rev.verdict]}</span> : null}
-          {p.restricted ? <span className="nb-tag">restricted</span> : null}
-          {p.keepEvidence ? <span className="nb-tag">evidence kept</span> : null}
-          {p.app === "dev" ? <span className="nb-tag">dev app</span> : null}
-        </p>
-        <dl className="mt-6 grid max-w-[62rem] gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <Row label="teacher" value={p.teacherUsername ? `@${p.teacherUsername}` : "a deleted account"} />
-          <Row
-            label="topic"
-            value={
-              p.topic ? (
-                <a href={p.topic.url} className="nb-link">
-                  {p.topic.title}
-                </a>
-              ) : (
-                "none"
-              )
-            }
-          />
-          <Row label="scheduled" value={`${pacificTime(p.startsAt)}, ${p.durationMinutes} min`} />
-          <Row label="went live" value={p.liveStartedAt ? pacificTime(p.liveStartedAt) : "never"} />
-          <Row label="ended" value={p.endedAt ? `${pacificTime(p.endedAt)}${p.endReason ? ` (${END_WORD[p.endReason] ?? p.endReason})` : ""}` : "not yet"} />
-          <Row label="hard end" value={pacificTime(p.hardEndAt)} />
-        </dl>
-        {p.description ? <p className="mt-5 max-w-[62ch] whitespace-pre-wrap text-graphite">{p.description}</p> : null}
-      </section>
+      </DeskHead>
+
+      <dl className="card mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+        <Row label="Teacher" value={p.teacherUsername ? `@${p.teacherUsername}` : "A deleted account"} />
+        <Row
+          label="Topic"
+          value={
+            p.topic ? (
+              <a href={p.topic.url} className="link">
+                {p.topic.title}
+              </a>
+            ) : (
+              "None"
+            )
+          }
+        />
+        <Row label="Scheduled" value={`${pacificTime(p.startsAt)}, ${p.durationMinutes} min`} />
+        <Row label="Went live" value={p.liveStartedAt ? pacificTime(p.liveStartedAt) : "Never"} />
+        <Row label="Ended" value={p.endedAt ? `${pacificTime(p.endedAt)}${p.endReason ? ` (${END_WORD[p.endReason] ?? p.endReason})` : ""}` : "Not yet"} />
+        <Row label="Hard end" value={pacificTime(p.hardEndAt)} />
+      </dl>
+      {p.description ? <p className="mt-5 max-w-[64ch] whitespace-pre-wrap text-muted">{p.description}</p> : null}
 
       {p.hidden ? (
-        <section className="nb-wrap mt-10">
-          <div className="nb-box max-w-[46rem] p-[clamp(1.2rem,3vw,2rem)]">
-            <p className="nb-slug">restricted</p>
-            <p className="mt-2 text-[1.2rem] font-bold">{HANDLING_LINE}</p>
-            <p className="mt-2 text-graphite">
-              The notes, transcript, chat and recording are the safety lead&rsquo;s until he releases them.
-            </p>
-          </div>
+        <section aria-label="Restricted" className="card mt-10 max-w-[46rem]">
+          <p className="flex items-center gap-2.5 label">
+            <Led on tone="stop" size="sm" />
+            Restricted
+          </p>
+          <p className="h4 mt-3">{HANDLING_LINE}</p>
+          <p className="mt-2 text-muted">
+            The notes, transcript, chat and recording are the safety lead&rsquo;s until he releases them.
+          </p>
         </section>
       ) : (
         <>
-          <section className="nb-wrap mt-12">
-            <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Notes</h2>
-            {rev ? (
-              <div className="mt-4 max-w-[62rem]">
-                {REVIEW_STATUS_WORD[rev.status] ? <p className="nb-note max-w-[60ch]">{REVIEW_STATUS_WORD[rev.status]}</p> : null}
-                {rev.error && rev.status === "failed" ? <p className="nb-error mt-2">{rev.error}</p> : null}
-                {rev.lessonMatch ? <p className="nb-slug mt-3">Claude says it {MATCH_WORD[rev.lessonMatch] ?? rev.lessonMatch}.</p> : null}
-                {rev.summaryMd ? (
-                  <div className="mt-3 max-w-[62ch] whitespace-pre-wrap text-[0.98rem] leading-relaxed">{rev.summaryMd}</div>
+          <DeskSection id="notes-h" title="Notes">
+            <div className="card">
+              {rev ? (
+                <>
+                  {REVIEW_STATUS_WORD[rev.status] ? <p className="well max-w-[64ch]">{REVIEW_STATUS_WORD[rev.status]}</p> : null}
+                  {rev.error && rev.status === "failed" ? <p className="error mt-3">{rev.error}</p> : null}
+                  {rev.lessonMatch ? <p className="small mt-4">Claude says it {MATCH_WORD[rev.lessonMatch] ?? rev.lessonMatch}.</p> : null}
+                  {rev.summaryMd ? (
+                    <div className="mt-3 max-w-[66ch] whitespace-pre-wrap text-[16px] leading-[1.6]">{rev.summaryMd}</div>
+                  ) : null}
+
+                  <h3 className="h4 mt-8">Things to check</h3>
+                  {rev.flags.length + rev.codeFlags.length === 0 ? (
+                    <p className="small mt-2">Nothing flagged.</p>
+                  ) : (
+                    <ul className="mt-3 divide-y divide-line border-t border-line">
+                      {rev.flags.map((f, i) => (
+                        <li key={`m-${i}`} className="py-3.5 text-[15px] leading-snug">
+                          <span className="flex flex-wrap items-center gap-2">
+                            {f.atSeconds != null ? (
+                              <a href={`#t-${f.atSeconds}`} className="link tabular-nums">
+                                {clock(f.atSeconds)}
+                              </a>
+                            ) : null}
+                            <Severity level={f.severity} />
+                            <b className="font-medium">{CATEGORY_WORDS[f.category] ?? f.category}</b>
+                          </span>
+                          <span className="mt-1.5 block">
+                            {f.speakerUsername ? `@${f.speakerUsername}` : f.speaker ? `Speaker ${f.speaker}` : "Unknown speaker"}: {f.why}
+                          </span>
+                          {f.quote ? <span className="mt-1 block text-muted">&ldquo;{f.quote}&rdquo;</span> : null}
+                        </li>
+                      ))}
+                      {rev.codeFlags.map((f, i) => (
+                        <li key={`c-${i}`} className="py-3.5 text-[15px] leading-snug">
+                          <span className="flex flex-wrap items-center gap-2">
+                            {f.atSeconds != null ? (
+                              <a href={`#t-${Math.floor(f.atSeconds)}`} className="link tabular-nums">
+                                {clock(f.atSeconds)}
+                              </a>
+                            ) : null}
+                            <Severity level={f.severity} />
+                            <b className="font-medium">{CODE_KIND_WORDS[f.kind] ?? f.kind}</b>
+                          </span>
+                          <span className="mt-1.5 block">{f.detail}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="small mt-5 max-w-[64ch]">{VIDEO_LINE}</p>
+                  <Meta className="mt-2">
+                    <span>{rev.model ?? "No model"}</span>
+                    <span>Prompt {rev.promptVersion ?? "none"}</span>
+                    <span>
+                      {rev.attempts} {rev.attempts === 1 ? "attempt" : "attempts"}
+                    </span>
+                    {rev.emailedAt ? <span>Emailed {pacificTime(rev.emailedAt)}</span> : null}
+                  </Meta>
+                </>
+              ) : (
+                <EmptyState title="No notes yet">They come about half an hour after the class ends.</EmptyState>
+              )}
+              <div className="mt-6 flex flex-wrap items-start gap-3 border-t border-line pt-5">
+                <ToolButton tool="rerun" classId={p.id} label="Rerun notes" pendingLabel="Starting" />
+                <ToolButton tool="pull" classId={p.id} label="Pull from Cloudflare" pendingLabel="Pulling" />
+                {p.restricted && p.reviewer.role === "safety_lead" && p.reviewer.canSeeRestricted ? (
+                  <ToolButton
+                    tool="release"
+                    classId={p.id}
+                    label="Release to reviewers"
+                    pendingLabel="Releasing"
+                    armedText="One more click lets super admins read this review, its transcript and its recording."
+                  />
                 ) : null}
-
-                <h3 className="mt-6 text-[1.1rem]">Things to check</h3>
-                {rev.flags.length + rev.codeFlags.length === 0 ? (
-                  <p className="nb-hint mt-2">Nothing flagged.</p>
-                ) : (
-                  <ul className="mt-2">
-                    {rev.flags.map((f, i) => (
-                      <li key={`m-${i}`} className="nb-hair py-2.5 text-[0.95rem] leading-snug first:border-t-0">
-                        {f.atSeconds != null ? (
-                          <a href={`#t-${f.atSeconds}`} className="nb-link nb-slug mr-2 tabular-nums">
-                            {clock(f.atSeconds)}
-                          </a>
-                        ) : null}
-                        <span className="nb-tag mr-2">{f.severity}</span>
-                        <b>{CATEGORY_WORDS[f.category] ?? f.category}</b>,{" "}
-                        {f.speakerUsername ? `@${f.speakerUsername}` : f.speaker ? `speaker ${f.speaker}` : "unknown speaker"}: {f.why}
-                        {f.quote ? <span className="mt-1 block text-graphite">&ldquo;{f.quote}&rdquo;</span> : null}
-                      </li>
-                    ))}
-                    {rev.codeFlags.map((f, i) => (
-                      <li key={`c-${i}`} className="nb-hair py-2.5 text-[0.95rem] leading-snug first:border-t-0">
-                        {f.atSeconds != null ? (
-                          <a href={`#t-${Math.floor(f.atSeconds)}`} className="nb-link nb-slug mr-2 tabular-nums">
-                            {clock(f.atSeconds)}
-                          </a>
-                        ) : null}
-                        <span className="nb-tag mr-2">{f.severity}</span>
-                        <b>{CODE_KIND_WORDS[f.kind] ?? f.kind}</b>: {f.detail}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="nb-hint mt-4 max-w-[62ch]">{VIDEO_LINE}</p>
-                <p className="nb-slug mt-2">
-                  {rev.model ?? "no model"} / prompt {rev.promptVersion ?? "none"} / {rev.attempts}{" "}
-                  {rev.attempts === 1 ? "attempt" : "attempts"}
-                  {rev.emailedAt ? ` / emailed ${pacificTime(rev.emailedAt)}` : ""}
-                </p>
               </div>
-            ) : (
-              <p className="nb-hint mt-3">No notes yet. They come about half an hour after the class ends.</p>
-            )}
-            <div className="mt-5 flex flex-wrap gap-3">
-              <ToolButton tool="rerun" classId={p.id} label="Rerun notes" pendingLabel="Starting" />
-              <ToolButton tool="pull" classId={p.id} label="Pull from Cloudflare" pendingLabel="Pulling" />
-              {p.restricted && p.reviewer.role === "safety_lead" && p.reviewer.canSeeRestricted ? (
-                <ToolButton
-                  tool="release"
-                  classId={p.id}
-                  label="Release to reviewers"
-                  pendingLabel="Releasing"
-                  armedText="One more click lets super admins read this review, its transcript and its recording."
-                />
-              ) : null}
             </div>
-          </section>
+          </DeskSection>
 
-          <section className="nb-wrap mt-12">
-            <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Attendance and minutes</h2>
-            <dl className="mt-4 grid max-w-[62rem] gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Row label="teacher minutes" value={p.minutes.computed} />
+          <DeskSection id="attendance-h" title="Attendance and minutes">
+            <dl className="card grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+              <Row label="Teacher minutes" value={<span className="num text-[22px]">{p.minutes.computed}</span>} />
               <Row
-                label="without flagged students"
-                value={p.minutes.excluded.length ? `${p.minutes.withoutFlagged} (leaves out ${p.minutes.excluded.map((e) => `@${e.username ?? "?"}`).join(", ")})` : "nobody flagged"}
+                label="Without flagged students"
+                value={p.minutes.excluded.length ? `${p.minutes.withoutFlagged} (leaves out ${p.minutes.excluded.map((e) => `@${e.username ?? "?"}`).join(", ")})` : "Nobody flagged"}
               />
-              <Row label="one-on-one minutes" value={p.minutes.oneOnOne} />
+              <Row label="One-on-one minutes" value={<span className="num text-[22px]">{p.minutes.oneOnOne}</span>} />
               <Row
-                label="camera / screen share"
+                label="Camera and screen share"
                 value={
                   [...p.minutes.camera.map((c) => `camera @${c.username ?? "?"} ${c.minutes}`), ...p.minutes.screenshare.map((c) => `screen @${c.username ?? "?"} ${c.minutes}`)].join(", ") ||
-                  "none"
+                  "None"
                 }
               />
             </dl>
             {p.attendance.length === 0 ? (
-              <p className="nb-hint mt-4">Nobody joined.</p>
+              <EmptyState title="Nobody joined" className="mt-4" />
             ) : (
-              <div className="nb-scroll mt-4 max-w-[62rem] overflow-x-auto">
-                <table className="nb-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">username</th>
-                      <th scope="col">role</th>
-                      <th scope="col">age</th>
-                      <th scope="col">parent email</th>
-                      <th scope="col">account</th>
-                      <th scope="col">joined</th>
-                      <th scope="col">left</th>
-                      <th scope="col">min</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {p.attendance.map((a, i) => (
-                      <tr key={`${a.userId}-${i}`}>
-                        <td>{a.username ? `@${a.username}` : "a deleted account"}</td>
-                        <td>{a.role}</td>
-                        <td>{a.ageBand ?? (a.role === "staff" ? "staff" : "unknown")}</td>
-                        <td className="break-all">
-                          {a.parentEmail ? (
-                            <a href={`mailto:${a.parentEmail}`} className="nb-link">
-                              {a.parentEmail}
-                            </a>
-                          ) : a.role === "student" ? (
-                            "none on file"
-                          ) : (
-                            ""
-                          )}
-                        </td>
-                        <td>{a.accountAgeDays != null ? `${a.accountAgeDays} days` : "?"}</td>
-                        <td className="whitespace-nowrap">{pacificTime(a.joinedAt)}</td>
-                        <td className="whitespace-nowrap">{a.leftAt ? pacificTime(a.leftAt) : "still in"}</td>
-                        <td className="tabular-nums">{a.minutes}</td>
+              <div className="card card--flush mt-4">
+                <div className="scroll-x">
+                  <table className="table table--boxed">
+                    <thead>
+                      <tr>
+                        <th scope="col">Username</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Age</th>
+                        <th scope="col">Parent email</th>
+                        <th scope="col">Account</th>
+                        <th scope="col">Joined</th>
+                        <th scope="col">Left</th>
+                        <th scope="col" className="num-col">Min</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {p.attendance.map((a, i) => (
+                        <tr key={`${a.userId}-${i}`}>
+                          <td>{a.username ? `@${a.username}` : "a deleted account"}</td>
+                          <td>{a.role}</td>
+                          <td>{a.ageBand ?? (a.role === "staff" ? "staff" : "unknown")}</td>
+                          <td className="break-all">
+                            {a.parentEmail ? (
+                              <a href={`mailto:${a.parentEmail}`} className="link">
+                                {a.parentEmail}
+                              </a>
+                            ) : a.role === "student" ? (
+                              "none on file"
+                            ) : (
+                              ""
+                            )}
+                          </td>
+                          <td>{a.accountAgeDays != null ? `${a.accountAgeDays} days` : "?"}</td>
+                          <td className="whitespace-nowrap">{pacificTime(a.joinedAt)}</td>
+                          <td className="whitespace-nowrap">{a.leftAt ? pacificTime(a.leftAt) : "still in"}</td>
+                          <td className="num-col tabular-nums">{a.minutes}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
-          </section>
+          </DeskSection>
 
-          <section className="nb-wrap mt-12">
-            <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Transcript and chat</h2>
-            <div className="mt-4">
-              <ClassRecord transcript={p.transcript} chat={p.chat} />
-            </div>
-          </section>
+          <DeskSection id="record-h" title="Transcript and chat">
+            <ClassRecord transcript={p.transcript} chat={p.chat} />
+          </DeskSection>
 
-          <section id="recording" className="nb-wrap mt-12 scroll-mt-24">
-            <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Recording</h2>
-            {p.recordings.length === 0 ? (
-              <p className="nb-hint mt-3">No session was recorded.</p>
-            ) : (
-              <ul className="mt-4 grid max-w-[62rem] gap-6">
-                {p.recordings.map((s, i) => (
-                  <li key={s.sessionId}>
-                    <p className="nb-slug">
-                      session {i + 1}
-                      {s.expiresAt ? ` / link good until ${pacificTime(s.expiresAt)}` : ""}
-                    </p>
-                    {s.url ? (
-                      <video controls preload="none" src={s.url} className="mt-2 w-full max-w-[48rem] border-2 border-ink bg-ink" />
-                    ) : (
-                      <p className="nb-hint mt-2">
-                        {s.expiresAt ? "Cloudflare deleted this recording after 7 days." : "The recording hasn't uploaded yet."}{" "}
-                        {p.holds ? (
-                          <>
-                            A copy may be held:{" "}
-                            <Link href="/admin/classes/holds" className="nb-link">
-                              open the holds
-                            </Link>
-                            .
-                          </>
-                        ) : null}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="mt-6">
-              <HoldForm classId={p.id} held={p.holds} />
+          <section id="recording" aria-labelledby="recording-h" className="mt-16 lg:mt-20">
+            <h2 id="recording-h" className="h3">
+              Recording
+            </h2>
+            <div className="card mt-6">
+              {p.recordings.length === 0 ? (
+                <EmptyState title="No session was recorded" />
+              ) : (
+                <ul className="grid gap-8">
+                  {p.recordings.map((s, i) => (
+                    <li key={s.sessionId}>
+                      <Meta>
+                        <span className="font-medium text-[var(--text)]">Session {i + 1}</span>
+                        {s.expiresAt ? <span>Link good until {pacificTime(s.expiresAt)}</span> : null}
+                      </Meta>
+                      {s.url ? (
+                        <video controls preload="none" src={s.url} className="mt-3 w-full max-w-[48rem] rounded-m bg-ink" />
+                      ) : (
+                        <p className="small mt-2">
+                          {s.expiresAt ? "Cloudflare deleted this recording after 7 days." : "The recording hasn't uploaded yet."}{" "}
+                          {p.holds ? (
+                            <>
+                              A copy may be held:{" "}
+                              <Link href="/admin/classes/holds" className="link">
+                                open the holds
+                              </Link>
+                              .
+                            </>
+                          ) : null}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-8 border-t border-line pt-6">
+                <HoldForm classId={p.id} held={p.holds} />
+              </div>
             </div>
           </section>
 
           {p.events.length ? (
-            <section className="nb-wrap mt-12">
-              <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">What happened</h2>
-              <ul className="mt-3 max-w-[62rem]">
+            <DeskSection id="events-h" title="What happened">
+              <ul className="card card--flush divide-y divide-line">
                 {p.events.map((e, i) => (
-                  <li key={`${e.at}-${i}`} className="nb-hair py-2 text-[0.93rem] first:border-t-0">
-                    <span className="nb-slug mr-2">{pacificTime(e.at)}</span>
-                    {e.kind.replace(/_/g, " ")}
-                    {e.actorUsername ? ` by @${e.actorUsername}` : ""}
+                  <li key={`${e.at}-${i}`} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 px-[var(--card-pad)] py-3 text-[15px]">
+                    <span className="shrink-0 text-[14px] tabular-nums text-muted">{pacificTime(e.at)}</span>
+                    <span>
+                      {word(e.kind)}
+                      {e.actorUsername ? ` by @${e.actorUsername}` : ""}
+                    </span>
                   </li>
                 ))}
               </ul>
-            </section>
+            </DeskSection>
           ) : null}
         </>
       )}
 
-      <section className="nb-wrap mt-12">
-        <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Reports about this class</h2>
+      <DeskSection id="reports-h" title="Reports about this class" count={p.reports.length}>
         {p.reports.length === 0 ? (
-          <p className="nb-hint mt-3">None.</p>
+          <EmptyState title="No reports" />
         ) : (
-          <ul className="mt-3 max-w-[62rem]">
-            {p.reports.map((r) => (
-              <li key={r.id} className="nb-hair py-2.5 text-[0.95rem] first:border-t-0">
-                <span className="nb-tag mr-2">{r.status}</span>
-                about {r.reportedUsername ? `@${r.reportedUsername}` : "someone"}: {REASON_WORD[r.reason] ?? r.reason}
-                <span className="nb-slug ml-2">{pacificTime(r.createdAt)}</span>
-                {r.details ? (
-                  <span className="mt-1 block whitespace-pre-wrap text-[0.9rem] text-graphite">They wrote: {r.details}</span>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-        {p.reports.length ? (
-          <p className="mt-3">
-            <Link href="/admin/reports" className="nb-link">
-              Answer them on the reports desk
-            </Link>
-          </p>
-        ) : null}
-      </section>
-
-      <section className="nb-wrap mt-14 border-t-2 border-ink pt-[clamp(2rem,4vw,3rem)]">
-        <h2 className="text-[clamp(1.4rem,1.05rem+1.2vw,2.1rem)]">Decision</h2>
-        {decided ? (
-          <div className="nb-note mt-4 max-w-xl">
-            <p>
-              {p.status === "approved" ? `Approved, ${p.decision.creditedMinutes ?? 0} minutes credited` : "Rejected"}
-              {p.decision.decidedBy ? ` by @${p.decision.decidedBy}` : ""}
-              {p.decision.decidedAt ? `, ${pacificTime(p.decision.decidedAt)}` : ""}.
+          <>
+            <ul className="card card--flush divide-y divide-line">
+              {p.reports.map((r) => (
+                <li key={r.id} className="px-[var(--card-pad)] py-4 text-[15px]">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="chip">{word(r.status)}</span>
+                    <span>
+                      About {r.reportedUsername ? `@${r.reportedUsername}` : "someone"}: {REASON_WORD[r.reason] ?? r.reason}
+                    </span>
+                    <span className="text-[14px] tabular-nums text-muted">{pacificTime(r.createdAt)}</span>
+                  </span>
+                  {r.details ? (
+                    <span className="mt-1.5 block whitespace-pre-wrap text-[14px] text-muted">They wrote: {r.details}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3">
+              <Link href="/admin/reports" className="tlink tlink--go">
+                <span>Answer them on the reports desk</span>
+                <Arrow />
+              </Link>
             </p>
-            {p.decision.note ? <p className="mt-1 text-graphite">{p.decision.note}</p> : null}
-          </div>
-        ) : p.canDecide ? (
-          <div className="mt-4">
+          </>
+        )}
+      </DeskSection>
+
+      <DeskSection id="decision-h" title="Decision">
+        <div className="card">
+          {decided ? (
+            <div className="max-w-xl">
+              <p className="flex items-center gap-2.5 font-medium">
+                <Led on={p.status === "approved"} tone={p.status === "approved" ? "go" : "stop"} size="sm" />
+                <span>
+                  {p.status === "approved" ? `Approved, ${p.decision.creditedMinutes ?? 0} minutes credited` : "Rejected"}
+                  {p.decision.decidedBy ? ` by @${p.decision.decidedBy}` : ""}
+                  {p.decision.decidedAt ? `, ${pacificTime(p.decision.decidedAt)}` : ""}.
+                </span>
+              </p>
+              {p.decision.note ? <p className="mt-2 text-muted">{p.decision.note}</p> : null}
+            </div>
+          ) : p.canDecide ? (
             <DecisionForm
               classId={p.id}
               initial={decide}
@@ -414,13 +439,13 @@ export default async function ClassReviewPage({
               excluded={p.minutes.excluded.map((e) => `@${e.username ?? "?"}`).join(", ")}
               maxMinutes={p.durationMinutes + 45}
             />
-          </div>
-        ) : (
-          <p className="nb-hint mt-3">
-            {p.hidden ? HANDLING_LINE : p.status === "canceled" ? "This class was canceled." : "A class can be decided once it ends."}
-          </p>
-        )}
-      </section>
+          ) : (
+            <p className="small">
+              {p.hidden ? HANDLING_LINE : p.status === "canceled" ? "This class was canceled." : "A class can be decided once it ends."}
+            </p>
+          )}
+        </div>
+      </DeskSection>
     </div>
   );
 }

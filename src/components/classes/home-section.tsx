@@ -1,11 +1,15 @@
 import Link from "next/link";
 import type { ClassListing } from "@/lib/classes/types";
 import { HomeClassTime } from "@/components/classes/home-class-time";
-import { lengthLabel, seatsLabel, topicLine } from "@/components/classes/home-format";
+import { lengthLabel, seatsLabel } from "@/components/classes/home-format";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
+import { Arrow } from "@/components/ui/icons";
 
 /**
  * Live classes on the homepage (classes-design.md section 11): one line in
- * the hero and section 1a, between the hero and the 60-second tour.
+ * the hero and a section of its own.
  *
  * The page renders these only when homeClasses() (src/lib/classes/
  * static-pages.ts) returns a list, which it does only while classes are
@@ -17,118 +21,107 @@ import { lengthLabel, seatsLabel, topicLine } from "@/components/classes/home-fo
  * Server Components. The only client leaf is the time.
  */
 
-/**
- * Each card gets its own tilt and tape angle, the same rule as the
- * department wall: no two pieces on one screen straightened the same way.
- * Written out in full so Tailwind sees every class name.
- */
-const CARD = [
-  { tilt: "nb-tilt-2", tape: "left-[18px] rotate-[-3.6deg]" },
-  { tilt: "nb-tilt-3", tape: "right-[22%] rotate-[2.8deg]" },
-  { tilt: "nb-tilt-1", tape: "left-[30%] rotate-[-1.8deg]" },
-] as const;
-
-/** The hero's one line about classes, under the two buttons. */
+/** The hero's one line about classes, under its buttons. */
 export function HomeClassesHeroLine() {
   return (
     <p className="mt-4">
-      <Link href="/classes" className="nb-link inline-flex min-h-11 items-center text-[0.98rem]">
-        New: free live classes, taught by FRC students
+      <Link href="/classes" className="tlink">
+        <span>New: free live classes, taught by FRC students</span>
+        <Arrow />
       </Link>
     </p>
   );
 }
 
 /**
- * One class as a taped card. The dashboard's live classes card uses it too
- * (dashboard-classes.tsx), from the same cached, handle-free listing.
+ * One class as a whole-card tile. The dashboard's live classes section uses
+ * it too (dashboard-classes.tsx), from the same cached, handle-free listing.
+ * `i` is accepted for callers that pass it and has no visual effect.
  */
-export function HomeClassCard({ c, i }: { c: ClassListing; i: number }) {
-  const cell = CARD[i % CARD.length];
-  const topic = topicLine(c.topic);
+export function HomeClassCard({ c }: { c: ClassListing; i?: number }) {
   const live = c.status === "live";
+  const seats = seatsLabel(c.seats);
+  const topic = c.topic?.title.trim() || null;
   return (
     <li className="flex">
-      <Link
-        href={`/classes/${c.id}`}
-        className={`nb-box nb-lift ${cell.tilt} flex w-full flex-col p-[clamp(1rem,1.9vw,1.45rem)] no-underline`}
-      >
-        <span aria-hidden="true" className={`nb-tape -top-3 h-[21px] w-[74px] ${cell.tape}`} />
-        <p className="nb-slug flex flex-wrap items-center gap-x-2 gap-y-1">
+      <Link href={`/classes/${c.id}`} className="tile w-full min-h-[220px] gap-2">
+        <Arrow className="absolute right-5 top-[22px]" />
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-2 pr-8 text-[14px] font-medium">
           {live ? (
-            <span className="nb-tag" data-on="">
-              live now
-            </span>
+            <Badge variant="go">
+              <Led on pulse size="sm" />
+              Live now
+            </Badge>
           ) : null}
           <HomeClassTime iso={c.startsAt} />
-        </p>
-        <h3 className="mt-2 break-words">{c.title}</h3>
-        {topic ? <p className="nb-slug mt-2 break-words">{topic}</p> : null}
+        </span>
+        <h3 className="h3 mt-1 break-words">{c.title}</h3>
+        {topic ? <span className="small break-words">On {topic}</span> : null}
         {/* Never a handle here, even if a listing carried one: this page is
             cached and shared by everyone. */}
-        <p className="mb-3 mt-2 text-[0.92rem] leading-snug text-graphite">{c.teacherLabel}</p>
-        <div className="nb-hair mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pt-4">
-          <span className="nb-slug text-ink">
-            {lengthLabel(c.durationMinutes)} / {seatsLabel(c.seats)}
+        <span className="mt-auto flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-line pt-4">
+          <span className="text-[14px]">{c.teacherLabel}</span>
+          <span className="label">
+            {lengthLabel(c.durationMinutes)}, {seats === "full" ? "Full" : seats}
           </span>
-          <span className="nb-slug text-ink">{live ? "join" : "open"}</span>
-        </div>
+        </span>
       </Link>
     </li>
   );
 }
 
 /**
- * Section 1a. Up to three classes as cards, soonest first, or the empty state
- * when none is scheduled yet. Either way it ends with the two ways in: the
- * full list and teaching one.
+ * The homepage section. Up to three classes as tiles, soonest first, or the
+ * empty state when none is scheduled yet. Either way it ends with the two
+ * ways in: the full list and teaching one.
  */
 export function HomeClassesSection({ classes }: { classes: ClassListing[] }) {
   const empty = classes.length === 0;
   return (
-    <section id="classes" aria-labelledby="classes-heading" className="nb-rule">
-      <div className="nb-wrap py-[clamp(2.6rem,5vw,4.4rem)]">
-        <p className="nb-marker">live classes / free</p>
-        <h2 id="classes-heading" className="max-w-[18ch]">
-          Learn it live, from FRC students.
-        </h2>
-        <p className="nb-sub mt-4">
-          Free online classes on LearnFRC lessons, 15 to 90 minutes long, for
-          students 13 to 17 and taught by FRC students the same age. Every
-          class is recorded on video and reviewed, student cameras stay off,
-          and the class chat is filtered.
-        </p>
+    <section id="classes" aria-labelledby="classes-heading" className="section">
+      <div className="wrap">
+        <div className="sechead">
+          <h2 id="classes-heading" className="h2">
+            Free live classes, taught by FRC students
+          </h2>
+          <p className="lead">
+            Online classes on LearnFRC lessons, 15 to 90 minutes long, for
+            students 13 to 17. Every class is recorded and reviewed, student
+            cameras stay off, and the class chat is filtered.
+          </p>
+        </div>
 
         {empty ? (
-          <div className="nb-note mt-[clamp(1.4rem,3vw,2.2rem)] max-w-[40rem]">
-            <p className="text-[1.02rem] leading-relaxed">
-              The first classes are being scheduled. Want to teach one?
-            </p>
-          </div>
+          <EmptyState title="The first classes are being scheduled" className="max-w-[40rem]">
+            Want to teach one? Teachers are FRC students who&rsquo;ve finished a
+            full season.
+          </EmptyState>
         ) : (
-          <ul className="mt-[clamp(1.6rem,3.4vw,2.6rem)] grid list-none grid-cols-1 gap-[clamp(0.85rem,1.7vw,1.35rem)] p-0 md:grid-cols-3">
+          <ul className="grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-3 max-sm:gap-3">
             {classes.map((c, i) => (
               <HomeClassCard key={c.id} c={c} i={i} />
             ))}
           </ul>
         )}
 
-        <div className="mt-[clamp(1.4rem,2.8vw,2rem)] flex flex-wrap gap-3">
+        <div className="mt-10 flex flex-wrap gap-3">
           {empty ? (
             <>
-              <Link href="/apply/teach" className="nb-btn">
+              <Link href="/apply/teach" className="btn btn--go">
                 Teach a class
+                <Arrow />
               </Link>
-              <Link href="/classes" className="nb-btn-ghost">
+              <Link href="/classes" className="btn btn--line">
                 How classes work
               </Link>
             </>
           ) : (
             <>
-              <Link href="/classes" className="nb-btn">
+              <Link href="/classes" className="btn btn--go">
                 See all classes
+                <Arrow />
               </Link>
-              <Link href="/apply/teach" className="nb-btn-ghost">
+              <Link href="/apply/teach" className="btn btn--line">
                 Teach a class
               </Link>
             </>

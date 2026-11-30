@@ -55,9 +55,9 @@ export function LetterRequestForm({
 
   return (
     <form action={dispatch} className="mt-5">
-      <div className="grid max-w-[34rem] gap-4 sm:grid-cols-2">
-        <div className="nb-field">
-          <label className="nb-label" htmlFor={startId}>
+      <div className="grid max-w-[34rem] gap-5 sm:grid-cols-2">
+        <div className="field">
+          <label className="field-label" htmlFor={startId}>
             From
           </label>
           <input
@@ -71,11 +71,11 @@ export function LetterRequestForm({
             disabled={pending}
             aria-invalid={state?.field === "start" || undefined}
             aria-describedby={state?.field === "start" ? errorId : undefined}
-            className="nb-input"
+            className="input"
           />
         </div>
-        <div className="nb-field">
-          <label className="nb-label" htmlFor={endId}>
+        <div className="field">
+          <label className="field-label" htmlFor={endId}>
             To
           </label>
           <input
@@ -89,19 +89,22 @@ export function LetterRequestForm({
             disabled={pending}
             aria-invalid={state?.field === "end" || undefined}
             aria-describedby={state?.field === "end" ? errorId : undefined}
-            className="nb-input"
+            className="input"
           />
         </div>
       </div>
-      <p className="nb-hint mt-2 max-w-[60ch]">
+      <p className="hint mt-3 max-w-[60ch]">
         The school year so far, unless you change it. Dates are Pacific time, like
         every class time in our emails.
       </p>
 
-      <div className="mt-6" aria-live="polite">
-        <p className="nb-slug">what the letter would say</p>
+      <div className="frame mt-8" aria-live="polite">
+        <div className="frame__bar">
+          <b>What the letter would say</b>
+          <span>A preview</span>
+        </div>
         {inRange.length === 0 ? (
-          <p className="mt-2 max-w-[60ch] text-[0.95rem] leading-snug text-graphite">
+          <p className="frame__body max-w-[64ch] text-[15px] leading-[1.55] text-muted">
             No approved classes in those dates yet. A class counts once it&rsquo;s
             been reviewed and approved, with at least one student in the room,
             and it goes on one letter only, so classes already on a letter you
@@ -109,22 +112,22 @@ export function LetterRequestForm({
           </p>
         ) : (
           <>
-            <p className="nb-count mt-2 text-[clamp(1.6rem,1.2rem+1.4vw,2.2rem)]">
+            <p className="num num--l px-5 pt-6">
               {hoursAndMinutes(totals.totalMinutes)}
-              <small>
+              <span className="text-[15px] text-muted">
                 {" "}
                 across {totals.classCount} {totals.classCount === 1 ? "class" : "classes"}
-              </small>
+              </span>
             </p>
-            <div className="nb-scroll mt-3 max-w-[46rem]">
-              <table className="nb-table min-w-[30rem]">
+            <div className="scroll-x mt-4">
+              <table className="table table--boxed min-w-[30rem]">
                 <thead>
                   <tr>
-                    <th scope="col">date</th>
-                    <th scope="col">class</th>
-                    <th scope="col">topic</th>
-                    <th scope="col" className="text-right">
-                      minutes
+                    <th scope="col">Date</th>
+                    <th scope="col">Class</th>
+                    <th scope="col">Topic</th>
+                    <th scope="col" className="num-col">
+                      Minutes
                     </th>
                   </tr>
                 </thead>
@@ -133,8 +136,8 @@ export function LetterRequestForm({
                     <tr key={c.classId}>
                       <td className="whitespace-nowrap">{shortDate(c.date)}</td>
                       <td>{c.title}</td>
-                      <td className="text-graphite">{c.topic ?? ""}</td>
-                      <td className="text-right">{c.minutes}</td>
+                      <td className="text-muted">{c.topic ?? ""}</td>
+                      <td className="num-col">{c.minutes}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -146,17 +149,17 @@ export function LetterRequestForm({
 
       <div aria-live="polite">
         {state?.error ? (
-          <p id={errorId} className="nb-error mt-4">
+          <p id={errorId} className="error mt-4">
             {state.error}
           </p>
         ) : null}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <button type="submit" disabled={!canSend} aria-busy={pending} className="nb-btn">
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <button type="submit" disabled={!canSend} aria-busy={pending} className="btn btn--go">
           {pending ? "Sending" : "Request the letter"}
         </button>
-        <p className="nb-hint max-w-[44ch]">
+        <p className="hint max-w-[44ch]">
           {full
             ? `You have ${openRequests} requests waiting. ${signerName} answers them before you can ask again.`
             : `${signerName} reviews it and signs it. Nothing is issued until then.`}

@@ -9,6 +9,7 @@ import {
   type ProfileState,
 } from "@/app/actions/profile";
 import { Avatar } from "@/components/ui/avatar";
+import { Led } from "@/components/ui/led";
 import { isApplePrivateRelayEmail } from "@/lib/auth-providers";
 import { dropAllTeachDrafts } from "@/lib/classes/teach-draft";
 import type { Profile } from "@/lib/types";
@@ -27,18 +28,11 @@ const BIO_MAX = 500;
 /**
  * The profile form: the one place a member edits their own record.
  *
- * Rebuilt on `nb-field` / `nb-label` / `nb-input` / `nb-hint` directly rather
- * than through the shared Input and Button wrappers, for the same reason
- * ReportForm is: this is the binder's own paperwork, and it should be drawn by
- * the binder's rules instead of inheriting whatever a wrapper decides a
- * "variant" means.
- *
- * Two things are gone on purpose. The staggered entrance, because a settings
- * form that choreographs itself on every load is motion with nothing to say,
- * and it delayed the fields the visit exists to reach. And the icons parked
- * inside each input, because the notebook has no icon language: a label above
- * the field says what the field is, and a pictogram next to it says it again,
- * worse.
+ * Pit Lane fields (`.field`, `.field-label`, `.input`, `.hint`): the label
+ * above, the hint under, the error in red at the top where the save comes
+ * back. No icons parked inside inputs and no entrance animation: a settings
+ * form that choreographs itself on every load delays the fields the visit
+ * exists to reach.
  *
  * Everything that talks to the server is untouched: the same action, the same
  * field names, the same validation, the same success toast.
@@ -47,6 +41,9 @@ const BIO_MAX = 500;
  * (src/lib/app/avatar.ts), so the strip above the form previews the initials.
  * While an old photo link is still stored (`storedPhotoLink`), a box deletes
  * it with the next save.
+ *
+ * The delete step is its own export, `DangerZone`, so the settings page can
+ * put it last, under the session card, instead of inside the profile card.
  */
 export function SettingsForm({
   profile,
@@ -81,44 +78,43 @@ export function SettingsForm({
   }, [state?.success]);
 
   return (
-    <>
-      <form action={formAction} className="flex flex-col gap-5">
+    <form action={formAction} className="grid gap-5">
         {/* ---- what the rest of the site will see ---------------------- */}
-        <div className="nb-hair flex items-center gap-4 pt-4">
+        <div className="well flex items-center gap-4">
           <Avatar
             name={fullName || username || email}
             seed={username || email || undefined}
-            className="h-14 w-14 shrink-0 text-[1.05rem]"
+            className="h-12 w-12 shrink-0 bg-surface text-[15px]"
           />
           <div className="min-w-0">
-            <p className="nb-slug">how you appear</p>
-            <p className="mt-1 truncate font-semibold">
-              {username ? `@${username}` : "no username yet"}
+            <p className="label">How you appear to everyone else</p>
+            <p className="mt-0.5 truncate font-medium">
+              {username ? `@${username}` : "No username yet"}
             </p>
           </div>
         </div>
 
-        {/* Server-side validation failure. A stamped correction, not a red
-            panel: this palette has no red, and the heavy ink bar carries the
-            same weight through a greyscale photocopy. */}
+        {/* Server-side validation failure, in red, where the save lands. */}
         {state?.error && (
-          <p role="alert" aria-live="assertive" className="nb-error">
+          <p
+            role="alert"
+            aria-live="assertive"
+            className="error rounded-[var(--r-m)] bg-stop-soft px-4 py-3"
+          >
             {state.error}
           </p>
         )}
 
         {state?.success && (
-          <p role="status" aria-live="polite" className="nb-note">
-            <span className="nb-slug">saved</span>
-            <span className="mt-1 block text-[0.95rem]">
-              Your public profile and presence are up to date.
-            </span>
+          <p role="status" aria-live="polite" className="well flex items-center gap-3 bg-go-soft">
+            <Led on />
+            <span>Saved. Your public profile and presence are up to date.</span>
           </p>
         )}
 
         {/* ---- identity ------------------------------------------------- */}
-        <div className="nb-field">
-          <label htmlFor="email" className="nb-label">
+        <div className="field">
+          <label htmlFor="email" className="field-label">
             Email
           </label>
           <input
@@ -128,9 +124,9 @@ export function SettingsForm({
             readOnly
             disabled
             aria-describedby="email-help"
-            className="nb-input"
+            className="input"
           />
-          <p id="email-help" className="nb-hint">
+          <p id="email-help" className="hint">
             {/* Sign in with Apple's "Hide My Email" gives a made-up address.
                 Saying where it goes stops it reading like a mistake. */}
             {isApplePrivateRelayEmail(email)
@@ -139,8 +135,8 @@ export function SettingsForm({
           </p>
         </div>
 
-        <div className="nb-field">
-          <label htmlFor="full_name" className="nb-label">
+        <div className="field">
+          <label htmlFor="full_name" className="field-label">
             Full name
           </label>
           <input
@@ -153,17 +149,17 @@ export function SettingsForm({
             onChange={(e) => setFullName(e.target.value)}
             disabled={isPending}
             aria-describedby="full-name-help"
-            className="nb-input"
+            className="input"
           />
-          <p id="full-name-help" className="nb-hint">
+          <p id="full-name-help" className="hint">
             Private. Used only on your certificate, never shown publicly.
             Everyone else sees your username.
           </p>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <div className="nb-field">
-            <label htmlFor="username" className="nb-label">
+          <div className="field">
+            <label htmlFor="username" className="field-label">
               Username
             </label>
             <input
@@ -189,17 +185,17 @@ export function SettingsForm({
               }
               aria-describedby="username-help"
               disabled={isPending}
-              className="nb-input"
+              className="input"
             />
-            <p id="username-help" className="nb-hint">
+            <p id="username-help" className="hint">
               Letters, numbers and underscores. Your public page is at
               /u/your-name.
             </p>
           </div>
 
-          <div className="nb-field">
-            <label htmlFor="team_number" className="nb-label">
-              FRC team number
+          <div className="field">
+            <label htmlFor="team_number" className="field-label">
+              FRC team number<span className="opt-tag"> (optional)</span>
             </label>
             <input
               id="team_number"
@@ -208,20 +204,20 @@ export function SettingsForm({
               inputMode="numeric"
               min={1}
               max={99999}
-              placeholder="254"
+              placeholder="5835"
               defaultValue={profile?.team_number ?? ""}
               aria-describedby="team-help"
               disabled={isPending}
-              className="nb-input"
+              className="input"
             />
-            <p id="team-help" className="nb-hint">
-              Optional. It groups you with teammates who entered the same number.
+            <p id="team-help" className="hint">
+              It groups you with teammates who entered the same number.
             </p>
           </div>
         </div>
 
-        <div className="nb-field">
-          <label htmlFor="role" className="nb-label">
+        <div className="field">
+          <label htmlFor="role" className="field-label">
             Role on your team
           </label>
           <select
@@ -229,7 +225,7 @@ export function SettingsForm({
             name="role"
             defaultValue={profile?.role ?? "student"}
             disabled={isPending}
-            className="nb-input nb-select"
+            className="input select"
           >
             {ROLES.map((r) => (
               <option key={r.value} value={r.value}>
@@ -239,12 +235,12 @@ export function SettingsForm({
           </select>
         </div>
 
-        <div className="nb-field">
+        <div className="field">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <label htmlFor="bio" className="nb-label">
+            <label htmlFor="bio" className="field-label">
               Bio
             </label>
-            <span id="bio-count" className="nb-slug tabular-nums">
+            <span id="bio-count" className="label tabular-nums">
               {bioLength} / {BIO_MAX}
             </span>
           </div>
@@ -258,9 +254,9 @@ export function SettingsForm({
             onChange={(e) => setBioLength(e.target.value.length)}
             aria-describedby="bio-count bio-help"
             disabled={isPending}
-            className="nb-input"
+            className="input"
           />
-          <p id="bio-help" className="nb-hint">
+          <p id="bio-help" className="hint">
             Shown on your public profile.
           </p>
         </div>
@@ -269,19 +265,19 @@ export function SettingsForm({
             reminder box at signup. Saving with it ticked deletes the link,
             and the row goes away when the page refreshes. */}
         {storedPhotoLink && (
-          <div className="nb-field">
-            <p className="nb-label">Old profile photo</p>
-            <label className="flex cursor-pointer items-start gap-3 text-[0.95rem] leading-snug">
+          <div className="field">
+            <p className="field-label">Old profile photo</p>
+            <label className="choice">
               <input
                 type="checkbox"
                 name="delete_photo_link"
                 disabled={isPending}
                 aria-describedby="photo-help"
-                className="mt-0.5 size-4 shrink-0"
+                className="check"
               />
               <span>Delete the photo link saved on my account</span>
             </label>
-            <p id="photo-help" className="nb-hint">
+            <p id="photo-help" className="hint">
               It came from Google sign-in, or was typed in here in the past.
               Profile pictures are initials only, so LearnFRC doesn&rsquo;t show
               it anywhere. Tick this and save to delete it.
@@ -289,32 +285,26 @@ export function SettingsForm({
           </div>
         )}
 
-        <div className="pt-1">
+        <div className="border-t border-line pt-5">
           <button
             type="submit"
             disabled={isPending}
             aria-busy={isPending}
-            className="nb-btn w-full sm:w-auto"
+            className="btn btn--go w-full sm:w-auto"
           >
             {isPending ? "Saving" : "Save changes"}
           </button>
         </div>
       </form>
-
-      <DangerZone />
-    </>
   );
 }
 
 /**
  * Account deletion. Kept behind a typed confirmation because it takes the
  * profile, the progress, the XP and the bookmarks with it and there is no undo.
- *
- * There is no red in this palette, so severity is carried the way `nb-error`
- * carries it: a heavier ink edge, which survives being photocopied in grey
- * where a hue would not.
+ * The only red on the settings page: red is for destructive actions.
  */
-function DangerZone() {
+export function DangerZone() {
   const [confirming, setConfirming] = React.useState(false);
   const [text, setText] = React.useState("");
   const [pending, startTransition] = React.useTransition();
@@ -331,17 +321,13 @@ function DangerZone() {
   };
 
   return (
-    <section
-      aria-labelledby="danger"
-      className="nb-box mt-10 border-[3px] p-[clamp(1.1rem,2.4vw,1.6rem)]"
-    >
-      <p className="nb-slug">account / permanent</p>
-      <h3 id="danger" className="mt-2">
+    <section aria-labelledby="danger" className="card">
+      <h2 id="danger" className="h3">
         Delete this account
-      </h3>
-      <p className="mt-2 max-w-[56ch] text-[0.95rem] leading-relaxed text-graphite">
+      </h2>
+      <p className="mt-2 max-w-[56ch] text-muted">
         This removes your profile, your progress, your XP and your bookmarks.
-        Certificates you have already downloaded stay on your machine, but
+        Certificates you&rsquo;ve already downloaded stay on your computer, but
         nothing here can be restored.
       </p>
 
@@ -349,14 +335,14 @@ function DangerZone() {
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className="nb-btn-ghost mt-5 border-[3px]"
+          className="btn btn--danger mt-5"
         >
           Delete my account
         </button>
       ) : (
-        <div className="nb-hair mt-5 flex flex-col gap-4 pt-5">
-          <div className="nb-field max-w-xs">
-            <label htmlFor="confirm-delete" className="nb-label">
+        <div className="mt-5 grid gap-4 border-t border-line pt-5">
+          <div className="field max-w-xs">
+            <label htmlFor="confirm-delete" className="field-label">
               Type DELETE to confirm
             </label>
             <input
@@ -367,7 +353,7 @@ function DangerZone() {
               autoComplete="off"
               autoCapitalize="characters"
               disabled={pending}
-              className="nb-input font-mono"
+              className="input font-code"
             />
           </div>
           <div className="flex flex-wrap gap-3">
@@ -376,7 +362,7 @@ function DangerZone() {
               onClick={onDelete}
               disabled={pending || text !== "DELETE"}
               aria-busy={pending}
-              className="nb-btn-ghost border-[3px]"
+              className="btn btn--danger"
             >
               {pending ? "Deleting" : "Permanently delete"}
             </button>
@@ -387,7 +373,7 @@ function DangerZone() {
                 setText("");
               }}
               disabled={pending}
-              className="nb-btn-ghost"
+              className="btn btn--line"
             >
               Keep my account
             </button>

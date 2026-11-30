@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
  * The week's count, written the way a count is written on paper: the figure
  * first, the trough under it, the window named beneath.
  *
- * It used to be a segmented SVG dial. The binder has one radius system and no
+ * It used to be a segmented SVG dial. This system has one radius scale and no
  * circles outside an avatar, and a five-unit total is a figure, not an arc: a
  * reader gets "2 of 5" faster from two characters than from a gauge they have
  * to estimate. The meter stays because it is the fastest read of "how much is
@@ -31,7 +31,7 @@ export function WeekRing({
   label?: string;
   /**
    * Accepted for compatibility with callers that still describe the old dial
-   * (`size`, `stroke`, `from`, `to`). The binder draws one shape at one scale
+   * (`size`, `stroke`, `from`, `to`). This draws one shape at one scale
    * in one accent, so all four are ignored.
    */
   size?: number;
@@ -46,16 +46,16 @@ export function WeekRing({
 
   return (
     <div className={cn("min-w-[8.5rem]", className)}>
-      <p className="font-mono text-[clamp(2.4rem,1.6rem+2.4vw,3.4rem)] font-bold leading-none tabular-nums text-[var(--blue)]">
+      <p className="num num--xl">
         {filled}
-        <span className="text-graphite">/{safeGoal}</span>
+        <span className="text-[18px] text-muted"> of {safeGoal}</span>
       </p>
 
-      <span className="nb-meter mt-3 block">
-        <span className="nb-meter-bar" style={{ width: `${pct}%` }} />
+      <span className="meter mt-3 block" aria-hidden="true">
+        <span className="meter__bar" style={{ width: `${pct}%` }} />
       </span>
 
-      {label && <p className="nb-slug mt-2">{label}</p>}
+      {label && <p className="label mt-2.5">{label}</p>}
     </div>
   );
 }

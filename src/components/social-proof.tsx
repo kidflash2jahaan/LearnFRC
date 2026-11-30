@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { unstable_cache } from "next/cache";
 import { getSocialProofStats as fetchSocialProofStats } from "@/lib/social-proof-stats";
 import { LiveStats } from "@/components/live-stat";
-import { LISTED_TEAMS, TEAM_QUOTES } from "@/lib/team-quotes";
+import { TEAM_QUOTES } from "@/lib/team-quotes";
+import { cn } from "@/lib/utils";
 
 // 24 hours, matching CATALOG_TTL in src/lib/queries.ts. This is deliberately
 // NOT shorter than the rest of the home page's data.
@@ -32,107 +32,44 @@ const getSocialProofStats = unstable_cache(
   { revalidate: SOCIAL_PROOF_TTL, tags: ["social-proof"] }
 );
 
-/** Four angles, so no two cards on the wall were straightened the same. */
-const TILT = ["nb-tilt-2", "nb-tilt-3", "nb-tilt-1", "nb-tilt-4"] as const;
-
 /**
- * Home page social proof.
+ * Home page social proof, in the account section: one plain sentence of
+ * counts read out of the database (LiveStats keeps it current after paint),
+ * and any real team quote once one has arrived.
  *
- * Two halves, both of which have to be true:
- *  - the teams in LISTED_TEAMS, who each gave written permission to be named,
- *    described only as far as that permission goes;
- *  - three aggregates read out of the database at build/revalidate time.
- *
- * Quotes come from TEAM_QUOTES and render only when it has entries. See that
- * file before adding anything to either array.
- *
- * The team number is set as a stamp, in the mono face every other identifier on
- * this site uses, on its own small card. That is the whole visual claim being
- * made: a number, and one sentence describing exactly what that team agreed to.
- * Nothing here is allowed to look like a logo wall.
+ * The site names only team 5835 now (docs/DESIGN.md), so the LISTED_TEAMS
+ * line no longer renders here; src/lib/team-quotes.ts still holds the list.
+ * Quotes render only when TEAM_QUOTES has entries. Read that file before
+ * adding anything to it.
  */
-export async function SocialProof() {
+export async function SocialProof({ className }: { className?: string }) {
   // Never let a stats read take the home page down, and never render a zero:
   // "0 learners" would be worse than showing no numbers at all.
   const stats = await getSocialProofStats().catch(() => null);
   const showStats = stats !== null && stats.learners > 0;
 
+  if (!showStats && TEAM_QUOTES.length === 0) return null;
+
   return (
-    <section className="nb-wrap py-[clamp(2.6rem,5vw,4.4rem)]">
-      <p className="nb-marker">who uses it</p>
-      <h2>Who is actually using this</h2>
-      <p className="nb-sub mt-4">
-        It&rsquo;s a fair thing to ask about a site one student built.
-        Here&rsquo;s what I can back up: every team named below said yes in
-        writing, and every number is counted straight from the database.
-      </p>
-
-      {/* A team appears here only after it has said yes in writing, and only
-          with the claim it actually agreed to. */}
-      <ul className="mt-8 flex flex-col gap-5">
-        {LISTED_TEAMS.map((t, i) => (
-          <li key={t.team}>
-            {/* MOTION: a taped card straightens on arrival, the same rule the
-                department wall above it runs on. */}
-            <div className={`nb-box nb-straighten ${TILT[i % TILT.length]} p-[clamp(1.2rem,2.6vw,1.8rem)]`}>
-              <span className="nb-tape -top-3 left-[12%] rotate-[-3.8deg]" aria-hidden="true" />
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-                <span
-                  aria-hidden="true"
-                  className="nb-box-sm grid h-16 w-16 shrink-0 place-items-center font-mono text-xl font-bold tabular-nums"
-                >
-                  {t.team}
-                </span>
-                <div className="min-w-0">
-                  <p className="nb-slug">team / {t.team}</p>
-                  <h3 className="mt-1.5">
-                    Team {t.team} {t.use}
-                  </h3>
-                  <p className="mt-3 max-w-[60ch] text-[0.95rem] leading-relaxed text-graphite">
-                    They gave written permission to be listed here, and
-                    that&rsquo;s the whole claim. I&rsquo;m not stretching it
-                    into anything bigger. If your team is happy to be listed
-                    too,{" "}
-                    <Link href="/contact" className="nb-link">
-                      send me a message
-                    </Link>
-                    .
-                  </p>
-                </div>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      {showStats && (
-        <>
-          <LiveStats initial={stats} />
-          <p className="nb-hint mt-4 max-w-[62ch]">
-            These come out of the database when the page rebuilds, not from
-            anything I type in by hand. The team count is how many different FRC
-            team numbers people have put on their profiles, so it&rsquo;s teams
-            with at least one account here.
-          </p>
-        </>
-      )}
+    <div className={cn("grid gap-4", className)}>
+      {showStats ? <LiveStats initial={stats} /> : null}
 
       {/* Quotes render only when a real one has arrived. Nothing here is ever
           written by me or by an AI. See src/lib/team-quotes.ts. */}
-      {TEAM_QUOTES.length > 0 && (
-        <ul className="mt-6 flex flex-col gap-4">
+      {TEAM_QUOTES.length > 0 ? (
+        <ul className="grid max-w-[64ch] gap-3">
           {TEAM_QUOTES.map((q) => (
             <li key={q.team}>
-              <figure className="nb-note">
-                <blockquote className="text-pretty text-[1.05rem] leading-relaxed">
+              <figure className="well">
+                <blockquote className="text-pretty text-[17px] leading-relaxed text-[var(--text)]">
                   {q.quote}
                 </blockquote>
-                <figcaption className="nb-slug mt-3">{q.attribution}</figcaption>
+                <figcaption className="label mt-2.5">{q.attribution}</figcaption>
               </figure>
             </li>
           ))}
         </ul>
-      )}
-    </section>
+      ) : null}
+    </div>
   );
 }

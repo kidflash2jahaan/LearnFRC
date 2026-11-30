@@ -15,9 +15,8 @@ import { usePathname } from "next/navigation";
 /*  404, so we return 404 and let the reader choose.                     */
 /*                                                                       */
 /*  The matching below is untouched. Only the presentation is new: the   */
-/*  suggestions are rows in an nb-surface list, each one labelled with   */
-/*  the mono slug of where it lives, because that is how anything in     */
-/*  this binder says which drawer it came out of.                        */
+/*  suggestions are rows in a white card, each one saying whether it is  */
+/*  a department or a lesson.                                            */
 /* ==================================================================== */
 
 type Dept = { slug: string; name: string; tagline: string | null };
@@ -95,12 +94,12 @@ export function RouteRecovery() {
           ...(data.departments ?? []).map((d) => ({
             href: `/guides/${d.slug}`,
             title: d.name,
-            context: `dept / ${d.slug}`,
+            context: "Department",
           })),
           ...(data.lessons ?? []).map((l) => ({
             href: `/guides/${l.deptSlug}/${l.moduleSlug}/${l.slug}`,
             title: l.title,
-            context: `lesson / ${l.deptSlug}`,
+            context: `Lesson in ${l.deptName}`,
           })),
         ];
 
@@ -128,18 +127,14 @@ export function RouteRecovery() {
   return (
     <div className="mt-8 w-full text-left">
       {suggestions.length > 0 && (
-        <div className="nb-surface overflow-hidden">
-          <p className="nb-slug border-b-2 border-ink px-4 py-2.5">
-            closest sheets in the binder
-          </p>
-          <ul>
+        <div className="card card--flush">
+          <p className="label border-b border-[var(--line)] px-5 py-3">Closest pages on the site</p>
+          <ul className="p-1.5">
             {suggestions.map((s) => (
               <li key={s.href}>
-                <Link href={s.href} className="nb-menu-item flex-col items-start gap-0.5 py-2.5">
-                  <span className="nb-slug">{s.context}</span>
-                  <span className="w-full truncate text-[0.95rem] font-semibold">
-                    {s.title}
-                  </span>
+                <Link href={s.href} className="menu-item min-h-14 flex-col items-start justify-center gap-0.5 py-2">
+                  <span className="w-full truncate text-[15.5px] font-medium">{s.title}</span>
+                  <span className="small w-full truncate">{s.context}</span>
                 </Link>
               </li>
             ))}
@@ -150,10 +145,10 @@ export function RouteRecovery() {
       <button
         type="button"
         onClick={openSearch}
-        className="nb-btn-ghost nb-btn-sm mt-4"
+        className="tlink mt-3"
       >
-        Search every lesson
-        <span className="nb-slug font-bold text-ink">⌘K</span>
+        <span>Search every lesson</span>
+        <kbd aria-hidden="true">&#8984;K</kbd>
       </button>
     </div>
   );

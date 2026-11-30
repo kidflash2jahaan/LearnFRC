@@ -24,8 +24,8 @@ const HIDDEN_ON = ["/settings", "/unsubscribe", "/login", "/signup", "/auth"];
  * or a no (the answer is recorded as email_choice_at; /api/me stops sending
  * `emailPrompt`).
  *
- * A card in the corner, not a modal: reading a lesson is never blocked to ask
- * about email. It sits at z-50, above the lesson page's z-40 sticky bar, which
+ * A floating card in the corner (the overlay shadow, because it floats over
+ * the page), not a modal: reading a lesson is never blocked to ask about email. It sits at z-50, above the lesson page's z-40 sticky bar, which
  * would otherwise cover its buttons. Its title is a paragraph, not a heading,
  * because it renders before <main> and would otherwise be every page's first
  * heading, ahead of the page's own h1.
@@ -104,21 +104,19 @@ export function EmailChoicePrompt({ show }: { show: boolean }) {
     <aside
       ref={cardRef}
       aria-labelledby="email-choice-title"
-      className="nb-box fixed inset-x-4 bottom-4 z-50 bg-[var(--card)] p-[clamp(1rem,2.4vw,1.4rem)] print:hidden sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-[24rem]"
+      className="card fixed inset-x-4 bottom-4 z-50 shadow-overlay print:hidden sm:inset-x-auto sm:bottom-5 sm:right-5 sm:w-[24rem]"
     >
-      <p className="nb-slug">email / your call</p>
       <p
         id="email-choice-title"
-        className="mt-1.5 text-[1.2rem] font-extrabold leading-tight tracking-[-0.02em]"
+        className="font-display text-[20px] font-medium leading-tight tracking-[-0.01em]"
       >
         Want reminder emails?
       </p>
-      <p className="mt-2 text-[0.95rem] leading-snug text-graphite">
+      <p className="small mt-2">
         Reminders are now off unless you turn them on. Say yes and we&rsquo;ll
         email you now and then about your next lesson, picked up from where
-        you left off.
-        You can change it any time in{" "}
-        <Link href="/settings#email" className="nb-link">
+        you left off. You can change it any time in{" "}
+        <Link href="/settings#email" className="link">
           Settings
         </Link>
         .
@@ -126,7 +124,7 @@ export function EmailChoicePrompt({ show }: { show: boolean }) {
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         <button
           type="button"
-          className="nb-btn nb-btn-sm"
+          className="btn btn--go btn--sm"
           disabled={isPending}
           onClick={() => answer(true)}
         >
@@ -134,7 +132,7 @@ export function EmailChoicePrompt({ show }: { show: boolean }) {
         </button>
         <button
           type="button"
-          className="nb-btn-ghost nb-btn-sm"
+          className="btn btn--line btn--sm"
           disabled={isPending}
           onClick={() => answer(false)}
         >
@@ -142,11 +140,11 @@ export function EmailChoicePrompt({ show }: { show: boolean }) {
         </button>
         <button
           type="button"
-          className="nb-navlink ml-auto text-[0.9rem]"
+          className="tlink tlink--muted ml-auto text-[14px]"
           disabled={isPending}
           onClick={askLater}
         >
-          Ask me later
+          <span>Ask me later</span>
         </button>
       </div>
     </aside>

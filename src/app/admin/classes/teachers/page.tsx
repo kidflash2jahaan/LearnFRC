@@ -10,6 +10,10 @@ import {
 } from "@/lib/app/class-teachers";
 import { PARENT_STEP_WORDS, TEACH_ANSWERS } from "@/lib/classes/teacher-rules";
 import { CollapsiblePanel } from "@/components/admin/collapsible-panel";
+import { AdminLocked, DeskHead, Meta, Said, sentence } from "@/components/admin/desk";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ArrowOut, Caret } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 import { DecisionControls } from "./_decision-controls";
 import { LetterNameControls, SuspendControls } from "./_teacher-controls";
 
@@ -64,22 +68,21 @@ function minutesWord(n: number): string {
 
 function Answer({ label, text, words }: { label: string; text: string; words?: number }) {
   return (
-    <div className="min-w-0">
-      <p className="nb-slug">
-        {label}
-        {words != null ? <span className="ml-2 font-bold text-ink">{words} words</span> : null}
-      </p>
-      <p className="mt-1 max-w-[68ch] break-words whitespace-pre-wrap text-[0.98rem] leading-snug">{text}</p>
-    </div>
+    <Said
+      label={sentence(label)}
+      extra={words != null ? <span className="font-medium text-[var(--text)] tabular-nums">{words} words</span> : null}
+    >
+      {text}
+    </Said>
   );
 }
 
-/** A group of answers under one slug. */
-function AnswerGroup({ slug, children }: { slug: string; children: ReactNode }) {
+/** A group of answers under one heading. */
+function AnswerGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 border-t border-dashed border-rule pt-3">
-      <p className="nb-slug font-bold text-ink">{slug}</p>
-      <div className="mt-2.5 grid gap-3.5">{children}</div>
+    <div className="min-w-0 border-t border-line pt-5">
+      <h4 className="h4">{title}</h4>
+      <div className="mt-4 grid gap-5">{children}</div>
     </div>
   );
 }
@@ -87,9 +90,12 @@ function AnswerGroup({ slug, children }: { slug: string; children: ReactNode }) 
 /** The scoring guide, folded above the list (spec section 5). */
 function HowToScore() {
   return (
-    <details className="nb-note mb-5 max-w-[72ch]">
-      <summary className="nb-slug cursor-pointer font-bold text-ink">how to score one</summary>
-      <div className="mt-3 grid gap-2.5 text-[0.95rem] leading-relaxed">
+    <details className="group well mb-6 max-w-[72ch]">
+      <summary className="disclosure min-h-11 gap-3">
+        How to score one
+        <Caret />
+      </summary>
+      <div className="mt-2 grid gap-2.5 pb-1 text-[15px] leading-relaxed">
         <p>
           Score four things 0 to 2. Experience: the events check out and their answer is specific. Explanation:
           the rookie explanation is correct and starts from what a rookie knows. Planning: one clear goal,
@@ -116,41 +122,43 @@ function HowToScore() {
  */
 function ExperienceCheck({ app }: { app: DeskTeacherApplication }) {
   return (
-    <div className="nb-note mt-3.5 max-w-[72ch]">
-      <p className="nb-slug font-bold text-ink">experience check</p>
+    <div className="well mt-5 max-w-[76ch]">
+      <h4 className="font-medium">Experience check</h4>
       {app.seasons.length ? (
-        <ul className="mt-2 grid gap-1.5">
+        <ul className="mt-3 grid gap-3">
           {app.seasons.map((s) => (
-            <li key={s.year} className="min-w-0 text-[0.95rem] leading-snug">
-              <span className="font-bold">
-                {s.year} / team {s.team}
+            <li key={s.year} className="min-w-0 text-[15px] leading-snug">
+              <span className="font-medium">
+                {s.year}, team {s.team}
               </span>
-              <span className="break-words"> / {s.events}</span>
-              <span className="nb-slug ml-2 inline-flex flex-wrap gap-x-3">
-                <a href={s.tbaUrl} className="nb-link" target="_blank" rel="noopener noreferrer">
-                  The Blue Alliance
+              <span className="break-words text-muted">: {s.events}</span>
+              <span className="mt-1 flex flex-wrap gap-x-5">
+                <a href={s.tbaUrl} className="tlink tlink--go nudge text-[14px]" target="_blank" rel="noopener noreferrer">
+                  <span>The Blue Alliance</span>
+                  <ArrowOut />
                 </a>
-                <a href={s.frcEventsUrl} className="nb-link" target="_blank" rel="noopener noreferrer">
-                  FRC Events
+                <a href={s.frcEventsUrl} className="tlink tlink--go nudge text-[14px]" target="_blank" rel="noopener noreferrer">
+                  <span>FRC Events</span>
+                  <ArrowOut />
                 </a>
               </span>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="mt-2 text-[0.95rem]">No seasons listed.</p>
+        <p className="mt-2">No seasons listed.</p>
       )}
       {app.flags.length ? (
-        <ul className="mt-3 grid gap-1">
+        <ul className="mt-4 flex flex-wrap gap-2">
           {app.flags.map((f) => (
-            <li key={f} className="nb-slug font-bold text-ink">
-              flag / {f}
+            <li key={f} className="chip chip--stop">
+              {sentence(f)}
             </li>
           ))}
         </ul>
       ) : null}
-      <p className="nb-slug mt-3">
-        reference /{" "}
+      <p className="mt-4">
+        <span className="label">Reference: </span>
         {app.referenceName || app.referenceEmail ? (
           <>
             {app.referenceName}
@@ -161,7 +169,7 @@ function ExperienceCheck({ app }: { app: DeskTeacherApplication }) {
                   // Encoded, so an address can't add a recipient or a header
                   // (the server also refuses URL characters in it).
                   href={`mailto:${encodeURIComponent(app.referenceEmail).replace(/%40/g, "@")}?subject=${encodeURIComponent("Checking a LearnFRC teacher application")}`}
-                  className="nb-link break-all"
+                  className="link break-all"
                 >
                   {app.referenceEmail}
                 </a>
@@ -181,90 +189,99 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
   const firstForm = app.formVersion == null;
   const years = [...app.seasons].map((s) => s.year).sort((a, b) => a - b);
   return (
-    <li className="nb-hair py-5 first:border-t-0 first:pt-0">
-      <p className="nb-slug flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="min-w-0 max-w-full truncate font-bold text-ink">
-          {app.username ? `@${app.username}` : "no username"}
+    <li className="py-8 first:pt-0 last:pb-0">
+      <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="min-w-0 max-w-full truncate text-[18px] font-medium">
+          {app.username ? `@${app.username}` : "No username"}
         </span>
-        <span className="whitespace-nowrap">age / {app.ageBand ?? "not answered"}</span>
-        <span className="whitespace-nowrap">{PARENT_STEP_WORDS[app.parentStep]}</span>
-        <span className="whitespace-nowrap">team / {app.teamNumber ?? "not given"}</span>
-        <span className="min-w-0 max-w-full truncate">role / {app.teamRoleLabel}</span>
-        <span className="whitespace-nowrap">came in {timeAgo(app.createdAt)}</span>
-        {firstForm ? <span className="nb-tag">first form: no season check</span> : null}
+        {firstForm ? <span className="chip chip--line">First form: no season check</span> : null}
       </p>
+      <Meta className="mt-1">
+        <span className="whitespace-nowrap">Age {app.ageBand ?? "not answered"}</span>
+        <span className="whitespace-nowrap">{sentence(PARENT_STEP_WORDS[app.parentStep])}</span>
+        <span className="whitespace-nowrap">Team {app.teamNumber ?? "not given"}</span>
+        <span className="min-w-0 max-w-full truncate">{app.teamRoleLabel}</span>
+        <span className="whitespace-nowrap">Came in {timeAgo(app.createdAt)}</span>
+      </Meta>
       {!firstForm ? (
-        <p className="nb-slug mt-1 min-w-0 break-words">
-          FRC / {app.seasons.length} {app.seasons.length === 1 ? "season" : "seasons"} ({years.join(", ")}) / team{" "}
+        <p className="small mt-1 min-w-0 break-words">
+          {app.seasons.length} FRC {app.seasons.length === 1 ? "season" : "seasons"} ({years.join(", ")}), team{" "}
           {app.seasons[0]?.team ?? "not given"}
-          {app.roles.length ? ` / ${app.roles.join(", ")}` : ""}
+          {app.roles.length ? `, ${app.roles.join(", ")}` : ""}
         </p>
       ) : null}
-      {app.parentSameNetwork ? (
-        <p className="nb-slug mt-1.5 font-bold text-ink">
-          parent OK / decided from the student&rsquo;s own network, which families and schools often share
-        </p>
-      ) : null}
-      {app.bioHasContact ? (
-        <p className="nb-slug mt-1.5 font-bold text-ink">
-          bio / has contact details (they&rsquo;ll be asked to remove them before scheduling)
-        </p>
-      ) : null}
-      {!app.codeCurrent ? (
-        <p className="nb-slug mt-1.5">
-          code / agreed to version {app.codeVersion}; they&rsquo;ll agree to the new one before scheduling
-        </p>
+      {app.parentSameNetwork || app.bioHasContact || !app.codeCurrent ? (
+        <ul className="mt-3 grid gap-1.5 text-[15px]">
+          {app.parentSameNetwork ? (
+            <li className="flex items-start gap-2.5">
+              <Led on tone="stop" size="sm" className="mt-[7px]" />
+              Parent OK decided from the student&rsquo;s own network, which families and schools often share
+            </li>
+          ) : null}
+          {app.bioHasContact ? (
+            <li className="flex items-start gap-2.5">
+              <Led on tone="stop" size="sm" className="mt-[7px]" />
+              Bio has contact details (they&rsquo;ll be asked to remove them before scheduling)
+            </li>
+          ) : null}
+          {!app.codeCurrent ? (
+            <li className="flex items-start gap-2.5 text-muted">
+              <Led size="sm" className="mt-[7px]" />
+              Agreed to code version {app.codeVersion}; they&rsquo;ll agree to the new one before scheduling
+            </li>
+          ) : null}
+        </ul>
       ) : null}
 
       {!firstForm ? <ExperienceCheck app={app} /> : null}
 
-      <div className="mt-3.5 grid gap-3.5">
+      <div className="mt-6 grid gap-5">
         <div className="min-w-0">
-          <p className="nb-slug">name for hours letters, locked on accept</p>
-          <p className="mt-1 text-[1.02rem] font-bold">{app.legalName}</p>
+          <p className="label">Name for hours letters, locked on accept</p>
+          <p className="mt-1 text-[18px] font-medium">{app.legalName}</p>
         </div>
 
         {firstForm ? (
           <>
-            <Answer label="topics they’d teach" text={app.topics} />
+            <Answer label={"Topics they’d teach"} text={app.topics} />
             {app.pickedTopics.length ? <PickedTopics app={app} /> : null}
             <Answer label="FRC experience" text={app.experience} />
-            <Answer label="how they’d teach one lesson" text={app.samplePlan} />
-            {app.availability ? <Answer label="availability" text={app.availability} /> : null}
+            <Answer label={"How they’d teach one lesson"} text={app.samplePlan} />
+            {app.availability ? <Answer label="Availability" text={app.availability} /> : null}
             {app.referenceName || app.referenceEmail ? (
               <Answer
-                label="adult reference"
+                label="Adult reference"
                 text={[app.referenceName, app.referenceEmail].filter(Boolean).join(", ")}
               />
             ) : null}
           </>
         ) : (
           <>
-            <AnswerGroup slug="experience">
-              {app.roles.length ? <Answer label="what they worked on" text={app.roles.join(", ")} /> : null}
+            <AnswerGroup title="Experience">
+              {app.roles.length ? <Answer label="What they worked on" text={app.roles.join(", ")} /> : null}
               <Answer
                 label={TEACH_ANSWERS.experience.label}
                 text={app.experience}
                 words={app.wordCounts.experience}
               />
-              {app.otherPrograms ? <Answer label="other robotics programs" text={app.otherPrograms} /> : null}
+              {app.otherPrograms ? <Answer label="Other robotics programs" text={app.otherPrograms} /> : null}
             </AnswerGroup>
 
-            <AnswerGroup slug="the lesson">
+            <AnswerGroup title="The lesson">
               {app.pickedTopics.length ? <PickedTopics app={app} /> : null}
               <div className="min-w-0">
-                <p className="nb-slug">sample lesson</p>
+                <p className="label">Sample lesson</p>
                 {app.sampleLesson ? (
-                  <p className="mt-1 text-[0.98rem]">
-                    <a href={app.sampleLesson.url} className="nb-link" target="_blank" rel="noopener noreferrer">
+                  <p className="mt-1 text-[16px]">
+                    <a href={app.sampleLesson.url} className="link" target="_blank" rel="noopener noreferrer">
                       {app.sampleLesson.title}
                     </a>
                     {app.sampleLesson.moduleTitle ? (
-                      <span className="nb-slug ml-2">in {app.sampleLesson.moduleTitle}</span>
+                      <span className="ml-2 text-[14px] text-muted">in {app.sampleLesson.moduleTitle}</span>
                     ) : null}
                   </p>
                 ) : (
-                  <p className="mt-1 text-[0.98rem]">That lesson is no longer on LearnFRC.</p>
+                  <p className="mt-1 text-[16px]">That lesson is no longer on LearnFRC.</p>
                 )}
               </div>
               {app.teachingSample ? (
@@ -277,11 +294,11 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
               <Answer label={TEACH_ANSWERS.samplePlan.label} text={app.samplePlan} words={app.wordCounts.samplePlan} />
             </AnswerGroup>
 
-            <AnswerGroup slug="two situations">
+            <AnswerGroup title="Two situations">
               {app.scenarioSafety ? (
                 <div className="min-w-0">
-                  <p className="nb-slug max-w-[68ch]">{TEACH_ANSWERS.scenarioSafety.situation}</p>
-                  <div className="mt-2">
+                  <p className="small max-w-[68ch]">{TEACH_ANSWERS.scenarioSafety.situation}</p>
+                  <div className="mt-3">
                     <Answer
                       label={TEACH_ANSWERS.scenarioSafety.label}
                       text={app.scenarioSafety}
@@ -292,8 +309,8 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
               ) : null}
               {app.scenarioTeaching ? (
                 <div className="min-w-0">
-                  <p className="nb-slug max-w-[68ch]">{TEACH_ANSWERS.scenarioTeaching.situation}</p>
-                  <div className="mt-2">
+                  <p className="small max-w-[68ch]">{TEACH_ANSWERS.scenarioTeaching.situation}</p>
+                  <div className="mt-3">
                     <Answer
                       label={TEACH_ANSWERS.scenarioTeaching.label}
                       text={app.scenarioTeaching}
@@ -304,14 +321,14 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
               ) : null}
             </AnswerGroup>
 
-            <AnswerGroup slug="practical">
+            <AnswerGroup title="Practical">
               {app.motivation ? (
                 <Answer label={TEACH_ANSWERS.motivation.label} text={app.motivation} words={app.wordCounts.motivation} />
               ) : null}
-              <Answer label="how often" text={app.teachOften ?? "not given"} />
-              {app.availability ? <Answer label="availability" text={app.availability} /> : null}
-              {app.codeQuestions ? <Answer label="about the teacher code" text={app.codeQuestions} /> : null}
-              <Answer label="wrote it themselves" text={app.ownWords ? "yes" : "no"} />
+              <Answer label="How often" text={app.teachOften ?? "not given"} />
+              {app.availability ? <Answer label="Availability" text={app.availability} /> : null}
+              {app.codeQuestions ? <Answer label="About the teacher code" text={app.codeQuestions} /> : null}
+              <Answer label="Wrote it themselves" text={app.ownWords ? "Yes" : "No"} />
             </AnswerGroup>
           </>
         )}
@@ -320,7 +337,7 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
       {canDecide ? (
         <DecisionControls id={app.id} handle={handle} legalName={app.legalName} canAccept={!firstForm} />
       ) : (
-        <p className="nb-hint mt-4">A super admin decides applications.</p>
+        <p className="small mt-6 border-t border-line pt-5">A super admin decides applications.</p>
       )}
     </li>
   );
@@ -329,11 +346,11 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
 function PickedTopics({ app }: { app: DeskTeacherApplication }) {
   return (
     <div className="min-w-0">
-      <p className="nb-slug">picked from LearnFRC</p>
-      <ul className="mt-1.5 flex flex-wrap gap-1.5">
+      <p className="label">Picked from LearnFRC</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
         {app.pickedTopics.map((t) => (
-          <li key={t.id} className="nb-tag">
-            {t.kind} / {t.title}
+          <li key={t.id} className="chip chip--line">
+            <span className="text-muted">{t.kind === "module" ? "Module" : "Lesson"}:</span> {t.title}
           </li>
         ))}
       </ul>
@@ -344,38 +361,38 @@ function PickedTopics({ app }: { app: DeskTeacherApplication }) {
 function TeacherEntry({ t, canDecide }: { t: DeskTeacher; canDecide: boolean }) {
   const handle = t.username ? `@${t.username}` : "this account";
   return (
-    <li className="nb-hair py-4 first:border-t-0 first:pt-0">
-      <div className="grid gap-x-8 gap-y-3.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+    <li className="py-5 first:pt-0 last:pb-0">
+      <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
         <div className="min-w-0">
-          <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1.5">
-            <span className="min-w-0 truncate text-[0.98rem] font-bold">
-              {t.username ? `@${t.username}` : "no username"}
+          <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+            <span className="min-w-0 truncate text-[17px] font-medium">
+              {t.username ? `@${t.username}` : "No username"}
             </span>
-            {t.suspendedAt ? <span className="nb-tag">suspended</span> : null}
-            {t.lettersBlocked ? <span className="nb-tag">no letters</span> : null}
-            {!t.codeCurrent ? <span className="nb-tag">old code</span> : null}
+            {t.suspendedAt ? <span className="chip chip--stop">Suspended</span> : null}
+            {t.lettersBlocked ? <span className="chip chip--line">No letters</span> : null}
+            {!t.codeCurrent ? <span className="chip chip--line">Old code</span> : null}
           </p>
-          <p className="nb-slug mt-1 flex min-w-0 flex-wrap gap-x-4 gap-y-1">
-            <span className="min-w-0 max-w-full truncate">letters / {t.letterName}</span>
-            <span className="whitespace-nowrap">age / {t.ageBand ?? "not answered"}</span>
-            <span className="whitespace-nowrap">since {utcDay(t.grantedAt)}</span>
-          </p>
-          <p className="nb-slug mt-1 flex min-w-0 flex-wrap gap-x-4 gap-y-1">
+          <Meta className="mt-1">
+            <span className="min-w-0 max-w-full truncate">Letters say {t.letterName}</span>
+            <span className="whitespace-nowrap">Age {t.ageBand ?? "not answered"}</span>
+            <span className="whitespace-nowrap">Since {utcDay(t.grantedAt)}</span>
+          </Meta>
+          <Meta className="mt-1">
             <span className="whitespace-nowrap">{t.upcomingClasses} upcoming</span>
             <span className="whitespace-nowrap">{t.totalClasses} classes</span>
             <span className="whitespace-nowrap">{t.approvedClasses} approved</span>
-            <span className="whitespace-nowrap font-bold text-ink">{minutesWord(t.approvedMinutes)} approved time</span>
-          </p>
+            <span className="whitespace-nowrap font-medium text-[var(--text)]">{minutesWord(t.approvedMinutes)} approved time</span>
+          </Meta>
           {t.letterNameChange ? (
-            <p className="nb-slug mt-1 max-w-[68ch] break-words">
-              name changed {utcDay(t.letterNameChange.at)}
-              {t.letterNameChange.note ? ` / ${t.letterNameChange.note}` : ""}
+            <p className="small mt-1 max-w-[68ch] break-words">
+              Name changed {utcDay(t.letterNameChange.at)}
+              {t.letterNameChange.note ? `: ${t.letterNameChange.note}` : ""}
             </p>
           ) : null}
           {t.suspendedAt ? (
-            <p className="nb-slug mt-1 max-w-[68ch] break-words">
-              suspended {utcDay(t.suspendedAt)}
-              {t.suspendedReason ? ` / ${t.suspendedReason}` : ""}
+            <p className="small mt-1 max-w-[68ch] break-words">
+              Suspended {utcDay(t.suspendedAt)}
+              {t.suspendedReason ? `: ${t.suspendedReason}` : ""}
             </p>
           ) : null}
           {canDecide ? <LetterNameControls userId={t.userId} handle={handle} current={t.letterName} /> : null}
@@ -388,20 +405,10 @@ function TeacherEntry({ t, canDecide }: { t: DeskTeacher; canDecide: boolean }) 
 
 function StaffOnly() {
   return (
-    <div className="nb-route nb-wrap flex min-h-[60dvh] items-center justify-center py-20">
-      <div className="nb-box nb-tilt-2 w-full max-w-lg p-[clamp(1.4rem,4vw,2.4rem)]">
-        <span className="nb-tape -top-3 left-[18%] rotate-[-3.2deg]" aria-hidden="true" />
-        <p className="nb-slug">access / class reviewers only</p>
-        <h1 className="mt-3 text-[clamp(1.9rem,1.3rem+2vw,2.8rem)]">This desk is for class reviewers.</h1>
-        <p className="mt-4 text-graphite">
-          Teacher applications are read by LearnFRC&rsquo;s super admins and the safety lead. Nothing is wrong
-          with your account.
-        </p>
-        <Link href="/" className="nb-btn mt-6">
-          Back to LearnFRC
-        </Link>
-      </div>
-    </div>
+    <AdminLocked title="This desk is for class reviewers" href="/" action="Back to LearnFRC">
+      Teacher applications are read by LearnFRC&rsquo;s super admins and the safety lead. Nothing is wrong
+      with your account.
+    </AdminLocked>
   );
 }
 
@@ -415,49 +422,43 @@ export default async function TeacherDeskPage() {
   const active = teachers.filter((t) => !t.suspendedAt).length;
 
   return (
-    <div className="nb-route pb-24">
-      <section className="nb-wrap pt-10 lg:pt-16">
-        <p className="nb-marker">sheet / classes / teachers</p>
-        <h1 className="text-[clamp(2.2rem,1rem+3.4vw,3.6rem)]">Who teaches live classes.</h1>
-        <p className="nb-lede mt-5 max-w-[60ch]">
+    <div className="wrap page">
+      <DeskHead
+        crumbs={[{ href: "/admin/classes", label: "Classes" }]}
+        current="Teachers"
+        title="Who teaches live classes"
+      >
+        <p className="lead">
           Applications from /apply/teach land here. Accepting copies the name they gave to the locked name on
           their hours letters. Suspending stops their teaching and cancels their upcoming classes; students
           are told only that the teacher can&rsquo;t teach it.
         </p>
-        <p className="nb-slug mt-4">
-          <Link href="/admin/classes" className="nb-link">
-            back to classes
-          </Link>
-        </p>
-      </section>
+      </DeskHead>
 
-      <section className="nb-wrap mt-12 lg:mt-16">
-        <p className="nb-marker">drawers / open one to read it</p>
-
+      <div className="mt-12 grid gap-4 lg:mt-16">
         <CollapsiblePanel
           title="Applications"
-          slug="drawer / applications"
           badge={pending.length > 0 ? `${pending.length} waiting` : undefined}
           defaultOpen={pending.length > 0}
         >
           {pending.length === 0 ? (
-            <p className="nb-slug py-2">
-              Nobody is waiting. Applications come in from{" "}
-              <Link href="/apply/teach" className="nb-link">
+            <EmptyState title="Nobody is waiting">
+              Applications come in from{" "}
+              <Link href="/apply/teach" className="link">
                 /apply/teach
               </Link>
               .
-            </p>
+            </EmptyState>
           ) : (
             <>
               <HowToScore />
-              <ul className="min-w-0">
+              <ul className="min-w-0 divide-y divide-line">
                 {pending.map((app) => (
                   <ApplicationEntry key={app.id} app={app} canDecide={canDecide} />
                 ))}
               </ul>
               {desk.pendingTruncated ? (
-                <p className="nb-hint mt-3">60 shown, which is the page size. More come up once you clear these.</p>
+                <p className="small mt-5">60 shown, which is the page size. More come up once you clear these.</p>
               ) : null}
             </>
           )}
@@ -465,14 +466,13 @@ export default async function TeacherDeskPage() {
 
         <CollapsiblePanel
           title="Teachers"
-          slug="drawer / teachers"
           badge={`${active} teaching${teachers.length > active ? `, ${teachers.length - active} suspended` : ""}`}
           defaultOpen={pending.length === 0 && teachers.length > 0}
         >
           {teachers.length === 0 ? (
-            <p className="nb-slug py-2">No teachers yet. Accepting an application adds them here.</p>
+            <EmptyState title="No teachers yet">Accepting an application adds them here.</EmptyState>
           ) : (
-            <ul className="min-w-0">
+            <ul className="min-w-0 divide-y divide-line">
               {teachers.map((t) => (
                 <TeacherEntry key={t.userId} t={t} canDecide={canDecide} />
               ))}
@@ -480,31 +480,32 @@ export default async function TeacherDeskPage() {
           )}
         </CollapsiblePanel>
 
-        <CollapsiblePanel title="Decided" slug="drawer / decided">
+        <CollapsiblePanel title="Decided">
           {decided.length === 0 ? (
-            <p className="nb-slug py-2">Nothing decided yet.</p>
+            <EmptyState title="Nothing decided yet" />
           ) : (
-            <ul className="min-w-0">
+            <ul className="min-w-0 divide-y divide-line">
               {decided.map((a) => (
-                <li key={a.id} className="nb-hair py-2.5 first:border-t-0 first:pt-0">
-                  <p className="nb-slug flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-                    <span className="whitespace-nowrap">{utcDay(a.reviewedAt ?? a.createdAt)}</span>
-                    <span className="min-w-0 max-w-full truncate text-ink">
-                      {a.username ? `@${a.username}` : "no username"}
+                <li key={a.id} className="py-3 first:pt-0 last:pb-0">
+                  <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+                    <span className="min-w-0 max-w-full truncate font-medium">
+                      {a.username ? `@${a.username}` : "No username"}
                     </span>
-                    <span className="whitespace-nowrap font-bold text-ink">{a.statusWord}</span>
+                    <span className={a.statusWord === "accepted" ? "chip chip--go" : "chip"}>
+                      {a.statusWord === "accepted" ? <Led on size="sm" /> : null}
+                      {sentence(a.statusWord)}
+                    </span>
+                    <span className="whitespace-nowrap text-[14px] text-muted">{utcDay(a.reviewedAt ?? a.createdAt)}</span>
                   </p>
                   {a.reviewNote ? (
-                    <p className="nb-slug mt-1 max-w-[68ch] break-words">note / {a.reviewNote}</p>
+                    <p className="small mt-1 max-w-[68ch] break-words">Note: {a.reviewNote}</p>
                   ) : null}
                 </li>
               ))}
             </ul>
           )}
         </CollapsiblePanel>
-
-        <div className="nb-rule" />
-      </section>
+      </div>
     </div>
   );
 }

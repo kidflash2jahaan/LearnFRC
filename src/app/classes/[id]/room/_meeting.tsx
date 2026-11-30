@@ -6,6 +6,7 @@ import { RtkMeeting, createDefaultConfig, type UIConfig } from "@cloudflare/real
 import type { ClassRole, ClassRosterEntry } from "@/lib/classes/types";
 import { MediaLog } from "./_media-log";
 import { RoomControls } from "./_controls";
+import { Led } from "@/components/ui/led";
 
 /**
  * The meeting itself (section 6.5), loaded only in the browser by _room.tsx
@@ -146,17 +147,21 @@ export default function Meeting({
 
   if (failed) {
     return (
-      <div className="flex h-full min-h-[22rem] items-center justify-center p-6">
-        <p className="max-w-[36ch] text-center">
-          Couldn&rsquo;t open the room. Check your connection, then leave and join again.
+      <div className="flex h-full min-h-[22rem] items-center justify-center rounded-l border border-line bg-surface p-6">
+        <p className="flex max-w-[40ch] items-start gap-3 text-[15px] leading-[1.5]">
+          <Led on tone="stop" size="sm" className="mt-1.5" />
+          <span>Couldn&rsquo;t open the room. Check your connection, then leave and join again.</span>
         </p>
       </div>
     );
   }
 
   const connecting = (
-    <div className="flex h-full min-h-[22rem] items-center justify-center border-2 border-ink p-6">
-      <p className="nb-slug">room / connecting</p>
+    <div className="flex h-full min-h-[22rem] items-center justify-center rounded-l border border-line bg-surface p-6">
+      <p className="flex items-center gap-3 text-[15px] font-medium text-muted">
+        <Led on pulse size="sm" />
+        Connecting to the room
+      </p>
     </div>
   );
 
@@ -168,7 +173,7 @@ export default function Meeting({
           {controlsOpen && (role === "teacher" || role === "staff") ? (
             <RoomControls classId={classId} role={role} roster={roster} />
           ) : null}
-          <div className="h-[min(72dvh,46rem)] min-h-[22rem] overflow-hidden border-2 border-ink bg-ink">
+          <div className="h-[min(72dvh,46rem)] min-h-[22rem] overflow-hidden rounded-l bg-night">
             <RtkMeeting mode="fill" meeting={meeting} showSetupScreen={false} config={config} leaveOnUnmount />
           </div>
         </>

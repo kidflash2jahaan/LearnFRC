@@ -1,21 +1,15 @@
 /**
- * Route transition for the notebook.
+ * The route template. A template remounts on every navigation, which is why
+ * the old site hung a page transition here. Pit Lane has none: a page that
+ * fades in on every click is latency you can't skip, and the hero entrance
+ * (`.enter`) already marks the arrival on the pages that have one.
  *
- * A template remounts whenever its own segment key changes, so this wrapper
- * fires once per navigation. The old system did a 500ms rise-and-fade; that
- * is the wrong gesture here twice over. The binder is flat paper, so nothing
- * should look like it is floating up off the page, and a `transform` on a
- * wrapper this high in the tree makes it the containing block for every
- * `position: fixed` descendant, which quietly breaks sticky headers, dialogs
- * and toasts on the way in.
- *
- * `.nb-route` is opacity only, 140ms, in two visible `steps()`: a page coming
- * off the copier in two passes. Pure CSS, so the SSR and client trees are
- * identical and there is nothing to hydrate. Reduced motion drops it to the
- * end state, so content is never left invisible.
+ * The wrapper div stays so the tree under <main> keeps the same shape it has
+ * always had. No transform and no animation on it, so it never becomes the
+ * containing block for a `position: fixed` child.
  *
  * Server Component. It holds no state and must not become a client boundary.
  */
 export default function Template({ children }: { children: React.ReactNode }) {
-  return <div className="nb-route">{children}</div>;
+  return <div className="route">{children}</div>;
 }

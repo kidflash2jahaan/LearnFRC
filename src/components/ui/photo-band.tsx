@@ -1,0 +1,76 @@
+import * as React from "react";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+import { stills, type StillName, type TrailerStill } from "@/components/ui/stills";
+
+/**
+ * The dark photo band: a trailer still full bleed on the ink ground, the
+ * words on its quiet side. At 1024 and up the photo fills the band and the
+ * words sit on columns 8-12 (or 1-5 with side="left"); below 1024 the photo
+ * stacks on top and the words sit on the ink under it.
+ *
+ * Everything inside is on a dark band, so .btn--go, .btn--night, .link and
+ * .lead already have their night colours. One per page at most, and never
+ * the same still twice on a page.
+ *
+ *   <PhotoBand name="robotOnField" labelledBy="close-h">
+ *     <h2 className="h2" id="close-h">Started by a student on FRC team 5835</h2>
+ *     <p className="lead mt-5">...</p>
+ *     <div className="mt-9 flex flex-wrap gap-3">
+ *       <Link className="btn btn--go" href="/paths/new-member-onboarding">Start the beginner path<Arrow /></Link>
+ *     </div>
+ *   </PhotoBand>
+ */
+export function PhotoBand({
+  name = "robotOnField",
+  still,
+  side = "right",
+  focus,
+  tint = 0.2,
+  preload = false,
+  labelledBy,
+  className,
+  children,
+  flushFoot = false,
+}: {
+  name?: StillName;
+  still?: TrailerStill;
+  /** Which side of the photo the words sit on at 1024+. */
+  side?: "left" | "right";
+  focus?: string;
+  /** Flat ink tint over the photo at 1024+, 0 to 0.5. Never a gradient. */
+  tint?: number;
+  preload?: boolean;
+  /** The id of the band's heading. */
+  labelledBy?: string;
+  className?: string;
+  children: React.ReactNode;
+  /** Set on the last band of a page so the ink footer joins it with no gap. */
+  flushFoot?: boolean;
+}) {
+  const s = still ?? stills[name];
+  return (
+    <section
+      className={cn("band-night photo-band", className)}
+      data-side={side}
+      aria-labelledby={labelledBy}
+      {...(flushFoot ? { "data-flush-foot": "" } : {})}
+      style={{ "--photo-tint": tint } as React.CSSProperties}
+    >
+      <div className="photo-band__media">
+        <Image
+          src={s.src}
+          alt={s.alt}
+          fill
+          sizes="100vw"
+          placeholder="blur"
+          preload={preload}
+          style={{ objectPosition: focus ?? s.focus }}
+        />
+      </div>
+      <div className="wrap g12">
+        <div className="photo-band__text">{children}</div>
+      </div>
+    </section>
+  );
+}

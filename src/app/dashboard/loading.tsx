@@ -2,91 +2,105 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * The dashboard's fallback, mirroring page.tsx section for section:
- *   masthead     nb-wrap, avatar + h1 row, lede, two buttons
- *   tally        one nb-box split at 861px into level / six readings
- *   next up      ruled section, heading, the taped resume tile
- *   departments  ruled section, heading, the three-column wall
+ *   hero         avatar + greeting, lead, two buttons; the next-up tile beside
+ *   progress     the one frame: figures and level, the boards, the certificate
+ *   departments  the heading row, then rows in two columns
  *
- * Tuned to the RETURNING learner, which is who waits on this page: a
- * zero-progress account renders the first-run block instead, and that account
- * only ever sees this screen once. The badge drawer is left out because it sits
- * well below the fold on every viewport this page is read at.
- *
- * The real sections are drawn as real sections (the 2px ink rules and the
- * gutters are cheap and they are what makes the fallback land in the same place
- * the content does), and only the content inside them is a placeholder.
+ * Tuned to the RETURNING learner, which is who waits on this page. The
+ * frame and the tile are drawn for real (their 1px edges are what makes the
+ * fallback land where the content does); only what goes inside them pulses.
+ * The badges are left out because they sit well below the fold.
  */
 export default function DashboardLoading() {
   return (
-    <>
-      {/* ===================== MASTHEAD ===================== */}
-      <section className="nb-wrap pb-[clamp(1.4rem,3vw,2.2rem)] pt-[clamp(2.2rem,5vw,3.6rem)]">
-        <Skeleton className="h-4 w-40" />
-
-        <div className="mt-3 flex items-center gap-[clamp(0.9rem,2vw,1.3rem)]">
-          <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
-          <Skeleton className="h-[clamp(2rem,1.3rem+2.4vw,3.4rem)] w-64 max-w-full" />
-        </div>
-
-        <div className="mt-[clamp(0.9rem,2vw,1.2rem)] max-w-[46ch] space-y-2">
-          <Skeleton className="h-5" />
-          <Skeleton className="h-5 w-2/3" />
-        </div>
-
-        <div className="mt-[clamp(1.2rem,2.4vw,1.7rem)] flex flex-wrap gap-3">
-          <Skeleton className="h-11 w-48" />
-          <Skeleton className="h-11 w-36" />
-        </div>
-      </section>
-
-      {/* ===================== THE TALLY ===================== */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3.2rem)]">
-        <div className="nb-box grid grid-cols-1 min-[861px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.5fr)]">
-          <div className="nb-panel p-[clamp(1.05rem,2.4vw,1.7rem)]">
-            <Skeleton className="h-4 w-16" />
-            <Skeleton className="mt-2 h-[clamp(2.6rem,1.9rem+2.4vw,3.6rem)] w-20" />
-            <Skeleton className="mt-4 h-[0.8rem]" />
-            <Skeleton className="mt-2 h-4 w-28" />
-            <Skeleton className="mt-2 h-5 w-40" />
+    <div aria-busy="true">
+      {/* ===================== HERO ===================== */}
+      <section className="wrap page pb-0">
+        <div className="g12 items-center">
+          <div className="col-span-12 lg:col-span-7">
+            <div className="flex items-center gap-5">
+              <Skeleton className="h-16 w-16 shrink-0 rounded-full" />
+              <Skeleton className="h-[clamp(40px,4.6vw,66px)] w-72 max-w-full" />
+            </div>
+            <div className="mt-6 max-w-[46ch] space-y-2">
+              <Skeleton className="h-5" />
+              <Skeleton className="h-5 w-2/3" />
+            </div>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Skeleton className="h-[52px] w-52 rounded-[var(--r-m)]" />
+              <Skeleton className="h-[52px] w-36 rounded-[var(--r-m)]" />
+            </div>
           </div>
-
-          <div className="nb-panel p-[clamp(1.05rem,2.4vw,1.7rem)]">
-            <Skeleton className="h-4 w-20" />
-            <div className="mt-3 grid grid-cols-2 gap-x-[clamp(0.9rem,2.4vw,2rem)] gap-y-[clamp(0.8rem,1.8vw,1.15rem)] min-[520px]:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="border-t-2 border-ink pt-2">
-                  <Skeleton className="h-6 w-14" />
-                  <Skeleton className="mt-1.5 h-3.5 w-24" />
-                </div>
-              ))}
+          <div className="col-span-12 mt-10 lg:col-span-5 lg:col-start-8 lg:mt-0">
+            <div className="card">
+              <Skeleton className="h-3.5 w-40" />
+              <Skeleton className="mt-3 h-7 w-4/5" />
+              <Skeleton className="mt-2 h-4 w-1/2" />
+              <Skeleton className="mt-7 h-2 w-full rounded-full" />
             </div>
           </div>
         </div>
       </section>
 
-      {/* ===================== NEXT UP ===================== */}
-      <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-        <Skeleton className="h-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)] w-40" />
-        {/* The resume tile: slug, big title, slug, meter, ruled footer. */}
-        <Skeleton className="mt-[clamp(1.2rem,2.6vw,1.8rem)] h-[clamp(15rem,26vw,18rem)]" />
+      {/* ===================== PROGRESS ===================== */}
+      <section className="wrap mt-[clamp(48px,6vw,80px)]">
+        <div className="frame">
+          <div className="frame__bar">
+            <Skeleton className="h-3.5 w-24" />
+            <Skeleton className="h-3.5 w-14" />
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
+            <div className="border-b border-line md:col-span-2 lg:col-span-1 lg:border-b-0">
+              <div className="grid grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className={`px-4 py-5 sm:px-6 ${i % 3 !== 0 ? "border-l border-line" : ""} ${
+                      i >= 3 ? "border-t border-line" : ""
+                    }`}
+                  >
+                    <Skeleton className="h-8 w-12" />
+                    <Skeleton className="mt-2.5 h-3.5 w-16" />
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-line px-4 py-5 sm:px-6">
+                <Skeleton className="h-4 w-20" />
+                <Skeleton className="mt-3 h-2 w-full rounded-full" />
+                <Skeleton className="mt-3 h-3.5 w-32" />
+              </div>
+            </div>
+            <div className="border-b border-line px-4 py-5 sm:px-6 md:border-b-0 lg:border-l">
+              <Skeleton className="h-[52px] w-full rounded-[12px]" />
+              <Skeleton className="mt-4 h-12 w-full rounded-[12px]" />
+              <Skeleton className="mt-3 h-4 w-3/4" />
+            </div>
+            <div className="px-4 py-5 sm:px-6 md:border-l md:border-line">
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="mt-6 h-4 w-40" />
+              <Skeleton className="mt-3 h-2 w-full rounded-full" />
+              <Skeleton className="mt-3 h-3.5 w-24" />
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* ===================== DEPARTMENTS ===================== */}
-      <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-        <div className="mb-[clamp(1.4rem,3vw,2.2rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div>
-            <Skeleton className="h-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)] w-72 max-w-full" />
-            <Skeleton className="mt-3 h-5 w-full max-w-[46ch]" />
-          </div>
-          <Skeleton className="h-11 w-44 shrink-0" />
-        </div>
-
-        <div className="grid gap-[clamp(0.9rem,1.9vw,1.4rem)] min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+      <section className="wrap mt-[clamp(64px,8vw,112px)]">
+        <Skeleton className="h-6 w-56" />
+        <div className="mt-10 grid gap-x-[var(--col-gap)] border-t border-line lg:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-56" />
+            <div key={i} className="flex min-h-[64px] items-center gap-5 border-b border-line py-3">
+              <div className="min-w-0 flex-1">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="mt-2 h-3 w-24" />
+              </div>
+              <Skeleton className="hidden h-2 w-32 rounded-full sm:block" />
+              <Skeleton className="h-4 w-10" />
+            </div>
           ))}
         </div>
       </section>
-    </>
+    </div>
   );
 }

@@ -5,6 +5,8 @@ import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { classesVisibleOnStaticPages } from "@/lib/classes/static-pages";
 import { PrivacyToc, type TocItem } from "./_toc";
 import { DataLedger } from "./_privacy-glass";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -240,16 +242,16 @@ const CLASSES_BODY: ReactNode = (
     <p>
       <strong>How long it&rsquo;s kept.</strong>
     </p>
-    <div className="nb-scroll">
+    <div className="scroll-x">
       <table className="min-w-[34rem]">
         <caption className="sr-only">
           How long each kind of live classes data is kept, and where.
         </caption>
         <thead>
           <tr>
-            <th scope="col">what</th>
-            <th scope="col">where</th>
-            <th scope="col">how long</th>
+            <th scope="col">What</th>
+            <th scope="col">Where</th>
+            <th scope="col">How long</th>
           </tr>
         </thead>
         <tbody>
@@ -703,22 +705,21 @@ function sectionsFor(classes: boolean): Section[] {
 }
 
 /**
- * The privacy policy, as the records page of the binder.
+ * The privacy policy, as a long-form reading page.
  *
- * LAYOUT: the reader arrives with three questions, so the answer to all three
- * is a ledger at the top rather than the tenth paragraph of section seven.
- * Under it, the policy runs as a single ruled column with a numbered index
- * pinned beside it. Deliberately card-free: a legal document is one continuous
- * argument, and wrapping each clause in its own box makes ten equal boxes,
- * which is exactly the shape that says "nobody read this". The only box on the
- * page is the deletion card, because that is the one thing a reader might have
- * come here to do.
+ * LAYOUT: the reader arrives with three questions (what do you have on me,
+ * why, how do I make it stop), so the answer to all three is a table at the
+ * top rather than the tenth paragraph of section seven. Under it the policy
+ * runs as one reading column, with "On this page" beside it from 1024px up.
+ * No box around each clause: a legal document is one continuous argument.
+ * The only box is the request card at the end, because that is the one thing
+ * a reader might have come here to do.
  *
  * COVERS the website and the iPhone, iPad and Mac app, which share one account
  * system. Keep it true when either changes what it stores: every row of the
- * ledger restates something a section below says.
+ * table restates something a section below says.
  *
- * Live classes add a section, a ledger row and lines in five other sections,
+ * Live classes add a section, a table row and lines in five other sections,
  * all only while classes are visible (a cached read, see
  * src/lib/classes/static-pages.ts), so the page stays static.
  *
@@ -730,109 +731,89 @@ export default async function PrivacyPage() {
   const sections = sectionsFor(classes);
   const tocItems: TocItem[] = sections.map(({ id, title }) => ({ id, title }));
   return (
-    <div className="nb-wrap max-w-[60rem] pb-[clamp(3rem,6vw,4.5rem)] pt-[clamp(2.2rem,5vw,3.8rem)]">
-      <header>
-        <p className="nb-marker">privacy / the record sheet</p>
-        <h1 className="text-[clamp(2.2rem,1.2rem+3.4vw,3.4rem)]">
-          What we keep, and how to <span className="nb-mark">delete it</span>.
-        </h1>
-        <p className="nb-lede mt-5">
+    <div className="wrap page">
+      <header className="enter max-w-[820px]">
+        <EnterTitle className="h1">Privacy policy: what we keep, and how to delete it</EnterTitle>
+        <p className="lead mt-6" data-enter-item="1">
           LearnFRC is free to read with no account at all. If you make one, on
           the website or in the app, this page is the complete list of what
           gets stored, who can see it, and how to get rid of it.
         </p>
-        <p className="nb-slug mt-5">
-          revised {UPDATED} / {sections.length} sections / no ads, no data sold
+        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted" data-enter-item="2">
+          <span>Revised {UPDATED}</span>
+          <span>{sections.length} sections</span>
+          <span>No ads, no data sold</span>
         </p>
       </header>
 
-      {/* ---- the ledger -------------------------------------------------
-          The summary the rest of the page is the detail for. It is a table
-          because "what, why, how do I remove it" is three columns of the same
-          rows, and prose is the wrong shape for that. */}
-      <section
-        aria-labelledby="hold"
-        className="mt-[clamp(2rem,4vw,3rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="hold" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-          What we hold
-        </h2>
-        <p className="nb-sub mt-3">
-          LearnFRC is a free place to learn the FIRST Robotics Competition. We
-          collect as little as we can, and everything we do collect is in this
-          table.
-        </p>
-        <div className="mt-6">
-          <DataLedger contactHref={CONTACT_PATH} classesHref={classes ? `#${CLASSES_ID}` : null} />
+      {/* ---- the table ---------------------------------------------------
+          The summary the rest of the page is the detail for. A table because
+          "what, why, how do I remove it" is three columns of the same rows. */}
+      <section aria-labelledby="hold" className="mt-[clamp(56px,7vw,96px)]">
+        <div className="sechead">
+          <h2 id="hold" className="h2">
+            What we hold
+          </h2>
+          <p className="lead">
+            LearnFRC is a free place to learn the FIRST Robotics Competition. We
+            collect as little as we can, and everything we do collect is in this
+            table.
+          </p>
         </div>
+        <DataLedger contactHref={CONTACT_PATH} classesHref={classes ? `#${CLASSES_ID}` : null} />
       </section>
 
-      {/* ---- index + policy body ---------------------------------------
+      {/* ---- the policy, with its index beside it ------------------------
           The index is desktop-only on purpose. On a phone it would be four
           hundred pixels of contents before the first sentence, and the table
           above has already answered the question most readers came with. */}
-      <div className="mt-[clamp(2.4rem,5vw,3.6rem)] gap-[clamp(2rem,4vw,3.4rem)] lg:grid lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
-        <div className="hidden lg:block">
-          <div className="nb-box sticky top-24 p-3">
-            <PrivacyToc items={tocItems} />
-          </div>
-        </div>
-
-        {/* The measure is capped here rather than left to `nb-prose`. That
-            class asks for 68ch, but `ch` is the width of a zero, and in
-            Bricolage 68 of them is 93 characters of running text: half again
-            the 65-ish the system asks for. globals.css belongs to the
-            foundation, so the reading column is held in rem at the page level
-            instead, and every block in it shares the one measure. */}
-        <article className="max-w-[38rem]">
-          {sections.map((s, i) => (
+      <div className="g12 mt-[clamp(64px,8vw,112px)] gap-y-12">
+        <article className="col-span-12 min-w-0 max-w-[720px] lg:col-span-8">
+          {sections.map((s) => (
             <section
               key={s.id}
               id={s.id}
-              className="mt-[clamp(1.8rem,3.6vw,2.8rem)] border-t-2 border-ink pt-[clamp(1.3rem,2.6vw,2rem)] first:mt-0"
+              className="scroll-mt-[calc(var(--nav)+24px)] border-t border-line pb-12 pt-10 first:border-t-0 first:pt-0"
             >
-              <div className="flex items-baseline gap-3">
-                <span className="nb-slug shrink-0 font-bold tabular-nums text-blue">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h2 className="text-[clamp(1.3rem,1.05rem+0.9vw,1.75rem)]">
-                  {s.title}
-                </h2>
-              </div>
-              <div className="nb-prose mt-4">{s.body}</div>
+              <h2 className="h3">{s.title}</h2>
+              <div className="prose mt-5">{s.body}</div>
             </section>
           ))}
 
           {/* ---- the one thing a reader might be here to do -------------- */}
-          <div className="nb-box nb-tilt-2 mt-[clamp(2.4rem,5vw,3.4rem)] p-[clamp(1.1rem,2.6vw,1.8rem)]">
-            <span
-              className="nb-tape -top-3 left-[16%] rotate-[-3.6deg]"
-              aria-hidden="true"
-            />
-            <p className="nb-slug">request / access, correction or deletion</p>
-            <p className="mt-3 max-w-[54ch] text-[0.99rem] leading-relaxed">
+          <section aria-labelledby="request-h" className="card mt-4 max-w-[66ch]">
+            <h2 id="request-h" className="h4">
+              Access, correction or deletion
+            </h2>
+            <p className="mt-2.5 text-[16px] leading-[1.6] text-muted">
               Delete your account yourself in Settings, on the website or in
               the app. For a copy of your data, a correction, or anything else
               deleted, email{" "}
-              <a href={MAILTO} className="nb-link [overflow-wrap:anywhere]">
+              <a href={MAILTO} className="link [overflow-wrap:anywhere]">
                 {PUBLIC_CONTACT_EMAIL}
               </a>{" "}
               or send the form. It goes to one person and it gets done.
             </p>
-            <div className="nb-hair mt-5 flex flex-wrap items-center gap-3 pt-5">
-              <Link href={CONTACT_PATH} className="nb-btn">
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href={CONTACT_PATH} className="btn btn--ink">
                 Send the request
+                <Arrow />
               </Link>
-              {/* Short on purpose. `.nb-btn` is `white-space: nowrap`, so a
-                  long label cannot wrap and simply runs off the right edge of
-                  a 320px screen. The paragraph above already says you can do
-                  it yourself. */}
-              <Link href="/settings" className="nb-btn-ghost">
+              {/* Short on purpose: a button label can't wrap, so a long one
+                  runs off a 320px screen. The paragraph above already says
+                  you can do it yourself. */}
+              <Link href="/settings" className="btn btn--line">
                 Delete it in settings
               </Link>
             </div>
-          </div>
+          </section>
         </article>
+
+        <aside className="hidden lg:col-span-3 lg:col-start-10 lg:block">
+          <div className="sticky top-[calc(var(--nav)+24px)] max-h-[calc(100dvh-var(--nav)-48px)] overflow-y-auto pb-4">
+            <PrivacyToc items={tocItems} />
+          </div>
+        </aside>
       </div>
     </div>
   );

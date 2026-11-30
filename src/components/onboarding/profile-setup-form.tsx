@@ -9,19 +9,19 @@ import type { ProfileState } from "@/app/actions/profile";
 import type { ProfileSetupMode } from "@/lib/onboarding";
 import { USERNAME_MAX, USERNAME_MIN } from "@/lib/usernames";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { EnterTitle } from "@/components/motion/primitives";
 
 const SAVE_FORM_ID = "profile-setup-save";
 
 /** The way out. `useFormStatus` reports the nearest ANCESTOR form, so this has
- *  to render inside the skip form rather than merely point at it by id. Drawn
- *  rather than filled, because saving is the thing to do here and only one
- *  button in a view gets to look like the thing to do. */
+ *  to render inside the skip form rather than merely point at it by id. The
+ *  quiet button, because saving is the thing to do here. */
 function SkipButton({ disabled }: { disabled: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
-      className="nb-btn-ghost"
+      className="btn btn--ghost btn--sm"
       disabled={disabled || pending}
       aria-busy={pending}
     >
@@ -39,7 +39,8 @@ function SkipButton({ disabled }: { disabled: boolean }) {
  * once: the field holds that handle (never anything from the email), and the
  * person either saves a name of their own or presses "Keep @handle". Both
  * clear the flag, and the page goes on to `next`. It's required, so there is
- * no skip; signing out is the only other way off it.
+ * no skip; signing out is the only other way off it. Its h1 rises once on
+ * load, inside the auth layout's hero.
  *
  * `team` is the dashboard's skippable card for an account with no team
  * number: putting one in is what shows them alongside their teammates.
@@ -47,10 +48,9 @@ function SkipButton({ disabled }: { disabled: boolean }) {
  * Nothing here gates READING the site. Guides and articles never needed an
  * account and still do not.
  *
- * The fields carry their labels above them, the error sits directly above the
- * fields it is about, and severity is an ink bar, because the palette has no
- * red. The buttons sit outside the save form and reach back to it by id,
- * because forms cannot nest and the skip button has to own one.
+ * The fields carry their labels above them and the error sits above the
+ * fields it is about. The buttons sit outside the save form and reach back to
+ * it by id, because forms cannot nest and the skip button has to own one.
  */
 export function ProfileSetupForm({
   mode,
@@ -93,7 +93,11 @@ export function ProfileSetupForm({
   const fields = (
     <>
       {state?.error && (
-        <p className="nb-error mt-4" role="alert" aria-live="assertive">
+        <p
+          className="error mt-5 rounded-[var(--r-m)] bg-stop-soft px-4 py-3"
+          role="alert"
+          aria-live="assertive"
+        >
           {state.error}
         </p>
       )}
@@ -103,14 +107,14 @@ export function ProfileSetupForm({
         action={formAction}
         className={
           choose
-            ? "mt-5 grid gap-4 sm:grid-cols-[minmax(0,1fr)_10rem]"
-            : "mt-5 grid gap-4 sm:max-w-[13rem]"
+            ? "mt-6 grid gap-5 sm:grid-cols-[minmax(0,1fr)_9.5rem]"
+            : "mt-5 grid gap-5 sm:max-w-[13rem]"
         }
       >
         {choose && next ? <input type="hidden" name="next" value={next} /> : null}
         {choose && (
-          <div className="nb-field min-w-0">
-            <label htmlFor="setup-username" className="nb-label">
+          <div className="field">
+            <label htmlFor="setup-username" className="field-label">
               Username
             </label>
             <input
@@ -130,18 +134,19 @@ export function ProfileSetupForm({
               onChange={(e) => setUsername(e.target.value)}
               disabled={busy}
               aria-describedby="setup-username-hint"
-              className="nb-input"
+              className="input"
             />
-            <p id="setup-username-hint" className="nb-hint">
+            <p id="setup-username-hint" className="hint">
               Letters, numbers and _, 3 to 20 characters. Don&rsquo;t use your
               real name, email or school.
             </p>
           </div>
         )}
 
-        <div className="nb-field min-w-0">
-          <label htmlFor="setup-team" className="nb-label">
-            {choose ? "Team #, optional" : "Team #"}
+        <div className="field">
+          <label htmlFor="setup-team" className="field-label">
+            Team number
+            {choose ? <span className="opt-tag"> (optional)</span> : null}
           </label>
           <input
             id="setup-team"
@@ -154,9 +159,12 @@ export function ProfileSetupForm({
             value={teamNumber}
             onChange={(e) => setTeamNumber(e.target.value)}
             disabled={busy}
-            className="nb-input"
+            aria-describedby="setup-team-hint"
+            className="input"
           />
-          <p className="nb-hint">Like 254.</p>
+          <p id="setup-team-hint" className="hint">
+            Like 5835.
+          </p>
         </div>
       </form>
     </>
@@ -164,16 +172,15 @@ export function ProfileSetupForm({
 
   if (choose) {
     return (
-      <div>
-        <p className="nb-marker">one thing first</p>
-        <h1 id="profile-setup-title" className="text-[clamp(1.9rem,1.3rem+2vw,2.9rem)]">
+      <section aria-labelledby="profile-setup-title">
+        <EnterTitle as="h1" id="profile-setup-title" className="h2">
           Choose your username
-        </h1>
-        <p className="nb-lede mt-[clamp(0.9rem,2vw,1.3rem)]">
+        </EnterTitle>
+        <p className="lead mt-4" data-enter-item="1">
           {handle ? (
             <>
               We gave your account the username{" "}
-              <span className="font-semibold text-ink">@{handle}</span> so it
+              <span className="font-medium text-ink">@{handle}</span> so it
               works right away. Keep it, or pick one of your own.{" "}
             </>
           ) : null}
@@ -182,81 +189,53 @@ export function ProfileSetupForm({
           {classesVisible ? " In live classes, everyone in the class sees it too." : null}
         </p>
 
-        <section
-          aria-labelledby="profile-setup-title"
-          className="nb-box mt-[clamp(1.4rem,2.6vw,2rem)] p-[clamp(1.05rem,2.2vw,1.5rem)]"
-        >
-          <span
-            className="nb-tape -top-3 left-[8%] rotate-[-3.4deg]"
-            aria-hidden="true"
-          />
-          <p className="nb-slug border-b border-dashed border-rule pb-3">
-            profile / your username
-          </p>
+        {fields}
 
-          {fields}
-
-          <div className="nb-hair mt-5 flex flex-wrap items-center gap-3 pt-4">
+        <div className="mt-6 grid gap-3">
+          <button
+            type="submit"
+            form={SAVE_FORM_ID}
+            className="btn btn--go btn--full"
+            disabled={busy}
+            aria-busy={busy && intent === "save"}
+            onClick={() => setIntent("save")}
+          >
+            {busy && intent === "save" ? "Saving" : "Save username"}
+          </button>
+          {handle ? (
             <button
               type="submit"
               form={SAVE_FORM_ID}
-              className="nb-btn"
+              name="keep"
+              value="1"
+              // Keeping needs nothing typed, so the field's rules don't
+              // apply; the server keeps the handle it already has.
+              formNoValidate
+              className="btn btn--line btn--full"
               disabled={busy}
-              aria-busy={busy && intent === "save"}
-              onClick={() => setIntent("save")}
+              aria-busy={busy && intent === "keep"}
+              onClick={() => setIntent("keep")}
             >
-              {busy && intent === "save" ? "Saving" : "Save username"}
+              {busy && intent === "keep" ? "Keeping" : `Keep @${handle}`}
             </button>
-            {handle ? (
-              <button
-                type="submit"
-                form={SAVE_FORM_ID}
-                name="keep"
-                value="1"
-                // Keeping needs nothing typed, so the field's rules don't
-                // apply; the server keeps the handle it already has.
-                formNoValidate
-                className="nb-btn-ghost"
-                disabled={busy}
-                aria-busy={busy && intent === "keep"}
-                onClick={() => setIntent("keep")}
-              >
-                {busy && intent === "keep" ? "Keeping" : `Keep @${handle}`}
-              </button>
-            ) : null}
-          </div>
-        </section>
-
-        <div className="mt-[clamp(1.4rem,2.6vw,2rem)] flex flex-wrap items-center gap-3 text-[0.95rem] text-graphite">
-          <span>Not you, or not now?</span>
-          <SignOutButton className="nb-btn-sm" />
+          ) : null}
         </div>
-      </div>
+
+        <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-line pt-6 text-[15px] text-muted">
+          <span>Not you, or not now?</span>
+          <SignOutButton className="btn--sm" />
+        </div>
+      </section>
     );
   }
 
   return (
-    <section
-      aria-labelledby="profile-setup-title"
-      className="nb-box p-[clamp(1.05rem,2.2vw,1.5rem)]"
-    >
-      <span
-        className="nb-tape -top-3 left-[8%] rotate-[-3.4deg]"
-        aria-hidden="true"
-      />
-
-      <p className="nb-slug border-b border-dashed border-rule pb-3">
-        profile / no team number
-      </p>
-
-      <h2
-        id="profile-setup-title"
-        className="mt-4 max-w-[24ch] text-[clamp(1.18rem,1.05rem+0.6vw,1.5rem)]"
-      >
-        Add your team number.
+    <section aria-labelledby="profile-setup-title" className="card">
+      <h2 id="profile-setup-title" className="h3">
+        Add your team number
       </h2>
 
-      <p className="mt-2.5 max-w-[56ch] text-[0.95rem] leading-snug text-graphite">
+      <p className="mt-2 max-w-[56ch] text-muted">
         Put your FRC team number in and you show up alongside your teammates on
         the team page and on the leaderboard.
       </p>
@@ -265,11 +244,11 @@ export function ProfileSetupForm({
 
       {/* The actions sit outside the save form so the skip button can own its
           own form. The save button reaches back to it by id. */}
-      <div className="nb-hair mt-5 flex flex-wrap items-center gap-3 pt-4">
+      <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <button
           type="submit"
           form={SAVE_FORM_ID}
-          className="nb-btn"
+          className="btn btn--ink btn--sm"
           disabled={busy}
           aria-busy={busy}
         >

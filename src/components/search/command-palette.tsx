@@ -3,6 +3,7 @@
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { useRouter } from "next/navigation";
+import { SearchIcon } from "@/components/ui/icons";
 
 type Dept = {
   slug: string;
@@ -24,42 +25,16 @@ type ResultItem =
   | { type: "lesson"; href: string; lesson: LessonHit };
 
 /**
- * The binder's index card, pulled out on ⌘K.
+ * The search palette, on ⌘K / Ctrl+K or the header's Search button.
  *
- * A department is named by its name and its mono slug, never by a colour chip,
- * so every row here is type: `dept / cad-design` over the department name, or
- * the department name over the lesson title. That is also why the coloured icon
- * tiles are gone; they were the only thing in the old palette telling two rows
- * apart, and colour is not allowed to be the only signal.
- *
- * The highlighted row carries a blue wash AND a solid blue bar down its left
- * edge (`.nb-menu-item`), so keyboard position survives being read in
- * greyscale, or by someone who cannot pick the wash out of the card stock.
+ * A white sheet over a light ink wash: the field on top, results grouped
+ * into Departments and Lessons, the highlighted row filled sunk. It pops in
+ * over 220ms (still under reduced motion); the highlight itself is instant,
+ * because arrow keys repeat faster than any transition and a smeared cursor
+ * loses your place.
  *
  * Behaviour is unchanged: same shortcut, same `open-search` event, same lazily
  * fetched index, same filtering, same arrow/enter handling, same ARIA combobox.
- *
- * THIS SURFACE DOES NOT ANIMATE, AND THAT IS THE DESIGN
- * ----------------------------------------------------
- * The overlay does not fade, the sheet does not scale in from the trigger, and
- * the rows do not stagger. Every one of those was considered and every one was
- * rejected on the same ground: this is opened with a keystroke, hundreds of
- * times a day by anyone who actually uses the site. Motion on a keyboard-
- * initiated action is not polish, it is latency you cannot skip. Raycast has no
- * open animation for the same reason, and it is the right answer.
- *
- * The two things that could look like gaps are not:
- *
- *   - The highlight on a row is instant (`.nb-menu-item`, a blue wash and a
- *     blue bar). Arrow-key navigation fires as fast as the key repeats, so a
- *     transition here would smear the cursor across four rows and you would
- *     lose track of where you are. Instant is the feature.
- *   - There is no press state on a result. Pressing a result navigates, and the
- *     page changing is the feedback. A 90ms press in front of that is a 90ms
- *     delay in front of that.
- *
- * If a future pass wants to make the palette feel better, the lever is the
- * index fetch, not motion.
  */
 export function CommandPalette() {
   const router = useRouter();
@@ -175,31 +150,33 @@ export function CommandPalette() {
     }
   };
 
+  const firstLesson = results.findIndex((r) => r.type === "lesson");
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        {/* Flat newsprint wash, not a blur: the page behind reads as the sheet
-            underneath this one on the desk. */}
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-[rgba(230,232,227,0.82)]" />
+        <DialogPrimitive.Overlay className="palette-backdrop" />
         <DialogPrimitive.Content
           onKeyDown={onKeyDown}
           aria-describedby={undefined}
-          className="nb-surface fixed left-1/2 top-[11vh] z-[61] flex max-h-[74vh] w-[92vw] max-w-xl -translate-x-1/2 flex-col overflow-hidden"
+          className="palette"
         >
           <DialogPrimitive.Title className="sr-only">
             Search LearnFRC
           </DialogPrimitive.Title>
 
-          <div className="flex items-baseline gap-2 border-b-2 border-ink px-4 py-1">
-            <label htmlFor="cmdk-input" className="nb-slug shrink-0 py-2">
-              search /
+          <div className="palette__field">
+            <SearchIcon />
+            <label htmlFor="cmdk-input" className="sr-only">
+              Search departments and lessons
             </label>
             <input
               id="cmdk-input"
               autoFocus
               value={query}
               onChange={(e) => onQueryChange(e.target.value)}
-              placeholder="department, lesson, topic"
+              placeholder="Search departments and lessons"
+              autoComplete="off"
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls="cmdk-list"
@@ -207,13 +184,11 @@ export function CommandPalette() {
               aria-activedescendant={
                 results[active] ? `cmdk-opt-${active}` : undefined
               }
-              /* No `outline-none`. Tab moves between this field and the
-                 result buttons, and with the outline stripped the field was
-                 the one control on the site with no visible focus at all.
-                 The base ring (2px blue, 2px offset) applies here like
-                 everywhere else; `outline-offset-0` keeps it off the row's
-                 own ink rule. */
-              className="w-full bg-transparent py-3 text-base text-ink focus-visible:outline-offset-0 placeholder:text-graphite"
+              /* The focus indicator is the field row's own: a 2px green line
+                 under the whole row while the input has focus (globals.css,
+                 .palette__field:focus-within), so it never sits outside the
+                 sheet's rounded edge. */
+              className="text-[var(--ink)] focus-visible:outline-none"
             />
           </div>
 
@@ -221,61 +196,55 @@ export function CommandPalette() {
             id="cmdk-list"
             role="listbox"
             aria-label="Search results"
-            className="min-h-0 flex-1 overflow-y-auto py-1"
+            className="palette__list"
           >
-            {!loaded && (
-              <p className="nb-slug px-4 py-8 text-center">
-                reading the index…
-              </p>
-            )}
+            {!loaded && <p className="palette__empty">Loading the index</p>}
 
             {loaded && results.length === 0 && (
-              <div className="px-4 py-9 text-center">
-                <p className="nb-slug">no match</p>
-                <p className="mt-2 text-[0.95rem] text-graphite">
-                  Nothing in the binder is filed under &ldquo;{query}&rdquo;.
-                </p>
-              </div>
+              <p className="palette__empty">
+                {query.trim()
+                  ? <>Nothing called &ldquo;{query}&rdquo; yet. Try a department name, like Safety.</>
+                  : "The search index didn't load. Close this and try again in a moment."}
+              </p>
             )}
 
             {results.map((r, i) => {
               const isActive = i === active;
-              const [slug, title, sub] =
+              const [title, sub, meta] =
                 r.type === "dept"
-                  ? [`dept / ${r.dept.slug}`, r.dept.name, r.dept.tagline ?? ""]
-                  : [
-                      `lesson / ${r.lesson.deptSlug}`,
-                      r.lesson.title,
-                      r.lesson.deptName,
-                    ];
+                  ? [r.dept.name, r.dept.tagline ?? "", "Department"]
+                  : [r.lesson.title, r.lesson.deptName, "Lesson"];
               return (
-                <button
-                  key={r.href}
-                  id={`cmdk-opt-${i}`}
-                  role="option"
-                  aria-selected={isActive}
-                  onMouseEnter={() => setActive(i)}
-                  onClick={() => go(r.href)}
-                  className="nb-menu-item flex-col items-start gap-0.5 py-2.5"
-                >
-                  <span className="nb-slug">{slug}</span>
-                  <span className="w-full truncate text-[0.95rem] font-semibold">
-                    {title}
-                  </span>
-                  {sub && (
-                    <span className="w-full truncate text-sm text-graphite">
-                      {sub}
+                <React.Fragment key={r.href}>
+                  {i === 0 && r.type === "dept" ? (
+                    <p className="label palette__group" aria-hidden="true">Departments</p>
+                  ) : null}
+                  {i === firstLesson ? (
+                    <p className="label palette__group" aria-hidden="true">Lessons</p>
+                  ) : null}
+                  <button
+                    id={`cmdk-opt-${i}`}
+                    role="option"
+                    aria-selected={isActive}
+                    onMouseEnter={() => setActive(i)}
+                    onClick={() => go(r.href)}
+                    className="palette__item"
+                  >
+                    <span>
+                      <b>{title}</b>
+                      {sub && <small>{sub}</small>}
                     </span>
-                  )}
-                </button>
+                    <span className="palette__meta">{meta}</span>
+                  </button>
+                </React.Fragment>
               );
             })}
           </div>
 
-          <p className="nb-slug flex flex-wrap gap-x-4 gap-y-1 border-t-2 border-ink px-4 py-2.5">
-            <span>up / down to move</span>
-            <span>enter to open</span>
-            <span>esc to close</span>
+          <p className="palette__foot">
+            <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> to move</span>
+            <span><kbd>Enter</kbd> to open</span>
+            <span><kbd>Esc</kbd> to close</span>
           </p>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

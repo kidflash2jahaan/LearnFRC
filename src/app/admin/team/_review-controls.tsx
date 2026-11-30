@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { toast } from "sonner";
 import { reviewAdminApplication, type ReviewState } from "@/app/actions/admin-team";
 import { useArmed } from "@/components/use-armed";
+import { Led } from "@/components/ui/led";
 
 /**
  * The one answer an old application can get, plus the note that rides along
@@ -12,8 +13,7 @@ import { useArmed } from "@/components/use-armed";
  * Accept: the server refuses one anyway.
  *
  * THE REJECT IS A TWO-CLICK CONTROL, not a `confirm()`. A browser dialog is a
- * different visual language, it cannot be styled, and on this page it would be
- * the only chrome on the site that is not drawn by hand. So the button arms
+ * different visual language and cannot be styled. So the button arms
  * itself instead: the first click changes the word and prints what is about to
  * happen and to whom, the second sends it. It is literally `type="button"`
  * until it is armed, so an unarmed click cannot submit the form even if the
@@ -54,20 +54,23 @@ export function ReviewControls({ id, handle }: { id: string; handle: string }) {
   // `role="status"`, because the toast above already announced it.
   if (state?.success) {
     return (
-      <p className="nb-slug mt-4">
-        <b className="text-ink">turned down</b>, the email is on its way
+      <p className="small mt-5 flex items-center gap-2.5">
+        <Led on size="sm" />
+        <span>
+          <b className="font-medium text-[var(--text)]">Turned down.</b> The email is on its way.
+        </span>
       </p>
     );
   }
 
   return (
-    <form action={action} className="mt-4 max-w-2xl">
+    <form action={action} className="mt-6 max-w-2xl border-t border-line pt-5">
       <input type="hidden" name="id" value={id} />
 
-      <div className="nb-field">
+      <div className="field">
         {/* The handle rides along where only a screen reader hears it, so
             tabbing through several entries says which one you are on. */}
-        <label className="nb-label" htmlFor={noteId}>
+        <label className="field-label" htmlFor={noteId}>
           Note to them, optional; it goes in the email
           <span className="sr-only"> to {handle}</span>
         </label>
@@ -81,9 +84,9 @@ export function ReviewControls({ id, handle }: { id: string; handle: string }) {
           onChange={(e) => setNote(e.target.value)}
           aria-invalid={noteError || undefined}
           aria-describedby={noteError ? errorId : undefined}
-          className="nb-input min-h-[4.5rem]"
+          className="input min-h-[5rem]"
         />
-        <p className="nb-hint">Leave it blank and the email still goes.</p>
+        <p className="hint">Leave it blank and the email still goes.</p>
       </div>
 
       {/* Always in the document and empty until it has something to say: a
@@ -91,7 +94,7 @@ export function ReviewControls({ id, handle }: { id: string; handle: string }) {
           unreliably. */}
       <div aria-live="polite">
         {state?.error ? (
-          <p id={errorId} className="nb-error mt-2">
+          <p id={errorId} className="error mt-2">
             {state.error}
           </p>
         ) : null}
@@ -108,7 +111,7 @@ export function ReviewControls({ id, handle }: { id: string; handle: string }) {
           disabled={pending}
           aria-busy={pending}
           aria-describedby={armed ? armedId : undefined}
-          className="nb-btn-ghost nb-btn-sm"
+          className="btn btn--danger btn--sm"
           {...armScope}
         >
           {pending ? "Rejecting" : armed ? "Yes, reject" : "Reject"}
@@ -116,7 +119,7 @@ export function ReviewControls({ id, handle }: { id: string; handle: string }) {
         </button>
       </div>
 
-      <p id={armedId} role="status" className="nb-hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
+      <p id={armedId} role="status" className="hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
         {armed ? `One more click turns down ${handle}. You can’t take it back here.` : null}
       </p>
     </form>

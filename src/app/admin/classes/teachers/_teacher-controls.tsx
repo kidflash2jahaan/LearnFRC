@@ -10,6 +10,7 @@ import {
   type TeachFormState,
 } from "@/app/actions/class-teachers";
 import { useArmed } from "@/components/use-armed";
+import { Caret } from "@/components/ui/icons";
 
 /**
  * Suspend (with a staff-only reason, two clicks: armed until a click
@@ -44,11 +45,11 @@ function UnsuspendForm({ userId, handle }: { userId: string; handle: string }) {
   return (
     <form action={action} className="min-w-0">
       <input type="hidden" name="userId" value={userId} />
-      <button type="submit" disabled={pending} aria-busy={pending} className="nb-btn-ghost nb-btn-sm">
+      <button type="submit" disabled={pending} aria-busy={pending} className="btn btn--ink btn--sm">
         {pending ? "Turning it back on" : "Unsuspend"}
         <span className="sr-only"> {handle}</span>
       </button>
-      {state?.error ? <p className="nb-error mt-2 max-w-[42ch]">{state.error}</p> : null}
+      {state?.error ? <p className="error mt-2 max-w-[42ch]">{state.error}</p> : null}
     </form>
   );
 }
@@ -65,10 +66,10 @@ function SuspendForm({ userId, handle }: { userId: string; handle: string }) {
   }, [state]);
 
   return (
-    <form action={action} className="min-w-0 max-w-md">
+    <form action={action} className="min-w-0 max-w-md lg:w-[20rem]">
       <input type="hidden" name="userId" value={userId} />
-      <div className="nb-field">
-        <label className="nb-label" htmlFor={`${uid}-reason`}>
+      <div className="field">
+        <label className="field-label" htmlFor={`${uid}-reason`}>
           Why, for staff only
           <span className="sr-only"> ({handle})</span>
         </label>
@@ -81,7 +82,7 @@ function SuspendForm({ userId, handle }: { userId: string; handle: string }) {
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           aria-invalid={state?.field === "reason" || undefined}
-          className="nb-input"
+          className="input"
         />
       </div>
       <button
@@ -92,18 +93,18 @@ function SuspendForm({ userId, handle }: { userId: string; handle: string }) {
         disabled={pending}
         aria-busy={pending}
         aria-describedby={armed ? `${uid}-armed` : undefined}
-        className="nb-btn-ghost nb-btn-sm mt-2"
+        className="btn btn--danger btn--sm mt-3"
         {...armScope}
       >
         {pending ? "Suspending" : armed ? "Yes, suspend" : "Suspend"}
         <span className="sr-only"> {handle}</span>
       </button>
-      <p id={`${uid}-armed`} role="status" className="nb-hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
+      <p id={`${uid}-armed`} role="status" className="hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
         {armed
           ? `One more click stops ${handle} teaching and cancels their upcoming classes. Students are emailed; the reason isn’t shared.`
           : null}
       </p>
-      {state?.error ? <p className="nb-error mt-2 max-w-[42ch]">{state.error}</p> : null}
+      {state?.error ? <p className="error mt-2 max-w-[42ch]">{state.error}</p> : null}
     </form>
   );
 }
@@ -125,14 +126,16 @@ export function LetterNameControls({ userId, handle, current }: { userId: string
   }, [state]);
 
   return (
-    <details className="mt-3 max-w-md">
-      <summary className="nb-slug cursor-pointer">
-        change letter name<span className="sr-only"> for {handle}</span>
+    <details className="group mt-2 max-w-md">
+      <summary className="tlink tlink--muted list-none text-[14px] [&::-webkit-details-marker]:hidden">
+        <span>Change letter name</span>
+        <Caret className="transition-transform duration-[var(--m-out)] group-open:rotate-180" />
+        <span className="sr-only"> for {handle}</span>
       </summary>
-      <form action={action} className="mt-3 flex flex-col gap-3">
+      <form action={action} className="well mt-2 flex flex-col gap-4">
         <input type="hidden" name="userId" value={userId} />
-        <div className="nb-field">
-          <label className="nb-label" htmlFor={`${uid}-name`}>
+        <div className="field">
+          <label className="field-label" htmlFor={`${uid}-name`}>
             Name on their letters
           </label>
           <input
@@ -144,11 +147,11 @@ export function LetterNameControls({ userId, handle, current }: { userId: string
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-invalid={state?.field === "letterName" || undefined}
-            className="nb-input"
+            className="input"
           />
         </div>
-        <div className="nb-field">
-          <label className="nb-label" htmlFor={`${uid}-note`}>
+        <div className="field">
+          <label className="field-label" htmlFor={`${uid}-note`}>
             Why it changed, required
           </label>
           <input
@@ -160,12 +163,12 @@ export function LetterNameControls({ userId, handle, current }: { userId: string
             value={note}
             onChange={(e) => setNote(e.target.value)}
             aria-invalid={state?.field === "note" || undefined}
-            className="nb-input"
+            className="input"
           />
-          <p className="nb-hint">The note stays on their record. They get an email with the new name.</p>
+          <p className="hint">The note stays on their record. They get an email with the new name.</p>
         </div>
-        {state?.error ? <p className="nb-error">{state.error}</p> : null}
-        <button type="submit" disabled={pending} aria-busy={pending} className="nb-btn nb-btn-sm self-start">
+        {state?.error ? <p className="error">{state.error}</p> : null}
+        <button type="submit" disabled={pending} aria-busy={pending} className="btn btn--ink btn--sm self-start">
           {pending ? "Saving" : "Change the name"}
         </button>
       </form>

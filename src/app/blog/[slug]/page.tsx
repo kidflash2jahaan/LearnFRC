@@ -11,7 +11,8 @@ import { parseFaqs } from "@/lib/faq";
 import { ShareButton } from "@/components/share-button";
 import { ArticleSignupHook } from "@/components/blog/article-signup-hook";
 import { ArticleNextStep } from "@/components/blog/article-next-step";
-import { Reveal } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow, ArrowBack } from "@/components/ui/icons";
 import { ReadingRail } from "./_reading-rail";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
@@ -128,186 +129,144 @@ export default async function ArticlePage({
         />
       )}
 
-      {/* ===================== THE HEAD OF THE SHEET =====================
-          A page torn out of the binder starts with its own filing line, not
-          with a hero. The figures that used to be three tiles here are one
-          ruled mono line: they are reference data about the page, and the
-          page's job is to be read, not to advertise its own word count. */}
-      <header className="nb-wrap pb-[clamp(1.4rem,3vw,2.2rem)] pt-[clamp(1.8rem,4vw,3rem)]">
-        <Link
-          href="/blog"
-          className="nb-slug inline-flex min-h-[var(--tap)] items-center text-ink hover:text-blue hover:underline hover:decoration-blue hover:decoration-2 hover:underline-offset-4"
-        >
-          back to all articles
-        </Link>
+      <div className="wrap page">
+        <div className="g12 gap-y-12">
+          <div className="col-span-12 min-w-0 max-w-[700px] xl:col-span-8">
+            {/* ===================== HEAD ===================== */}
+            <header className="enter">
+              <Link href="/blog" className="tlink tlink--muted nudge -mt-2">
+                <ArrowBack />
+                <span>All articles</span>
+              </Link>
 
-        <p className="nb-marker mt-3">article / {a.readMins} min</p>
+              <EnterTitle className="h1 mt-4 max-w-[22ch] text-[clamp(34px,3.4vw,50px)] leading-[1.06]">
+                {a.title}
+              </EnterTitle>
 
-        <h1 className="max-w-[20ch] text-[clamp(2rem,1.15rem+2.9vw,3.4rem)]">
-          {a.title}
-        </h1>
+              {a.description && (
+                <p className="lead mt-5 max-w-[60ch]" data-enter-item="1">
+                  {a.description}
+                </p>
+              )}
 
-        {a.description && <p className="nb-lede mt-5">{a.description}</p>}
+              {/* Reference data about the page, in one quiet line: its job is
+                  to be read, not to advertise its own word count. */}
+              <div
+                className="mt-7 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-3"
+                data-enter-item="2"
+              >
+                <p className="flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted">
+                  <time dateTime={a.date}>{formattedDate}</time>
+                  <span>{a.readMins} min read</span>
+                  <span>{wordCount.toLocaleString()} words</span>
+                  <span>
+                    {toc.length} {toc.length === 1 ? "section" : "sections"}
+                  </span>
+                </p>
+                <ShareButton
+                  variant="outline"
+                  label="Share"
+                  text={`${a.title}, a free FRC article on LearnFRC`}
+                  url={url}
+                />
+              </div>
+            </header>
 
-        <div className="nb-hair mt-[clamp(1.3rem,2.6vw,1.9rem)] flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-4">
-          <p className="nb-slug">
-            <time dateTime={a.date}>{formattedDate}</time>
-            {" / "}
-            {wordCount.toLocaleString()} words
-            {" / "}
-            {toc.length} {toc.length === 1 ? "section" : "sections"}
-          </p>
-          <ShareButton
-            variant="outline"
-            label="Share"
-            text={`${a.title}, a free FRC article on LearnFRC`}
-            url={url}
-          />
-        </div>
-      </header>
+            {/* ===================== BODY =====================
+                `min-w-0` is load-bearing. A grid item defaults to
+                `min-width:auto`, its min-content width, and a wide markdown
+                table has a min-content width of ~720px. Without it the column
+                grows past a phone's width; with it the table scrolls inside its
+                own scroller. */}
+            <div data-article-body className="mt-12 min-w-0">
+              <Markdown content={a.content} />
 
-      {/* ===================== BODY AND MARGIN INDEX =====================
-          The prose column sets its own 68ch measure from `nb-prose`; the rail
-          only becomes a column at xl, and only when there is more than one
-          section to index. Nothing above it clips overflow, so the sticky
-          index tracks properly. */}
-      <div
-        className={`nb-wrap grid gap-[clamp(1.8rem,4vw,3.4rem)] pb-[clamp(2rem,4vw,3rem)] ${
-          hasRail ? "xl:grid-cols-[minmax(0,1fr)_15rem]" : ""
-        }`}
-      >
-        {/* `min-w-0` is load-bearing. A grid item defaults to `min-width:auto`,
-            which is its MIN-CONTENT width, and a wide markdown table inside
-            `nb-scroll` has a min-content width of ~720px. Without this the
-            column grows to 720px inside a 500px phone, and because the root
-            clips horizontal overflow the reader simply loses the right-hand
-            third of every paragraph. With it, the column is the grid's width
-            and the table scrolls inside its own scroller, which is what
-            `nb-scroll` is for. */}
-        <div data-article-body className="min-w-0">
-          <Markdown content={a.content} />
-
-          {/* Articles have no `resources` column the way lessons do, so the
-              reference list is the set of external links the prose itself
-              cites: real links, labelled as exactly that, and simply absent on
-              the articles that link out to nothing. */}
-          <Provenance
-            kind="article"
-            path={`/blog/${a.slug}`}
-            sources={extractLinkedReferences(a.content)}
-          >
-            {a.id && (
-              <ArticleSuggestEdit
-                articleId={a.id}
-                title={a.title}
+              {/* Articles have no `resources` column the way lessons do, so the
+                  reference list is the set of external links the prose itself
+                  cites: real links, labelled as exactly that, and absent on
+                  the articles that link out to nothing. */}
+              <Provenance
+                kind="article"
                 path={`/blog/${a.slug}`}
-                content={a.content}
-                dense
-              />
-            )}
-          </Provenance>
-        </div>
+                sources={extractLinkedReferences(a.content)}
+              >
+                {a.id && (
+                  <ArticleSuggestEdit
+                    articleId={a.id}
+                    title={a.title}
+                    path={`/blog/${a.slug}`}
+                    content={a.content}
+                    dense
+                  />
+                )}
+              </Provenance>
+            </div>
+          </div>
 
-        {hasRail && (
-          <aside>
-            <ReadingRail items={toc} />
-          </aside>
-        )}
+          {/* "On this page", a quiet column at 1280 and up, and only when
+              there is more than one section to list. */}
+          {hasRail && (
+            <aside className="hidden min-w-0 xl:col-span-3 xl:col-start-10 xl:block">
+              <ReadingRail items={toc} />
+            </aside>
+          )}
+        </div>
       </div>
 
-      {/* The bridge into the guides sits ABOVE the account ask on purpose: a
+      {/* The bridge into the lessons sits ABOVE the account ask on purpose: a
           reader who just got their answer owes us nothing, so the first thing
           after the article should be more of what they came for. */}
       <ArticleNextStep slug={a.slug} />
 
-      {/* Logged-out conversion hook, contextual to what brought them here. */}
+      {/* Signed-out ask, matched to what brought them here. */}
       <ArticleSignupHook lessonCount={siteStats.lessonCount} slug={a.slug} />
 
-      {/* ===================== KEEP READING =====================
-          Three panels inside one drawn frame rather than three free-floating
-          cards: they are the same kind of thing, read in whatever order, so
-          they share a sheet. */}
+      {/* ===================== READ NEXT ===================== */}
       {related.length > 0 && (
-        <section className="nb-wrap pt-[clamp(2.4rem,5vw,3.6rem)]">
-          <div className="mb-[clamp(1.1rem,2.4vw,1.7rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-            <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
-              Next in the same pile
+        <section className="wrap pt-[clamp(64px,8vw,104px)]" aria-labelledby="next-h">
+          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+            <h2 id="next-h" className="h2">
+              Read next
             </h2>
-            <p className="nb-pen max-w-[22ch] rotate-[1.4deg] min-[860px]:text-right">
-              these are the closest, not the newest
-            </p>
+            <p className="small">The closest articles to this one, not the newest.</p>
           </div>
 
-          {/* The breakpoint is 861px, not md: `.nb-panel + .nb-panel` keeps its
-              horizontal 2px divider up to and including 860px, so the columns
-              split at 861. Splitting any earlier leaves the panels side by side
-              with the rules still running across them.
-
-              THE ONLY MOTION ON AN ARTICLE PAGE. Nothing in the prose column
-              moves: a person is reading that, and a paragraph arriving while
-              you are three lines into the one above it is an interruption
-              wearing a nice curve. This frame is what is left when the reading
-              stops, so it is the one thing that gets laid down as you reach it.
-
-              It is also the only block on the page the right SIZE to be laid
-              down, which was measured rather than guessed. A `view()` entry
-              range is min(element height, viewport height), so with
-              `entry 0% -> 55%` the motion plays over `0.55 * min(S, V)` of
-              scrolling. On a 500x635 phone this frame stacks to 621px and
-              plays over 342px, about 280ms at a normal flick. The ruled band
-              that closes the page is 101px and would play over 56px, roughly
-              50ms: real, and over before anyone could see it. An arrival
-              nobody registers has not earned its place.
-
-              `Reveal` on the frame, not `RevealGroup` on the three panels: the
-              divider rules belong to the panels, so staggering them would run
-              the rules around inside a frame that stayed still. */}
-          <Reveal className="nb-box grid overflow-hidden min-[861px]:grid-cols-3">
+          <ul className="mt-8 grid gap-6 max-sm:gap-4 md:grid-cols-3">
             {related.map((r) => (
-              <Link
-                key={r.slug}
-                href={`/blog/${r.slug}`}
-                className="nb-panel group min-w-0 hover:bg-[rgba(27,54,200,0.05)]"
-              >
-                <p className="nb-slug">{r.readMins} min read</p>
-                <h3 className="mt-2 group-hover:underline group-hover:decoration-blue group-hover:decoration-2 group-hover:underline-offset-[5px]">
-                  {r.title}
-                </h3>
-                <p className="mt-2 text-[0.92rem] leading-snug text-graphite">
-                  {r.description}
-                </p>
-                <span className="nb-hair nb-slug mt-auto pt-3 text-ink group-hover:text-blue">
-                  read it
-                </span>
-              </Link>
+              <li key={r.slug} className="flex">
+                <Link href={`/blog/${r.slug}`} className="tile group w-full p-[var(--card-pad)]">
+                  <span className="label">{r.readMins} min read</span>
+                  <h3 className="h4 mt-2">{r.title}</h3>
+                  <span className="mt-2.5 line-clamp-3 text-[15px] leading-[1.55] text-muted">
+                    {r.description}
+                  </span>
+                  <span className="mt-auto inline-flex items-center gap-2 pt-6 font-medium">
+                    <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                      Read it
+                    </span>
+                    <Arrow />
+                  </span>
+                </Link>
+              </li>
             ))}
-          </Reveal>
+          </ul>
         </section>
       )}
 
-      {/* ===================== THE END OF THE SHEET =====================
-          Not a fourth call to action. By this point the reader has been handed
-          the lessons that continue the subject and the three articles nearest
-          to it, so the only thing left is the two doors out of the binder,
-          written as one line.
-
-          Measured at 101px tall, which is why it does not move: its arrival
-          would be over in 56px of scroll. See the note on the frame above. */}
-      <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(2.4rem,5vw,3.6rem)]">
-        <div className="nb-rule flex flex-wrap items-center gap-x-6 gap-y-3 pt-[clamp(1.2rem,2.4vw,1.8rem)]">
-          <p className="nb-slug">end of sheet</p>
-          <p className="text-graphite">
-            Keep going with{" "}
-            <Link href="/blog" className="nb-link">
-              the other {articles.length - 1} articles
-            </Link>
-            , or work through{" "}
-            <Link href="/guides" className="nb-link">
-              all {siteStats.lessonCount.toLocaleString()} lessons
-            </Link>{" "}
-            across {siteStats.deptCount} departments.
-          </p>
-        </div>
+      {/* ===================== THE WAY OUT =====================
+          Not another call to action: the two doors out, as one line. */}
+      <section className="wrap pb-[var(--padb)] pt-[clamp(56px,7vw,88px)]">
+        <p className="small max-w-[70ch] border-t border-line pt-6 text-[16px]">
+          Keep going with{" "}
+          <Link href="/blog" className="link">
+            the other {articles.length - 1} articles
+          </Link>
+          , or work through{" "}
+          <Link href="/guides" className="link">
+            all {siteStats.lessonCount.toLocaleString()} lessons
+          </Link>{" "}
+          across {siteStats.deptCount} departments.
+        </p>
       </section>
     </article>
   );

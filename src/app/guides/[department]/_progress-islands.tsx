@@ -8,6 +8,7 @@ import { useMyProgress } from "@/components/progress/my-progress";
 import { NextUnlock } from "@/components/progress/next-unlock";
 import { ResumeCard } from "@/components/progress/resume-card";
 import { WeekGoalCard } from "@/components/progress/week-goal-card";
+import { Arrow } from "@/components/ui/icons";
 import { MasteryPanel } from "./_mastery-panel";
 
 /**
@@ -27,13 +28,11 @@ export type NavLesson = {
 };
 
 /**
- * Ballpoint blue, for the three progress components this page borrows from the
- * shared set. They still take a colour, and departments do not have one: in
- * this system a department is identified by its name and its mono slug, and
- * blue is the site's only accent. Passing it explicitly keeps their own
- * defaults, which predate the notebook, off this page.
+ * The three progress components this page borrows still accept a colour prop
+ * from before. Departments don't have colours and there is one accent, so the
+ * components ignore it; this is passed only to keep their signatures happy.
  */
-const BLUE = "#1B36C8";
+const ACCENT = "var(--go)";
 
 function useDeptProgress(lessons: NavLesson[]) {
   // For a reader without an account `completed` holds this browser's guest
@@ -97,12 +96,13 @@ export function DeptWeekGoal({
     : `/guides/${deptSlug}`;
 
   return (
-    <div className="mb-[clamp(2rem,4vw,2.8rem)] flex flex-col gap-4">
-      <WeekGoalCard rhythm={rhythm} accent={BLUE} ink={BLUE} />
+    <div className="mb-14 grid gap-4">
+      <WeekGoalCard rhythm={rhythm} accent={ACCENT} ink={ACCENT} />
 
       {/* Hidden once the department is finished: "pick up where you left off"
           pointing back at lesson one would be a lie, and the closing band
           already offers the certificate. */}
+      <div className="grid gap-4 empty:hidden md:grid-cols-2">
       {!complete && nextLesson && (
         <ResumeCard
           href={href}
@@ -111,6 +111,7 @@ export function DeptWeekGoal({
           deptSlug={deptSlug}
           moduleTitle={nextLesson.moduleTitle}
           fresh={done === 0}
+          className={nextUnlock ? undefined : "md:col-span-2"}
         />
       )}
 
@@ -121,9 +122,11 @@ export function DeptWeekGoal({
           icon={nextUnlock.icon}
           progress={nextUnlock.progress}
           href={complete ? undefined : href}
-          accent={BLUE}
+          accent={ACCENT}
+          className={!complete && nextLesson ? undefined : "md:col-span-2"}
         />
       )}
+      </div>
     </div>
   );
 }
@@ -173,18 +176,22 @@ export function DeptCtaRow({
   const { total, done, pct, nextLesson } = useDeptProgress(lessons);
   const { label, href } = ctaFor(deptSlug, done, total, nextLesson);
   const complete = total > 0 && pct === 100;
+  // The footer row sits on the dark photo band, so its second button is the
+  // night variant; the hero's is the light one.
+  const second = variant === "footer" ? "btn btn--night" : "btn btn--line";
 
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Link href={href} className="nb-btn">
+      <Link href={href} className="btn btn--go">
         {label}
+        <Arrow />
       </Link>
       {complete ? (
-        <Link href={`/certificate/${deptSlug}`} className="nb-btn-ghost">
+        <Link href={`/certificate/${deptSlug}`} className={second}>
           Get the certificate
         </Link>
       ) : variant === "footer" ? (
-        <Link href="/guides" className="nb-btn-ghost">
+        <Link href="/guides" className={second}>
           Back to all departments
         </Link>
       ) : null}
@@ -202,11 +209,11 @@ export function DeptFooterHeading({
 }) {
   const { total, done, pct } = useDeptProgress(lessons);
   return (
-    <h2 className="max-w-[20ch] text-[clamp(1.6rem,1.1rem+1.6vw,2.4rem)]">
+    <h2 className="h2" id="dept-close-h">
       {total > 0 && pct === 100
-        ? "You have finished this department."
+        ? "You've finished this department"
         : done > 0
-          ? "Pick up where you left off."
+          ? "Pick up where you left off"
           : `Ready to take on ${deptName}?`}
     </h2>
   );

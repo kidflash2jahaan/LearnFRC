@@ -10,17 +10,16 @@ const COOLDOWN_S = 60;
 /**
  * Send the confirmation link again.
  *
- * Drawn rather than filled, because on this page the thing you are meant to do
- * is open your inbox, not press this. It is the fallback, so it reads as the
- * second action.
+ * The secondary button, because on this page the thing you are meant to do
+ * is open your inbox, not press this. It is the fallback.
  *
  * With the address in the URL (the normal arrival, straight from sign-up) it is
- * one button, because the address is already printed on the slab above. Without
+ * one button, because the address is already printed above. Without
  * it (a bookmark, the app, a link someone pasted) the page used to offer no way
  * to resend at all, so it asks for the address instead.
  *
  * After a send the button rests for a minute with the countdown as its label,
- * then comes back. The label is the state: there is no spinner in this system.
+ * then comes back. The label is the state, so it needs no spinner.
  */
 export function ResendConfirmation({ email }: { email?: string }) {
   const [address, setAddress] = React.useState(email ?? "");
@@ -64,8 +63,8 @@ export function ResendConfirmation({ email }: { email?: string }) {
   return (
     <form onSubmit={onSubmit} className="flex w-full flex-col items-start" noValidate>
       {!email && (
-        <div className="nb-field mb-3 w-full">
-          <label htmlFor="resend-email" className="nb-label">
+        <div className="field mb-4 w-full">
+          <label htmlFor="resend-email" className="field-label">
             Your email
           </label>
           <input
@@ -78,15 +77,18 @@ export function ResendConfirmation({ email }: { email?: string }) {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             disabled={pending}
-            className="nb-input"
+            aria-describedby="resend-email-hint"
+            className="input"
           />
-          <p className="nb-hint">The address you signed up with.</p>
+          <p id="resend-email-hint" className="hint">
+            The address you signed up with.
+          </p>
         </div>
       )}
 
       <button
         type="submit"
-        className="nb-btn-ghost"
+        className="btn btn--line"
         disabled={pending || wait > 0}
         aria-busy={pending}
       >
@@ -95,13 +97,13 @@ export function ResendConfirmation({ email }: { email?: string }) {
 
       {/* Always in the DOM, never display:none, so a screen reader hears the
           result when it lands. Empty, it takes no room. */}
-      <p role="status" aria-live="polite" className="nb-hint mt-3 empty:mt-0">
+      <p role="status" aria-live="polite" className="hint mt-3 empty:mt-0">
         {sent && !error
           ? "Sent. If that address has an unconfirmed account, a new link is on its way."
           : null}
       </p>
       {error && (
-        <p className="nb-error mt-3" role="alert">
+        <p className="error mt-3" role="alert">
           {error}
         </p>
       )}

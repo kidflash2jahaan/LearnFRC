@@ -8,11 +8,12 @@ import {
 } from "@/lib/queries";
 import { getSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { Progress } from "@/components/ui/progress";
 import { PrintButton } from "@/components/certificate/print-button";
 import { ShareButton } from "@/components/share-button";
 import { TeamChallenge } from "@/components/team-challenge";
-import { CertificateStamp, UnstampedBox } from "./_seal";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow, ArrowBack } from "@/components/ui/icons";
+import { CertificateSeal, SealProgress } from "./_seal";
 
 export const dynamic = "force-dynamic";
 
@@ -72,13 +73,11 @@ export default async function CertificatePage({
   const moduleCount = dept.modules?.length ?? 0;
 
   /* ================================================================
-     NOT SIGNED OFF YET.
+     NOT EARNED YET.
 
-     This is not a certificate with the good bits greyed out, it is a
-     different page: the binder tab is still open, and the only figure worth
-     printing large is the one that is missing. The unstamped box sits beside
-     the count rather than under it, so the page never pretends to be the
-     artifact it is not.
+     Not a certificate with the good bits greyed out: a different page. The
+     words say how far is left, and beside them a frame holds the seal's
+     unearned state, a ring filling green, and the way to the next lesson.
      ================================================================ */
   if (!earned) {
     const pct = total ? Math.round((done / total) * 100) : 0;
@@ -86,63 +85,57 @@ export default async function CertificatePage({
     const next = flat.find((l) => !completed.has(l.id)) ?? flat[0];
 
     return (
-      <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(2.2rem,5vw,3.6rem)]">
-        <p className="nb-marker">dept / {dept.slug}</p>
+      <section className="enter wrap page" aria-labelledby="cert-h">
+        <Link href={`/guides/${dept.slug}`} className="tlink tlink--muted nudge -mt-2">
+          <ArrowBack />
+          <span>Back to {dept.name}</span>
+        </Link>
 
-        <h1 className="max-w-[17ch]">
-          {remaining} {remaining === 1 ? "lesson" : "lessons"} left to sign this
-          one off.
-        </h1>
-
-        <p className="nb-lede mt-[clamp(1rem,2vw,1.4rem)]">
-          Finish every lesson in {dept.name} and this page turns into a
-          certificate with your name on it, printable, for the pit wall or a
-          college application.
-        </p>
-
-        <div className="nb-box nb-tilt-1 mt-[clamp(1.8rem,3.6vw,2.8rem)] grid max-w-[46rem] items-center gap-[clamp(1.3rem,3vw,2.4rem)] p-[clamp(1.3rem,2.8vw,2rem)] sm:grid-cols-[auto_minmax(0,1fr)]">
-          <span className="nb-tape -top-3 left-[16%] rotate-[-3.6deg]" aria-hidden="true" />
-          <span className="nb-tape -bottom-3 right-[12%] rotate-[2.8deg]" aria-hidden="true" />
-
-          <div className="flex justify-center sm:justify-start">
-            <UnstampedBox pct={pct} done={done} total={total} />
+        <div className="g12 mt-4 items-center gap-y-10">
+          <div className="col-span-12 lg:col-span-6">
+            <EnterTitle id="cert-h" className="h1">
+              {`${remaining} ${remaining === 1 ? "lesson" : "lessons"} left to earn this certificate`}
+            </EnterTitle>
+            <p className="lead mt-6" data-enter-item="1">
+              Finish every lesson in {dept.name} and this page turns into a
+              certificate with your name on it, printable, for the pit wall or a
+              college application. There is one per department, not per lesson.
+            </p>
           </div>
 
-          <div className="min-w-0">
-            <p className="nb-slug">lessons finished</p>
-            <p className="nb-count mt-1 text-[clamp(1.9rem,1.2rem+2.2vw,2.7rem)]">
-              {done}
-              <small>of {total}</small>
-            </p>
-
-            <div className="mt-3 flex items-center gap-3">
-              <Progress
-                value={pct}
-                className="flex-1"
-                label={`${done} of ${total} lessons finished`}
-              />
-              <span className="nb-slug shrink-0 text-ink">{pct}%</span>
-            </div>
-
-            <div className="mt-[clamp(1.2rem,2.4vw,1.7rem)] flex flex-wrap gap-2.5">
+          <div className="col-span-12 lg:col-span-5 lg:col-start-8" data-enter-media>
+            <div className="frame">
+              <div className="frame__bar">
+                <b className="truncate">{dept.name}</b>
+                <span className="shrink-0">
+                  {moduleCount} {moduleCount === 1 ? "module" : "modules"}
+                </span>
+              </div>
+              <div className="frame__body flex flex-wrap items-center gap-x-7 gap-y-5">
+                <SealProgress pct={pct} done={done} total={total} />
+                <div className="min-w-0">
+                  <p className="num num--xl">
+                    {done}
+                    <span className="text-[18px] text-muted"> of {total}</span>
+                  </p>
+                  <p className="label mt-2.5">Lessons finished</p>
+                </div>
+              </div>
               {next && (
-                <Link
-                  href={`/guides/${dept.slug}/${next.moduleSlug}/${next.slug}`}
-                  className="nb-btn"
-                >
-                  Read the next one
-                </Link>
+                <div className="frame__foot py-3">
+                  <p className="small min-w-0 truncate">Next: {next.title}</p>
+                  <Link
+                    href={`/guides/${dept.slug}/${next.moduleSlug}/${next.slug}`}
+                    className="btn btn--go btn--sm shrink-0"
+                  >
+                    Read the next one
+                    <Arrow />
+                  </Link>
+                </div>
               )}
-              <Link href={`/guides/${dept.slug}`} className="nb-btn-ghost">
-                Back to {dept.name}
-              </Link>
             </div>
           </div>
         </div>
-
-        <p className="nb-pen mt-[clamp(1.1rem,2.2vw,1.6rem)] max-w-[26ch] rotate-[-1.2deg]">
-          one certificate per department, not per lesson
-        </p>
       </section>
     );
   }
@@ -178,16 +171,17 @@ export default async function CertificatePage({
     .toUpperCase()}-${String(total).padStart(2, "0")}${String(year).slice(-2)}`;
 
   return (
-    <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(1.6rem,4vw,2.8rem)]">
+    <section className="enter wrap page" aria-label={`${dept.name} certificate`}>
       <style>{PRINT_CSS}</style>
 
       {/* Chrome. Never printed: a button photographed onto paper is a button
           nobody can press. */}
-      <div className="mb-[clamp(1.2rem,2.6vw,1.8rem)] flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link href={`/guides/${dept.slug}`} className="nb-navlink">
-          back to {dept.name}
+      <div className="mx-auto mb-8 flex max-w-[56rem] flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link href={`/guides/${dept.slug}`} className="tlink tlink--muted nudge">
+          <ArrowBack />
+          <span>Back to {dept.name}</span>
         </Link>
-        <div className="flex flex-wrap items-center gap-3.5">
+        <div className="flex flex-wrap items-center gap-3">
           <ShareButton
             variant="outline"
             label="Share it"
@@ -206,102 +200,93 @@ export default async function CertificatePage({
       </div>
 
       {/* ==================== THE CERTIFICATE ====================
-          One hand-ruled card, and the stamp pressed into its corner rather
-          than centred like a sticker. Everything inside is ink on card stock,
-          because the whole point is that it survives a photocopier and a pit
-          wall. */}
+          A white sheet with a fine double rule, the seal in its corner, the
+          name set large. It settles in once on load; that is the one moment
+          this page has. print-color-adjust keeps the green FRC box and the
+          seal in colour on paper. */}
       <div
         id="certificate"
-        className="nb-box relative mx-auto max-w-[56rem] px-[clamp(1.3rem,4vw,3.4rem)] py-[clamp(2rem,4.5vw,3.2rem)] text-center"
+        data-enter-media
+        className="relative mx-auto max-w-[56rem] rounded-l border border-line bg-surface p-[clamp(8px,1.2vw,14px)] text-[var(--text)] [-webkit-print-color-adjust:exact] [print-color-adjust:exact]"
       >
-        <span
-          className="nb-tape -top-3 left-[14%] rotate-[-3.4deg] print:hidden"
-          aria-hidden="true"
-        />
-        <span
-          className="nb-tape -bottom-3 right-[18%] rotate-[2.2deg] print:hidden"
-          aria-hidden="true"
-        />
-
-        {/* Centred on a phone, pressed into the top-right corner on anything
-            wider, where a stamp actually goes. One element either way, so the
-            label is never announced twice. */}
-        <div className="mb-[clamp(1.4rem,3vw,2rem)] flex justify-center sm:absolute sm:right-[clamp(1.4rem,4vw,3.2rem)] sm:top-[clamp(1.6rem,4vw,2.8rem)] sm:mb-0 sm:block">
-          <CertificateStamp deptSlug={`dept / ${dept.slug}`} year={year} />
-        </div>
-
-        <p className="nb-brand justify-center text-[1.3rem]">
-          learn<b>FRC</b>
-        </p>
-
-        <p className="nb-slug mt-[clamp(1.6rem,3.4vw,2.4rem)] tracking-[0.18em]">
-          certificate of completion
-        </p>
-
-        <p className="mt-[clamp(1.4rem,3vw,2.2rem)] text-graphite">
-          This certifies that
-        </p>
-
-        <h1 className="mt-2 break-words">{name}</h1>
-
-        {/* The department, set on its own rule. The stamp carries the slug,
-            this carries the name, and neither has to shorten the other. */}
-        <div className="mx-auto mt-[clamp(1.3rem,2.8vw,1.9rem)] flex max-w-[34rem] items-center gap-4">
-          <span aria-hidden="true" className="h-0.5 flex-1 bg-ink" />
-          <span className="text-[clamp(1rem,0.9rem+0.5vw,1.25rem)] font-extrabold tracking-[-0.02em]">
-            {dept.name}
-          </span>
-          <span aria-hidden="true" className="h-0.5 flex-1 bg-ink" />
-        </div>
-
-        <p className="mx-auto mt-[clamp(1rem,2.2vw,1.5rem)] max-w-[52ch] text-graphite">
-          has finished the whole {dept.name} department on LearnFRC:{" "}
-          <b className="font-bold text-ink">
-            {total} {total === 1 ? "lesson" : "lessons"}
-          </b>{" "}
-          across{" "}
-          <b className="font-bold text-ink">
-            {moduleCount} {moduleCount === 1 ? "module" : "modules"}
-          </b>
-          , every quiz passed.
-        </p>
-
-        {/* Who signed it, when, and for which team. Three cells on the binder's
-            2px rule, mono because every value in the row is data. */}
-        <div className="nb-rule mx-auto mt-[clamp(1.8rem,3.6vw,2.6rem)] grid max-w-[44rem] gap-x-8 gap-y-5 pt-[clamp(1.1rem,2.4vw,1.6rem)] text-left sm:grid-cols-3">
-          <div>
-            <p className="text-[0.95rem] font-bold">{dateStr}</p>
-            <p className="nb-slug mt-1">date awarded</p>
+        <div className="relative rounded-[14px] border border-line-strong px-[clamp(20px,5vw,64px)] pb-[clamp(28px,4.5vw,52px)] pt-[clamp(28px,5vw,60px)] text-center">
+          {/* Centred above everything on a phone, in the top-right corner on
+              anything wider. One element either way, so it is read once. */}
+          <div className="mb-6 flex justify-center sm:absolute sm:right-[clamp(20px,3vw,36px)] sm:top-[clamp(20px,3vw,36px)] sm:mb-0">
+            <CertificateSeal deptName={dept.name} year={year} size={124} />
           </div>
-          {profile?.team_number ? (
-            <div className="sm:text-center">
-              <p className="text-[0.95rem] font-bold">
-                Team {profile.team_number}
-              </p>
-              <p className="nb-slug mt-1">frc team</p>
+
+          <p className="flex justify-center" data-enter-item="1">
+            <span className="wordmark text-[28px]">
+              <span className="vh">LearnFRC</span>
+              <span className="wordmark__learn" aria-hidden="true">learn</span>
+              <span className="wordmark__frc" aria-hidden="true">FRC</span>
+            </span>
+          </p>
+
+          <p className="mt-[clamp(28px,4vw,44px)] text-[15px] font-medium text-muted">
+            Certificate of completion
+          </p>
+
+          <p className="mt-[clamp(24px,3.4vw,36px)] text-[17px] text-muted">This certifies that</p>
+
+          <h1 className="h1 mt-3 break-words">{name}</h1>
+
+          {/* The department, set on its own fine rule. */}
+          <div className="mx-auto mt-[clamp(20px,3vw,30px)] flex max-w-[36rem] items-center gap-4">
+            <span aria-hidden="true" className="h-px flex-1 bg-line-strong" />
+            <span className="font-display text-[clamp(18px,1.7vw,23px)] font-medium tracking-[-0.01em]">
+              {dept.name}
+            </span>
+            <span aria-hidden="true" className="h-px flex-1 bg-line-strong" />
+          </div>
+
+          <p className="mx-auto mt-[clamp(16px,2.4vw,24px)] max-w-[52ch] text-[17px] leading-[1.6] text-muted">
+            has finished the whole {dept.name} department on LearnFRC:{" "}
+            <b className="font-semibold text-[var(--text)]">
+              {total} {total === 1 ? "lesson" : "lessons"}
+            </b>{" "}
+            across{" "}
+            <b className="font-semibold text-[var(--text)]">
+              {moduleCount} {moduleCount === 1 ? "module" : "modules"}
+            </b>
+            , every quiz passed.
+          </p>
+
+          {/* Who signed it, when, and for which team. */}
+          <div className="mx-auto mt-[clamp(32px,4.4vw,48px)] grid max-w-[44rem] gap-x-8 gap-y-5 border-t border-line pt-6 text-left sm:grid-cols-3">
+            <div>
+              <p className="text-[16px] font-medium">{dateStr}</p>
+              <p className="label mt-1">Date awarded</p>
             </div>
-          ) : (
-            <div aria-hidden="true" className="hidden sm:block" />
-          )}
-          <div className="sm:text-right">
-            <p className="text-[0.95rem] font-bold">Jahaan Pardhanani</p>
-            <p className="nb-slug mt-1">founder, learnfrc</p>
+            {profile?.team_number ? (
+              <div className="sm:text-center">
+                <p className="text-[16px] font-medium">Team {profile.team_number}</p>
+                <p className="label mt-1">FRC team</p>
+              </div>
+            ) : (
+              <div aria-hidden="true" className="hidden sm:block" />
+            )}
+            <div className="sm:text-right">
+              <p className="text-[16px] font-medium">Jahaan Pardhanani</p>
+              <p className="label mt-1">Founder, LearnFRC</p>
+            </div>
           </div>
-        </div>
 
-        <p className="nb-slug mt-[clamp(1.2rem,2.4vw,1.7rem)] tracking-[0.16em]">
-          {credId}
-        </p>
+          <p className="mt-[clamp(20px,3vw,30px)] font-code text-[13px] tracking-[0.06em] text-muted">
+            {credId}
+          </p>
+        </div>
       </div>
 
       {profile?.username && (
-        <div className="mx-auto mt-[clamp(1.4rem,3vw,2.2rem)] max-w-[56rem] print:hidden">
+        <div className="mx-auto mt-10 max-w-[56rem] print:hidden">
           <TeamChallenge username={profile.username} via="certificate" />
         </div>
       )}
 
-      <p className="nb-slug mt-[clamp(1.2rem,2.4vw,1.8rem)] text-center print:hidden">
-        print, then choose &quot;save as PDF&quot; to keep a copy
+      <p className="small mt-8 text-center print:hidden">
+        Print it, then choose &ldquo;Save as PDF&rdquo; to keep a copy.
       </p>
     </section>
   );

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CLASS_NOTICE_VERSION } from "@/lib/classes/notice";
 import { RecordingBadge } from "@/components/classes/recording-badge";
 import { ClassReportPanel } from "@/components/classes/class-report-panel";
+import { Led } from "@/components/ui/led";
 import {
   endClassAction,
   joinClassAction,
@@ -44,8 +45,11 @@ import type { MeetingHandle } from "./_meeting";
 const Meeting = dynamic(() => import("./_meeting"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[22rem] items-center justify-center p-6">
-      <p className="nb-slug">room / loading</p>
+    <div className="flex h-full min-h-[22rem] items-center justify-center rounded-l border border-line bg-surface p-6">
+      <p className="flex items-center gap-3 text-[15px] font-medium text-muted">
+        <Led on pulse size="sm" />
+        Loading the room
+      </p>
     </div>
   ),
 });
@@ -316,29 +320,31 @@ export function Room(view: RoomView) {
             ? "That happens when you join from another tab or device. Join again to come back here."
             : "You can join again while the class is on.";
     return (
-      <div className="nb-wrap max-w-[46rem] pb-[clamp(3rem,6vw,4.5rem)] pt-[clamp(2rem,4.5vw,3.2rem)]">
-        <p className="nb-marker">live class / {view.title}</p>
-        <h1 className="mt-2 text-[clamp(1.9rem,1.2rem+2.4vw,2.8rem)] leading-tight">{heading}</h1>
-        <p className="nb-lede mt-3 max-w-[56ch]">{sub}</p>
-        <div className="mt-6 flex flex-wrap items-start gap-3">
-          {phase.kind === "left" ? (
-            <button type="button" className="nb-btn" onClick={() => setPhase({ kind: "prejoin" })}>
-              Join again
-            </button>
-          ) : null}
-          <Link href={`/classes/${classId}`} className="nb-btn-ghost">
-            Back to the class page
-          </Link>
-        </div>
-        {phase.kind === "removed" || canReport ? (
-          <div className="mt-6">
-            {reportPanel(
-              phase.kind === "removed" ? "removed" : "after",
-              phase.kind !== "ended" && live,
-              reported && phase.kind === "ended" ? "Report someone else" : undefined
-            )}
+      <div className="wrap page">
+        <div className="max-w-[720px]">
+          <h1 className="h1">{heading}</h1>
+          <p className="lead mt-6">{sub}</p>
+          <p className="small mt-3 break-words">Class: {view.title}</p>
+          <div className="mt-10 flex flex-wrap items-start gap-3">
+            {phase.kind === "left" ? (
+              <button type="button" className="btn btn--go" onClick={() => setPhase({ kind: "prejoin" })}>
+                Join again
+              </button>
+            ) : null}
+            <Link href={`/classes/${classId}`} className="btn btn--line">
+              Back to the class page
+            </Link>
           </div>
-        ) : null}
+          {phase.kind === "removed" || canReport ? (
+            <div className="mt-10 border-t border-line pt-8">
+              {reportPanel(
+                phase.kind === "removed" ? "removed" : "after",
+                phase.kind !== "ended" && live,
+                reported && phase.kind === "ended" ? "Report someone else" : undefined
+              )}
+            </div>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -346,10 +352,10 @@ export function Room(view: RoomView) {
   const { grant } = phase;
   const canControl = grant.role === "teacher" || grant.role === "staff";
   return (
-    <div className="nb-wrap pb-10 pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b-2 border-ink pb-3">
+    <div className="wrap pb-12 pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
         <div className="min-w-0">
-          <p className="nb-slug truncate">live class / {grant.title}</p>
+          <p className="truncate text-[17px] font-medium">{grant.title}</p>
           <div className="mt-1">
             <RecordingBadge />
           </div>
@@ -358,7 +364,7 @@ export function Room(view: RoomView) {
           {canControl ? (
             <button
               type="button"
-              className="nb-btn-ghost nb-btn-sm"
+              className="btn btn--line btn--sm"
               aria-expanded={controlsOpen}
               onClick={() => setControlsOpen((o) => !o)}
             >
@@ -367,7 +373,7 @@ export function Room(view: RoomView) {
           ) : null}
           <button
             type="button"
-            className="nb-btn nb-btn-sm"
+            className="btn btn--danger btn--sm"
             onClick={() => {
               const h = meetingRef.current;
               if (h) void h.leave().catch(() => setPhase({ kind: "left", why: "left" }));
@@ -379,9 +385,9 @@ export function Room(view: RoomView) {
         </div>
       </div>
 
-      <div className="mt-3">{reportPanel("room", true)}</div>
+      <div className="mt-4">{reportPanel("room", true)}</div>
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           <Meeting
             authToken={grant.authToken}
@@ -395,8 +401,8 @@ export function Room(view: RoomView) {
         </div>
         <ChatPanel classId={classId} viewerId={view.viewerId} hiddenSenderIds={view.hiddenSenderIds} />
       </div>
-      <p className="nb-hint mt-3">
-        You&rsquo;re in as <b>{grant.displayName}</b>. Everyone in the class sees your username.
+      <p className="hint mt-4">
+        You&rsquo;re in as <b className="font-medium text-[var(--text)]">{grant.displayName}</b>. Everyone in the class sees your username.
       </p>
     </div>
   );

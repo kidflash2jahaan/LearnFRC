@@ -15,7 +15,12 @@ import {
   type GlossaryTerm,
 } from "@/lib/glossary-data";
 import { JsonLd } from "@/components/json-ld";
-import { Straighten } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow, ArrowBack } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { Still } from "@/components/ui/still";
+import { EmptyState } from "@/components/ui/empty-state";
+import { deptStill } from "@/components/guides/dept-visuals";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -704,6 +709,7 @@ export default async function ModulePage({
     `${mod.title} ${squash(mod.overview)} ${lessonTitles} ${summaries}`,
     articles
   );
+  const heroStill = deptStill(dept.slug);
 
 
   return (
@@ -765,175 +771,158 @@ export default async function ModulePage({
         }}
       />
 
-      {/* ================= THE TAB DIVIDER =================
-          A module is the card divider between two sections of the binder, so
-          the top of this page is written on the paper itself: the trail back
-          up, the module's name, what it is, and where it sits. No card, no
-          panel. The first ruled box on the page is the lessons log, which is
-          the thing a person came here to read. */}
-      <section className="nb-wrap pb-[clamp(1.6rem,3vw,2.4rem)] pt-[clamp(1.8rem,4vw,3rem)]">
-        {/* The trail is mono because it is a file path, not a sentence. Each
-            link carries its own 44px target through the padding, and the
-            negative margin gives that padding back to the layout so the row
-            still measures like one line of type. */}
-        <nav aria-label="Breadcrumb" className="nb-slug -my-2 flex flex-wrap items-center gap-x-2">
-          <Link href="/guides" className="inline-flex min-h-11 items-center py-2 hover:text-blue">
-            guides
-          </Link>
-          <span aria-hidden="true">/</span>
-          <Link
-            href={`/guides/${dept.slug}`}
-            className="inline-flex min-h-11 items-center py-2 hover:text-blue"
+      {/* ================= HERO =================
+          Where this module sits, what it is, and the way in, with the
+          department's still beside it. Enters once on load. */}
+      <section className="enter wrap page pb-[clamp(24px,3vw,40px)]">
+        <div className="g12 items-center gap-y-10">
+          <div className="col-span-7 max-lg:col-span-12">
+            <nav aria-label="Breadcrumb" data-enter-item="1">
+              <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
+                <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
+                  <Link href="/guides" className="inline-flex min-h-11 items-center hover:text-ink">
+                    <span className="uline">Guides</span>
+                  </Link>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Link
+                    href={`/guides/${dept.slug}`}
+                    className="inline-flex min-h-11 items-center hover:text-ink"
+                  >
+                    <span className="uline">{dept.name}</span>
+                  </Link>
+                </li>
+              </ol>
+            </nav>
+
+            <EnterTitle className="h1 mt-4 max-w-[18ch]">{mod.title}</EnterTitle>
+
+            <p className="lead mt-6" data-enter-item="2">
+              {overview}
+            </p>
+
+            <p
+              className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] text-muted"
+              data-enter-item="3"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Led on={isPre} size="sm" />
+                {isPre ? "Start here, before the numbered modules" : `Module ${label} of ${modules.length}`}
+              </span>
+              <span>
+                {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}
+              </span>
+              {totalMinutes > 0 && <span>About {totalMinutes} min</span>}
+            </p>
+
+            {lessons.length > 0 && (
+              <div className="mt-10 flex flex-wrap items-center gap-3" data-enter-item="4">
+                <Link href={lessonHref(lessons[0].slug)} className="btn btn--go">
+                  {lessons.length === 1 ? "Open the lesson" : "Start with lesson 1"}
+                  <Arrow />
+                </Link>
+                <Link href={`/guides/${dept.slug}`} className="btn btn--line">
+                  All of {dept.name}
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div
+            className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
+            data-enter-media
           >
-            {dept.slug}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="inline-flex min-h-11 items-center py-2 font-bold text-ink">
-            {mod.slug}
-          </span>
-        </nav>
-
-        <p className="nb-marker mt-[clamp(1.1rem,2.4vw,1.7rem)]">
-          {isPre ? "start here, before the numbered modules" : `module ${label} of ${modules.length}`}
-        </p>
-
-        <h1 className="max-w-[18ch]">{mod.title}</h1>
-
-        <p className="nb-lede mt-[clamp(0.9rem,1.8vw,1.3rem)]">{overview}</p>
-
-        {/* The orientation paragraph: where this module sits, who it follows,
-            what share of the guide it is. Set narrower and in graphite so it
-            reads as the note under the overview rather than a second lede. */}
-        <p className="mt-4 max-w-[58ch] text-[0.97rem] leading-relaxed text-graphite">
-          {fit}
-        </p>
-
-        {/* Figures ruled straight across the page, the way a spec block is
-            typed at the top of a drawing. Deliberately not a card: the only
-            cards on this page hold things you can open. */}
-        <dl className="nb-rule mt-[clamp(1.5rem,3vw,2.2rem)] grid grid-cols-2 gap-x-[clamp(1rem,3vw,2.5rem)] gap-y-4 pt-4 sm:grid-cols-4">
-          <div>
-            <dt className="nb-slug">lessons here</dt>
-            <dd className="nb-count mt-1.5">{lessons.length}</dd>
-          </div>
-          {totalMinutes > 0 && (
-            <div>
-              <dt className="nb-slug">reading time</dt>
-              <dd className="nb-count mt-1.5">
-                {totalMinutes}
-                <small>min</small>
-              </dd>
+            <div data-enter-photo>
+              <Still
+                name={heroStill.name}
+                focus={heroStill.focus}
+                zoom={heroStill.zoom}
+                origin={heroStill.origin}
+                ratio="4 / 3"
+                preload
+                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+              />
             </div>
-          )}
-          <div>
-            <dt className="nb-slug">modules in {dept.slug}</dt>
-            <dd className="nb-count mt-1.5">{modules.length}</dd>
           </div>
-          <div>
-            <dt className="nb-slug">lessons in the guide</dt>
-            <dd className="nb-count mt-1.5">{deptLessonTotal}</dd>
-          </div>
-        </dl>
-
-        {lessons.length > 0 && (
-          <div className="mt-[clamp(1.4rem,2.8vw,2rem)] flex flex-wrap items-center gap-3">
-            <Link href={lessonHref(lessons[0].slug)} className="nb-btn">
-              {lessons.length === 1 ? "Open the lesson" : "Start at lesson 01"}
-            </Link>
-            <Link href={`/guides/${dept.slug}`} className="nb-btn-ghost">
-              All of {dept.name}
-            </Link>
-          </div>
-        )}
+        </div>
       </section>
 
       {/* ================= THE LESSONS =================
-          A carbon-copy log, not a stack of cards. Every row is one lesson and
-          the whole row is the target: the slug and read time on the left, the
-          title and what it covers in the middle, the word you click on the
-          right. Eight of these read as a list you can run your finger down;
-          eight cards read as eight decisions. */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)]" aria-labelledby="lessons-heading">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <div>
-            <p className="nb-marker">what is behind this tab</p>
-            <h2 id="lessons-heading" className="max-w-[20ch]">
-              {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}, in the order they were written.
-            </h2>
-          </div>
+          One row per lesson; the whole row is the link. Then where this
+          module hands over, as the same two tiles a lesson ends with. */}
+      <section className="wrap pb-[clamp(64px,8vw,96px)] pt-[clamp(24px,4vw,48px)]" aria-labelledby="lessons-heading">
+        <div className="sechead">
+          <h2 id="lessons-heading" className="h2">
+            {lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}, in order
+          </h2>
           {lessons.length > 1 && (
-            <p className="nb-pen max-w-[20ch] rotate-[1.4deg] text-right">
-              you can read them out of order, nothing is locked
-            </p>
+            <p className="lead">You can read them out of order. Nothing is locked.</p>
           )}
         </div>
 
         {lessons.length > 0 ? (
-          <ol className="nb-list mt-[clamp(1.2rem,2.4vw,1.8rem)]">
-            {lessons.map((l, i) => (
+          <ol className="rows">
+            {lessons.map((l) => (
               <li key={l.id}>
-                <Link href={lessonHref(l.slug)} className="nb-row">
-                  <span className="nb-slug">
-                    lesson {String(i + 1).padStart(2, "0")}
-                    {l.estimated_minutes ? ` / ${l.estimated_minutes} min` : ""}
-                  </span>
-                  <span className="min-w-0">
-                    <h3>{l.title}</h3>
+                <Link href={lessonHref(l.slug)} className="group items-start py-5">
+                  <div className="min-w-0">
+                    <h3 className="text-[18px] font-medium leading-snug">
+                      <span className="uline">{l.title}</span>
+                    </h3>
                     {l.summary && (
-                      <span className="mt-1.5 block max-w-[62ch] text-[0.94rem] leading-snug text-graphite">
+                      <p className="small mt-1.5 max-w-[66ch] text-[15px] font-normal">
                         {l.summary}
-                      </span>
+                      </p>
                     )}
+                  </div>
+                  <span className="flex shrink-0 items-center gap-4 pt-0.5">
+                    {l.estimated_minutes ? (
+                      <span className="row-meta max-sm:hidden">{l.estimated_minutes} min</span>
+                    ) : null}
+                    <Arrow />
                   </span>
-                  <span className="nb-slug hidden sm:block">read it</span>
                 </Link>
               </li>
             ))}
           </ol>
         ) : (
-          <div className="nb-note mt-[clamp(1.2rem,2.4vw,1.8rem)] max-w-[46rem]">
-            <p className="nb-slug">nothing filed here yet</p>
-            <p className="mt-2 text-[0.97rem] leading-relaxed">
-              This module has no published lessons.{" "}
-              <Link href={`/guides/${dept.slug}`} className="nb-link">
+          <EmptyState
+            title="No lessons here yet"
+            action={
+              <Link href={`/guides/${dept.slug}`} className="btn btn--line btn--sm">
                 Read the rest of {dept.name}
-              </Link>{" "}
-              while it gets written.
-            </p>
-          </div>
+              </Link>
+            }
+          >
+            This module has no published lessons. The rest of the department is
+            ready to read while it gets written.
+          </EmptyState>
         )}
 
-        {/* Where this tab hands over. Drawn exactly like the pagination at the
-            foot of a lesson, because it is the same movement one level up and
-            a reader walking module -> lesson should not meet it redrawn. Ruled,
-            not boxed: a box here would be a second card immediately before the
-            jargon card below, which is the one thing on this page meant to sit
-            on top of the paper. */}
-        <nav
-          aria-label="Module pagination"
-          className="nb-rule mt-[clamp(2rem,4vw,3rem)] grid gap-y-0 pt-5 sm:grid-cols-2 sm:gap-x-8"
-        >
+        <nav aria-label="Module pagination" className="mt-14 grid grid-cols-2 gap-4 max-sm:grid-cols-1">
           <Link
             href={prev ? `/guides/${dept.slug}/${prev.slug}` : `/guides/${dept.slug}`}
-            className="group flex min-w-0 flex-col justify-start py-2 no-underline"
+            className="card lift nudge flex flex-col gap-1.5"
             {...(prev ? { rel: "prev" } : {})}
           >
-            <span className="nb-slug">
-              {prev ? "← the module before" : "← up to the department"}
+            <span className="label flex items-center gap-1.5">
+              <ArrowBack className="size-[15px]" />
+              {prev ? "Previous module" : "Up to the department"}
             </span>
-            <span className="mt-1 font-bold leading-snug group-hover:text-blue">
+            <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
               {prev ? prev.title : dept.name}
             </span>
           </Link>
           <Link
             href={next ? `/guides/${dept.slug}/${next.slug}` : `/guides/${dept.slug}`}
-            className="group nb-hair flex min-w-0 flex-col justify-start py-2 no-underline sm:border-t-0 sm:text-right"
+            className="card lift nudge flex flex-col gap-1.5 text-right max-sm:text-left"
             {...(next ? { rel: "next" } : {})}
           >
-            <span className="nb-slug">
-              {next ? "the module after →" : "back to the department →"}
+            <span className="label flex items-center justify-end gap-1.5 max-sm:justify-start">
+              {next ? "Next module" : "Back to the department"}
+              <Arrow className="size-[15px]" />
             </span>
-            <span className="mt-1 font-bold leading-snug group-hover:text-blue">
+            <span className="font-display text-[18px] font-medium leading-snug tracking-[-0.01em]">
               {next ? next.title : dept.name}
             </span>
           </Link>
@@ -941,106 +930,83 @@ export default async function ModulePage({
       </section>
 
       {/* ================= JARGON =================
-          A taped index card of the terms this module's own text actually uses.
-          A card, because a definition list is a thing you pull out and keep
-          beside the lesson, and because after two ruled sections the page
-          needs something that sits on top of the paper.
-
-          THE ONE MOTION ON THIS PAGE, and it goes here because this is the one
-          block on the page that is physically taped down. It arrives 1.6deg
-          crooked and gets pushed square onto its own -0.45deg resting angle:
-          the keyframe uses the independent `rotate` property, so it composes
-          with `.nb-tilt-3`'s `transform` instead of wiping it and landing the
-          card flat. Everything above it is a ruled log you run your finger
-          down, and a log that deals itself out row by row is a page that makes
-          you wait for its own contents. */}
+          The glossary terms this module's own text uses, with the first
+          sentence of each definition and a link to the full entry. */}
       {terms.length > 0 && (
-        <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)]" aria-labelledby="terms-heading">
-          <Straighten className="nb-box nb-tilt-3 relative p-[clamp(1.2rem,2.6vw,2rem)]">
-            {/* Inline transform, not a utility: the reduced-motion block in
-                globals.css flattens `.nb-tape` by overriding `transform`, and
-                an inline declaration is what that override is written against. */}
-            <span
-              className="nb-tape -top-3 left-[12%]"
-              style={{ transform: "rotate(-4.2deg)" }}
-              aria-hidden="true"
-            />
-            <span
-              className="nb-tape -bottom-3 right-[16%]"
-              style={{ transform: "rotate(2.8deg)" }}
-              aria-hidden="true"
-            />
-
-            <p className="nb-slug">words this module uses without explaining</p>
-            <h2 id="terms-heading" className="mt-2 max-w-[24ch] text-[clamp(1.4rem,1.1rem+1vw,2rem)]">
+        <section className="wrap pb-[clamp(64px,8vw,96px)]" aria-labelledby="terms-heading">
+          <div className="sechead">
+            <h2 id="terms-heading" className="h2">
               The {terms.length === 1 ? "term" : "terms"} to look up first
             </h2>
+            <p className="lead">
+              {terms.length === 1 ? "A word" : "Words"} this module uses without
+              stopping to explain.
+            </p>
+          </div>
 
-            <dl className="mt-[clamp(1rem,2vw,1.5rem)] grid gap-0 sm:grid-cols-2 sm:gap-x-[clamp(1.2rem,3vw,2.4rem)]">
-              {terms.map((t) => (
-                <div key={t.term} className="nb-hair py-3 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
-                  <dt>
-                    <Link
-                      href={`/glossary/${glossarySlug(t.term)}`}
-                      className="nb-link inline-flex min-h-11 items-center font-bold"
-                    >
-                      {t.term}
-                      {/* Only when the abbreviation adds something: "CAN bus"
-                          already contains "CAN". The space is a real text node,
-                          not a CSS margin, so it survives copy and paste. */}
-                      {t.abbr && !looseRe(t.abbr).test(t.term) ? (
-                        <>
-                          {" "}
-                          <span className="nb-slug ml-2 normal-case">{t.abbr}</span>
-                        </>
-                      ) : null}
-                    </Link>
-                  </dt>
-                  <dd className="max-w-[46ch] text-[0.94rem] leading-snug text-graphite">
-                    {shortDefinition(t.definition)}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Straighten>
+          <dl className="m-0 grid border-t border-line sm:grid-cols-2 sm:gap-x-6">
+            {terms.map((t) => (
+              <div key={t.term} className="border-b border-line py-4">
+                <dt>
+                  <Link
+                    href={`/glossary/${glossarySlug(t.term)}`}
+                    className="tlink nudge"
+                  >
+                    <span>{t.term}</span>
+                    {/* Only when the abbreviation adds something: "CAN bus"
+                        already contains "CAN". The space is a real text node,
+                        so it survives copy and paste. */}
+                    {t.abbr && !looseRe(t.abbr).test(t.term) ? (
+                      <>
+                        {" "}
+                        <b className="font-normal text-muted">{t.abbr}</b>
+                      </>
+                    ) : null}
+                    <Arrow />
+                  </Link>
+                </dt>
+                <dd className="small m-0 max-w-[46ch] text-[15px]">
+                  {shortDefinition(t.definition)}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </section>
       )}
 
       {/* ================= NOT THIS ONE? =================
           Eight departments run a module called "Worked Examples &
-          Mini-Projects". A margin note is the right weight for that: it is a
-          correction to a wrong turn, not a section of the guide. */}
+          Mini-Projects". This is the correction for a wrong turn. */}
       {twins.length > 0 && (
-        <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)]" aria-labelledby="twins-heading">
-          <div className="nb-note max-w-[52rem]">
-            <p className="nb-slug">landed on the wrong one?</p>
-            {/* Deliberately does not quote this module's own title: a few of
-                these clusters are near-matches, and claiming the others carry
-                this exact name would be wrong. */}
-            <h2 id="twins-heading" className="mt-1.5 text-[clamp(1.05rem,1rem+0.4vw,1.3rem)]">
-              {twins.length === 1
-                ? "One other department uses this module name"
-                : `${twins.length} other departments use this module name`}
-            </h2>
-            <p className="mt-2 max-w-[58ch] text-[0.94rem] leading-snug text-graphite">
-              This is the {dept.name} one: {lessons.length}{" "}
-              {lessons.length === 1 ? "lesson" : "lessons"}
-              {totalMinutes > 0 ? `, about ${totalMinutes} minutes` : ""}. The{" "}
-              {twins.length === 1 ? "module" : "modules"} below share the name over
-              completely different material.
-            </p>
-            <ul className="mt-3 grid gap-0 sm:grid-cols-2 sm:gap-x-6">
+        <section className="wrap pb-[clamp(64px,8vw,96px)]" aria-labelledby="twins-heading">
+          <div className="g12">
+            <div className="col-span-5 max-lg:col-span-12">
+              {/* Deliberately doesn't quote this module's own title: a few of
+                  these clusters are near-matches, and claiming the others
+                  carry this exact name would be wrong. */}
+              <h2 id="twins-heading" className="h3">
+                {twins.length === 1
+                  ? "One other department uses this module name"
+                  : `${twins.length} other departments use this module name`}
+              </h2>
+              <p className="small mt-3 max-w-[46ch] text-[15px]">
+                This is the {dept.name} one: {lessons.length}{" "}
+                {lessons.length === 1 ? "lesson" : "lessons"}
+                {totalMinutes > 0 ? `, about ${totalMinutes} minutes` : ""}. The{" "}
+                {twins.length === 1 ? "module" : "modules"} below share the name
+                over completely different material.
+              </p>
+            </div>
+            <ul className="rows col-start-7 col-span-6 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6">
               {twins.map((t) => (
-                <li key={`${t.dept}/${t.slug}`} className="nb-hair min-w-0 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
-                  <Link
-                    href={`/guides/${t.dept}/${t.slug}`}
-                    className="flex min-h-11 items-baseline gap-3 py-1.5 no-underline hover:text-blue"
-                  >
-                    <span className="min-w-0 flex-1 truncate text-[0.95rem] font-bold">
-                      {t.deptName}
-                    </span>
-                    <span className="nb-slug shrink-0">
-                      {t.lessons} {t.lessons === 1 ? "lesson" : "lessons"}
+                <li key={`${t.dept}/${t.slug}`}>
+                  <Link href={`/guides/${t.dept}/${t.slug}`}>
+                    <span className="min-w-0 truncate">{t.deptName}</span>
+                    <span className="flex shrink-0 items-center gap-4">
+                      <span className="row-meta">
+                        {t.lessons} {t.lessons === 1 ? "lesson" : "lessons"}
+                      </span>
+                      <Arrow />
                     </span>
                   </Link>
                 </li>
@@ -1051,29 +1017,34 @@ export default async function ModulePage({
       )}
 
       {/* ================= LONGER READS =================
-          Articles are the in-the-pit companion to a module's theory. Two rows,
-          same log form as the lessons above, so it is obvious these are the
-          same kind of thing pointing somewhere else. */}
+          Articles are the in-the-pit companion to a module's theory, drawn
+          as the same rows as the lessons. */}
       {related.length > 0 && (
-        <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)]" aria-labelledby="reads-heading">
-          <p className="nb-marker">when it breaks, not how it works</p>
-          <h2 id="reads-heading" className="max-w-[22ch] text-[clamp(1.4rem,1.1rem+1.1vw,2.1rem)]">
-            {related.length === 1
-              ? "An article that goes deeper on this"
-              : "Articles that go deeper on this"}
-          </h2>
-          <ul className="nb-list mt-[clamp(1rem,2vw,1.5rem)]">
+        <section className="wrap pb-[clamp(64px,8vw,96px)]" aria-labelledby="reads-heading">
+          <div className="sechead">
+            <h2 id="reads-heading" className="h2">
+              {related.length === 1
+                ? "An article that goes deeper on this"
+                : "Articles that go deeper on this"}
+            </h2>
+            <p className="lead">When it breaks, not just how it works.</p>
+          </div>
+          <ul className="rows">
             {related.map((a) => (
               <li key={a.slug}>
-                <Link href={`/blog/${a.slug}`} className="nb-row">
-                  <span className="nb-slug">article / {a.readMins} min</span>
-                  <span className="min-w-0">
-                    <h3>{a.title}</h3>
-                    <span className="mt-1.5 block max-w-[62ch] text-[0.94rem] leading-snug text-graphite">
+                <Link href={`/blog/${a.slug}`} className="group items-start py-5">
+                  <div className="min-w-0">
+                    <h3 className="text-[18px] font-medium leading-snug">
+                      <span className="uline">{a.title}</span>
+                    </h3>
+                    <p className="small mt-1.5 max-w-[66ch] text-[15px] font-normal">
                       {a.description}
-                    </span>
+                    </p>
+                  </div>
+                  <span className="flex shrink-0 items-center gap-4 pt-0.5">
+                    <span className="row-meta max-sm:hidden">{a.readMins} min read</span>
+                    <Arrow />
                   </span>
-                  <span className="nb-slug hidden sm:block">read it</span>
                 </Link>
               </li>
             ))}
@@ -1082,73 +1053,86 @@ export default async function ModulePage({
       )}
 
       {/* ================= THE DEPARTMENT INDEX =================
-          The index page at the front of the binder, so it is set as a real
-          table: number, module, lessons. The current row is marked three ways
-          (a "you are here" figure, bold ink, and a blue bar) because state
-          that only exists as colour disappears on a photocopy. */}
-      {modules.length > 1 && (
-        <section className="nb-wrap pb-[clamp(2.6rem,5vw,4rem)]" aria-labelledby="index-heading">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <h2 id="index-heading" className="text-[clamp(1.4rem,1.1rem+1.1vw,2.1rem)]">
+          Where this module sits, in a sentence, and every module in the
+          department as a real table. The current row is marked by its LED,
+          its weight and the words "You're here", never by colour alone. */}
+      {modules.length > 1 ? (
+        <section className="wrap pb-[clamp(80px,10vw,120px)]" aria-labelledby="index-heading">
+          <div className="sechead">
+            <h2 id="index-heading" className="h2">
               All {modules.length} modules in {dept.name}
             </h2>
-            <Link href={`/guides/${dept.slug}`} className="nb-link nb-slug inline-flex min-h-11 items-center">
-              department overview
-            </Link>
+            <p className="lead text-[17px]">{fit}</p>
           </div>
 
-          <div className="nb-scroll mt-[clamp(1rem,2vw,1.5rem)]">
-            <table className="nb-table">
-              <caption className="sr-only">
-                Every module in {dept.name}, with its lesson count. The current
-                module is marked.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="w-[5.5rem]">
-                    no.
-                  </th>
-                  <th scope="col">module</th>
-                  <th scope="col" className="text-right">
-                    lessons
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {modules.map((m, mi) => {
-                  const current = m.slug === mod.slug;
-                  const count = m.lessons?.length ?? 0;
-                  return (
-                    <tr key={m.id} {...(current ? { "aria-current": "page" as const } : {})}>
-                      <td className="align-baseline">
-                        <span className="nb-slug">
-                          {m.is_prerequisite ? "pre" : labels[mi].padStart(2, "0")}
-                        </span>
-                      </td>
-                      <td className="align-baseline">
-                        {current ? (
-                          <span className="flex items-baseline gap-3 border-l-[3px] border-blue pl-3 font-bold">
-                            {m.title}
-                            <span className="nb-slug shrink-0 text-blue">you are here</span>
-                          </span>
-                        ) : (
-                          <Link
-                            href={`/guides/${dept.slug}/${m.slug}`}
-                            className="inline-flex min-h-11 items-center pl-3 no-underline hover:text-blue"
-                          >
-                            {m.title}
-                          </Link>
-                        )}
-                      </td>
-                      <td className="pr-0 text-right align-baseline">
-                        <span className="nb-slug">{count}</span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="card card--flush">
+            <div className="scroll-x">
+              <table className="table table--boxed">
+                <caption className="sr-only">
+                  Every module in {dept.name}, with its lesson count. The current
+                  module is marked.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="w-[7rem]">
+                      Module
+                    </th>
+                    <th scope="col">Title</th>
+                    <th scope="col" className="num-col">
+                      Lessons
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {modules.map((m, mi) => {
+                    const current = m.slug === mod.slug;
+                    const count = m.lessons?.length ?? 0;
+                    return (
+                      <tr key={m.id} {...(current ? { "aria-current": "page" as const } : {})}>
+                        <td className="text-muted">
+                          {m.is_prerequisite ? "Start here" : labels[mi]}
+                        </td>
+                        <td>
+                          {current ? (
+                            <span className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 font-medium">
+                              <Led on />
+                              {m.title}
+                              <span className="chip chip--go">You&rsquo;re here</span>
+                            </span>
+                          ) : (
+                            <Link
+                              href={`/guides/${dept.slug}/${m.slug}`}
+                              className="inline-flex min-h-11 items-center gap-3"
+                            >
+                              <Led />
+                              <span className="uline">{m.title}</span>
+                            </Link>
+                          )}
+                        </td>
+                        <td className="num-col">{count}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td />
+                    <td className="font-medium">The whole department</td>
+                    <td className="num-col font-medium">{deptLessonTotal}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           </div>
+
+          <Link href={`/guides/${dept.slug}`} className="tlink mt-4">
+            <span>Department overview</span>
+            <Arrow />
+          </Link>
+        </section>
+      ) : (
+        <section className="wrap pb-[clamp(80px,10vw,120px)]" aria-label="Where this module sits">
+          <p className="lead max-w-[60ch] text-[17px]">{fit}</p>
         </section>
       )}
     </>

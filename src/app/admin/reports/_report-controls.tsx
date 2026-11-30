@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { toast } from "sonner";
 import { answerReport, type DeskState } from "@/app/actions/safety";
 import { useArmed } from "@/components/use-armed";
+import { Led } from "@/components/ui/led";
 
 type Action = "resolve" | "remove" | "ban";
 
@@ -60,7 +61,12 @@ export function ReportControls({
   }, [state]);
 
   if (state?.message) {
-    return <p className="nb-slug mt-4">{state.message}</p>;
+    return (
+      <p className="small mt-5 flex items-center gap-2.5">
+        <Led on size="sm" />
+        <span>{state.message}</span>
+      </p>
+    );
   }
 
   const arming = (a: Action) => (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -73,11 +79,11 @@ export function ReportControls({
   };
 
   return (
-    <form action={dispatch} className="mt-4 max-w-2xl">
+    <form action={dispatch} className="mt-6 max-w-2xl border-t border-line pt-5">
       <input type="hidden" name="id" value={id} />
 
-      <div className="nb-field">
-        <label className="nb-label" htmlFor={noteId}>
+      <div className="field">
+        <label className="field-label" htmlFor={noteId}>
           Note for the log, optional
           <span className="sr-only"> about the report on {handle}</span>
         </label>
@@ -91,16 +97,13 @@ export function ReportControls({
           onChange={(e) => setNote(e.target.value)}
           aria-invalid={state?.field === "note" || undefined}
           aria-describedby={state?.field === "note" ? errorId : undefined}
-          className="nb-input min-h-[4rem]"
+          className="input min-h-[5rem]"
         />
-        <p className="nb-hint">Nobody but the admin team reads it. Nothing is emailed.</p>
+        <p className="hint">Nobody but the admin team reads it. Nothing is emailed.</p>
       </div>
 
       {isProfile && accountExists ? (
-        <label
-          htmlFor={replaceId}
-          className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 text-[0.95rem] leading-snug"
-        >
+        <label htmlFor={replaceId} className="choice mt-3 items-start py-2.5">
           <input
             id={replaceId}
             type="checkbox"
@@ -108,7 +111,7 @@ export function ReportControls({
             checked={replace}
             onChange={(e) => setReplace(e.target.checked)}
             disabled={pending}
-            className="mt-0.5 size-4 shrink-0"
+            className="check"
           />
           <span>
             When removing, also replace the username with a generated one, which they&rsquo;re asked to
@@ -119,7 +122,7 @@ export function ReportControls({
 
       <div aria-live="polite">
         {state?.error ? (
-          <p id={errorId} className="nb-error mt-2">
+          <p id={errorId} className="error mt-2">
             {state.error}
           </p>
         ) : null}
@@ -136,7 +139,7 @@ export function ReportControls({
           }}
           disabled={pending}
           aria-busy={pending && choice === "resolve"}
-          className="nb-btn-ghost nb-btn-sm"
+          className="btn btn--line btn--sm"
         >
           {pending && choice === "resolve" ? "Closing" : "Close, nothing to remove"}
           <span className="sr-only"> for {handle}</span>
@@ -151,7 +154,7 @@ export function ReportControls({
             disabled={pending}
             aria-busy={pending && choice === "remove"}
             aria-describedby={armed === "remove" ? armedId : undefined}
-            className="nb-btn nb-btn-sm"
+            className="btn btn--ink btn--sm"
             {...armScope}
           >
             {pending && choice === "remove"
@@ -176,7 +179,7 @@ export function ReportControls({
             disabled={pending}
             aria-busy={pending && choice === "ban"}
             aria-describedby={armed === "ban" ? armedId : undefined}
-            className="nb-btn-ghost nb-btn-sm"
+            className="btn btn--danger btn--sm"
             {...armScope}
           >
             {pending && choice === "ban"
@@ -188,7 +191,7 @@ export function ReportControls({
         ) : null}
       </div>
 
-      <p id={armedId} role="status" className="nb-hint mt-2 max-w-[52ch] empty:mt-0" {...armScope}>
+      <p id={armedId} role="status" className="hint mt-2 max-w-[52ch] empty:mt-0" {...armScope}>
         {armed === "remove"
           ? classRole === "teacher"
             ? `One more click suspends ${handle}'s teaching, cancels their upcoming classes, ends this class if it's still on, and closes every open report about them in it.`

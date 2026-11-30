@@ -36,11 +36,10 @@ import type { SocialProofStats } from "@/lib/social-proof-stats";
  *
  * PRESENTATION
  * ------------
- * One card, three panels divided by the 2px ink rule that turns horizontal
- * under 860px: the same strip the "how it works" section is drawn on, because
- * these are the same kind of thing, three readings taken off one instrument.
- * The figures are Space Mono with tabular numerals, so when the live values
- * land nothing on the row shifts sideways.
+ * One plain sentence in the homepage's account section, the figures in the
+ * display face with tabular numerals, so when the live values land nothing
+ * on the line shifts sideways. A zero team or completion count drops its
+ * clause rather than printing a zero.
  */
 export function LiveStats({ initial }: { initial: SocialProofStats }) {
   const [stats, setStats] = React.useState<SocialProofStats>(initial);
@@ -76,30 +75,28 @@ export function LiveStats({ initial }: { initial: SocialProofStats }) {
     };
   }, []);
 
-  const cells = [
-    { slug: "accounts", value: stats.learners, label: "learners with an account" },
-    { slug: "teams", value: stats.teams, label: "FRC teams represented" },
-    { slug: "completions", value: stats.lessonsCompleted, label: "lessons completed" },
-  ];
+  const n = (v: number) => (
+    <b className="font-display font-medium tabular-nums text-[var(--text)]">{v.toLocaleString()}</b>
+  );
 
   return (
-    /* 861px, not a named breakpoint: `.nb-panel` swaps its divider from a left
-       rule to a top rule at 860px, so the column count has to turn over on the
-       same pixel or one layout gets the wrong rule. */
-    <dl className="nb-box mt-6 grid grid-cols-1 min-[861px]:grid-cols-3">
-      {cells.map((s) => (
-        <div key={s.slug} className="nb-panel">
-          <dt className="nb-slug">tally / {s.slug}</dt>
-          <dd className="mt-2">
-            <span className="block font-mono text-[clamp(2rem,1.3rem+2.4vw,3rem)] font-bold leading-none tracking-[-0.03em] tabular-nums text-blue">
-              {s.value.toLocaleString()}
-            </span>
-            <span className="mt-2 block text-[0.95rem] leading-snug text-graphite">
-              {s.label}
-            </span>
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <p className="small max-w-[62ch]">
+      So far {n(stats.learners)} {stats.learners === 1 ? "person has" : "people have"} made an
+      account
+      {stats.lessonsCompleted > 0 ? (
+        <>
+          {" "}and finished {n(stats.lessonsCompleted)}{" "}
+          {stats.lessonsCompleted === 1 ? "lesson" : "lessons"} between them
+        </>
+      ) : null}
+      .
+      {stats.teams > 0 ? (
+        <>
+          {" "}
+          {n(stats.teams)} FRC {stats.teams === 1 ? "team is" : "teams are"} represented.
+        </>
+      ) : null}{" "}
+      Counted from the database, not typed in.
+    </p>
   );
 }

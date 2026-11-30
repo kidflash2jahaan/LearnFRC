@@ -3,12 +3,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
-import { DepartmentCard } from "@/components/department-card";
-import { RevealGroup } from "@/components/motion/primitives";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
+import { Still } from "@/components/ui/still";
+import { Arrow } from "@/components/ui/icons";
+import { EnterTitle } from "@/components/motion/primitives";
 import { TeamInvite } from "@/components/team/team-invite";
 import { FirstRunGuide } from "@/components/dashboard/first-run-guide";
 import { FirstRunLaunch } from "@/components/onboarding/first-run-launch";
-import { ResumeCard } from "@/components/progress/resume-card";
 import { readStartGoalId } from "@/lib/recommend";
 import { GuestMigration } from "@/components/guest-migration";
 import { ProfileSetupForm } from "@/components/onboarding/profile-setup-form";
@@ -31,35 +33,29 @@ import type { Achievement } from "@/lib/types";
 import { homeClasses } from "@/lib/classes/static-pages";
 import { getTeacher } from "@/lib/app/class-teachers";
 import { DashboardClasses } from "@/components/classes/dashboard-classes";
-import { ProgressLedger } from "./_instrument-panel";
+import { ProgressLedger, type NextCertificate } from "./_instrument-panel";
 import { WhatsNew } from "./_whats-new";
 
 /**
- * The dashboard, rebuilt as the working page of the binder.
+ * The dashboard, the page a learner works from. It answers two questions in
+ * the order they're asked: "what do I open next" and "how far along am I".
  *
- * The page answers two questions in the order a learner actually asks them:
- * "what do I open next" and "how far along am I". So it runs top to bottom as
- * one sheet: a ruled masthead with the name, the tally block, the one lesson to
- * open, the departments wall, the badge drawer. Nothing is a floating panel and
- * nothing animates in as you scroll past it.
+ *  - The hero: the greeting, one line of where you are, the one green action.
+ *    Beside it, the lesson to open next (or, with nothing to resume yet, the
+ *    wide empty field from the trailer).
+ *  - The day-one gates, when they apply: the team-number ask and the
+ *    first-run plan.
+ *  - One frame of progress: the figures, the leaderboard switch, the next
+ *    certificate. Honest zeros.
+ *  - The departments as rows with a meter and a figure each, then the badges.
  *
- * WHAT WAS DELETED, on purpose:
- *  - Six identical stat cards. They are one ruled tally now, in `ProgressLedger`
- *    (see that file for the reasoning). Six boxes reading 0 is the shape a new
- *    account used to meet first.
- *  - The duplicate calls to action. A zero-progress learner used to be pointed
- *    at the same lesson three times: the first-run card, the "continue
- *    learning" card, and a "complete your first lesson" block at the bottom.
- *    The big resume card is now rendered only once there is something to
- *    resume; before that, the first-run card is the whole answer.
- *  - The separate "streak at risk" card, which linked to the lesson the resume
- *    card below it already linked to. The streak is a fact about today, so it
- *    is now a margin note ON that card rather than a second card with its own
- *    button.
+ * Nothing animates as you scroll. The hero enters once on load.
  *
  * BEHAVIOUR IS UNCHANGED: the same session gate, the same five queries, the
  * same streak and level arithmetic, the same three invite slots keyed to the
- * same engagement threshold, and the same `#invite-card` anchor.
+ * same engagement threshold, and the same `#invite-card` anchor. The two
+ * figures the frame adds (lessons in the last 7 days, the closest
+ * certificate) are read off the rows this page already fetched.
  */
 
 export const metadata: Metadata = {
@@ -99,6 +95,20 @@ function streakFromDates(timestamps: string[]): number {
     cursor.setTime(cursor.getTime() - dayMs);
   }
   return streak;
+}
+
+/**
+ * Distinct lessons completed in the last 7 days: the same rolling window and
+ * the same count the weekly leaderboard uses (getWeeklyLeaderboard).
+ */
+function lessonsInLastWeek(rows: { lesson_id: string; completed_at: string }[]): number {
+  const since = Date.now() - 7 * 86_400_000;
+  const ids = new Set<string>();
+  for (const r of rows) {
+    const t = new Date(r.completed_at).getTime();
+    if (!Number.isNaN(t) && t >= since) ids.add(r.lesson_id);
+  }
+  return ids.size;
 }
 
 export default async function DashboardPage() {
@@ -273,9 +283,9 @@ export default async function DashboardPage() {
   // One card, one anchor (#invite-card is the target of the What's New CTA),
   // so it is only ever rendered in a single slot, chosen by engagement below.
   const inviteNode = profile?.username ? (
-    <div id="invite-card" className="scroll-mt-28">
+    <div id="invite-card" className="scroll-mt-[calc(var(--nav)+24px)]">
       {inviteEarned && (
-        <p className="nb-sub mb-4 max-w-[58ch]">{inviteLead}</p>
+        <p className="lead mb-6">{inviteLead}</p>
       )}
       <TeamInvite
         username={profile.username}
@@ -366,20 +376,134 @@ export default async function DashboardPage() {
   const showProfileNudge =
     !setup.show && !!profile?.username && !profile?.team_number;
 
+  // The weekly board's window, read off the progress rows already fetched.
+  const weekLessons = lessonsInLastWeek(progressRows);
+
+  // The department closest to its certificate: the furthest-along one in
+  // progress, else Getting Started, else the first one not yet finished.
+  const certPick =
+    inProgressSorted[0] ??
+    deptProgress.find((p) => p.dept.slug === "getting-started" && p.pct < 100) ??
+    deptProgress.find((p) => p.total > 0 && p.pct < 100) ??
+    null;
+  const nextCertificate: NextCertificate | null = certPick
+    ? {
+        slug: certPick.dept.slug,
+        name: certPick.dept.name,
+        done: certPick.done,
+        total: certPick.total,
+      }
+    : null;
+
   return (
     <>
       {/* Migrate any guest (pre-signup) progress into this account, once. */}
       <GuestMigration />
+
+      {/* ===================== HERO ===================== */}
+      <section className="wrap page enter pb-0" aria-labelledby="dash-h">
+        <div className="g12 items-center">
+          <div className="col-span-12 lg:col-span-7">
+            <div className="flex items-center gap-5">
+              <Avatar
+                name={displayName}
+                seed={user.id}
+                className="h-16 w-16 shrink-0 text-[19px]"
+              />
+              <EnterTitle id="dash-h" className="h1 min-w-0 [overflow-wrap:anywhere]">
+                {`Hey, ${firstName}`}
+              </EnterTitle>
+            </div>
+
+            <p className="lead mt-6" data-enter-item="1">
+              {completedCount > 0
+                ? `${pluralize(completedCount, "lesson")} cleared, ${pluralize(
+                    departmentsInProgress,
+                    "department"
+                  )} open${streak > 1 ? `, ${streak} days running` : ""}.`
+                : "Nothing cleared yet. Open one lesson and this page starts keeping score."}
+            </p>
+
+            <div className="mt-9 flex flex-wrap gap-3" data-enter-item="2">
+              {resumeHref ? (
+                <Link href={resumeHref} className="btn btn--go">
+                  {continueLesson?.fresh ? "Start learning" : "Continue learning"}
+                  <Arrow />
+                </Link>
+              ) : (
+                <Link href="/guides" className="btn btn--go">
+                  Browse the guides
+                  <Arrow />
+                </Link>
+              )}
+              <Link href="/leaderboard" className="btn btn--line">
+                Leaderboard
+              </Link>
+            </div>
+          </div>
+
+          <div className="col-span-12 mt-10 lg:col-span-5 lg:col-start-8 lg:mt-0" data-enter-media>
+            {/* Same guard ResumeCard used: nothing without an href and a title. */}
+            {showResume && continueLesson && resumeHref && continueLesson.lessonTitle ? (
+              <div>
+                {/* NEXT UP. The lesson to open, as one linked tile. The hero's
+                    green button already says "Continue", so the tile carries an
+                    arrow rather than a second green button. */}
+                <Link href={resumeHref} className="tile">
+                  <span className="label">Next up in {continueLesson.deptName}</span>
+                  <span className="h3 mt-2 block pr-8">{continueLesson.lessonTitle}</span>
+                  <span className="small mt-1.5 block">{continueLesson.moduleTitle}</span>
+                  <div className="mt-6">
+                    <span className="label flex items-baseline justify-between gap-2">
+                      <span>{continueLesson.deptName}</span>
+                      <span className="text-ink">{continueLesson.pct}%</span>
+                    </span>
+                    <Progress
+                      className="mt-2"
+                      value={continueLesson.pct}
+                      label={`${continueLesson.pct}% of ${continueLesson.deptName} finished`}
+                    />
+                  </div>
+                  <Arrow className="absolute right-6 top-6" />
+                </Link>
+
+                {/* The streak is a fact about today, so it is a note under the
+                    tile rather than a second card with its own button. No
+                    countdown and no "expires at midnight": a lapsed streak just
+                    starts again. */}
+                {streakAtRisk && (
+                  <p className="well mt-3 flex items-start gap-3">
+                    <Led on className="mt-1.5" />
+                    <span>
+                      <span className="font-medium">{streak} days running.</span>{" "}
+                      A lesson today makes it {streak + 1}, and back-to-back days
+                      pay {xpMultiplier}x XP. One lesson is enough.
+                    </span>
+                  </p>
+                )}
+              </div>
+            ) : (
+              <Still
+                name="fieldWide"
+                focus="20% 80%"
+                ratio="4 / 3"
+                preload
+                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+              />
+            )}
+          </div>
+        </div>
+      </section>
 
       {/* ===================== ENTRY GATES =====================
           Only two things ever render here, and both are one-time: the OAuth
           profile ask, and the first-run block for an account with nothing
           ticked off yet. Neither is chrome a returning learner ever sees. */}
       {(setup.show || completedCount === 0) && (
-        <section className="nb-wrap pt-[clamp(2.2rem,5vw,3.6rem)]">
-          <div className="grid gap-[clamp(1rem,2.4vw,1.6rem)]">
+        <section className="wrap mt-[clamp(48px,6vw,80px)]" aria-label="Getting started">
+          <div className="grid gap-6">
             {/* Google sign-ins usually have no team. Ask once, here,
-                skippable, before anything else on the page. */}
+                skippable, before anything else below the hero. */}
             {setup.show && <ProfileSetupForm mode={setup.mode} />}
 
             {/* FIRST RUN. `FirstRunLaunch` renders the goal-aware five-lesson
@@ -404,16 +528,18 @@ export default async function DashboardPage() {
                   )}
                   <Link
                     href="/start"
-                    className="nb-box nb-lift flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-[clamp(0.95rem,2vw,1.3rem)]"
+                    className="tile flex-row flex-wrap items-center justify-between gap-x-6 gap-y-3"
                   >
                     <span className="min-w-0">
-                      <span className="nb-slug block">not sure where to start</span>
-                      <span className="mt-1 block text-[1.02rem] font-bold leading-tight">
-                        Answer one question, get five lessons.
+                      <span className="block font-medium">Not sure where to start?</span>
+                      <span className="small mt-0.5 block">
+                        Answer one question and get five lessons picked for your
+                        job on the team.
                       </span>
                     </span>
-                    <span className="nb-btn-ghost nb-btn-sm shrink-0">
+                    <span className="flex shrink-0 items-center gap-2 font-medium">
                       Build my plan
+                      <Arrow />
                     </span>
                   </Link>
                 </>
@@ -422,63 +548,9 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      {/* ===================== MASTHEAD =====================
-          The top of a shop-log page: who is writing, and what state the work is
-          in. Nothing is boxed, because a masthead is written on the paper. */}
-      <section className="nb-wrap pb-[clamp(1.4rem,3vw,2.2rem)] pt-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-          <div className="min-w-0">
-            <p className="nb-marker">your binder</p>
-
-            <div className="flex items-center gap-[clamp(0.9rem,2vw,1.3rem)]">
-              <Avatar
-                name={displayName}
-                seed={user.id}
-                className="h-16 w-16 text-[1.15rem]"
-              />
-              <h1 className="min-w-0 text-[clamp(2rem,1.3rem+2.4vw,3.4rem)]">
-                Hey, {firstName}
-              </h1>
-            </div>
-
-            <p className="nb-lede mt-[clamp(0.9rem,2vw,1.2rem)]">
-              {completedCount > 0
-                ? `${pluralize(completedCount, "lesson")} cleared, ${pluralize(
-                    departmentsInProgress,
-                    "department"
-                  )} open${streak > 1 ? `, ${streak} days running` : ""}.`
-                : "Nothing ticked off yet. Open one lesson and this page starts keeping score."}
-            </p>
-
-            <div className="mt-[clamp(1.2rem,2.4vw,1.7rem)] flex flex-wrap gap-3">
-              {resumeHref ? (
-                <Link href={resumeHref} className="nb-btn">
-                  {continueLesson?.fresh ? "Start learning" : "Continue learning"}
-                </Link>
-              ) : (
-                <Link href="/guides" className="nb-btn">
-                  Browse the guides
-                </Link>
-              )}
-              <Link href="/leaderboard" className="nb-btn-ghost">
-                Leaderboard
-              </Link>
-            </div>
-          </div>
-
-          {/* One pen annotation on the page, and it says the thing the figures
-              cannot: which number is the one that matters this week. */}
-          <p className="nb-pen max-w-[20ch] rotate-[1.4deg] min-[900px]:text-right">
-            {streak > 1
-              ? "the streak is the multiplier, not the trophy"
-              : "five in a week is where it starts to stick"}
-          </p>
-        </div>
-      </section>
-
-      {/* ===================== THE TALLY ===================== */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3.2rem)]">
-        <div className="grid gap-[clamp(1rem,2.4vw,1.6rem)]">
+      {/* ===================== PROGRESS ===================== */}
+      <section className="wrap mt-[clamp(48px,6vw,80px)]" aria-label="Your progress">
+        <div className="grid gap-6">
           <ProgressLedger
             level={level}
             levelPct={levelPct}
@@ -491,8 +563,13 @@ export default async function DashboardPage() {
             lessonsCompleted={completedCount}
             departmentsInProgress={departmentsInProgress}
             departmentsCompleted={departmentsCompleted}
+            departmentsTotal={departments.length}
             achievementsEarned={achievementsEarned}
             achievementsTotal={achievements.length}
+            weekLessons={weekLessons}
+            teamNumber={profile?.team_number ?? null}
+            teamMembers={teamMemberCount}
+            nextCertificate={nextCertificate}
           />
 
           <WhatsNew inviteHref={profile?.username ? "#invite-card" : "/settings"} />
@@ -503,63 +580,28 @@ export default async function DashboardPage() {
           {showProfileNudge && (
             <Link
               href="/settings"
-              className="nb-box nb-lift flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-[clamp(0.95rem,2vw,1.3rem)]"
+              className="tile flex-row flex-wrap items-center justify-between gap-x-6 gap-y-3"
             >
               <span className="min-w-0">
-                <span className="nb-slug block">profile / team number</span>
-                <span className="mt-1 block text-[1.02rem] font-bold leading-tight">
-                  Add your team number.
-                </span>
-                <span className="mt-0.5 block text-[0.9rem] text-graphite">
+                <span className="block font-medium">Add your team number</span>
+                <span className="small mt-0.5 block">
                   It puts your team beside your name on the leaderboard.
                 </span>
               </span>
-              <span className="nb-btn-ghost nb-btn-sm shrink-0">Settings</span>
+              <span className="flex shrink-0 items-center gap-2 font-medium">
+                Settings
+                <Arrow />
+              </span>
             </Link>
           )}
         </div>
       </section>
 
-      {/* ===================== NEXT UP ===================== */}
-      {showResume && continueLesson && resumeHref && (
-        <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-          <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">Next up</h2>
-
-          {/* The streak is a fact about today, so it is a note on the card
-              rather than a second card with its own button. No countdown and no
-              "expires at midnight": a lapsed streak just starts again, which is
-              worth knowing and is the opposite of a threat. */}
-          {streakAtRisk && (
-            <div className="nb-note mt-[clamp(1rem,2.2vw,1.5rem)] max-w-[46rem]">
-              <p className="nb-slug">{streak} days running</p>
-              <p className="mt-1.5 text-[0.95rem] leading-snug">
-                A lesson today makes it {streak + 1}, and back-to-back days pay{" "}
-                {xpMultiplier}x XP. One lesson is enough.
-              </p>
-            </div>
-          )}
-
-          <ResumeCard
-            className="mt-[clamp(1.2rem,2.6vw,1.8rem)]"
-            variant="tile"
-            href={resumeHref}
-            lessonTitle={continueLesson.lessonTitle}
-            deptName={continueLesson.deptName}
-            deptSlug={continueLesson.deptSlug}
-            moduleTitle={continueLesson.moduleTitle}
-            pct={continueLesson.pct}
-            fresh={continueLesson.fresh}
-          />
-        </section>
-      )}
-
       {/* ===================== INVITE, EARNED SLOT =====================
-          Directly after the lesson they are mid-way through: the one moment on
-          this page where "you actually use this" is self-evident. */}
+          Directly after the progress frame: the one moment on this page
+          where "you actually use this" is self-evident. */}
       {inviteNode && inviteEarned && (
-        <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-          {inviteNode}
-        </section>
+        <section className="wrap mt-[clamp(64px,8vw,112px)]">{inviteNode}</section>
       )}
 
       {/* ===================== LIVE CLASSES =====================
@@ -567,79 +609,79 @@ export default async function DashboardPage() {
           they're hidden): the next three, and the ways in. */}
       {liveClasses ? <DashboardClasses classes={liveClasses} teaches={teaches} /> : null}
 
-      {/* ===================== DEPARTMENTS ===================== */}
-      <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-        <div className="mb-[clamp(1.4rem,3vw,2.2rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      {/* ===================== DEPARTMENTS =====================
+          Rows, not cards: this is a list you scan for the one you're in. Each
+          row carries its meter AND its figure. */}
+      <section className="wrap mt-[clamp(64px,8vw,112px)]" aria-labelledby="depts-h">
+        <div className="sechead">
+          <h2 id="depts-h" className="h3">
+            Your {departments.length} departments
+          </h2>
           <div>
-            <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
-              Your {departments.length} departments
-            </h2>
-            <p className="nb-sub mt-3">
-              Every card carries the percentage of its lessons you have ticked
-              off. Open any of them in any order.
+            <p className="small">
+              Each one shows how much of it you&rsquo;ve finished. Open them in
+              any order.
             </p>
+            <Link href="/guides" className="tlink mt-1 text-[15px]">
+              <span>The whole catalogue</span>
+              <Arrow />
+            </Link>
           </div>
-          <Link href="/guides" className="nb-btn-ghost nb-btn-sm shrink-0">
-            The whole catalogue
-          </Link>
         </div>
 
         {deptProgress.length > 0 ? (
-          /* THE WALL IS DEALT OUT. `RevealGroup` targets its direct children,
-             so eleven cards get the system's arrival with no wrapper and no
-             marker component: each travels 14px up over its own entry into the
-             viewport, and the stagger comes from shifted entry ranges because
-             a scroll-driven animation ignores `animation-delay`.
-
-             This is the one arrival on the dashboard, and it is two screens
-             down on purpose. The masthead, the tally and the resume card are
-             all above it and all still: this is the page a learner opens every
-             day, and a page that re-animates its own header on every visit
-             feels slower than one that never moves. The wall is the one place
-             you have to scroll to reach, and eleven cards appearing as a
-             single block is the jarring change worth bridging.
-
-             Travel only, so a card is never invisible: if the timeline never
-             runs, the worst case is a card sitting 14px low. */
-          <RevealGroup className="grid gap-[clamp(0.9rem,1.9vw,1.4rem)] min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {deptProgress.map(({ dept, pct }, i) => (
-              <DepartmentCard
-                key={dept.slug}
-                slug={dept.slug}
-                name={dept.name}
-                tagline={dept.tagline}
-                moduleCount={dept.moduleCount}
-                lessonCount={dept.lessonCount}
-                progressPct={pct}
-                index={i}
-              />
+          <ul className="grid gap-x-[var(--col-gap)] border-t border-line lg:grid-cols-2">
+            {deptProgress.map(({ dept, pct, done, total }) => (
+              <li key={dept.slug} className="border-b border-line">
+                <Link
+                  href={`/guides/${dept.slug}`}
+                  className="group grid min-h-[64px] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-3 sm:grid-cols-[minmax(0,1fr)_8rem_3.5rem_18px]"
+                >
+                  <span className="min-w-0">
+                    <span className="uline font-medium group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px] group-focus-visible:[background-size:100%_1.5px]">
+                      {dept.name}
+                    </span>
+                    <span className="label mt-0.5 block">
+                      {done} of {total} lessons
+                    </span>
+                  </span>
+                  <Progress
+                    className="col-span-2 sm:col-span-1"
+                    value={pct}
+                    label={`${pct}% of ${dept.name} finished`}
+                  />
+                  <span className="num row-start-1 text-right text-[16px] sm:row-start-auto">
+                    {pct}%
+                  </span>
+                  <Arrow className="hidden text-muted transition-transform duration-[var(--m-out)] ease-pit group-hover:translate-x-[3px] group-hover:text-ink sm:block" />
+                </Link>
+              </li>
             ))}
-          </RevealGroup>
+          </ul>
         ) : (
-          <div className="nb-box max-w-[44rem] p-[clamp(1.2rem,2.6vw,1.9rem)]">
-            <p className="nb-slug">departments</p>
-            <p className="mt-2 text-[0.98rem] leading-snug text-graphite">
-              The catalogue did not come back this time. Reload the page, or go
-              straight to{" "}
-              <Link href="/guides" className="nb-link">
-                the guides
+          <EmptyState
+            title="The catalogue didn't load this time"
+            action={
+              <Link href="/guides" className="btn btn--line btn--sm">
+                Go to the guides
               </Link>
-              .
-            </p>
-          </div>
+            }
+          >
+            Reload the page, or go straight to the guides.
+          </EmptyState>
         )}
 
-        {/* At zero progress the departments wall IS the browse surface, so the
-            only thing left to say is which tab to open when none of them
+        {/* At zero progress the departments list IS the browse surface, so the
+            only thing left to say is which one to open when none of them
             obviously fits. That is a sentence, so it is written as one. */}
         {completedCount === 0 && (
-          <p className="nb-sub mt-[clamp(1.4rem,3vw,2.2rem)]">
+          <p className="small mt-6 max-w-[64ch]">
             None of them the obvious one? Open{" "}
-            <Link href="/guides/getting-started" className="nb-link">
+            <Link href="/guides/getting-started" className="link">
               Getting Started
             </Link>
             . It walks the whole map of what each department does in a season,
-            and every other tab makes more sense afterwards.
+            and every other one makes more sense afterwards.
           </p>
         )}
       </section>
@@ -649,39 +691,37 @@ export default async function DashboardPage() {
           card stays reachable (and keeps #invite-card anchored for the What's
           New link) but carries no personalised prompt. */}
       {inviteNode && !inviteEarned && completedCount > 0 && (
-        <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-          {inviteNode}
-        </section>
+        <section className="wrap mt-[clamp(64px,8vw,112px)]">{inviteNode}</section>
       )}
 
-      {/* ===================== THE BADGE DRAWER ===================== */}
+      {/* ===================== BADGES ===================== */}
       {achievements.length > 0 && (
-        <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+        <section className="wrap mt-[clamp(64px,8vw,112px)]" aria-labelledby="badges-h">
+          <div className="sechead">
             <div>
-              <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
+              <h2 id="badges-h" className="h3">
                 Badges
               </h2>
-              <p className="nb-sub mt-3">
+              <p className="small mt-3">
                 {achievementsEarned > 0
-                  ? `${achievementsEarned} of ${achievements.length} earned. The locked ones print how far off they are.`
+                  ? `${achievementsEarned} of ${achievements.length} earned. The locked ones say how far off they are.`
                   : `All ${achievements.length} of them unlock from lessons you were going to read anyway.`}
               </p>
             </div>
-            <p className="nb-count shrink-0">
-              {achievementsEarned}
-              <small>of {achievements.length}</small>
-            </p>
+            <div className="lg:justify-self-end lg:text-right">
+              <p>
+                <span className="num num--l">{achievementsEarned}</span>
+                <span className="text-[18px] text-muted"> of {achievements.length}</span>
+              </p>
+              <Progress
+                className="mt-3 w-[min(100%,16rem)] lg:ml-auto"
+                value={achievementsPct}
+                label={`${achievementsEarned} of ${achievements.length} badges earned`}
+              />
+            </div>
           </div>
 
-          <div className="mt-[clamp(1rem,2.2vw,1.5rem)] max-w-[28rem]">
-            <Progress
-              value={achievementsPct}
-              label={`${achievementsEarned} of ${achievements.length} badges earned`}
-            />
-          </div>
-
-          <div className="mt-[clamp(1.2rem,2.6vw,1.8rem)] grid gap-[clamp(0.75rem,1.6vw,1.1rem)] min-[520px]:grid-cols-2 min-[860px]:grid-cols-3 min-[1120px]:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {achievements.map((a) => (
               <AchievementBadge key={a.slug} achievement={a} />
             ))}
@@ -694,14 +734,8 @@ export default async function DashboardPage() {
           recommend anything. The card renders last, purely so the What's New
           link still has somewhere to land for a learner who goes looking. */}
       {inviteNode && completedCount === 0 && (
-        <section className="nb-wrap border-t-2 border-ink py-[clamp(2.2rem,4.5vw,3.6rem)]">
-          {inviteNode}
-        </section>
+        <section className="wrap mt-[clamp(64px,8vw,112px)]">{inviteNode}</section>
       )}
-
-      {/* The page always ends on paper, never on a card butted against the
-          footer's own rule. */}
-      <div className="pb-[clamp(1.5rem,3vw,2.5rem)]" />
     </>
   );
 }

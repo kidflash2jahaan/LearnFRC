@@ -6,15 +6,10 @@ import { signedInHref } from "@/lib/signed-in-routes";
 import { useViewerSignedIn } from "@/lib/signed-in-viewer";
 
 /**
- * The LearnFRC logotype: the name written out in the binder's own hand, with
- * the last syllable boxed in ballpoint the way you box a part number you keep
- * having to look up. There is no mark and no tile. The site owns exactly one
- * decorative gesture per element and here it is the box, so an icon beside it
- * would be a second one competing for the same job.
- *
- * `nb-brand` carries the weight, the tracking and the drawn box on the <b>.
- * Size is set here rather than in the kit because the header and the footer
- * want different ones off the same class.
+ * The LearnFRC wordmark: "learn" in Funnel Display 700, then "FRC" in ink
+ * inside the rounded green box, the robot-enabled light switched on. The box
+ * springs a little on hover. Size it with a font-size on `className` (the
+ * header uses 23px, the footer the same) or on `textClassName`.
  *
  * Home is the dashboard for a signed-in reader (src/lib/signed-in-routes.ts).
  * The middleware would redirect "/" there anyway; pointing straight at it once
@@ -22,8 +17,7 @@ import { useViewerSignedIn } from "@/lib/signed-in-viewer";
  *
  * Never prefetched. The logo is in view on every page, so Next would fetch
  * its target on every page view, and for a signed-in reader that's a dynamic
- * /dashboard render (or a "/" that redirects into one, before the navbar
- * knows who is reading) instead of a cached page. A click still works.
+ * /dashboard render instead of a cached page. A click still works.
  */
 export function Logo({
   className,
@@ -40,12 +34,11 @@ export function Logo({
       href={signedIn ? signedInHref("/") : "/"}
       prefetch={false}
       aria-label="LearnFRC, home"
-      /* min-h-11 is the 44px touch floor. The logotype's own line box is only
-         38px tall, and this is the first link on every page. */
-      className={cn("nb-brand min-h-11 text-[1.22rem]", className)}
+      className={cn("wordmark text-[23px]", className)}
     >
-      <span className={textClassName}>
-        learn<b>FRC</b>
+      <span className={cn("inline-flex items-center gap-[5px]", textClassName)}>
+        <span className="wordmark__learn">learn</span>
+        <span className="wordmark__frc">FRC</span>
       </span>
     </Link>
   );

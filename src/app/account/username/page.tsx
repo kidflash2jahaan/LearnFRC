@@ -6,6 +6,7 @@ import { SIGNED_IN_HOME, signedInLanding } from "@/lib/signed-in-routes";
 import { needsUsernameStep, usernameStepHref, USERNAME_STEP_PATH } from "@/lib/usernames";
 import { ProfileSetupForm } from "@/components/onboarding/profile-setup-form";
 import { classesVisible } from "@/lib/classes/config";
+import { AuthShell } from "@/components/auth/auth-shell";
 
 export const metadata: Metadata = {
   title: "Choose your username",
@@ -53,15 +54,13 @@ export default async function UsernameStepPage({
   const classesOpen = await classesVisible();
 
   return (
-    <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(2.2rem,5vw,4rem)]">
-      <div className="max-w-[38rem]">
-        <ProfileSetupForm
-          mode="choose"
-          handle={profile?.username ?? null}
-          next={destination}
-          classesVisible={classesOpen}
-        />
-      </div>
-    </section>
+    <AuthShell still="robotOnField">
+      <ProfileSetupForm
+        mode="choose"
+        handle={profile?.username ?? null}
+        next={destination}
+        classesVisible={classesOpen}
+      />
+    </AuthShell>
   );
 }

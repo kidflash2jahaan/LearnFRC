@@ -1,23 +1,11 @@
 export type ShelfRow = { slug: string; name: string; count: number };
 
 /**
- * The index slip clipped to the front of the folder: which departments the
- * saved lessons came from, and how long the whole stack takes to read.
+ * The summary beside the bookmark list: how many are saved, how long the
+ * whole stack takes to read, and which departments they came from, most
+ * saved first. A department is named, never coloured; the count is a figure.
  *
- * WHAT THIS USED TO BE: a floating glass panel that spring-drew one gradient
- * bar per department, each in that department's own hue, with a pulsing "Live"
- * dot in the corner. Three things wrong with it here. The bars encoded a
- * quantity ("3 saved") that is already two characters long, so the bar was
- * slower to read than the number. The hues came from `deptMeta`, and this
- * system identifies a department by its name and its slug, never by a colour.
- * And a "Live" indicator on a list that only changes when you change it is
- * decoration pretending to be status.
- *
- * So it is an index: department on the left, count on the right, leader dots
- * between them, the way a contents page is set. The two figures that are not
- * per-department (how many, how long) are ruled off underneath.
- *
- * Server Component. It was a Client Component only to run the springs.
+ * Server Component.
  */
 export function ShelfIndex({
   shelves,
@@ -33,57 +21,44 @@ export function ShelfIndex({
   const empty = total === 0;
 
   return (
-    <aside
-      aria-labelledby="shelf-index-heading"
-      className="nb-box nb-tilt-2 w-full max-w-[24rem] p-[clamp(1.1rem,2.4vw,1.6rem)]"
-    >
-      <span className="nb-tape -top-3 left-[22%] rotate-[-3.6deg]" aria-hidden="true" />
-      <span className="nb-tape -bottom-3 right-[16%] rotate-[2.4deg]" aria-hidden="true" />
+    <aside aria-labelledby="shelf-index-heading" className="frame">
+      <div className="frame__bar">
+        <h2 id="shelf-index-heading" className="font-sans text-[13px] font-medium leading-[1.3] tracking-normal text-[var(--text)]">
+          What&rsquo;s saved
+        </h2>
+        <span>By department</span>
+      </div>
 
-      <h2 id="shelf-index-heading" className="nb-slug border-b border-dashed border-rule pb-2.5">
-        the index
-      </h2>
+      <div className="grid grid-cols-2 border-b border-line">
+        <p className="flex flex-col-reverse px-5 py-5">
+          <span className="label mt-2">Saved</span>
+          <span className="num num--l">{total}</span>
+        </p>
+        {readMinutes > 0 ? (
+          <p className="flex flex-col-reverse border-l border-line px-5 py-5">
+            <span className="label mt-2">Minutes to read</span>
+            <span className="num num--l">{readMinutes}</span>
+          </p>
+        ) : null}
+      </div>
 
       {empty ? (
-        <p className="mt-3 text-[0.95rem] leading-snug text-graphite">
-          Nothing filed yet. Bookmark a lesson and its department shows up on
-          this slip.
+        <p className="small px-5 py-5">
+          Nothing saved yet. Bookmark a lesson and its department shows up here.
         </p>
       ) : (
-        <dl className="mt-3">
+        <dl className="px-5 py-2">
           {shelves.map((s) => (
             <div
               key={s.slug}
-              className="flex items-baseline gap-2 py-1.5 [&+div]:border-t [&+div]:border-dashed [&+div]:border-rule"
+              className="flex items-baseline justify-between gap-4 border-b border-line py-3 last:border-b-0"
             >
-              <dt className="min-w-0 shrink text-[0.94rem] leading-snug">
-                {s.name}
-              </dt>
-              {/* The leader dots are a border, not characters, so a screen
-                  reader never has to say "dot dot dot dot" between the
-                  department and its count. */}
-              <span
-                aria-hidden="true"
-                className="mb-[0.28em] min-w-4 flex-1 border-b border-dotted border-rule"
-              />
-              <dd className="nb-slug shrink-0 font-bold text-ink">{s.count}</dd>
+              <dt className="min-w-0 text-[15px] leading-snug">{s.name}</dt>
+              <dd className="num shrink-0 text-[16px]">{s.count}</dd>
             </div>
           ))}
         </dl>
       )}
-
-      <div className="nb-hair mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-2 pt-3.5">
-        <p className="nb-count">
-          {total}
-          <small>{total === 1 ? "saved" : "saved"}</small>
-        </p>
-        {readMinutes > 0 && (
-          <p className="nb-count">
-            {readMinutes}
-            <small>min to read</small>
-          </p>
-        )}
-      </div>
     </aside>
   );
 }

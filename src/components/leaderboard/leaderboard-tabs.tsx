@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Podium, LeaderTable, type PodiumEntry } from "./podium";
+import { Segmented } from "@/components/ui/segmented";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
+import { Podium, LeaderTable, YouChip, type PodiumEntry } from "./podium";
 
 export type TeamRow = {
   rank: number;
@@ -12,36 +15,35 @@ export type TeamRow = {
 };
 
 const TABS = [
-  { key: "week", label: "this week" },
-  { key: "all", label: "all time" },
-  { key: "team", label: "by team" },
+  { key: "week", label: "This week" },
+  { key: "all", label: "All time" },
+  { key: "team", label: "Teams" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
 const BOARD_TITLE: Record<TabKey, string> = {
-  week: "ranks 4 and down, this week",
-  all: "ranks 4 and down, all time",
-  team: "every team on the board",
+  week: "Ranks 4 and down, this week",
+  all: "Ranks 4 and down, all time",
+  team: "Every team on the board",
 };
 
 const TEAM_VIEWS = [
-  { key: "total", label: "total xp" },
-  { key: "avg", label: "xp per member" },
+  { key: "total", label: "Total XP" },
+  { key: "avg", label: "XP per member" },
 ] as const;
 type TeamViewKey = (typeof TEAM_VIEWS)[number]["key"];
 
 /**
- * THE BOARD, WITH THREE WAYS TO READ IT.
+ * The board, with three ways to read it.
  *
  * The only client boundary on this page, and it exists for one reason: which
  * of the three standings you are looking at. Everything the tabs reveal is
- * server-rendered markup handed down as props, so switching a tab changes what
+ * server-rendered data handed down as props, so switching a tab changes what
  * is mounted, not what is fetched.
  *
- * The tab strip is `.nb-tab`: dashed until it is the one you are on, then a
- * solid blue rule. That is deliberate. A filled pill would say "selected" in
- * colour alone, and this site gets printed and photocopied, so the state has to
- * be a change of stroke, not a change of hue.
+ * The switch is the Pit Lane segmented control: a white pill that springs to
+ * the view you pick, with arrow keys, Home and End. Tab and panel ids are the
+ * same as before (`lb-tab-week`, `lb-panel-week`, `lb-team-tab-total`...).
  */
 export function LeaderboardTabs({
   weekly,
@@ -65,12 +67,13 @@ export function LeaderboardTabs({
 
   return (
     <div>
-      <TabStrip
-        items={TABS}
+      <Segmented
+        id="lb-tab"
+        label="Leaderboard views"
+        className="max-w-[440px]"
         value={tab}
-        onChange={setTab}
-        ariaLabel="Leaderboard views"
-        idPrefix="lb"
+        onChange={(v) => setTab(v as TabKey)}
+        options={TABS.map((t) => ({ value: t.key, label: t.label, controls: `lb-panel-${t.key}` }))}
       />
 
       {tab === "team" ? (
@@ -79,7 +82,7 @@ export function LeaderboardTabs({
           id="lb-panel-team"
           aria-labelledby="lb-tab-team"
           tabIndex={0}
-          className="mt-[clamp(1.4rem,3vw,2.2rem)]"
+          className="mt-8 rounded-m"
         >
           <TeamBoard
             teams={teams}
@@ -94,7 +97,7 @@ export function LeaderboardTabs({
           id={`lb-panel-${tab}`}
           aria-labelledby={`lb-tab-${tab}`}
           tabIndex={0}
-          className="mt-[clamp(1.4rem,3vw,2.2rem)]"
+          className="mt-8 rounded-m"
         >
           <IndividualBoard
             key={tab}
@@ -105,10 +108,13 @@ export function LeaderboardTabs({
                 : "Ranked by every point of XP earned since the account was made."
             }
             entries={tab === "week" ? weekly : allTime}
-            emptyLabel={
+            empty={
               tab === "week"
-                ? "Nobody has earned XP this week yet. Finish one lesson and the top of this board is yours."
-                : "No learners on the board yet."
+                ? {
+                    title: "Nobody has earned XP this week yet",
+                    body: "Finish one lesson and the top of this board is yours.",
+                  }
+                : { title: "No learners on the board yet", body: "Finish a lesson to be the first." }
             }
           />
         </div>
@@ -117,113 +123,29 @@ export function LeaderboardTabs({
   );
 }
 
-/**
- * One strip of tabs. Roving tabindex with arrow, Home and End keys, one real
- * <button> per option, and the focus ring left alone.
- *
- * Shared by the three board views and the team board's two ranking methods, so
- * the page has one tab control rather than two that drift apart.
- */
-function TabStrip<K extends string>({
-  items,
-  value,
-  onChange,
-  ariaLabel,
-  idPrefix,
-}: {
-  items: readonly { key: K; label: string }[];
-  value: K;
-  onChange: (key: K) => void;
-  ariaLabel: string;
-  idPrefix: string;
-}) {
-  const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
-
-  const move = (index: number) => {
-    const next = (index + items.length) % items.length;
-    onChange(items[next].key);
-    refs.current[next]?.focus();
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent, index: number) => {
-    switch (e.key) {
-      case "ArrowRight":
-      case "ArrowDown":
-        e.preventDefault();
-        move(index + 1);
-        break;
-      case "ArrowLeft":
-      case "ArrowUp":
-        e.preventDefault();
-        move(index - 1);
-        break;
-      case "Home":
-        e.preventDefault();
-        move(0);
-        break;
-      case "End":
-        e.preventDefault();
-        move(items.length - 1);
-        break;
-      default:
-        break;
-    }
-  };
-
-  return (
-    <div
-      role="tablist"
-      aria-label={ariaLabel}
-      className="flex flex-wrap items-end gap-x-[clamp(1.1rem,3vw,2.2rem)] gap-y-1"
-    >
-      {items.map((t, i) => (
-        <button
-          key={t.key}
-          ref={(el) => {
-            refs.current[i] = el;
-          }}
-          type="button"
-          role="tab"
-          id={`${idPrefix}-tab-${t.key}`}
-          aria-selected={value === t.key}
-          aria-controls={`${idPrefix}-panel-${t.key}`}
-          tabIndex={value === t.key ? 0 : -1}
-          onClick={() => onChange(t.key)}
-          onKeyDown={(e) => onKeyDown(e, i)}
-          className="nb-tab"
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
 function IndividualBoard({
   entries,
-  emptyLabel,
+  empty,
   title,
   note,
 }: {
   entries: PodiumEntry[];
-  emptyLabel: string;
+  empty: { title: string; body: string };
   title: string;
   note: string;
 }) {
-  if (!entries.length) return <Empty label={emptyLabel} />;
+  if (!entries.length) return <EmptyState title={empty.title}>{empty.body}</EmptyState>;
   const podium = entries.slice(0, 3);
   const rest = entries.slice(3);
 
   return (
     <>
-      <p className="nb-sub">{note}</p>
-
-      <div className="mt-[clamp(1.6rem,3.4vw,2.6rem)]">
+      <p className="small">{note}</p>
+      <div className="mt-6">
         <Podium entries={podium} />
       </div>
-
       {rest.length > 0 && (
-        <div className="mt-[clamp(2rem,4vw,3rem)]">
+        <div className="mt-6">
           <LeaderTable entries={rest} caption={title} />
         </div>
       )}
@@ -250,20 +172,23 @@ function TeamBoard({
 
   if (!teams.length)
     return (
-      <Empty label="No teams on the board yet. Put your team number in settings and yours is the first." />
+      <EmptyState title="No teams on the board yet">
+        Put your team number in settings and yours is the first.
+      </EmptyState>
     );
 
   return (
     <>
-      <TabStrip
-        items={TEAM_VIEWS}
+      <Segmented
+        id="lb-team-tab"
+        label="Team ranking method"
+        className="max-w-[320px]"
         value={view}
-        onChange={setView}
-        ariaLabel="Team ranking method"
-        idPrefix="lb-team"
+        onChange={(v) => setView(v as TeamViewKey)}
+        options={TEAM_VIEWS.map((t) => ({ value: t.key, label: t.label, controls: `lb-team-panel-${t.key}` }))}
       />
 
-      <p className="nb-sub mt-[clamp(1rem,2.2vw,1.5rem)]">
+      <p className="small mt-4 max-w-[62ch]">
         {perMember
           ? `Ranked by XP per member, so a team of 10 can beat a team of 100. Teams under ${minTeamMembers} members are left off: below that, one person's score is the whole ranking.`
           : "Ranked by the combined XP of everyone signed up with that team number."}
@@ -274,87 +199,71 @@ function TeamBoard({
         id={`lb-team-panel-${view}`}
         aria-labelledby={`lb-team-tab-${view}`}
         tabIndex={0}
-        className="mt-[clamp(1.4rem,3vw,2rem)]"
+        className="mt-6 rounded-l"
       >
         {rows.length === 0 ? (
-          <Empty
-            label={`No team has ${minTeamMembers} or more members signed up yet, so there is nothing to rank. Get your teammates to add your team number in settings and yours shows up here.`}
-          />
+          <EmptyState title="Nothing to rank yet">
+            {`No team has ${minTeamMembers} or more members signed up yet. Get your teammates to add your team number in settings and yours shows up here.`}
+          </EmptyState>
         ) : (
-          <div className="nb-scroll">
-            <table className="nb-table">
-              <caption className="nb-slug pb-3 text-left">
-                {perMember ? "teams by xp per member" : "teams by total xp"}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="w-[3.5rem]">
-                    rank
-                  </th>
-                  <th scope="col">team</th>
-                  <th scope="col" className="hidden text-right sm:table-cell">
-                    members
-                  </th>
-                  <th scope="col" className="text-right">
-                    {perMember ? "xp / member" : "total xp"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((t) => {
-                  const mine = t.team_number === userTeam;
-                  return (
-                    <tr
-                      key={t.team_number}
-                      className={mine ? "bg-blue/[0.07]" : undefined}
-                    >
-                      <td
-                        className={`nb-slug text-ink ${mine ? "border-l-[3px] border-l-blue pl-2" : ""}`}
-                      >
-                        {t.rank}
-                      </td>
-                      <td>
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="font-bold">Team {t.team_number}</span>
-                          {mine && (
-                            <span className="nb-tag" data-on>
-                              yours
-                            </span>
-                          )}
-                        </span>
-                        {/* The figure this view is NOT ranking by. Both show in
-                            both views, so switching re-orders the board without
-                            ever looking like different data. */}
-                        <span className="nb-slug block">
-                          {perMember
-                            ? `${t.totalXp.toLocaleString()} xp total`
-                            : `${t.avgXp.toLocaleString()} xp per member`}
-                        </span>
-                      </td>
-                      <td className="nb-slug hidden text-right text-ink sm:table-cell">
-                        {t.members}
-                      </td>
-                      <td className="nb-slug text-right font-bold text-ink">
-                        {(perMember ? t.avgXp : t.totalXp).toLocaleString()}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="card card--flush">
+            <div className="scroll-x">
+              <table className="table table--boxed">
+                <caption className="label px-5 pb-3 pt-4 text-left">
+                  {perMember ? "Teams by XP per member" : "Teams by total XP"}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="w-[4.5rem]">
+                      Rank
+                    </th>
+                    <th scope="col">Team</th>
+                    <th scope="col" className="num-col hidden sm:table-cell">
+                      Members
+                    </th>
+                    <th scope="col" className="num-col">
+                      {perMember ? "XP per member" : "Total XP"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((t) => {
+                    const mine = t.team_number === userTeam;
+                    return (
+                      <tr key={t.team_number} className={mine ? "bg-sunk/60" : undefined}>
+                        <td>
+                          <span className="flex items-center gap-2.5">
+                            <Led on={mine} size="sm" className={mine ? undefined : "invisible"} />
+                            <span className="num text-[16px]">{t.rank}</span>
+                          </span>
+                        </td>
+                        <td>
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className="font-medium">Team {t.team_number}</span>
+                            {mine && <YouChip label="Yours" />}
+                          </span>
+                          {/* The figure this view is NOT ranking by. Both show in
+                              both views, so switching re-orders the board without
+                              ever looking like different data. */}
+                          <span className="small block">
+                            {perMember
+                              ? `${t.totalXp.toLocaleString()} XP in total`
+                              : `${t.avgXp.toLocaleString()} XP per member`}
+                          </span>
+                        </td>
+                        <td className="num-col hidden sm:table-cell">{t.members}</td>
+                        <td className="num-col font-medium">
+                          {(perMember ? t.avgXp : t.totalXp).toLocaleString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
     </>
-  );
-}
-
-/** Nothing to rank yet. A note in the margin, not an empty card with a shrug. */
-function Empty({ label }: { label: string }) {
-  return (
-    <div className="nb-note max-w-[46rem]">
-      <p className="nb-slug">board / empty</p>
-      <p className="mt-2 text-[0.95rem] leading-snug">{label}</p>
-    </div>
   );
 }

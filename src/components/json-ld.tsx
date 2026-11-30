@@ -7,8 +7,7 @@
  * than once when they publish several graphs, like a lesson that is both a
  * Course and a BreadcrumbList.
  *
- * It draws nothing. There is no notebook styling here because there is no
- * surface to style: the tag is invisible to a reader and exists only for
+ * It draws nothing: the tag is invisible to a reader and exists only for
  * crawlers.
  */
 export function JsonLd({ data }: { data: Record<string, unknown> }) {

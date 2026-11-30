@@ -3,6 +3,17 @@
 import * as React from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { EmptyState } from "@/components/ui/empty-state";
+import { CloseIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import {
+  Disclosure,
+  Fact,
+  NoteColumn,
+  SectionHead,
+  Stat,
+  ToolHeader,
+} from "@/components/tools/tool-ui";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED CONSTANTS: every number below is sourced in tools_verified
@@ -267,15 +278,13 @@ function fullSend(): Mechanism[] {
  * ------------------------------------------------------------------ */
 
 /**
- * The load sheet.
+ * The current budget.
  *
- * A team opens this page holding one question that a match will answer for
- * them anyway: does the robot keep running when everything moves at once. So
- * the verdict is stamped across an ink band at the top, and everything under
- * it is the working: the pack written on one tag, the load list as a stack of
- * index cards, then every motor checked against its own breaker in a single
- * ruled table. Status is carried by sentences, never by a hue, because the
- * binder prints in one ink.
+ * A team opens this page holding one question a match will answer for them
+ * anyway: does the robot keep running when everything moves at once. So the
+ * verdict stays in view beside the inputs the whole way down the load list,
+ * and under it every motor is checked against its own breaker in one table.
+ * Status is carried by sentences and the LED, never by a hue alone.
  */
 export default function CurrentBudgetCalculator({
   authed,
@@ -508,779 +517,639 @@ export default function CurrentBudgetCalculator({
 
   const runningCount = mechanisms.filter((m) => m.running).length;
 
+  // The verdict LED: green when everything can run at once, red at a
+  // brownout or a tripped main, off in the rail-droop band.
+  const verdictLed =
+    computed.brownoutVerdict === "brownout" || computed.mainStatus === "over"
+      ? "stop"
+      : computed.brownoutVerdict === "marginal"
+        ? "off"
+        : "go";
+
   return (
     <>
-      {/* ---------------------------------------------------------------- *
-       * 1. The question, then the two scenarios worth starting from
-       * ---------------------------------------------------------------- */}
-      <div className="nb-wrap py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="grid gap-x-[clamp(1.5rem,4vw,3rem)] gap-y-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div>
-            <p className="nb-marker">tools / frc-current-budget</p>
-            <h1 className="max-w-[19ch]">
-              Can it all run at once, or does the robot{" "}
-              <span className="nb-mark">go dark</span>?
-            </h1>
-            <p className="nb-lede mt-5">
-              List every motor, set the smart-current limits you actually
-              configured, and see the total against the 120 A main breaker and
-              the roboRIO brownout line before a match finds it for you.
-            </p>
-            <p className="nb-slug mt-4 max-w-[62ch]">
-              Motor figures come from the FIRST 2017 motor sheet and vendor spec
-              pages. Breaker and brownout figures come from WPILib. Bus-voltage
-              sag is a first-order estimate, not a promise.
-            </p>
-          </div>
-          <p className="nb-pen max-w-[16ch] rotate-[1.6deg] lg:pb-2 lg:text-right">
-            the breaker doesn’t care what you meant
-          </p>
-        </div>
+      <ToolHeader
+        crumb="Current budget"
+        title="Current budget and brownout calculator"
+        lead="Can it all run at once, or does the robot go dark? List every motor, set the smart current limits you actually configured, and see the total against the 120 A main breaker and the roboRIO brownout line before a match finds it for you."
+        note="Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and brownout figures come from WPILib. Bus voltage sag is a first-order estimate, not a promise."
+        still="robotWithPhone"
+      />
 
-        <div className="nb-hair mt-[clamp(1.6rem,3.4vw,2.4rem)] pt-[clamp(1.1rem,2.2vw,1.5rem)]">
-          <p className="nb-slug">start from a scenario</p>
-          <div className="mt-3 flex flex-wrap gap-3">
-            <button
-              type="button"
-              className="nb-btn-ghost nb-btn-sm"
-              onClick={() => setMechanisms(typicalDrive())}
-            >
-              Typical drive
-            </button>
-            <button
-              type="button"
-              className="nb-btn-ghost nb-btn-sm"
-              onClick={() => setMechanisms(fullSend())}
-            >
-              Full send, everything stalled
-            </button>
-          </div>
-          <p className="mt-3 max-w-[70ch] text-[0.95rem] leading-relaxed text-graphite">
-            Typical drive is a four-Kraken drivetrain at a 40 A limit with the
-            intake and elevator idle. Full send runs the same robot with every
-            motor stalled at once, which is what a pin against the wall looks
-            like electrically.
-          </p>
-        </div>
-      </div>
-
-      {/* ---------------------------------------------------------------- *
-       * 2. The verdict, stamped across an ink band
-       *
-       * This is a pass/fail a match will answer anyway, so it goes at the top
-       * and big. The wording carries the state; the inverted band is weight,
-       * never the only signal.
-       * ---------------------------------------------------------------- */}
-      <section
-        className="nb-slab py-[clamp(2rem,4.4vw,3.2rem)]"
-        aria-live="polite"
-      >
-        <div className="nb-wrap grid items-end gap-[clamp(1.3rem,3vw,2.6rem)] lg:grid-cols-[minmax(0,1.05fr)_repeat(3,minmax(0,0.72fr))]">
-          <div>
-            <p className="nb-slug !text-[rgba(245,246,242,0.82)]">
-              verdict / {runningCount} of {mechanisms.length} mechanisms running
-            </p>
-            <h2 className="mt-2 max-w-[16ch] text-[clamp(1.5rem,1.1rem+1.7vw,2.4rem)] text-card">
-              {verdictLine}
-            </h2>
-            <p className="mt-3 max-w-[36ch] text-[0.95rem] text-[rgba(245,246,242,0.85)]">
-              {verdictBody}
-            </p>
-          </div>
-
-          <p className="nb-stamp">
-            <b>{fmt(computed.iTotal, 0)}</b>
-            <span>amps drawn at once</span>
-          </p>
-          <p className="nb-stamp">
-            <b>{offScale ? "dark" : fmt(computed.vBus, 2)}</b>
-            <span>
-              {offScale
-                ? `under the ${BLACKOUT_V} V blackout floor`
-                : "volts left at the board"}
-            </span>
-          </p>
-          <p className="nb-stamp">
-            <b>{fmt(Math.abs(headroomA), 0)}</b>
-            <span>
-              amps {headroomA >= 0 ? "under" : "over"} the 120 A main
-            </span>
-          </p>
-        </div>
-      </section>
-
-      {/* ---------------------------------------------------------------- *
-       * 3. The pack and the controller, written on one tag
-       *
-       * Four numbers set every line the robot is measured against, so they
-       * live together on one hand-ruled tag with the lines they produce
-       * printed in its footer.
-       * ---------------------------------------------------------------- */}
-      <section className="py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <p className="nb-marker">the pack / four numbers set the lines</p>
-          <h2 className="max-w-[21ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-            Describe the battery and the roboRIO you actually have.
-          </h2>
-
-          <div className="nb-box nb-tilt-3 relative mt-[clamp(1.4rem,3vw,2.2rem)] p-[clamp(1.2rem,2.6vw,2rem)]">
-            <span
-              className="nb-tape -top-3 left-[11%] rotate-[-3.6deg]"
-              aria-hidden="true"
-            />
-            <span
-              className="nb-tape -bottom-3 right-[16%] rotate-[2.4deg]"
-              aria-hidden="true"
-            />
-
-            <div className="grid gap-[clamp(1rem,2.2vw,1.5rem)] sm:grid-cols-2">
-              <div className="nb-field">
-                <label className="nb-label" htmlFor="cb-rorio">
-                  roboRIO version
-                </label>
-                <select
-                  id="cb-rorio"
-                  className="nb-input nb-select"
-                  value={rorio}
-                  onChange={(e) =>
-                    setRorio(e.target.value === "1.0" ? "1.0" : "2.0")
-                  }
-                >
-                  <option value="2.0">roboRIO 2.0</option>
-                  <option value="1.0">roboRIO 1.0</option>
-                </select>
-                <p className="nb-hint">
-                  Sets the brownout line. The 1.0 is fixed at 6.3 V, the 2.0
-                  defaults to 6.75 V.
-                </p>
+      {/* The calculator: the pack and the load list on the left, the verdict
+          on the right, in view the whole way down the list. */}
+      <section aria-labelledby="cb-pack-h">
+        <div className="wrap g12 items-start">
+          <div className="col-span-7 max-lg:col-span-12">
+            <div className="frame">
+              <div className="frame__bar">
+                <b id="cb-pack-h">The pack and the roboRIO</b>
+                <span>These set every line</span>
               </div>
+              <div className="frame__body grid gap-x-5 gap-y-6 sm:grid-cols-2">
+                <div className="field">
+                  <label className="field-label" htmlFor="cb-rorio">
+                    roboRIO version
+                  </label>
+                  <select
+                    id="cb-rorio"
+                    className="input select"
+                    value={rorio}
+                    onChange={(e) => setRorio(e.target.value === "1.0" ? "1.0" : "2.0")}
+                  >
+                    <option value="2.0">roboRIO 2.0</option>
+                    <option value="1.0">roboRIO 1.0</option>
+                  </select>
+                  <p className="hint">
+                    Sets the brownout line. The 1.0 is fixed at 6.3 V, the 2.0 defaults to
+                    6.75 V.
+                  </p>
+                </div>
 
-              <div className="nb-field">
-                <label className="nb-label" htmlFor="cb-brownout">
-                  Brownout threshold (V)
-                </label>
-                <input
-                  id="cb-brownout"
-                  className="nb-input"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.05"
-                  value={rorio === "1.0" ? RORIO1_BROWNOUT_V : brownout2}
-                  disabled={rorio === "1.0"}
-                  onChange={(e) => setBrownout2(e.target.value)}
-                />
-                <p className="nb-hint">
-                  {rorio === "1.0"
-                    ? "Fixed in hardware on the roboRIO 1.0."
-                    : "Software-settable on the 2.0 with setBrownoutVoltage()."}
-                </p>
-              </div>
-
-              <div className="nb-field">
-                <label className="nb-label" htmlFor="cb-voc">
-                  Battery resting voltage V<sub>oc</sub> (V)
-                </label>
-                <input
-                  id="cb-voc"
-                  className="nb-input"
-                  type="number"
-                  inputMode="decimal"
-                  step="0.1"
-                  value={vOc}
-                  onChange={(e) => setVOc(e.target.value)}
-                />
-                <p className="nb-hint">
-                  12.5 V is a conservative default. A healthy match pack reads
-                  about 12.7 to 13.5 V open circuit.
-                </p>
-              </div>
-
-              <div className="nb-field">
-                <label className="nb-label" htmlFor="cb-rint">
-                  Internal resistance R<sub>int</sub> (Ω)
-                </label>
-                <div className="flex min-h-[2.75rem] items-center gap-3">
+                <div className="field">
+                  <label className="field-label" htmlFor="cb-brownout">
+                    Brownout threshold (V)
+                  </label>
                   <input
-                    id="cb-rint"
-                    type="range"
-                    min={RINT_MIN_OHM}
-                    max={RINT_MAX_OHM}
-                    step={0.001}
-                    className="w-full"
-                    value={rInt}
-                    onChange={(e) => setRInt(Number.parseFloat(e.target.value))}
+                    id="cb-brownout"
+                    className="input"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.05"
+                    value={rorio === "1.0" ? RORIO1_BROWNOUT_V : brownout2}
+                    disabled={rorio === "1.0"}
+                    onChange={(e) => setBrownout2(e.target.value)}
                   />
-                  <span className="nb-slug shrink-0 !text-ink">
-                    {rInt.toFixed(3)}
-                  </span>
+                  <p className="hint">
+                    {rorio === "1.0"
+                      ? "Fixed in hardware on the roboRIO 1.0."
+                      : "Software-settable on the 2.0 with setBrownoutVoltage()."}
+                  </p>
                 </div>
-                <p className="nb-hint">
-                  0.011 is the manufacturer figure, under 0.015 is healthy, over
-                  0.020 means retire the pack. Use your Battery Beak reading.
-                </p>
+
+                <div className="field">
+                  <label className="field-label" htmlFor="cb-voc">
+                    Battery resting voltage V<sub>oc</sub> (V)
+                  </label>
+                  <input
+                    id="cb-voc"
+                    className="input"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.1"
+                    value={vOc}
+                    onChange={(e) => setVOc(e.target.value)}
+                  />
+                  <p className="hint">
+                    12.5 V is a conservative default. A healthy match pack reads about
+                    12.7 to 13.5 V open circuit.
+                  </p>
+                </div>
+
+                <div className="field">
+                  <label className="field-label" htmlFor="cb-rint">
+                    Internal resistance R<sub>int</sub> (Ω)
+                  </label>
+                  <div className="flex min-h-[48px] items-center gap-3">
+                    <input
+                      id="cb-rint"
+                      type="range"
+                      min={RINT_MIN_OHM}
+                      max={RINT_MAX_OHM}
+                      step={0.001}
+                      className="h-11 w-full min-w-0 cursor-pointer accent-[var(--go-ink)]"
+                      value={rInt}
+                      onChange={(e) => setRInt(Number.parseFloat(e.target.value))}
+                    />
+                    <span className="num shrink-0 text-[18px]">{rInt.toFixed(3)}</span>
+                  </div>
+                  <p className="hint">
+                    0.011 is the manufacturer figure, under 0.015 is healthy, over 0.020
+                    means retire the pack. Use your Battery Beak reading.
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* Tag footer: the lines these four numbers draw. */}
-            <dl className="nb-hair mt-[clamp(1.2rem,2.6vw,1.8rem)] grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 pt-[clamp(1.1rem,2.2vw,1.5rem)]">
-              <dt className="nb-slug">brownout line</dt>
-              <dd className="nb-slug !text-ink">
-                {fmt(brownoutThreshold, 2)} V on the roboRIO {rorio}
-              </dd>
-              <dt className="nb-slug">rail droop</dt>
-              <dd className="nb-slug !text-ink">
-                {STAGE1_RAIL_V} V, where the 6 V PWM rail starts to sag
-              </dd>
-              <dt className="nb-slug">sag right now</dt>
-              <dd className="nb-slug !text-ink">
-                {fmt(toNum(vOc, DEFAULT_VOC_V), 2)} V resting minus{" "}
-                {fmt(computed.iTotal, 0)} A times {rInt.toFixed(3)} Ω is{" "}
-                {fmt(computed.vBus, 2)} V
-              </dd>
-              <dt className="nb-slug">margin</dt>
-              <dd className="nb-slug !text-ink">
-                {marginV >= 0
-                  ? `${fmt(marginV, 2)} V above the brownout line`
-                  : `${fmt(Math.abs(marginV), 2)} V below the brownout line`}
-              </dd>
-              <dt className="nb-slug">blackout floor</dt>
-              <dd className="nb-slug !text-ink">
-                {BLACKOUT_V} V, devices can drop out. Recovery at {RECOVERY_V} V.
-              </dd>
-            </dl>
-          </div>
-        </div>
-      </section>
-
-      {/* ---------------------------------------------------------------- *
-       * 4. The load list
-       *
-       * A robot is a stack of mechanisms, so the list is a stack of index
-       * cards: one card per mechanism, one line per motor inside it, and a
-       * running subtotal at the foot of each card.
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <div className="grid gap-x-[clamp(1.5rem,4vw,3rem)] gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-            <div>
-              <p className="nb-marker">the load list / one line per motor</p>
-              <h2 className="max-w-[22ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-                Every motor, and whether it is moving right now.
+            {/* The load list: one frame per mechanism, one row per motor. */}
+            <div className="mt-14" role="group" aria-labelledby="cb-load-h">
+              <h2 className="h3" id="cb-load-h">
+                Every motor, and whether it&rsquo;s moving right now
               </h2>
-              <p className="nb-sub mt-4">
-                Only mechanisms marked running are counted in the simultaneous
-                total. Untick the ones that never move at the same time, because
-                a budget that assumes everything stalls at once is a budget
-                nobody can build to.
+              <p className="small mt-3 max-w-[60ch]">
+                Only mechanisms marked running count toward the total. Untick the ones
+                that never move at the same time, because a budget that assumes
+                everything stalls at once is a budget nobody can build to.
               </p>
-            </div>
-            <button
-              type="button"
-              onClick={addMechanism}
-              className="nb-btn-ghost nb-btn-sm shrink-0 lg:mb-1"
-            >
-              Add a mechanism
-            </button>
-          </div>
 
-          <div className="mt-[clamp(1.4rem,3vw,2.2rem)] grid gap-[clamp(1.2rem,2.6vw,1.9rem)]">
-            {mechanisms.map((m, mi) => {
-              const p = computed.perMech.find((x) => x.mech.id === m.id);
-              const current = p ? p.current : 0;
-              return (
-                <div
-                  key={m.id}
-                  className="nb-box relative p-[clamp(1.1rem,2.4vw,1.7rem)]"
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                <span className="text-[14px] font-medium">Start from a scenario</span>
+                <button
+                  type="button"
+                  className="btn btn--line btn--sm"
+                  onClick={() => setMechanisms(typicalDrive())}
                 >
-                  {mi === 0 ? (
-                    <span
-                      className="nb-tape -top-3 right-[12%] rotate-[2.9deg]"
-                      aria-hidden="true"
-                    />
-                  ) : null}
-
-                  <div className="grid items-end gap-[clamp(0.9rem,2vw,1.4rem)] sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-                    <div className="nb-field">
-                      <label className="nb-label" htmlFor={`cb-name-${m.id}`}>
-                        Mechanism
-                      </label>
-                      <input
-                        id={`cb-name-${m.id}`}
-                        className="nb-input"
-                        value={m.name}
-                        onChange={(e) => updateMech(m.id, { name: e.target.value })}
-                      />
-                    </div>
-
-                    <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-2.5 sm:pb-1">
-                      <input
-                        type="checkbox"
-                        className="size-4 shrink-0"
-                        checked={m.running}
-                        onChange={(e) =>
-                          updateMech(m.id, { running: e.target.checked })
-                        }
-                      />
-                      <span className="text-[0.95rem] font-semibold">
-                        Running now
-                      </span>
-                    </label>
-
-                    <button
-                      type="button"
-                      onClick={() => removeMechanism(m.id)}
-                      className="nb-box-sm inline-flex size-11 items-center justify-center justify-self-start font-mono text-[0.95rem] sm:mb-1 sm:justify-self-end"
-                    >
-                      <span aria-hidden="true">−</span>
-                      <span className="sr-only">Remove {m.name}</span>
-                    </button>
-                  </div>
-
-                  <ul className="mt-[clamp(1rem,2.2vw,1.5rem)] border-t-2 border-ink">
-                    {m.motors.map((mm) => {
-                      const motor = MOTOR_BY_KEY[mm.motorKey];
-                      const draw = motorCurrent(mm);
-                      return (
-                        <li
-                          key={mm.id}
-                          className="grid items-end gap-[0.7rem] border-b border-dashed border-rule py-[clamp(0.85rem,1.8vw,1.15rem)] sm:grid-cols-2 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,0.6fr)_minmax(0,0.6fr)_auto]"
-                        >
-                          <div className="nb-field">
-                            <label
-                              className="nb-label"
-                              htmlFor={`cb-motor-${mm.id}`}
-                            >
-                              Motor
-                            </label>
-                            <select
-                              id={`cb-motor-${mm.id}`}
-                              className="nb-input nb-select"
-                              value={mm.motorKey}
-                              onChange={(e) =>
-                                updateMotor(m.id, mm.id, {
-                                  motorKey: e.target.value,
-                                })
-                              }
-                            >
-                              {MOTORS.map((mo) => (
-                                <option key={mo.key} value={mo.key}>
-                                  {mo.name}
-                                  {mo.legacy ? " (legacy)" : ""}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div className="nb-field">
-                            <label
-                              className="nb-label"
-                              htmlFor={`cb-mode-${mm.id}`}
-                            >
-                              Drawing
-                            </label>
-                            <select
-                              id={`cb-mode-${mm.id}`}
-                              className="nb-input nb-select"
-                              value={mm.mode}
-                              onChange={(e) =>
-                                updateMotor(m.id, mm.id, {
-                                  mode: e.target.value as CurrentMode,
-                                })
-                              }
-                            >
-                              <option value="limit">Smart limit</option>
-                              <option value="running">Free running</option>
-                              <option value="worst">Stalled</option>
-                            </select>
-                          </div>
-
-                          <div className="nb-field">
-                            <label
-                              className="nb-label"
-                              htmlFor={`cb-amps-${mm.id}`}
-                            >
-                              Amps
-                            </label>
-                            {mm.mode === "limit" ? (
-                              <input
-                                id={`cb-amps-${mm.id}`}
-                                className="nb-input"
-                                type="number"
-                                inputMode="decimal"
-                                min={0}
-                                value={mm.limit}
-                                onChange={(e) =>
-                                  updateMotor(m.id, mm.id, {
-                                    limit: e.target.value,
-                                  })
-                                }
-                              />
-                            ) : (
-                              <p
-                                id={`cb-amps-${mm.id}`}
-                                className="nb-slug flex min-h-[2.75rem] items-center !text-ink"
-                              >
-                                {fmt(draw, 0)} A{" "}
-                                {motor
-                                  ? mm.mode === "worst"
-                                    ? "at stall"
-                                    : "idling"
-                                  : ""}
-                              </p>
-                            )}
-                          </div>
-
-                          <div className="nb-field">
-                            <label
-                              className="nb-label"
-                              htmlFor={`cb-brkr-${mm.id}`}
-                            >
-                              Breaker
-                            </label>
-                            <select
-                              id={`cb-brkr-${mm.id}`}
-                              className="nb-input nb-select"
-                              value={mm.branch}
-                              onChange={(e) =>
-                                updateMotor(m.id, mm.id, {
-                                  branch: Number.parseInt(e.target.value, 10),
-                                })
-                              }
-                            >
-                              {BRANCH_RATINGS.map((r) => (
-                                <option key={r} value={r}>
-                                  {r} A
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => removeMotor(m.id, mm.id)}
-                            className="nb-box-sm inline-flex size-11 items-center justify-center justify-self-start font-mono text-[0.95rem] lg:mb-1 lg:justify-self-end"
-                          >
-                            <span aria-hidden="true">−</span>
-                            <span className="sr-only">
-                              Remove this motor from {m.name}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-
-                    {m.motors.length === 0 ? (
-                      <li className="border-b border-dashed border-rule py-4">
-                        <p className="nb-slug">
-                          nothing on this mechanism yet
-                        </p>
-                      </li>
-                    ) : null}
-                  </ul>
-
-                  <div className="mt-[clamp(0.9rem,2vw,1.3rem)] flex flex-wrap items-center justify-between gap-4">
-                    <button
-                      type="button"
-                      onClick={() => addMotor(m.id)}
-                      className="nb-btn-ghost nb-btn-sm"
-                    >
-                      Add a motor
-                    </button>
-                    <p className="nb-count">
-                      {fmt(current, 0)}
-                      <small>
-                        A total{m.running ? "" : ", not counted while idle"}
-                      </small>
-                    </p>
-                  </div>
-                </div>
-              );
-            })}
-
-            {mechanisms.length === 0 ? (
-              <p className="nb-note max-w-[52ch] text-[0.95rem] text-graphite">
-                <span className="nb-slug mb-1 block">nothing to budget</span>
-                The list is empty. Add a mechanism, or load one of the two
-                scenarios at the top of the page.
+                  Typical drive
+                </button>
+                <button
+                  type="button"
+                  className="btn btn--line btn--sm"
+                  onClick={() => setMechanisms(fullSend())}
+                >
+                  Full send, everything stalled
+                </button>
+              </div>
+              <p className="small mt-3 max-w-[60ch]">
+                Typical drive is a four-Kraken drivetrain at a 40 A limit with the intake
+                and elevator idle. Full send runs the same robot with every motor stalled
+                at once, which is what a pin against the wall looks like electrically.
               </p>
-            ) : null}
-          </div>
-        </div>
-      </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 5. Every motor against its own breaker
-       *
-       * One breaker protects one controller, so the check that matters is per
-       * motor. Printing the whole robot as one ruled table is the only way to
-       * see which single motor is the problem.
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <div className="grid gap-x-[clamp(1.5rem,4vw,3rem)] gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-            <div>
-              <p className="nb-marker">the check / one breaker, one controller</p>
-              <h2 className="max-w-[22ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-                Every motor measured against its own breaker.
-              </h2>
-              <p className="nb-sub mt-4">
-                A four-motor drivetrain is four separate 40 A breakers, not one
-                160 A one. Read the headroom column per motor, then read the
-                total against the main.
-              </p>
-            </div>
-            <p className="nb-count shrink-0 lg:pb-1 lg:text-right">
-              {fmt(computed.iTotal, 0)}
-              <small>A against the {MAIN_BREAKER_A} A main</small>
-            </p>
-          </div>
-
-          {/* `tabIndex` because this table is 46rem wide and holds no links:
-              below that width the scroller is reachable by pointer only, and
-              the right-hand columns cannot be read from a keyboard at all. */}
-          <div className="nb-scroll mt-[clamp(1.4rem,3vw,2.2rem)]" tabIndex={0}>
-            <table className="nb-table min-w-[46rem]">
-              <caption className="sr-only">
-                Every motor in the load list with its draw, its own branch
-                breaker rating, and the headroom between them.
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">mechanism</th>
-                  <th scope="col">motor</th>
-                  <th scope="col">drawing</th>
-                  <th scope="col">amps</th>
-                  <th scope="col">breaker</th>
-                  <th scope="col">headroom</th>
-                  <th scope="col">verdict</th>
-                </tr>
-              </thead>
-              <tbody>
-                {computed.rows.map((row) => {
-                  const flagged = row.status !== "ok";
+              <div className="mt-8 grid gap-5">
+                {mechanisms.map((m) => {
+                  const p = computed.perMech.find((x) => x.mech.id === m.id);
+                  const current = p ? p.current : 0;
                   return (
-                    <tr
-                      key={row.key}
-                      // A flagged row is marked by weight, a blue bar and a
-                      // word, so it survives greyscale and colour blindness.
-                      className={
-                        flagged ? "bg-[rgba(27,54,200,0.07)] font-semibold" : ""
-                      }
-                    >
-                      <th
-                        scope="row"
-                        className={`!border-b-0 !pl-3 !text-[0.86rem] !normal-case ${
-                          flagged ? "!text-ink" : ""
-                        }`}
-                        style={{
-                          borderLeft: `3px solid ${flagged ? "var(--blue)" : "transparent"}`,
-                        }}
-                      >
-                        {row.mechName}
-                        {row.running ? "" : " (idle)"}
-                      </th>
-                      <td className="nb-slug !text-ink">{row.motorName}</td>
-                      <td className="nb-slug">{MODE_WORD[row.mode]}</td>
-                      <td className="nb-slug !text-ink">
-                        {fmt(row.current, 0)} A
-                      </td>
-                      <td className="nb-slug !text-ink">{row.branch} A</td>
-                      <td className="nb-slug !text-ink">
-                        {row.current <= row.branch
-                          ? `${fmt(row.branch - row.current, 0)} A left`
-                          : `${fmt(row.current - row.branch, 0)} A over`}
-                      </td>
-                      <td className="nb-slug !text-ink">
-                        {row.status === "over"
-                          ? "trips on a sustained pull"
-                          : row.status === "warn"
-                            ? "within 15% of the breaker"
-                            : "fine"}
-                      </td>
-                    </tr>
+                    <div key={m.id} className="frame @container">
+                      <div className="grid items-end gap-4 border-b border-line px-6 py-5 max-sm:px-[18px] @md:grid-cols-[minmax(0,1fr)_auto_auto]">
+                        <div className="field">
+                          <label className="field-label" htmlFor={`cb-name-${m.id}`}>
+                            Mechanism
+                          </label>
+                          <input
+                            id={`cb-name-${m.id}`}
+                            className="input"
+                            value={m.name}
+                            onChange={(e) => updateMech(m.id, { name: e.target.value })}
+                          />
+                        </div>
+
+                        <label className="choice @md:pb-0.5">
+                          <input
+                            type="checkbox"
+                            className="check"
+                            checked={m.running}
+                            onChange={(e) => updateMech(m.id, { running: e.target.checked })}
+                          />
+                          <span className="font-medium">Running now</span>
+                        </label>
+
+                        <button
+                          type="button"
+                          onClick={() => removeMechanism(m.id)}
+                          className="btn btn--line btn--icon justify-self-start @md:mb-0.5 @md:justify-self-end"
+                        >
+                          <CloseIcon className="size-[18px]" />
+                          <span className="sr-only">Remove {m.name}</span>
+                        </button>
+                      </div>
+
+                      <ul className="m-0 list-none p-0">
+                        {m.motors.map((mm) => {
+                          const motor = MOTOR_BY_KEY[mm.motorKey];
+                          const draw = motorCurrent(mm);
+                          return (
+                            <li
+                              key={mm.id}
+                              className="grid items-end gap-3 border-b border-line px-6 py-4 max-sm:px-[18px] @md:grid-cols-2 @2xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.75fr)_minmax(0,0.75fr)_auto]"
+                            >
+                              <div className="field">
+                                <label className="field-label" htmlFor={`cb-motor-${mm.id}`}>
+                                  Motor
+                                </label>
+                                <select
+                                  id={`cb-motor-${mm.id}`}
+                                  className="input select"
+                                  value={mm.motorKey}
+                                  onChange={(e) =>
+                                    updateMotor(m.id, mm.id, {
+                                      motorKey: e.target.value,
+                                    })
+                                  }
+                                >
+                                  {MOTORS.map((mo) => (
+                                    <option key={mo.key} value={mo.key}>
+                                      {mo.name}
+                                      {mo.legacy ? " (legacy)" : ""}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <div className="field">
+                                <label className="field-label" htmlFor={`cb-mode-${mm.id}`}>
+                                  Drawing
+                                </label>
+                                <select
+                                  id={`cb-mode-${mm.id}`}
+                                  className="input select"
+                                  value={mm.mode}
+                                  onChange={(e) =>
+                                    updateMotor(m.id, mm.id, {
+                                      mode: e.target.value as CurrentMode,
+                                    })
+                                  }
+                                >
+                                  <option value="limit">Smart limit</option>
+                                  <option value="running">Free running</option>
+                                  <option value="worst">Stalled</option>
+                                </select>
+                              </div>
+
+                              <div className="field">
+                                <label className="field-label" htmlFor={`cb-amps-${mm.id}`}>
+                                  Amps
+                                </label>
+                                {mm.mode === "limit" ? (
+                                  <input
+                                    id={`cb-amps-${mm.id}`}
+                                    className="input"
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={0}
+                                    value={mm.limit}
+                                    onChange={(e) =>
+                                      updateMotor(m.id, mm.id, {
+                                        limit: e.target.value,
+                                      })
+                                    }
+                                  />
+                                ) : (
+                                  <p
+                                    id={`cb-amps-${mm.id}`}
+                                    className="flex min-h-[48px] items-center rounded-m bg-sunk px-3.5 text-[15px] font-medium tabular-nums"
+                                  >
+                                    {fmt(draw, 0)} A{" "}
+                                    {motor ? (mm.mode === "worst" ? "at stall" : "idling") : ""}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div className="field">
+                                <label className="field-label" htmlFor={`cb-brkr-${mm.id}`}>
+                                  Breaker
+                                </label>
+                                <select
+                                  id={`cb-brkr-${mm.id}`}
+                                  className="input select"
+                                  value={mm.branch}
+                                  onChange={(e) =>
+                                    updateMotor(m.id, mm.id, {
+                                      branch: Number.parseInt(e.target.value, 10),
+                                    })
+                                  }
+                                >
+                                  {BRANCH_RATINGS.map((r) => (
+                                    <option key={r} value={r}>
+                                      {r} A
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+
+                              <button
+                                type="button"
+                                onClick={() => removeMotor(m.id, mm.id)}
+                                className="btn btn--ghost btn--icon justify-self-start @2xl:mb-0.5 @2xl:justify-self-end"
+                              >
+                                <MinusIcon />
+                                <span className="sr-only">Remove this motor from {m.name}</span>
+                              </button>
+                            </li>
+                          );
+                        })}
+
+                        {m.motors.length === 0 ? (
+                          <li className="border-b border-line px-6 py-5 max-sm:px-[18px]">
+                            <p className="small">Nothing on this mechanism yet.</p>
+                          </li>
+                        ) : null}
+                      </ul>
+
+                      <div className="frame__foot max-sm:flex-wrap max-sm:py-3">
+                        <button
+                          type="button"
+                          onClick={() => addMotor(m.id)}
+                          className="btn btn--ghost btn--sm -ml-3"
+                        >
+                          <PlusIcon />
+                          Add a motor
+                        </button>
+                        <p className="text-right">
+                          <span className="num text-[22px]">{fmt(current, 0)}</span>
+                          <span className="small ml-1.5">
+                            A total{m.running ? "" : ", not counted while idle"}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
                   );
                 })}
 
-                {computed.rows.length === 0 ? (
-                  <tr>
-                    <td className="nb-slug" colSpan={7}>
-                      no motors in the load list yet
-                    </td>
-                  </tr>
+                {mechanisms.length === 0 ? (
+                  <EmptyState title="Nothing to budget">
+                    The list is empty. Add a mechanism, or load one of the two scenarios
+                    above.
+                  </EmptyState>
                 ) : null}
-              </tbody>
-            </table>
+
+                <button
+                  type="button"
+                  onClick={addMechanism}
+                  className="btn btn--line justify-self-start"
+                >
+                  <PlusIcon />
+                  Add a mechanism
+                </button>
+              </div>
+            </div>
           </div>
 
-          {computed.callouts.length > 0 ? (
-            <div className="nb-note mt-[clamp(1.4rem,3vw,2.2rem)] max-w-[68ch]">
-              <p className="nb-slug !text-ink">what goes wrong first</p>
-              <ul className="nb-prose mt-3 !max-w-none text-[0.95rem]">
-                {computed.callouts.map((c, i) => (
-                  <li key={i}>{c}</li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="nb-note mt-[clamp(1.4rem,3vw,2.2rem)] max-w-[64ch] text-[0.95rem] leading-relaxed text-graphite">
-              <span className="nb-slug mb-1 block">nothing flagged</span>
-              No motor is over its own breaker and the total sits under the main
-              with voltage to spare. That is the budget working, not a promise
-              about a worn battery on the third match of the day.
-            </p>
-          )}
+          {/* The verdict, in view while you edit the whole list. */}
+          <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:row-start-1 max-lg:mb-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
+            <div className="frame">
+              <div className="frame__bar">
+                <b>Verdict</b>
+                <span>
+                  {runningCount} of {mechanisms.length} mechanisms running
+                </span>
+              </div>
+              <div className="frame__body" aria-live="polite">
+                <p className="flex items-start gap-3.5">
+                  <Led
+                    on={verdictLed !== "off"}
+                    tone={verdictLed === "stop" ? "stop" : "go"}
+                    className="mt-[9px]"
+                  />
+                  <span className="h3">{verdictLine}</span>
+                </p>
+                <p className="small mt-3 pl-[26px]">{verdictBody}</p>
 
-          {/* Actions sit at the foot of the working, where you would sign a
-              worksheet, not floating beside the numbers. */}
-          <div className="mt-[clamp(1.4rem,3vw,2.2rem)] flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              className="nb-btn"
-              onClick={() => window.print()}
-            >
-              Print this sheet
-            </button>
-            {authed ? (
-              <button
-                type="button"
-                className="nb-btn-ghost"
-                onClick={() => window.alert("Saved (persistence coming soon).")}
-              >
-                Save scenario
-              </button>
-            ) : (
-              <Link
-                href="/signup?next=/tools/frc-current-budget"
-                className="nb-btn-ghost"
-              >
-                Save this budget to an account
-              </Link>
-            )}
+                <div className="mt-7 grid gap-6 border-t border-line pt-6">
+                  <Stat size="xl" value={fmt(computed.iTotal, 0)} unit="A" label="Drawn at once" />
+                  <div className="grid grid-cols-2 gap-6">
+                    <Stat
+                      value={offScale ? "Dark" : fmt(computed.vBus, 2)}
+                      unit={offScale ? undefined : "V"}
+                      label={offScale ? `Under the ${BLACKOUT_V} V blackout floor` : "Left at the board"}
+                    />
+                    <Stat
+                      value={fmt(Math.abs(headroomA), 0)}
+                      unit="A"
+                      label={`${headroomA >= 0 ? "Under" : "Over"} the 120 A main`}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <dl className="m-0 border-t border-line px-7 py-2 max-sm:px-[18px]">
+                <Fact term="Brownout line">
+                  {fmt(brownoutThreshold, 2)} V on the roboRIO {rorio}
+                </Fact>
+                <Fact term="Rail droop">{STAGE1_RAIL_V} V, the 6 V PWM rail sags</Fact>
+                <Fact term="Sag right now">
+                  {fmt(toNum(vOc, DEFAULT_VOC_V), 2)} V &minus; {fmt(computed.iTotal, 0)} A &times;{" "}
+                  {rInt.toFixed(3)} Ω = {fmt(computed.vBus, 2)} V
+                </Fact>
+                <Fact term="Margin">
+                  {marginV >= 0
+                    ? `${fmt(marginV, 2)} V above the brownout line`
+                    : `${fmt(Math.abs(marginV), 2)} V below the brownout line`}
+                </Fact>
+                <Fact term="Blackout floor">
+                  {BLACKOUT_V} V, recovery at {RECOVERY_V} V
+                </Fact>
+              </dl>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 6. The back of the sheet
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <button
-            type="button"
-            className="flex w-full items-baseline justify-between gap-4 text-left"
-            onClick={() => setNotesOpen((v) => !v)}
-            aria-expanded={notesOpen}
-            aria-controls="cb-notes"
-          >
-            <span>
-              <span className="nb-marker">the back of the sheet</span>
-              <span className="block text-[clamp(1.35rem,1.05rem+1.2vw,2rem)] font-extrabold tracking-[-0.025em]">
-                Every constant, and where it stops being true.
-              </span>
-            </span>
-            <span className="nb-slug shrink-0 !text-ink" aria-hidden="true">
-              {notesOpen ? "hide" : "show"}
-            </span>
-          </button>
+      {/* One breaker protects one controller, so the check that matters is
+          per motor: the whole robot as one table shows which motor is the
+          problem. */}
+      <section className="section" aria-labelledby="cb-check-h">
+        <div className="wrap">
+          <SectionHead
+            id="cb-check-h"
+            title="Every motor against its own breaker"
+            lead="A four-motor drivetrain is four separate 40 A breakers, not one 160 A one. Read the headroom per motor, then read the total against the main."
+          />
 
-          {notesOpen ? (
-            <div id="cb-notes" className="mt-[clamp(1.4rem,3vw,2.2rem)]">
-              <div className="grid gap-[clamp(1.4rem,3vw,2.6rem)] lg:grid-cols-2">
-                <div>
-                  <p className="nb-slug border-b-2 border-ink pb-2">
-                    where it stops being true
-                  </p>
-                  <ul className="nb-prose mt-4 !max-w-none text-[0.95rem]">
-                    <li>
-                      The bus voltage is a first-order estimate, V =
-                      V<sub>oc</sub> minus I times R. Real sustained sag is
-                      worse, because the pack droops under a long pull and its
-                      internal resistance climbs as it discharges and ages.
-                      Treat the brownout line as a planning guide.
-                    </li>
-                    <li>
-                      Snap-Action branch breakers and the 120 A main are thermal
-                      breakers with trip curves. They carry rated current
-                      continuously and tolerate a brief overcurrent. This sheet
-                      flags when you exceed a rating, it does not model trip
-                      time.
-                    </li>
-                    <li>
-                      Stall currents are the theoretical unlimited worst case at
-                      12 V. In practice you run configured supply limits, CTRE
-                      SupplyCurrentLimit or REV setSmartCurrentLimit, well below
-                      stall. Enter your own limits for a budget you can build to.
-                    </li>
-                    <li>
-                      Internal resistance and resting voltage vary with age,
-                      charge state and temperature. The defaults are typical
-                      WPILib values, so replace them with your Battery Beak
-                      numbers.
-                    </li>
-                    <li>
-                      Published motor specs carry tolerance. REV lists plus or
-                      minus 10% on brushless motors, and the figures here are
-                      nominal manufacturer values.
-                    </li>
-                  </ul>
-                </div>
+          <div className="frame">
+            <div className="frame__bar">
+              <b>
+                {fmt(computed.iTotal, 0)} A against the {MAIN_BREAKER_A} A main
+              </b>
+              <span className="max-sm:hidden">One row per motor</span>
+            </div>
+            {/* `tabIndex` because this table is 46rem wide and holds no links:
+                below that width the scroller is reachable by pointer only, and
+                the right-hand columns cannot be read from a keyboard at all. */}
+            <div className="scroll-x" tabIndex={0}>
+              <table className="table table--boxed min-w-[46rem]">
+                <caption className="sr-only">
+                  Every motor in the load list with its draw, its own branch breaker
+                  rating, and the headroom between them.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Mechanism</th>
+                    <th scope="col">Motor</th>
+                    <th scope="col">Drawing</th>
+                    <th scope="col" className="num-col">Amps</th>
+                    <th scope="col" className="num-col">Breaker</th>
+                    <th scope="col" className="num-col">Headroom</th>
+                    <th scope="col">Verdict</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {computed.rows.map((row) => {
+                    const flagged = row.status !== "ok";
+                    return (
+                      <tr key={row.key} className={flagged ? "font-medium" : ""}>
+                        <th
+                          scope="row"
+                          className="!border-b-line !py-3 !text-[15px] !font-medium !text-[var(--text)]"
+                        >
+                          {row.mechName}
+                          {row.running ? "" : " (idle)"}
+                        </th>
+                        <td>{row.motorName}</td>
+                        <td className="text-muted">
+                          {MODE_WORD[row.mode].charAt(0).toUpperCase() + MODE_WORD[row.mode].slice(1)}
+                        </td>
+                        <td className="num-col">{fmt(row.current, 0)} A</td>
+                        <td className="num-col">{row.branch} A</td>
+                        <td className="num-col">
+                          {row.current <= row.branch
+                            ? `${fmt(row.branch - row.current, 0)} A left`
+                            : `${fmt(row.current - row.branch, 0)} A over`}
+                        </td>
+                        <td>
+                          {row.status === "over" ? (
+                            <span className="chip chip--stop">Trips on a sustained pull</span>
+                          ) : row.status === "warn" ? (
+                            <span className="chip">Within 15% of the breaker</span>
+                          ) : (
+                            <span className="text-muted">Fine</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
 
-                <div>
-                  <p className="nb-slug border-b-2 border-ink pb-2">
-                    sourced constants used
-                  </p>
-                  <ul className="nb-prose mt-4 !max-w-none text-[0.95rem]">
-                    <li>
-                      120 A main breaker, Cooper Bussmann CB285-120 via AndyMark
-                      and Eaton Bussmann.
-                    </li>
-                    <li>
-                      Branch breakers at 40, 30, 20 and 10 A, Snap-Action MX5 and
-                      VB3, from WPILib Control System Hardware.
-                    </li>
-                    <li>
-                      Brownout at 6.3 V on the roboRIO 1.0 (fixed) and 6.75 V on
-                      the 2.0 (default, software-settable). Stage-1 rail droop
-                      6.8 V, blackout 4.5 V, recovery 7.5 V, from WPILib roboRIO
-                      Brownouts. The 6.8 V figure is the rail-droop point, not
-                      the roboRIO 2 brownout.
-                    </li>
-                    <li>
-                      Battery: 12 V 18 Ah SLA, briefly able to source over{" "}
-                      {BATTERY_BRIEF_MAX_A} A. R<sub>int</sub> 0.011 Ω
-                      manufacturer, under 0.015 Ω healthy, over 0.020
-                      Ω retire. V<sub>oc</sub> about 12.7 to 13.5 V open,
-                      from WPILib Robot Battery Basics. The sag parameters are
-                      user-adjustable estimates.
-                    </li>
-                  </ul>
-                  <p className="nb-slug mt-4 max-w-[52ch]">
-                    Breaker, brownout, battery and motor data are evergreen.
-                    Re-check each season only that the R-rules still specify the
-                    120 A main and Snap-Action branch breakers, and add any new
-                    motors from vendor spec pages.
-                  </p>
-                </div>
-              </div>
+                  {computed.rows.length === 0 ? (
+                    <tr>
+                      <td className="text-muted" colSpan={7}>
+                        No motors in the load list yet.
+                      </td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
+          </div>
 
-              <div className="mt-[clamp(1.6rem,3.4vw,2.6rem)]">
-                <p className="nb-slug border-b-2 border-ink pb-2">
-                  motor library / published figures at 12 V
+          <div className="g12 mt-8 items-start">
+            {computed.callouts.length > 0 ? (
+              <div className="well col-span-7 max-lg:col-span-12">
+                <p className="flex items-center gap-2.5 font-medium text-[var(--text)]">
+                  <Led on tone="stop" size="sm" />
+                  What goes wrong first
                 </p>
-                <div className="nb-scroll mt-3">
-                  <table className="nb-table min-w-[44rem]">
+                <ul className="m-0 mt-3 grid list-none gap-2 p-0 text-muted">
+                  {computed.callouts.map((c, i) => (
+                    <li key={i}>{c}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div className="well col-span-7 max-lg:col-span-12">
+                <p className="flex items-center gap-2.5 font-medium text-[var(--text)]">
+                  <Led on size="sm" />
+                  Nothing flagged
+                </p>
+                <p className="mt-1 text-muted">
+                  No motor is over its own breaker and the total sits under the main with
+                  voltage to spare. That&rsquo;s the budget working, not a promise about a
+                  worn battery on the third match of the day.
+                </p>
+              </div>
+            )}
+
+            <div className="col-span-4 col-start-9 flex flex-wrap items-center justify-end gap-3 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6 max-lg:justify-start">
+              <button type="button" className="btn btn--ink btn--sm" onClick={() => window.print()}>
+                Print this sheet
+              </button>
+              {authed ? (
+                <button
+                  type="button"
+                  className="btn btn--line btn--sm"
+                  onClick={() => window.alert("Saved (persistence coming soon).")}
+                >
+                  Save scenario
+                </button>
+              ) : (
+                <Link href="/signup?next=/tools/frc-current-budget" className="btn btn--line btn--sm">
+                  Save this budget to an account
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Every constant, and where it stops being true. */}
+      <section className="pb-[var(--padb)]">
+        <div className="wrap">
+          <Disclosure
+            id="cb-notes"
+            open={notesOpen}
+            onToggle={() => setNotesOpen((v) => !v)}
+            title="Every constant, and where it stops being true"
+          >
+            <div className="grid gap-10 lg:grid-cols-2">
+              <NoteColumn title="Where it stops being true">
+                <li>
+                  The bus voltage is a first-order estimate, V = V<sub>oc</sub> minus I
+                  times R. Real sustained sag is worse, because the pack droops under a
+                  long pull and its internal resistance climbs as it discharges and ages.
+                  Treat the brownout line as a planning guide.
+                </li>
+                <li>
+                  Snap-Action branch breakers and the 120 A main are thermal breakers with
+                  trip curves. They carry rated current continuously and tolerate a brief
+                  overcurrent. This sheet flags when you exceed a rating, it doesn&rsquo;t
+                  model trip time.
+                </li>
+                <li>
+                  Stall currents are the theoretical unlimited worst case at 12 V. In
+                  practice you run configured supply limits, CTRE SupplyCurrentLimit or
+                  REV setSmartCurrentLimit, well below stall. Enter your own limits for a
+                  budget you can build to.
+                </li>
+                <li>
+                  Internal resistance and resting voltage vary with age, charge state and
+                  temperature. The defaults are typical WPILib values, so replace them
+                  with your Battery Beak numbers.
+                </li>
+                <li>
+                  Published motor specs carry tolerance. REV lists plus or minus 10% on
+                  brushless motors, and the figures here are nominal manufacturer values.
+                </li>
+              </NoteColumn>
+
+              <div className="min-w-0">
+                <NoteColumn title="Sourced constants used">
+                  <li>
+                    120 A main breaker, Cooper Bussmann CB285-120 via AndyMark and Eaton
+                    Bussmann.
+                  </li>
+                  <li>
+                    Branch breakers at 40, 30, 20 and 10 A, Snap-Action MX5 and VB3, from
+                    WPILib Control System Hardware.
+                  </li>
+                  <li>
+                    Brownout at 6.3 V on the roboRIO 1.0 (fixed) and 6.75 V on the 2.0
+                    (default, software-settable). Stage-1 rail droop 6.8 V, blackout 4.5 V,
+                    recovery 7.5 V, from WPILib roboRIO Brownouts. The 6.8 V figure is the
+                    rail-droop point, not the roboRIO 2 brownout.
+                  </li>
+                  <li>
+                    Battery: 12 V 18 Ah SLA, briefly able to source over{" "}
+                    {BATTERY_BRIEF_MAX_A} A. R<sub>int</sub> 0.011 Ω manufacturer, under
+                    0.015 Ω healthy, over 0.020 Ω retire. V<sub>oc</sub> about 12.7 to 13.5
+                    V open, from WPILib Robot Battery Basics. The sag parameters are
+                    user-adjustable estimates.
+                  </li>
+                </NoteColumn>
+                <p className="small mt-5 max-w-[52ch]">
+                  Breaker, brownout, battery and motor data are evergreen. Check each
+                  season only that the R-rules still specify the 120 A main and
+                  Snap-Action branch breakers, and add any new motors from vendor spec
+                  pages.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-12">
+              <h3 className="h4">Motor library, published figures at 12 V</h3>
+              <div className="card card--flush mt-5">
+                <div className="scroll-x" tabIndex={0}>
+                  <table className="table table--boxed min-w-[44rem]">
                     <caption className="sr-only">
-                      Published free speed, stall current, free current and
-                      stall torque for every motor this calculator offers.
+                      Published free speed, stall current, free current and stall torque
+                      for every motor this calculator offers.
                     </caption>
                     <thead>
                       <tr>
-                        <th scope="col">motor</th>
-                        <th scope="col">free rpm</th>
-                        <th scope="col">stall A</th>
-                        <th scope="col">free A</th>
-                        <th scope="col">stall N·m</th>
-                        <th scope="col">source</th>
+                        <th scope="col">Motor</th>
+                        <th scope="col" className="num-col">Free rpm</th>
+                        <th scope="col" className="num-col">Stall A</th>
+                        <th scope="col" className="num-col">Free A</th>
+                        <th scope="col" className="num-col">Stall N·m</th>
+                        <th scope="col">Source</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1288,38 +1157,36 @@ export default function CurrentBudgetCalculator({
                         <tr key={mo.key}>
                           <th
                             scope="row"
-                            className="!border-b-0 !text-[0.86rem] !normal-case !text-ink"
+                            className="!border-b-line !py-3 !text-[15px] !font-medium !text-[var(--text)]"
                           >
                             {mo.name}
                             {mo.legacy ? " (legacy)" : ""}
                           </th>
-                          <td className="nb-slug !text-ink">
-                            {mo.freeRpm.toLocaleString("en-US")}
-                          </td>
-                          <td className="nb-slug !text-ink">{mo.stallA}</td>
-                          <td className="nb-slug !text-ink">{mo.freeA}</td>
-                          <td className="nb-slug !text-ink">{mo.stallNm}</td>
-                          <td className="nb-slug">{mo.source}</td>
+                          <td className="num-col">{mo.freeRpm.toLocaleString("en-US")}</td>
+                          <td className="num-col">{mo.stallA}</td>
+                          <td className="num-col">{mo.freeA}</td>
+                          <td className="num-col">{mo.stallNm}</td>
+                          <td className="text-muted">{mo.source}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="nb-slug mt-4 max-w-[74ch]">
-                  The CIM is listed by the FIRST 2017 sheet at 5310 rpm and 133
-                  A, while VEX and AndyMark product sheets say 5330 rpm and 131
-                  A. Kraken X60 Trapezoidal (366 A stall) and FOC (483 A stall)
-                  are distinct modes, so pick the one your controller actually
-                  runs. Falcon 500 is discontinued but still legal.
-                </p>
-                <p className="nb-slug mt-3 max-w-[74ch]">
-                  This tool estimates current and voltage only. Not affiliated
-                  with or endorsed by FIRST, WPILib, WestCoast Products, REV
-                  Robotics, CTR Electronics, or Eaton and Bussmann.
-                </p>
               </div>
+              <p className="small mt-5 max-w-[74ch]">
+                The CIM is listed by the FIRST 2017 sheet at 5310 rpm and 133 A, while VEX
+                and AndyMark product sheets say 5330 rpm and 131 A. Kraken X60
+                Trapezoidal (366 A stall) and FOC (483 A stall) are distinct modes, so
+                pick the one your controller actually runs. Falcon 500 is discontinued
+                but still legal.
+              </p>
+              <p className="small mt-3 max-w-[74ch]">
+                This tool estimates current and voltage only. Not affiliated with or
+                endorsed by FIRST, WPILib, WestCoast Products, REV Robotics, CTR
+                Electronics, or Eaton and Bussmann.
+              </p>
             </div>
-          ) : null}
+          </Disclosure>
         </div>
       </section>
     </>

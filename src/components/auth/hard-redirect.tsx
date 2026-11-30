@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { Led } from "@/components/ui/led";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Full-page-load redirect. The login page renders this (instead of an RSC
@@ -9,10 +11,9 @@ import * as React from "react";
  * soft-navigate, leaving the navbar showing "Log in" until a manual refresh.
  * window.location guarantees the whole app reloads with the new session.
  *
- * It is on screen for a fraction of a second, so it says one thing and shows
- * one moving object. The bar is `nb-skeleton`, which is the system's only
- * loading mark and the only thing here that moves: a frozen grey block reads
- * as broken rather than as busy, and the pulse stops under reduced motion.
+ * It is on screen for a fraction of a second, so it says one thing. The LED
+ * pulses because this really is a live state (the page is moving on), and
+ * the bar is the system's loading block; both hold still under reduced motion.
  */
 export function HardRedirect({ to }: { to: string }) {
   React.useEffect(() => {
@@ -20,17 +21,14 @@ export function HardRedirect({ to }: { to: string }) {
   }, [to]);
 
   return (
-    <div className="nb-wrap grid min-h-[60dvh] place-items-center py-16">
-      <div
-        className="nb-box nb-tilt-3 w-full max-w-[22rem] p-[clamp(1.1rem,2.4vw,1.6rem)]"
-        role="status"
-      >
-        <span className="nb-tape -top-3 left-8 rotate-[-3deg]" aria-hidden="true" />
-        <p className="nb-slug">signing you in</p>
-        <p className="mt-2 text-[0.95rem] leading-snug">
-          Loading your progress. This page will move on by itself.
+    <div className="wrap grid min-h-[60svh] place-items-center py-16">
+      <div className="card w-full max-w-[22rem]" role="status">
+        <p className="flex items-center gap-3 font-medium">
+          <Led on pulse />
+          Signing you in
         </p>
-        <span className="nb-skeleton mt-4 block h-2 w-full" aria-hidden="true" />
+        <p className="small mt-2">Loading your progress. This page moves on by itself.</p>
+        <Skeleton className="mt-5 h-2 w-full rounded-full" />
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ShareButton } from "@/components/share-button";
 import { useMyProgress } from "@/components/progress/my-progress";
+import { Led } from "@/components/ui/led";
 
 /**
  * "Bring your team along", the referral ask at lesson completion.
@@ -117,7 +118,7 @@ export function useLessonMilestone(lessonId: string) {
 function copyFor(milestone: LessonMilestone) {
   if (milestone.key === "first-lesson") {
     return {
-      slug: "first lesson done",
+      slug: "First lesson done",
       title: "Bring your team along",
       body: "It's free for them too. Your link drops a teammate into the same lessons, and you both pick up +25 XP when they join.",
       shareText:
@@ -133,9 +134,8 @@ function copyFor(milestone: LessonMilestone) {
 }
 
 /**
- * The card itself: an index card taped into the completion sheet at an angle
- * nothing else on the page uses, so it reads as something added afterwards
- * rather than as another row of the form.
+ * The ask itself: a recessed well inside the done panel (a card in a card
+ * would be one box too deep), with its LED lit for the milestone.
  */
 export function LessonMilestoneShare({
   username,
@@ -164,40 +164,23 @@ export function LessonMilestoneShare({
   const onShared = () => rememberMilestone(milestone.key);
 
   return (
-    <div className="nb-box nb-tilt-4 relative p-5 text-left">
-      {/* Inline transform, not a utility: the reduced-motion block in
-          globals.css flattens `.nb-tape` by overriding `transform`, and an
-          inline declaration is what that override is written against. */}
-      <span
-        className="nb-tape -top-3 left-8"
-        style={{ transform: "rotate(-5deg)" }}
-        aria-hidden="true"
-      />
-
-      <p className="nb-slug">{slug}</p>
-      <h3 className="mt-1.5">{title}</h3>
-      <p className="mt-2 max-w-[48ch] text-[0.95rem] leading-relaxed text-graphite">
-        {body}
+    <div className="well p-5 text-left">
+      <p className="label flex items-center gap-2">
+        <Led on size="sm" />
+        {slug}
       </p>
+      <h3 className="h4 mt-2">{title}</h3>
+      <p className="mt-1.5 max-w-[48ch] text-[15px] leading-relaxed text-muted">{body}</p>
 
-      <div className="nb-hair mt-4 flex flex-wrap items-center gap-3 pt-4">
+      <div className="mt-4 flex flex-wrap items-center gap-3">
         {/* `display:contents` pass-through: the real control inside is a
-            <button> with its own keyboard handling, so this adds no interactive
-            surface of its own, it only observes the click. */}
+            <button> with its own keyboard handling, so this adds no
+            interactive surface of its own, it only observes the click. */}
         <span className="contents" onClickCapture={onShared}>
-          <ShareButton
-            variant="brand"
-            label="Send to a teammate"
-            text={shareText}
-            url={link}
-          />
+          <ShareButton variant="outline" label="Send to a teammate" text={shareText} url={link} />
         </span>
-        <button
-          type="button"
-          onClick={dismiss}
-          className="nb-slug inline-flex min-h-11 items-center text-ink underline decoration-rule underline-offset-4 hover:decoration-blue"
-        >
-          Not now
+        <button type="button" onClick={dismiss} className="tlink tlink--muted text-[15px]">
+          <span>Not now</span>
         </button>
       </div>
     </div>

@@ -5,18 +5,18 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * A slip taped to the top of the page once, saying what changed. Dismissed, it
- * never comes back until the version below is bumped.
+ * A one-time card saying what changed. Dismissed, it never comes back until
+ * the version below is bumped.
  *
  * HYDRATION CONTRACT, unchanged from the version this replaced and still the
  * reason the component is shaped this way: localStorage never influences SSR.
  * It renders `null` on the server AND on the first client render (`mounted`
  * starts false), so the two trees match exactly. Only after mount does an
- * effect read the dismissed flag and reveal the slip. There is no entrance
- * animation to reduce-motion around, because the binder has none.
+ * effect read the dismissed flag and reveal the card. There is no entrance
+ * animation to reduce-motion around: nothing enters but a page's hero.
  *
  * The dismissal key is VERSIONED: bump `WHATS_NEW_VERSION` to resurface the
- * slip for a future announcement without touching the storage key.
+ * card for a future announcement without touching the storage key.
  */
 const STORAGE_KEY = "lf_whatsnew";
 const WHATS_NEW_VERSION = "2026-07-redesign";
@@ -40,7 +40,7 @@ export function WhatsNew({
         setDismissed(true);
       }
     } catch {
-      /* localStorage unavailable, show the slip */
+      /* localStorage unavailable, show the card */
     }
   }, []);
 
@@ -67,41 +67,33 @@ export function WhatsNew({
   return (
     <section
       aria-labelledby="whats-new-heading"
-      className={cn("nb-box nb-tilt-4 p-[clamp(1rem,2.2vw,1.5rem)]", className)}
+      className={cn("card flex flex-wrap items-center justify-between gap-x-8 gap-y-5", className)}
     >
-      <span className="nb-tape -top-3 left-[9%] rotate-[-3.6deg]" aria-hidden="true" />
+      <div className="min-w-0 max-w-[60ch]">
+        <h2 id="whats-new-heading" className="h4">
+          You can send your team the link now
+        </h2>
+        <p className="small mt-1.5">
+          The whole site was rebuilt, and invites came with it. Every teammate
+          who signs up through your link is worth{" "}
+          <b className="font-medium text-ink">25 XP</b> to you.
+        </p>
+      </div>
 
-      <p className="nb-marker">new in the pit</p>
-
-      <h2 id="whats-new-heading" className="text-[clamp(1.15rem,1rem+0.7vw,1.5rem)]">
-        You can hand your team the link now.
-      </h2>
-
-      <p className="mt-2 max-w-[54ch] text-[0.95rem] leading-snug text-graphite">
-        The whole site was rebuilt, and invites came with it. Every teammate who
-        signs up through your link is worth{" "}
-        <b className="font-bold text-ink">25 XP</b> to you.
-      </p>
-
-      <div className="nb-hair mt-4 flex flex-wrap items-center gap-3 pt-4">
+      <div className="flex flex-wrap items-center gap-3">
         {isAnchor ? (
-          <a
-            href={inviteHref}
-            onClick={onInviteClick}
-            className="nb-btn nb-btn-sm"
-          >
+          <a href={inviteHref} onClick={onInviteClick} className="btn btn--ink btn--sm">
             Invite teammates
           </a>
         ) : (
-          <Link href={inviteHref} className="nb-btn nb-btn-sm">
+          <Link href={inviteHref} className="btn btn--ink btn--sm">
             Invite teammates
           </Link>
         )}
 
-        {/* A written "dismiss", not a floating x. The x needs a 44px target it
-            has nowhere to put, and it reads as chrome; a word in the footer
-            reads as one of the two things you can do with this slip. */}
-        <button type="button" onClick={dismiss} className="nb-btn-ghost nb-btn-sm">
+        {/* A written "Dismiss", not a floating x: a word reads as one of the
+            two things you can do with this card, and it has a real target. */}
+        <button type="button" onClick={dismiss} className="btn btn--ghost btn--sm">
           Dismiss
         </button>
       </div>

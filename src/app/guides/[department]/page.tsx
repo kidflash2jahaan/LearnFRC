@@ -5,7 +5,12 @@ import { getDepartmentBySlug, getAllDepartmentSlugs, flattenLessons } from "@/li
 import { JsonLd } from "@/components/json-ld";
 import type { Resource } from "@/lib/types";
 import { MyProgressProvider } from "@/components/progress/my-progress";
-import { Reveal, Straighten } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { ArrowOut, CheckCircle } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { Still } from "@/components/ui/still";
+import { PhotoBand } from "@/components/ui/photo-band";
+import { deptCloseStill, deptStill } from "@/components/guides/dept-visuals";
 import { TITLE_BLOCK_CELL, TITLE_BLOCK_FIGURE } from "./_mastery-panel";
 import {
   DeptMastery,
@@ -125,17 +130,13 @@ export async function generateMetadata({
 }
 
 /**
- * One department, as a sheet out of the binder.
+ * One department.
  *
  * A person here has already chosen. What they need is the shape of the thing
- * (how big is it, how long will it take, how far in am I) and then the path
- * itself. So the sheet is laid out the way a drawing is: the masthead names it,
- * a ruled title block states its figures, and the body carries the work, with
- * the notes that do not fit in the path running down the margin.
- *
- * The old page said the same numbers three times, in hero chips, in a strip of
- * four tiles, and again above the module list. They are printed once now, in
- * the title block, which is the only place a drawing puts them.
+ * (how big, how long, how far in am I) and then the path itself. So it is
+ * three blocks: a hero with the figures printed once and the still that suits
+ * the job, the modules with the department's notes beside them, and one dark
+ * photo band that starts or resumes the path.
  */
 export default async function DepartmentPage({
   params,
@@ -174,6 +175,10 @@ export default async function DepartmentPage({
   const totalHours = Math.max(1, Math.round(totalMinutes / 60));
   // Whole-hour workload for the Course schema (ISO-8601 duration, rounded up).
   const workloadHours = Math.max(1, Math.ceil(totalMinutes / 60));
+
+  // The still beside the hero, and a different one for the closing band.
+  const heroStill = deptStill(dept.slug);
+  const closeStill = deptCloseStill(dept.slug);
 
   return (
     <MyProgressProvider>
@@ -223,131 +228,116 @@ export default async function DepartmentPage({
         }}
       />
 
-      {/* ===================== MASTHEAD =====================
-          The visible trail matches the BreadcrumbList above it, so the page
-          tells a reader and a crawler the same thing about where it sits. */}
-      <section className="nb-wrap pb-[clamp(1.6rem,3vw,2.4rem)] pt-[clamp(1.6rem,3.5vw,2.6rem)]">
-        {/* The trail is navigation, so its links are real 44px targets rather
-            than 19px of small mono type, the same floor `.nb-navlink` holds in
-            the header. The row is sized by them, which also gives the slug some
-            air under the header rule instead of jamming it against it. */}
-        <nav aria-label="Breadcrumb">
-          <ol className="nb-slug m-0 flex list-none flex-wrap items-center gap-x-2 p-0">
-            <li>
-              <Link
-                href="/"
-                className="inline-flex min-h-11 items-center hover:text-blue hover:underline"
-              >
-                Home
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link
-                href="/guides"
-                className="inline-flex min-h-11 items-center hover:text-blue hover:underline"
-              >
-                Guides
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page" className="text-ink">
-              {dept.slug}
-            </li>
-          </ol>
-        </nav>
+      {/* ===================== HERO =====================
+          The name, what it is, the way in, and the department's figures,
+          with the trailer still that suits the job beside it. The visible
+          trail matches the BreadcrumbList above. Enters once on load. */}
+      <section className="enter wrap page pb-[clamp(24px,3vw,40px)] lg:flex lg:min-h-[min(calc(100svh-var(--nav)),880px)] lg:items-center">
+        <div className="g12 w-full items-center gap-y-10">
+          <div className="col-span-7 max-lg:col-span-12">
+            <nav aria-label="Breadcrumb" data-enter-item="1">
+              <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
+                <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
+                  <Link href="/" className="inline-flex min-h-11 items-center hover:text-ink">
+                    <span className="uline">Home</span>
+                  </Link>
+                </li>
+                <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
+                  <Link href="/guides" className="inline-flex min-h-11 items-center hover:text-ink">
+                    <span className="uline">Guides</span>
+                  </Link>
+                </li>
+                <li aria-current="page" className="inline-flex min-h-11 items-center text-ink">
+                  {dept.name}
+                </li>
+              </ol>
+            </nav>
 
-        <h1 className="mt-[clamp(1rem,2vw,1.5rem)] max-w-[15ch]">{dept.name}</h1>
+            <EnterTitle className="h1 mt-6 max-w-[16ch]">{dept.name}</EnterTitle>
 
-        {dept.tagline && <p className="nb-lede mt-5">{dept.tagline}</p>}
+            {dept.tagline && (
+              <p className="lead mt-6" data-enter-item="2">
+                {dept.tagline}
+              </p>
+            )}
 
-        {dept.description && (
-          <p className="mt-4 max-w-[62ch] text-graphite">{dept.description}</p>
-        )}
+            <div className="mt-10" data-enter-item="3">
+              <DeptCtaRow variant="hero" deptSlug={dept.slug} lessons={lessons} />
+            </div>
 
-        <div className="mt-[clamp(1.4rem,2.6vw,2rem)]">
-          <DeptCtaRow variant="hero" deptSlug={dept.slug} lessons={lessons} />
+            {/* Every figure on this page, printed once. Three are catalogue
+                facts and render on the server; only "done" needs to know who
+                is reading, so only that cell is an island. */}
+            <dl
+              className="mt-12 grid grid-cols-4 gap-6 border-t border-line pt-6 max-sm:grid-cols-2 max-sm:gap-y-8"
+              data-enter-item="4"
+            >
+              <div className={TITLE_BLOCK_CELL}>
+                <dt className="label">Modules</dt>
+                <dd className={TITLE_BLOCK_FIGURE}>{totalModules}</dd>
+              </div>
+              <div className={TITLE_BLOCK_CELL}>
+                <dt className="label">Lessons</dt>
+                <dd className={TITLE_BLOCK_FIGURE}>{totalLessons}</dd>
+              </div>
+              <div className={TITLE_BLOCK_CELL}>
+                <dt className="label">Reading time</dt>
+                <dd className={TITLE_BLOCK_FIGURE}>
+                  {totalHours}
+                  <span className="text-[16px] text-muted"> {totalHours === 1 ? "hour" : "hours"}</span>
+                </dd>
+              </div>
+              <DeptMastery lessons={lessons} />
+            </dl>
+          </div>
+
+          <div
+            className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
+            data-enter-media
+          >
+            <div data-enter-photo>
+              <Still
+                name={heroStill.name}
+                focus={heroStill.focus}
+                zoom={heroStill.zoom}
+                origin={heroStill.origin}
+                ratio="4 / 5"
+                preload
+                className="max-lg:aspect-[16/10]"
+                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+              />
+            </div>
+          </div>
         </div>
-
-        <p className="nb-pen mt-5 max-w-[26ch] rotate-[-1.2deg]">
-          nobody reads these in order, that is fine
-        </p>
       </section>
 
-      {/* ===================== TITLE BLOCK =====================
-          Every figure on this page, printed once. Three of the four cells are
-          catalogue facts and render on the server; only mastery has to know who
-          is reading, so only mastery is an island.
+      {/* ===================== THE PATH, AND THE NOTES =====================
+          The modules in order, with the notes that don't belong in the path
+          beside them. */}
+      <section className="wrap pb-[var(--padb)] pt-[clamp(40px,5vw,64px)]" aria-labelledby="path-h">
+        <div className="g12 gap-y-16">
+          <div className="col-span-8 flex min-w-0 flex-col max-lg:col-span-12">
+            {/* Week rhythm, resume, next badge. Renders nothing for a reader
+                with no tracked progress, so the static HTML is untouched. */}
+            <DeptWeekGoal
+              deptSlug={dept.slug}
+              deptName={dept.name}
+              lessons={lessons}
+            />
 
-          The grid flips to one column at the width `.nb-panel` turns its
-          dividing rule from vertical to horizontal, so the cells and the rules
-          between them can never disagree about which way the block runs.
-
-          It arrives taped: crooked, then pushed square. That is the same
-          gesture `.nb-lift` performs on every card in the system when you
-          hover it, so the arrival teaches the hover before the reader has
-          hovered anything. On a tall desktop the block is already fully in
-          view at scroll 0, and a `view()` timeline is past its entry range
-          there, so it simply sits at its end state and nothing plays. That is
-          the correct behaviour, not a gap: the arrival exists for the phone,
-          where the masthead pushes this block a long way down the sheet. */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)]">
-        <Straighten className="nb-box grid grid-cols-1 min-[861px]:grid-cols-4">
-          <span className="nb-tape -top-3 left-[8%] rotate-[-3.4deg]" aria-hidden="true" />
-
-          <div className={TITLE_BLOCK_CELL}>
-            <p className="nb-slug">modules</p>
-            <p className={TITLE_BLOCK_FIGURE}>{totalModules}</p>
-          </div>
-
-          <div className={TITLE_BLOCK_CELL}>
-            <p className="nb-slug">lessons</p>
-            <p className={TITLE_BLOCK_FIGURE}>{totalLessons}</p>
-          </div>
-
-          <div className={TITLE_BLOCK_CELL}>
-            <p className="nb-slug">reading time</p>
-            <p className={TITLE_BLOCK_FIGURE}>
-              {totalHours}
-              <small>hours</small>
-            </p>
-          </div>
-
-          <DeptMastery lessons={lessons} />
-        </Straighten>
-      </section>
-
-      {/* ===================== THE PATH, AND THE MARGIN ===================== */}
-      <div className="nb-wrap grid gap-[clamp(2rem,4vw,3.2rem)] pb-[clamp(2.6rem,5vw,4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
-        <div className="flex min-w-0 flex-col">
-          {/* Week rhythm, resume, next badge. Renders nothing for a reader with
-              no tracked progress, so the static HTML below is untouched. */}
-          <DeptWeekGoal
-            deptSlug={dept.slug}
-            deptName={dept.name}
-            lessons={lessons}
-          />
-
-          <div className="mb-[clamp(1.2rem,2.4vw,1.8rem)]">
-            <p className="nb-marker">the path</p>
-            <h2 className="text-[clamp(1.6rem,1.1rem+1.6vw,2.4rem)]">
+            <h2 className="h2" id="path-h">
               Modules and lessons
             </h2>
-          </div>
+            {dept.description && (
+              <p className="lead mt-5 max-w-[60ch]">{dept.description}</p>
+            )}
 
-          <DeptModules departmentSlug={dept.slug} modules={dept.modules} />
+            <div className="mt-10">
+              <DeptModules departmentSlug={dept.slug} modules={dept.modules} />
+            </div>
 
-          {/* Ruled off at the FOOT of the spread, not wherever the module log
-              happens to stop. On a short department the margin sheet beside it
-              runs 400px longer, and this prompt floated in the middle of an
-              empty left column. `mt-auto` hands that surplus to the gap above
-              the rule, and the outer padding keeps a floor under it for the
-              long departments where the log is the taller of the two. */}
-          <div className="mt-[clamp(1.8rem,3.5vw,2.6rem)] lg:mt-auto lg:pt-[clamp(1.8rem,3.5vw,2.6rem)]">
-            <div className="nb-hair flex flex-wrap items-center gap-x-4 gap-y-3 pt-[clamp(1.4rem,2.6vw,1.9rem)]">
-              <p className="text-[0.95rem] text-graphite">
-                Know something this department is missing?
-              </p>
+            <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <p className="small">Know something this department is missing?</p>
               <DeptSuggest
                 departmentId={dept.id}
                 departmentName={dept.name}
@@ -356,66 +346,42 @@ export default async function DepartmentPage({
               />
             </div>
           </div>
-        </div>
 
-        {/* The margin: one sheet of notes, ruled off into sections, rather than
-            four separate cards saying four separate things.
-
-            It does NOT stick. On a real department this sheet runs past 1700px
-            against an 800px viewport, and a sticky element taller than the
-            viewport pins at the top and puts its own tail permanently out of
-            reach: the sources list simply could not be scrolled to. Margin
-            notes are read once, beside the page, so they scroll with it.
-
-            It gets no arrival either, for the same reason it is not sticky. A
-            `view()` entry range is measured in the element's own height, and
-            this sheet runs past 1700px on a real department, so a 14px settle
-            would be spread over 1700px of scrolling and read as the page
-            lagging behind the wheel. Arrivals go on a card or a band. */}
-        {hasMargin && (
-          <aside aria-label="Field notes">
-            <div className="nb-box nb-tilt-2 p-[clamp(1.1rem,2.2vw,1.5rem)]">
-              <span className="nb-tape -top-3 right-6 rotate-[2.8deg]" aria-hidden="true" />
-
+          {/* The notes. Not sticky: on a real department this runs taller
+              than the viewport, and a sticky element taller than the window
+              pins its own tail out of reach. */}
+          {hasMargin && (
+            <aside
+              aria-label="About this department"
+              className="col-start-10 col-span-3 grid content-start gap-10 max-lg:col-span-12 max-lg:col-start-1 max-lg:border-t max-lg:border-line max-lg:pt-10 lg:pt-3"
+            >
               {learn.length > 0 && (
-                <section className="nb-hair mt-5 pt-5 [&:first-of-type]:mt-0 [&:first-of-type]:border-t-0 [&:first-of-type]:pt-0">
-                  <h2 className="text-[1rem] font-extrabold tracking-[-0.02em]">
-                    What you will learn
-                  </h2>
-                  <ul className="mt-2.5 list-none p-0">
+                <section aria-labelledby="learn-h">
+                  <h3 className="h4" id="learn-h">
+                    What you&rsquo;ll learn
+                  </h3>
+                  <ul className="mt-4 grid list-none gap-3 p-0 text-[15px] leading-snug">
                     {learn.map((item, i) => (
-                      <li key={i} className="relative mt-2 pl-4 text-[0.92rem] leading-snug">
-                        <span aria-hidden="true" className="absolute left-0 font-bold text-blue">
-                          -
-                        </span>
-                        {item}
+                      <li key={i} className="flex gap-3">
+                        <CheckCircle className="mt-px size-[18px] shrink-0 text-go-ink" />
+                        <span className="min-w-0">{item}</span>
                       </li>
                     ))}
                   </ul>
                 </section>
               )}
 
-              {/* A parts list, not a row of chips. These are real part numbers
-                  ("REV Power Distribution Hub (PDH, REV-11-1850)"), and an
-                  `nb-tag` is `white-space: nowrap`, so eight of the fifteen on
-                  electrical-wiring drew 430px wide inside a 304px margin and
-                  ran off the page. Space Mono is what this system uses for an
-                  identifier anyway, and `break-words` means no part number can
-                  ever blow the column open again. */}
+              {/* A parts list. These are real part numbers ("REV Power
+                  Distribution Hub (PDH, REV-11-1850)"), so they wrap rather
+                  than sit in nowrap chips that would run off the column. */}
               {tools.length > 0 && (
-                <section className="nb-hair mt-5 pt-5 [&:first-of-type]:mt-0 [&:first-of-type]:border-t-0 [&:first-of-type]:pt-0">
-                  <h2 className="text-[1rem] font-extrabold tracking-[-0.02em]">
-                    Tools you will touch
-                  </h2>
-                  <ul className="mt-2.5 list-none p-0">
+                <section aria-labelledby="tools-h">
+                  <h3 className="h4" id="tools-h">
+                    Tools you&rsquo;ll touch
+                  </h3>
+                  <ul className="mt-4 grid list-none gap-2 p-0 text-[15px] leading-snug text-muted">
                     {tools.map((t, i) => (
-                      <li
-                        key={i}
-                        className="nb-slug relative mt-1.5 break-words pl-4 text-ink"
-                      >
-                        <span aria-hidden="true" className="absolute left-0 font-bold text-blue">
-                          -
-                        </span>
+                      <li key={i} className="break-words">
                         {t}
                       </li>
                     ))}
@@ -424,17 +390,15 @@ export default async function DepartmentPage({
               )}
 
               {prereqs.length > 0 && (
-                <section className="nb-hair mt-5 pt-5 [&:first-of-type]:mt-0 [&:first-of-type]:border-t-0 [&:first-of-type]:pt-0">
-                  <h2 className="text-[1rem] font-extrabold tracking-[-0.02em]">
+                <section aria-labelledby="prereq-h">
+                  <h3 className="h4" id="prereq-h">
                     Before you start
-                  </h2>
-                  <ul className="mt-2.5 list-none p-0">
+                  </h3>
+                  <ul className="mt-4 grid list-none gap-2.5 p-0 text-[15px] leading-snug">
                     {prereqs.map((p, i) => (
-                      <li key={i} className="relative mt-2 pl-4 text-[0.92rem] leading-snug">
-                        <span aria-hidden="true" className="absolute left-0 font-bold text-blue">
-                          -
-                        </span>
-                        {p}
+                      <li key={i} className="flex gap-3">
+                        <Led size="sm" className="mt-[6px]" />
+                        <span className="min-w-0">{p}</span>
                       </li>
                     ))}
                   </ul>
@@ -442,57 +406,53 @@ export default async function DepartmentPage({
               )}
 
               {sources.length > 0 && (
-                <section className="nb-hair mt-5 pt-5 [&:first-of-type]:mt-0 [&:first-of-type]:border-t-0 [&:first-of-type]:pt-0">
-                  <h2 className="text-[1rem] font-extrabold tracking-[-0.02em]">
+                <section aria-labelledby="dept-src-h">
+                  <h3 className="h4" id="dept-src-h">
                     Where this comes from
-                  </h2>
-                  <ul className="mt-1.5 list-none p-0">
+                  </h3>
+                  <ul className="rows mt-3">
                     {sources.slice(0, 8).map((s, i) => (
-                      <li key={i} className="nb-hair first:border-t-0">
+                      <li key={i}>
                         <a
                           href={s.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex min-h-11 items-center text-[0.92rem] leading-snug text-ink hover:text-blue hover:underline hover:decoration-2 hover:underline-offset-4"
+                          className="nudge text-[15px]"
                         >
-                          {s.title}
-                          <span className="sr-only"> (opens in a new tab)</span>
+                          <span className="min-w-0 leading-snug">
+                            {s.title}
+                            <span className="sr-only"> (opens in a new tab)</span>
+                          </span>
+                          <ArrowOut />
                         </a>
                       </li>
                     ))}
                   </ul>
                 </section>
               )}
-            </div>
-          </aside>
-        )}
-      </div>
-
-      {/* ===================== THE SIGN-OFF =====================
-          A ruled band, not a fourth card. The page has already handed over a
-          module log full of links; what is left is one line telling the reader
-          what happens if they finish, and the button that starts it.
-
-          The band travels 14px up as you reach it, and the 2px ink rule is its
-          own top border, so the rule slides into place with the band rather
-          than being there waiting. This one is always below the fold on every
-          viewport, which is why it carries the page's dependable arrival. */}
-      <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)]">
-        <Reveal className="nb-rule pt-[clamp(1.8rem,3.5vw,2.6rem)]">
-          <DeptFooterHeading deptName={dept.name} lessons={lessons} />
-
-          <p className="nb-sub mt-3">
-            {totalModules} {totalModules === 1 ? "module" : "modules"} and{" "}
-            {totalLessons} lessons, free to read without an account, written
-            against the real Game Manual and the WPILib docs. Sign in when you
-            want the ticks to stick and the certificate at the end.
-          </p>
-
-          <div className="mt-[clamp(1.4rem,2.6vw,2rem)]">
-            <DeptCtaRow variant="footer" deptSlug={dept.slug} lessons={lessons} />
-          </div>
-        </Reveal>
+            </aside>
+          )}
+        </div>
       </section>
+
+      {/* ===================== THE CLOSE =====================
+          The one dark band: a trailer still full bleed, the line that tracks
+          the reader's progress, and the button that starts or resumes it.
+          Joins the ink footer with no gap. */}
+      <PhotoBand name={closeStill} labelledBy="dept-close-h" flushFoot>
+        <DeptFooterHeading deptName={dept.name} lessons={lessons} />
+
+        <p className="lead mt-5">
+          {totalModules} {totalModules === 1 ? "module" : "modules"} and{" "}
+          {totalLessons} lessons, free to read without an account, with the
+          sources listed on every lesson. Sign in when you want your progress
+          to stick and the certificate at the end.
+        </p>
+
+        <div className="mt-9">
+          <DeptCtaRow variant="footer" deptSlug={dept.slug} lessons={lessons} />
+        </div>
+      </PhotoBand>
     </MyProgressProvider>
   );
 }

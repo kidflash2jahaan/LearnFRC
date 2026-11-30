@@ -1,5 +1,7 @@
 import { chooseGoal } from "@/app/start/actions";
 import type { GoalOption } from "@/lib/recommend";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 
 /**
  * THE ONE QUESTION.
@@ -22,15 +24,12 @@ import type { GoalOption } from "@/lib/recommend";
  * where 43% of new accounts land today, and they complete a median of ONE
  * lesson against 22 for people who land on a lesson page.
  *
- * WHY A RULED LIST AND NOT A GRID OF TILES: the old version was a two-column
- * card wall where each card carried a coloured department badge, an icon and a
- * row of coloured route chips. In this system a department has no colour of its
- * own, so every one of those chips would have gone grey and said nothing. More
- * to the point, five answers read in one downward pass on a list and in a
- * zig-zag on a grid, and the whole argument for asking at all is that the
- * seconds here are expensive. Each row is a carbon-copy log line: the route it
- * commits you to on the left, the answer in the middle, the length on the
- * right.
+ * WHY ROWS AND NOT A GRID OF TILES: five answers read in one downward pass on
+ * a list and in a zig-zag on a grid, and the whole argument for asking at all
+ * is that the seconds here are expensive. Each row is one 1px-ruled line: the
+ * answer and what it means on the left, the route's length and an arrow on
+ * the right. The whole row is the button; its title's underline draws and the
+ * arrow nudges on hover.
  *
  * Server Component on purpose: every row is a plain <form> posting a Server
  * Function, so the whole screen ships zero client JavaScript and there is no
@@ -38,57 +37,58 @@ import type { GoalOption } from "@/lib/recommend";
  */
 export function FirstRunGoalPicker({ goals }: { goals: GoalOption[] }) {
   return (
-    <div className="nb-list mt-8">
+    <ul className="mt-8 border-t border-line">
       {goals.map((goal, i) => (
-        <form action={chooseGoal} key={goal.id}>
-          <input type="hidden" name="goal" value={goal.id} />
-          {/* The whole row is the target. `nb-row` is a grid, so the button
-              carries it directly rather than wrapping it: a button inside the
-              row would leave most of the row dead to the pointer. */}
-          <button
-            type="submit"
-            className="nb-row w-full cursor-pointer appearance-none border-x-0 border-t-0 bg-transparent px-0 text-left"
-          >
-            <span className="block">
-              <span className="nb-slug block">path / {goal.pathSlug}</span>
-              {/* The first answer is the modal one for this audience and the
-                  safest default: 328 of 347 accounts are students, and all 156
-                  zero-progress accounts are. It is marked rather than made
-                  bigger, because a taller first row would push the other four
-                  down the page. */}
-              {i === 0 && (
-                <span className="nb-tag mt-2">start here if unsure</span>
-              )}
-            </span>
+        <li key={goal.id}>
+          <form action={chooseGoal}>
+            <input type="hidden" name="goal" value={goal.id} />
+            {/* The whole row is the target, so the button IS the row. */}
+            <button
+              type="submit"
+              className="nudge group grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 border-b border-line bg-transparent py-5 text-left transition-colors duration-[var(--m-out)] ease-pit hover:bg-surface sm:px-4"
+            >
+              <span className="block min-w-0">
+                {/* The first answer is the modal one for this audience and the
+                    safest default: 328 of 347 accounts are students, and all 156
+                    zero-progress accounts are. It is marked rather than made
+                    bigger, because a taller first row would push the other four
+                    down the page. */}
+                {i === 0 && (
+                  <span className="chip chip--go mb-2.5">
+                    <Led on size="sm" />
+                    Start here if you&rsquo;re unsure
+                  </span>
+                )}
+                <span className="block font-display text-[clamp(19px,1.6vw,23px)] font-medium leading-tight tracking-[-0.012em]">
+                  <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px] group-focus-visible:[background-size:100%_1.5px]">
+                    {goal.label}
+                  </span>
+                </span>
+                <span className="mt-1.5 block max-w-[60ch] text-[15px] leading-snug text-muted">
+                  {goal.blurb}
+                </span>
+                {/* The stops, in order. This is what makes the question worth
+                    answering: you can see the answer change what happens next
+                    before you commit to it. */}
+                <span className="label mt-2 block max-w-[64ch]">
+                  {goal.route.map((stop) => stop.name).join(", then ")}
+                </span>
+              </span>
 
-            <span className="block min-w-0">
-              <span className="block text-[clamp(1.1rem,0.95rem+0.8vw,1.55rem)] font-extrabold leading-[1.1] tracking-[-0.025em]">
-                {goal.label}
+              <span className="flex items-center gap-3">
+                <span className="label hidden whitespace-nowrap sm:inline" aria-hidden="true">
+                  {goal.route.length} stops
+                </span>
+                <Arrow className="text-muted" />
+                {/* Named so the answer is traceable back to the published path. */}
+                <span className="sr-only">
+                  {goal.route.length} stops. Learning path: {goal.pathTitle}. {goal.outcome}.
+                </span>
               </span>
-              <span className="mt-1.5 block max-w-[52ch] text-[0.95rem] leading-snug text-graphite">
-                {goal.blurb}
-              </span>
-              {/* The stops, in order. This is what makes the question worth
-                  answering: you can see the answer change what happens next
-                  before you commit to it. */}
-              <span className="nb-slug mt-2 block max-w-[56ch]">
-                {goal.route.map((stop) => stop.name).join("  /  ")}
-              </span>
-            </span>
-
-            {/* Third and last grid cell. `nb-row` lays out exactly three
-                columns, so the screen-reader line rides inside this one rather
-                than becoming a fourth cell and wrapping the row. */}
-            <span className="nb-slug whitespace-nowrap">
-              {goal.route.length} stops
-              {/* Named so the answer is traceable back to the published path. */}
-              <span className="sr-only">
-                . Learning path: {goal.pathTitle}. {goal.outcome}.
-              </span>
-            </span>
-          </button>
-        </form>
+            </button>
+          </form>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }

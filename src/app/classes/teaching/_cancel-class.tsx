@@ -16,11 +16,11 @@ export function CancelClassButton({ classId, enrolled }: { classId: string; enro
   if (!asking) {
     return (
       <div className="flex flex-col items-start gap-2">
-        <button type="button" className="nb-btn-ghost nb-btn-sm" onClick={() => setAsking(true)}>
+        <button type="button" className="btn btn--danger btn--sm" onClick={() => setAsking(true)}>
           Cancel class
         </button>
         {state?.error && (
-          <p className="nb-error" role="alert">
+          <p className="error" role="alert">
             {state.error}
           </p>
         )}
@@ -28,24 +28,24 @@ export function CancelClassButton({ classId, enrolled }: { classId: string; enro
     );
   }
   return (
-    <form action={formAction} className="nb-note flex max-w-[44ch] flex-col gap-3">
+    <form action={formAction} className="well flex max-w-[44ch] flex-col gap-3">
       <input type="hidden" name="classId" value={classId} />
-      <p className="text-[0.95rem]">
+      <p className="text-[15px]">
         Cancel it for good?{" "}
         {enrolled > 0
           ? `The ${enrolled} ${enrolled === 1 ? "student" : "students"} who signed up get an email.`
           : "Nobody has signed up yet."}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="submit" className="nb-btn nb-btn-sm" disabled={pending}>
+        <button type="submit" className="btn btn--danger btn--sm" disabled={pending} aria-busy={pending}>
           {pending ? "Canceling..." : "Yes, cancel it"}
         </button>
-        <button type="button" className="nb-btn-ghost nb-btn-sm" onClick={() => setAsking(false)} disabled={pending}>
+        <button type="button" className="btn btn--line btn--sm" onClick={() => setAsking(false)} disabled={pending}>
           Keep it
         </button>
       </div>
       {state?.error && (
-        <p className="nb-error" role="alert">
+        <p className="error" role="alert">
           {state.error}
         </p>
       )}

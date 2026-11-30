@@ -2,13 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { SignOutButton } from "@/components/auth/sign-out-button";
-import { SettingsForm } from "@/components/settings/settings-form";
+import { DangerZone, SettingsForm } from "@/components/settings/settings-form";
 import { PerfModeCard } from "@/components/perf-mode";
 import { EmailPrefsCard } from "@/components/settings/email-prefs-card";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { hasStoredPhotoLink } from "@/lib/app/profile";
 import { listBlocks } from "@/lib/app/blocks";
 import { BlockedAccountsCard } from "@/components/settings/blocked-accounts-card";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow } from "@/components/ui/icons";
 import { IdentityCard } from "./_identity-card";
 
 export const metadata = {
@@ -26,22 +28,28 @@ const ROLE_LABELS: Record<string, string> = {
   other: "Team member",
 };
 
+/** The sections, in page order, for the rail at 1024 and up. */
+const SECTIONS = [
+  { id: "profile", label: "Profile" },
+  { id: "performance", label: "Motion" },
+  { id: "email", label: "Reminder emails" },
+  { id: "blocked", label: "Blocked accounts" },
+  { id: "account", label: "Session" },
+  { id: "delete", label: "Delete account" },
+] as const;
+
 /**
- * Settings, as the member's own page in the team binder.
+ * Settings. Somebody arrived with a job to do, so the page gets out of the
+ * way: a short heading, then a rail on the left (whose account this is, and
+ * the sections as in-page links) and the sections on the right, one card
+ * each, in the order people need them. Deleting the account is last and the
+ * only red on the page.
  *
- * LAYOUT: this is the one surface in my set where somebody arrived with a job
- * to do, so it is built to get out of the way. No marketing headline, no
- * pitch, no split hero: a record strip that says whose sheet this is, then the
- * form, ruled straight onto the paper rather than boxed. The form IS the page,
- * and a card drawn around the thing the page exists for only adds an edge to
- * look past.
+ * Under 1024 the rail's card sits above the sections and the section links
+ * drop out: it is one short scroll on a phone.
  *
- * The jump-link row that used to sit under the headline is gone. Three
- * sections on one narrow column is a scroll, not a navigation problem, and a
- * strip of chips above the first field is furniture the task never needed.
- *
- * Server Component. The form and the motion toggle are the client leaves,
- * because both hold state; nothing else here does.
+ * Server Component. The form, the switches and the delete step are the
+ * client leaves, because they hold state; nothing else here does.
  */
 export default async function SettingsPage() {
   const { user, profile, isAdmin } = await getSession();
@@ -79,106 +87,119 @@ export default async function SettingsPage() {
     : null;
 
   return (
-    <div className="nb-wrap max-w-[54rem] pb-[clamp(3rem,6vw,4.5rem)] pt-[clamp(2rem,4.5vw,3.2rem)]">
-      <header>
-        <p className="nb-marker">settings / your own record</p>
-        <h1 className="text-[clamp(1.9rem,1.3rem+2vw,2.8rem)]">
-          Your details, and{" "}
-          <span className="nb-mark">who can see them</span>.
-        </h1>
-        <p className="nb-lede mt-4">
-          Everything here is yours to change. Saving updates your public profile,
-          the leaderboard and your team&rsquo;s roster at the same time.
+    <div className="wrap page">
+      <header className="enter max-w-[46rem]">
+        <EnterTitle className="h2">Settings</EnterTitle>
+        <p className="lead mt-4" data-enter-item="1">
+          Everything here is yours to change. Saving updates your public
+          profile, the leaderboard and your team&rsquo;s roster at the same time.
         </p>
       </header>
 
-      <div className="mt-[clamp(1.6rem,3.4vw,2.4rem)]">
-        <IdentityCard
-          displayName={displayName}
-          handle={profile?.username ? `@${profile.username}` : user.email ?? ""}
-          seed={profile?.username || user.email || undefined}
-          roleLabel={roleLabel}
-          isAdmin={isAdmin}
-          xp={profile?.xp ?? 0}
-          teamNumber={profile?.team_number ?? null}
-          joined={joined}
-        />
-      </div>
-
-      <div className="mt-5 flex flex-wrap gap-3">
-        <Link href="/profile" className="nb-btn-ghost nb-btn-sm">
-          Your profile
-        </Link>
-        {profile?.username && (
-          <Link
-            href={`/u/${profile.username}`}
-            className="nb-btn-ghost nb-btn-sm"
-          >
-            Public page, as others see it
-          </Link>
-        )}
-      </div>
-
-      {/* ---- the form -------------------------------------------------- */}
-      <section
-        id="profile"
-        aria-labelledby="profile-h"
-        className="mt-[clamp(2.4rem,5vw,3.4rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="profile-h" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-            Profile
-          </h2>
-          <p className="nb-slug">your full name is never shown publicly</p>
-        </div>
-        <div className="mt-6">
-          <SettingsForm
-            profile={profile}
-            email={user.email}
-            storedPhotoLink={storedPhotoLink}
+      <div className="g12 mt-10 items-start lg:mt-14">
+        <aside className="col-span-12 lg:col-span-4 xl:sticky xl:top-[calc(var(--nav)+24px)] xl:col-span-3">
+          <IdentityCard
+            displayName={displayName}
+            handle={profile?.username ? `@${profile.username}` : user.email ?? ""}
+            seed={profile?.username || user.email || undefined}
+            roleLabel={roleLabel}
+            isAdmin={isAdmin}
+            xp={profile?.xp ?? 0}
+            teamNumber={profile?.team_number ?? null}
+            joined={joined}
           />
+
+          <div className="mt-4 grid gap-1">
+            <Link href="/profile" className="tlink">
+              <span>Your profile</span>
+              <Arrow />
+            </Link>
+            {profile?.username && (
+              <Link href={`/u/${profile.username}`} className="tlink">
+                <span>Your public page, as others see it</span>
+                <Arrow />
+              </Link>
+            )}
+          </div>
+
+          <nav aria-label="Settings sections" className="mt-6 hidden border-t border-line pt-4 lg:block">
+            <ul className="grid">
+              {SECTIONS.map((sec) => (
+                <li key={sec.id}>
+                  <a href={`#${sec.id}`} className="tlink tlink--muted w-full">
+                    <span>{sec.label}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+
+        <div className="col-span-12 mt-6 grid gap-6 lg:col-span-8 lg:col-start-5 lg:mt-0 xl:col-span-8 xl:col-start-5">
+          {/* ---- the form ---- */}
+          <section
+            id="profile"
+            aria-labelledby="profile-h"
+            className="card scroll-mt-[calc(var(--nav)+24px)]"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 id="profile-h" className="h3">
+                Profile
+              </h2>
+              <p className="small">Your full name is never shown publicly.</p>
+            </div>
+            <div className="mt-5">
+              <SettingsForm
+                profile={profile}
+                email={user.email}
+                storedPhotoLink={storedPhotoLink}
+              />
+            </div>
+          </section>
+
+          {/* ---- motion ----
+              PerfModeCard draws its own card and heading, so this adds
+              neither. */}
+          <div id="performance" className="scroll-mt-[calc(var(--nav)+24px)]">
+            <PerfModeCard />
+          </div>
+
+          {/* ---- email ---- Its own card and heading, like the motion card. */}
+          <div id="email" className="scroll-mt-[calc(var(--nav)+24px)]">
+            <EmailPrefsCard initialOn={emailOptIn} />
+          </div>
+
+          {/* ---- blocked ---- Undo for every block lives here. */}
+          <div id="blocked" className="scroll-mt-[calc(var(--nav)+24px)]">
+            <BlockedAccountsCard blocks={blocks} />
+          </div>
+
+          {/* ---- session ---- */}
+          <section
+            id="account"
+            aria-labelledby="account-h"
+            className="card scroll-mt-[calc(var(--nav)+24px)]"
+          >
+            <h2 id="account-h" className="h3">
+              Session
+            </h2>
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+              <p className="max-w-[52ch] text-muted">
+                Signed in as{" "}
+                <span className="font-medium text-ink [overflow-wrap:anywhere]">{user.email}</span>.
+                Signing out clears this device only. Your progress, XP and
+                certificates stay exactly where they are.
+              </p>
+              <SignOutButton className="shrink-0" />
+            </div>
+          </section>
+
+          {/* ---- delete ---- Last, and the only red on the page. */}
+          <div id="delete" className="scroll-mt-[calc(var(--nav)+24px)]">
+            <DangerZone />
+          </div>
         </div>
-      </section>
-
-      {/* ---- motion -----------------------------------------------------
-          PerfModeCard draws its own hand-ruled card and carries its own
-          heading, so this section adds neither. A second heading above it
-          would name the same control twice. */}
-      <div id="performance" className="mt-[clamp(2.4rem,5vw,3.4rem)]">
-        <PerfModeCard />
       </div>
-
-      {/* ---- email ------------------------------------------------------
-          Like the motion card, it draws its own card and heading. */}
-      <div id="email" className="mt-5">
-        <EmailPrefsCard initialOn={emailOptIn} />
-      </div>
-
-      {/* ---- blocked ----------------------------------------------------
-          Same card language again. Undo for every block lives here. */}
-      <div id="blocked" className="mt-5 scroll-mt-24">
-        <BlockedAccountsCard blocks={blocks} />
-      </div>
-
-      {/* ---- session ----------------------------------------------------- */}
-      <section
-        id="account"
-        aria-labelledby="account-h"
-        className="mt-[clamp(2.4rem,5vw,3.4rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="account-h" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-          Session
-        </h2>
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <p className="max-w-[52ch] text-[0.99rem] leading-relaxed text-graphite">
-            Signed in as{" "}
-            <span className="nb-slug font-bold text-ink">{user.email}</span>.
-            Signing out clears this device only. Your progress, XP and
-            certificates stay exactly where they are.
-          </p>
-          <SignOutButton className="shrink-0" />
-        </div>
-      </section>
     </div>
   );
 }

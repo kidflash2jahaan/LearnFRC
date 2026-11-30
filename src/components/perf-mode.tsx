@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
 
 const KEY = "perf-mode";
 
@@ -93,73 +92,45 @@ export function scrollToElement(
 /* ------------------------------------------------------------------ */
 
 /**
- * The performance-mode switch, drawn as a slide in the margin of the settings
- * sheet. The state is written twice on purpose: the knob moves AND the mono
- * label reads `on` / `off`, so it survives being photocopied in greyscale and
- * does not depend on the reader seeing blue.
+ * The performance-mode switch on the Settings page. The state is said twice
+ * on purpose: the knob moves and turns green, and the word beside it reads
+ * On or Off, so it never depends on seeing the colour.
+ *
+ * With it on, `html[data-perf="on"]` stills every transition and animation
+ * (globals.css), the same as the device's reduced-motion setting.
  */
 export function PerfModeCard() {
   const on = usePerfMode();
 
   return (
-    <section className="nb-box p-[var(--pad)]">
-      <p className="nb-slug">settings / motion</p>
-      <h3 className="mt-2">Motion and effects</h3>
-      <p className="nb-sub mt-2">
-        Card lifts and page transitions are small, but on an older laptop in the
-        shop they still cost frames. Turning this on freezes the paper flat.
+    <section className="card">
+      <h2 className="h3">Motion and effects</h2>
+      <p className="mt-2 max-w-[56ch] text-[var(--muted)]">
+        Hover lifts and the few animations are small, but on an older laptop in the shop they
+        still cost frames. Turn this on to keep everything still.
       </p>
 
-      <div className="nb-hair mt-5 flex flex-wrap items-center justify-between gap-4 pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--line)] pt-4">
         <span className="min-w-0">
-          <span className="block font-semibold">Performance mode</span>
-          <span className="nb-hint mt-0.5 block">
+          <span className="block font-medium">Performance mode</span>
+          <span className="hint mt-0.5 block">
             Also turns itself on when your device asks for reduced motion.
           </span>
         </span>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label="Performance mode"
-          onClick={() => setPerfMode(!on)}
-          className="inline-flex min-h-[var(--tap)] shrink-0 cursor-pointer items-center gap-2.5"
-        >
-          {/* The knob slides on `translate`, not on `left`. `left` is a layout
-              property: every frame of the throw cost a layout, a paint and a
-              composite, which is a peculiar thing for the Performance-mode
-              switch itself to be doing. `translate` is composited on its own.
-
-              The travel is exact rather than eyeballed. The track is 3.75rem
-              wide with a 2px border and `box-sizing: border-box`, so its
-              padding box is 56px; the knob is 20px and used to run from
-              `left: 4px` to `left: calc(100% - 1.5rem)` = 32px. 28px of travel
-              on a 20px box is 140%, and a percentage in `translate` resolves
-              against the element's own size, so it stays right whatever the
-              track is later set to.
-
-              Both halves ride the shared hover timing, so the track colour and
-              the knob arrive together instead of on two different curves. */}
-          <span
-            aria-hidden="true"
-            className={cn(
-              "nb-box-sm relative block h-8 w-[3.75rem]",
-              "transition-[background-color] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)]",
-              on ? "bg-blue" : "bg-paper"
-            )}
-          >
-            <span
-              className={cn(
-                "absolute left-1 top-1/2 block h-5 w-5 -translate-y-1/2 border-2 border-ink bg-card",
-                "transition-[translate] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)]",
-                on ? "translate-x-[140%]" : "translate-x-0"
-              )}
-              style={{ borderRadius: "var(--hand-s)" }}
-            />
+        <span className="switch-row">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label="Performance mode"
+            onClick={() => setPerfMode(!on)}
+            className="switch"
+          />
+          <span className="w-[3ch] font-medium" aria-hidden="true">
+            {on ? "On" : "Off"}
           </span>
-          <span className="nb-slug font-bold text-ink">{on ? "on" : "off"}</span>
-        </button>
+        </span>
       </div>
     </section>
   );

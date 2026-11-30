@@ -13,7 +13,7 @@ import { safeNextPath } from "@/lib/safe-next";
  * Apple's colours appear, and both follow Apple's rules for a Sign in with
  * Apple button rather than this site's palette: a black button, the logo and
  * the words in white, the words in the system font. Recolouring it to match
- * the binder would break Apple's guidelines and make it harder to recognise.
+ * the site would break Apple's guidelines and make it harder to recognise.
  */
 function AppleMark({ className }: { className?: string }) {
   return (
@@ -85,7 +85,9 @@ export function AppleSignInButton({
       onClick={onClick}
       disabled={loading}
       aria-busy={loading}
-      className={cn("nb-btn-apple w-full")}
+      // Apple's own black button, at the same 52px height and width as the
+      // Google button.
+      className={cn("btn btn--apple btn--full")}
     >
       {/* Hidden while busy, like the Google mark: the label carries the state. */}
       {!loading && <AppleMark className="h-[17px] w-[17px] -translate-y-px" />}

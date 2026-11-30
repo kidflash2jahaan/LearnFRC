@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ShareButton } from "@/components/share-button";
+import { Led } from "@/components/ui/led";
 
 /**
  * "Nobody's on Electrical": the ask, made specific.
@@ -16,9 +17,9 @@ import { ShareButton } from "@/components/share-button";
  * ago that "nobody on your team has started anything" reads as an accusation
  * against the only member: them.
  *
- * The gaps are printed as chips rather than buried in the sentence, because the
- * point of the card is the list. A reader who takes one thing away should take
- * away the three words that are missing from their pit.
+ * The gaps are printed as chips with their light off rather than buried in
+ * the sentence, because the point of the card is the list. A reader who takes
+ * one thing away should take away the words that are missing from their pit.
  *
  * No client hooks of its own: ShareButton is the only client boundary, and the
  * link comes from a server-provided username, so SSR is stable.
@@ -73,13 +74,6 @@ export function SubteamGapCard({
           ? "solo"
           : "gaps";
 
-  const marker =
-    state === "covered"
-      ? "coverage / complete"
-      : state === "fresh"
-        ? "coverage / nothing started"
-        : `coverage / ${gaps.length} open`;
-
   const heading =
     state === "covered"
       ? "Every subteam has someone on it"
@@ -108,28 +102,28 @@ export function SubteamGapCard({
         : `Nobody on team ${teamNumber} has ${list} covered on LearnFRC yet. It's free and I'm already on it. Claim your subteam:`;
 
   return (
-    <div className="nb-box nb-tilt-3 flex flex-col gap-5 p-[clamp(1.1rem,2.4vw,1.7rem)] sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-      <span className="nb-tape -top-3 left-8 rotate-[-4.2deg]" aria-hidden="true" />
-
+    <div className="card flex flex-col gap-6 md:flex-row md:items-center md:justify-between md:gap-10">
       <div className="min-w-0">
-        <p className="nb-marker">{marker}</p>
-        <h3>{heading}</h3>
-        <p className="nb-sub mt-2 text-[0.95rem]">{body}</p>
+        <h3 className="h3">{heading}</h3>
+        <p className="mt-3 max-w-[62ch] text-[15px] leading-[1.55] text-muted">{body}</p>
 
         {gaps.length > 0 && (
-          <ul className="mt-3.5 flex flex-wrap gap-1.5">
+          <ul className="mt-5 flex flex-wrap gap-2" aria-label="Subteams nobody is on yet">
             {gaps.map((g) => (
               <li key={g}>
-                <span className="nb-tag border-dashed">{g}</span>
+                <span className="chip chip--line">
+                  <Led size="sm" />
+                  {g}
+                </span>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2.5">
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
         {state === "fresh" && (
-          <Link href="/guides" className="nb-btn-ghost nb-btn-sm">
+          <Link href="/guides" className="btn btn--line btn--sm">
             Pick a subteam
           </Link>
         )}

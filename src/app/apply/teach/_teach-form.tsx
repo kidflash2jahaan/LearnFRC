@@ -7,6 +7,8 @@ import { applyToTeach, type TeachFormState } from "@/app/actions/class-teachers"
 import { TEACHER_CODE } from "@/lib/classes/notice";
 import { TEACH_DRAFT_MAX_AGE_MS } from "@/lib/classes/teach-draft";
 import { useArmed } from "@/components/use-armed";
+import { Arrow, Caret, PlusIcon } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
 import {
   EARLIEST_LISTED_YEAR,
   FIRST_FRC_YEAR,
@@ -379,7 +381,7 @@ function noEnterSend(e: React.KeyboardEvent<HTMLFormElement>) {
 
 function FieldError({ id, text }: { id: string; text: string | null }) {
   return text ? (
-    <p id={`${id}-error`} className="nb-error">
+    <p id={`${id}-error`} className="error">
       {text}
     </p>
   ) : null;
@@ -387,16 +389,22 @@ function FieldError({ id, text }: { id: string; text: string | null }) {
 
 const describedBy = (...ids: (string | false | null | undefined)[]) => ids.filter(Boolean).join(" ") || undefined;
 
-function SectionLegend({ n, title }: { n: number; title: string }) {
+/**
+ * A section's title, as its fieldset's legend. The card around it is the
+ * section. A rendered legend sits outside the fieldset's flex box, so the
+ * space under it is its own margin, not the fieldset's gap.
+ */
+function SectionLegend({ title }: { title: string }) {
   return (
-    <legend className="mb-1 w-full border-t-2 border-ink pt-5">
-      <h3>
-        <span className="nb-slug mr-2 align-middle font-bold text-ink">{n}.</span>
-        {title}
-      </h3>
+    <legend className="mb-6 w-full p-0">
+      <h3 className="h3">{title}</h3>
     </legend>
   );
 }
+
+/** One section of the form: a card around a borderless fieldset. */
+const SECTION = "card";
+const SECTION_SET = "m-0 flex min-w-0 flex-col gap-7 border-0 p-0";
 
 function LongAnswer({
   name,
@@ -423,17 +431,18 @@ function LongAnswer({
   const error =
     serverError ?? (left && under && value.trim() !== "" ? `Write at least ${a.minWords} words. You’re at ${n}.` : null);
   return (
-    <div className="nb-field">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <label htmlFor={id} className="nb-label">
+    <div className="field">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <label htmlFor={id} className="field-label max-w-[56ch]">
           {a.question}
         </label>
-        <span id={`${id}-count`} className="nb-slug tabular-nums">
+        <span id={`${id}-count`} className="label inline-flex items-center gap-2 tabular-nums">
+          <Led on={!under} size="sm" />
           {under ? `${n} / ${a.minWords} words` : `${n} words, aim for ${a.minWords} to ${a.aimWords}`}
         </span>
       </div>
       {a.situation ? (
-        <p id={`${id}-situation`} className="max-w-[64ch] text-[0.97rem] leading-relaxed">
+        <p id={`${id}-situation`} className="well max-w-[64ch]">
           {a.situation}
         </p>
       ) : null}
@@ -452,10 +461,10 @@ function LongAnswer({
           error && `${id}-error`
         )}
         aria-invalid={error ? true : undefined}
-        className="nb-input"
+        className="input"
       />
       {a.hint ? (
-        <p id={`${id}-hint`} className="nb-hint max-w-[70ch]">
+        <p id={`${id}-hint`} className="hint max-w-[70ch]">
           {a.hint}
         </p>
       ) : null}
@@ -492,8 +501,8 @@ function ShortField({
 }) {
   const id = fieldId(name);
   return (
-    <div className="nb-field content-start">
-      <label htmlFor={id} className="nb-label">
+    <div className="field content-start">
+      <label htmlFor={id} className="field-label">
         {label}
       </label>
       <input
@@ -507,10 +516,10 @@ function ShortField({
         autoComplete={autoComplete}
         aria-describedby={describedBy(hint && `${id}-hint`, hintId, error && `${id}-error`)}
         aria-invalid={error ? true : undefined}
-        className="nb-input"
+        className="input"
       />
       {hint ? (
-        <p id={`${id}-hint`} className="nb-hint">
+        <p id={`${id}-hint`} className="hint">
           {hint}
         </p>
       ) : null}
@@ -636,11 +645,13 @@ export function TeachForm({
 
   if (state?.success) {
     return (
-      <div ref={sentRef} tabIndex={-1} role="status" className="nb-box nb-tilt-4 p-[clamp(1.1rem,2.4vw,1.6rem)]">
-        <span className="nb-tape -top-3 left-[26%] rotate-[-3.4deg]" aria-hidden="true" />
-        <p className="nb-slug">sent / waiting on a decision</p>
-        <p className="mt-2 font-semibold">Thank you. It&rsquo;s in.</p>
-        <p className="mt-2 max-w-[54ch] text-[0.95rem] leading-relaxed text-graphite">
+      <div ref={sentRef} tabIndex={-1} role="status" className="card">
+        <p className="label flex items-center gap-2.5">
+          <Led on size="sm" />
+          Sent, waiting on a decision
+        </p>
+        <p className="h3 mt-3">Thank you. It&rsquo;s in.</p>
+        <p className="mt-2 max-w-[56ch] text-[16px] leading-[1.6] text-muted">
           A person reads every application, and you&rsquo;ll get an email either way. Until then this page
           says where it stands, and you can withdraw it from here.
         </p>
@@ -648,7 +659,7 @@ export function TeachForm({
     );
   }
 
-  const record = [teamNumber ? `team ${teamNumber}` : "team not set", teamRole || null].filter(Boolean).join(" / ");
+  const record = [teamNumber ? `Team ${teamNumber}` : "Team not set", teamRole || null].filter(Boolean).join(", ");
   const years = Array.from({ length: thisYear - EARLIEST_LISTED_YEAR + 1 }, (_, i) => String(thisYear - i));
   const pickedModules = f.topicIds
     .map((id) => ({ id, ...index.modules.get(id) }))
@@ -678,55 +689,62 @@ export function TeachForm({
 
   return (
     <>
-      <div className="nb-note max-w-[70ch]">
-        <p className="nb-slug">before you start</p>
-        <p className="mt-2 text-[0.97rem] leading-relaxed">
+      <div className="card">
+        <h3 className="h4">Before you start</h3>
+        <p className="mt-3 max-w-[64ch] text-[16px] leading-[1.6]">
           This takes about 30 to 45 minutes. Most of it is writing, and that&rsquo;s on purpose: it&rsquo;s how we
           see how you&rsquo;d teach. Your answers save on this device as you go, so you can stop and come back.
         </p>
-        <p className="mt-2 text-[0.97rem] leading-relaxed">
+        <p className="mt-2 max-w-[64ch] text-[16px] leading-[1.6]">
           Nothing you write here is shown to students or on your profile. Only LearnFRC&rsquo;s reviewers read it.
         </p>
-        <p className="mt-3 text-[0.97rem] font-semibold">Have these ready:</p>
-        <div className="nb-prose mt-1.5">
-          <ul>
-            <li>The FRC seasons you&rsquo;ve done, your team number each year, and the official events you went to.</li>
-            <li>One LearnFRC lesson you know well enough to teach.</li>
-            <li>If you like, the name and email of a mentor or coach on your team.</li>
-          </ul>
-        </div>
-      </div>
+        <p className="mt-5 font-medium">Have these ready:</p>
+        <ul className="prose mt-2 text-[16px]">
+          <li>The FRC seasons you&rsquo;ve done, your team number each year, and the official events you went to.</li>
+          <li>One LearnFRC lesson you know well enough to teach.</li>
+          <li>If you like, the name and email of a mentor or coach on your team.</li>
+        </ul>
 
-      <div className="nb-hair mt-6 pt-4">
-        <p className="nb-slug">what the reviewer sees</p>
-        <p className="mt-1.5 text-[1.02rem] font-bold">
-          @{username}
-          <span className="nb-slug ml-2 font-normal">{record}</span>
-        </p>
-        <p className="mt-2 max-w-[56ch] text-[0.93rem] leading-relaxed text-graphite">
-          That line, your answers below and your age group. Your seasons and your reference are seen only by
-          LearnFRC&rsquo;s reviewers. Your name goes on your hours letters, which a school can check with the
-          letter&rsquo;s code.
-        </p>
+        <div className="well mt-6">
+          <p className="label">What the reviewer sees</p>
+          <p className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <span className="text-[17px] font-medium">@{username}</span>
+            <span className="text-[14px] text-muted">{record}</span>
+          </p>
+          <p className="mt-2 max-w-[60ch] text-muted">
+            That line, your answers below and your age group. Your seasons and your reference are seen only by
+            LearnFRC&rsquo;s reviewers. Your name goes on your hours letters, which a school can check with the
+            letter&rsquo;s code.
+          </p>
+        </div>
       </div>
 
       <form action={formAction} onSubmit={send} onKeyDown={noEnterSend} className="mt-6" noValidate>
         {state?.error ? (
-          <div ref={summaryRef} tabIndex={-1} role="alert" className="nb-note mb-6 max-w-[70ch]">
+          <div
+            ref={summaryRef}
+            tabIndex={-1}
+            role="alert"
+            className="mb-6 rounded-l border border-stop bg-stop-soft p-[var(--card-pad)]"
+          >
             {generalError ? (
-              <p className="font-semibold">{generalError}</p>
+              <p className="flex items-center gap-2.5 font-medium">
+                <Led on tone="stop" size="sm" />
+                {generalError}
+              </p>
             ) : (
               <>
-                <p className="font-semibold">
+                <p className="flex items-center gap-2.5 font-medium">
+                  <Led on tone="stop" size="sm" />
                   Fix {problems.length} {problems.length === 1 ? "thing" : "things"} before sending
                 </p>
-                <ul className="mt-2 flex flex-col gap-1.5">
+                <ul className="mt-3 flex flex-col gap-2 pl-[22px]">
                   {problems.map((p) => (
                     <li key={`${p.field}:${p.error}`}>
                       <a
                         href={`#${fieldId(p.field)}`}
                         onClick={(e) => jumpTo(e, fieldId(p.field))}
-                        className="nb-link text-[0.95rem]"
+                        className="link link--ink text-[15px]"
                       >
                         {summaryLine(p)}
                       </a>
@@ -738,54 +756,57 @@ export function TeachForm({
           </div>
         ) : null}
 
-        <fieldset disabled={isPending} className="m-0 flex min-w-0 flex-col gap-6 border-0 p-0">
-          <fieldset
-            id={fieldId("fullSeason")}
-            tabIndex={-1}
-            className="nb-field m-0 min-w-0 border-0 p-0"
-            aria-describedby={describedBy(`${fieldId("fullSeason")}-hint`, serverError("fullSeason") && `${fieldId("fullSeason")}-error`)}
-          >
-            <legend className="nb-label mb-1.5 text-[0.85rem] font-bold">Have you finished at least one full FRC season?</legend>
-            <p id={`${fieldId("fullSeason")}-hint`} className="nb-hint max-w-[70ch]">
-              A full season is a build season plus at least one official event: a regional, a district event, a
-              district championship or the FIRST Championship. Off-season events and scrimmages don&rsquo;t count.
-              FTC and FLL are great background, but teaching needs at least one FRC season.
-            </p>
-            <div className="mt-1 flex flex-wrap gap-x-6">
-              {(
-                [
-                  { value: "yes", label: "Yes" },
-                  { value: "no", label: "Not yet" },
-                ] as const
-              ).map((o) => (
-                <label key={o.value} className="flex min-h-[2.75rem] cursor-pointer items-center gap-3 text-[0.97rem] font-semibold">
-                  <input
-                    type="radio"
-                    name="fullSeason"
-                    value={o.value}
-                    className="size-4 shrink-0"
-                    checked={f.fullSeason === o.value}
-                    onChange={() => {
-                      dispatch({ type: "fullSeason", value: o.value });
-                      touch("fullSeason");
-                    }}
-                  />
-                  {o.label}
-                </label>
-              ))}
-            </div>
-            <FieldError id={fieldId("fullSeason")} text={serverError("fullSeason")} />
-          </fieldset>
+        <fieldset disabled={isPending} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
+          <div className={SECTION}>
+            <fieldset
+              id={fieldId("fullSeason")}
+              tabIndex={-1}
+              className="field m-0 min-w-0 border-0 p-0"
+              aria-describedby={describedBy(`${fieldId("fullSeason")}-hint`, serverError("fullSeason") && `${fieldId("fullSeason")}-error`)}
+            >
+              <legend className="mb-1.5 p-0">
+                <h3 className="h3">Have you finished at least one full FRC season?</h3>
+              </legend>
+              <p id={`${fieldId("fullSeason")}-hint`} className="hint max-w-[70ch]">
+                A full season is a build season plus at least one official event: a regional, a district event, a
+                district championship or the FIRST Championship. Off-season events and scrimmages don&rsquo;t count.
+                FTC and FLL are great background, but teaching needs at least one FRC season.
+              </p>
+              <div className="mt-2 flex flex-wrap gap-x-8">
+                {(
+                  [
+                    { value: "yes", label: "Yes" },
+                    { value: "no", label: "Not yet" },
+                  ] as const
+                ).map((o) => (
+                  <label key={o.value} className="choice text-[16px] font-medium">
+                    <input
+                      type="radio"
+                      name="fullSeason"
+                      value={o.value}
+                      className="check"
+                      checked={f.fullSeason === o.value}
+                      onChange={() => {
+                        dispatch({ type: "fullSeason", value: o.value });
+                        touch("fullSeason");
+                      }}
+                    />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+              <FieldError id={fieldId("fullSeason")} text={serverError("fullSeason")} />
+            </fieldset>
+          </div>
 
           {f.fullSeason === "no" ? (
-            <div className="nb-box nb-tilt-2 p-[clamp(1.1rem,2.6vw,1.8rem)]">
-              <span className="nb-tape -top-3 left-[18%] rotate-[-3deg]" aria-hidden="true" />
-              <p className="nb-slug">not yet</p>
-              <p className="mt-3 max-w-[58ch] text-[0.99rem] leading-relaxed">
+            <div className="card">
+              <h3 className="h4">Not yet</h3>
+              <p className="mt-2 max-w-[60ch] text-[16px] leading-[1.6]">
                 Teaching opens after your first full FRC season. Come back after your first official event, and
                 we&rsquo;d love to hear from you then. Every lesson on LearnFRC is still yours in the meantime.
               </p>
-              <Link href="/guides" className="nb-btn mt-6">
+              <Link href="/guides" className="btn btn--line mt-6">
                 Browse the guides
               </Link>
             </div>
@@ -794,550 +815,579 @@ export function TeachForm({
           {f.fullSeason === "yes" ? (
             <>
               {/* ── 1. FRC experience ── */}
-              <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
-                <SectionLegend n={1} title="Your FRC experience" />
-                <p className="nb-hint max-w-[70ch]">
-                  Only LearnFRC&rsquo;s reviewers see this section. We check your seasons against official event
-                  results. None of it shows next to your classes, and your team doesn&rsquo;t have to be on your
-                  profile.
-                </p>
-
-                <fieldset id={fieldId("seasons")} tabIndex={-1} className="nb-field m-0 min-w-0 border-0 p-0">
-                  <legend className="nb-label mb-1.5">Your FRC seasons</legend>
-                  <p id="teach-events-hint" className="nb-hint">
-                    For each season: the year, your team number that year, and the official events you competed
-                    at. Name them the way The Blue Alliance does. Leave out off-season events.
+              <div className={SECTION}>
+                <fieldset className={SECTION_SET}>
+                  <SectionLegend title="Your FRC experience" />
+                  <p className="hint -mt-3 max-w-[70ch]">
+                    Only LearnFRC&rsquo;s reviewers see this section. We check your seasons against official event
+                    results. None of it shows next to your classes, and your team doesn&rsquo;t have to be on your
+                    profile.
                   </p>
-                  <FieldError id={fieldId("seasons")} text={serverError("seasons")} />
-                  <ol className="mt-1 flex list-none flex-col gap-4 p-0">
-                    {f.seasons.map((s, i) => {
-                      const n = i + 1;
-                      const yid = fieldId(`season-${n}-year`);
-                      const tid = fieldId(`season-${n}-team`);
-                      const eid = fieldId(`season-${n}-events`);
-                      const yErr = serverError(`season-${n}-year`);
-                      const tErr = serverError(`season-${n}-team`);
-                      const eErr = serverError(`season-${n}-events`);
-                      const set = (part: "year" | "earlier" | "team" | "events", field: string) => (value: string) => {
-                        dispatch({ type: "season", index: i, part, value });
-                        touch(field);
-                      };
-                      return (
-                        <li key={s.key} className="nb-hair pt-3 first:border-t-0 first:pt-0">
-                          <div className="flex items-baseline justify-between gap-3">
-                            <p className="nb-slug font-bold text-ink">season {n}</p>
-                            {i > 0 ? (
-                              <button
-                                type="button"
-                                className="nb-btn-ghost nb-btn-sm"
-                                onClick={() => {
-                                  dispatch({ type: "removeSeason", index: i });
-                                  touch(
-                                    ...f.seasons.flatMap((_, j) =>
-                                      ["year", "team", "events"].map((p) => `season-${j + 1}-${p}`)
-                                    )
-                                  );
-                                  // This button goes with its row: focus the row above's year.
-                                  const above = fieldId(`season-${i}-year`);
-                                  window.requestAnimationFrame(() => document.getElementById(above)?.focus());
-                                }}
-                              >
-                                Remove<span className="sr-only"> season {n}</span>
-                              </button>
-                            ) : null}
-                          </div>
-                          <input type="hidden" name="seasonYear" value={s.year === "earlier" ? s.earlier : s.year} />
-                          <div className="mt-2 grid gap-3 sm:grid-cols-[minmax(0,8.5rem)_minmax(0,8.5rem)_minmax(0,1fr)]">
-                            <div className="nb-field content-start">
-                              <label htmlFor={yid} className="nb-label">
-                                Year<span className="sr-only">, season {n}</span>
-                              </label>
-                              <select
-                                id={yid}
-                                value={s.year}
-                                onChange={(e) => set("year", `season-${n}-year`)(e.target.value)}
-                                aria-invalid={yErr ? true : undefined}
-                                aria-describedby={describedBy(yErr && `${yid}-error`)}
-                                className="nb-input nb-select"
-                              >
-                                <option value="">Pick</option>
-                                {years.map((y) => (
-                                  <option key={y} value={y}>
-                                    {y}
-                                  </option>
-                                ))}
-                                <option value="earlier">Earlier</option>
-                              </select>
-                              {s.year === "earlier" ? (
-                                <>
-                                  <label htmlFor={`${yid}-earlier`} className="sr-only">
-                                    Which year, season {n}
-                                  </label>
-                                  <input
-                                    id={`${yid}-earlier`}
-                                    type="number"
-                                    inputMode="numeric"
-                                    min={FIRST_FRC_YEAR}
-                                    max={EARLIEST_LISTED_YEAR - 1}
-                                    placeholder="year"
-                                    value={s.earlier}
-                                    onChange={(e) => set("earlier", `season-${n}-year`)(e.target.value)}
-                                    aria-invalid={yErr ? true : undefined}
-                                    className="nb-input"
-                                  />
-                                </>
+
+                  <fieldset id={fieldId("seasons")} tabIndex={-1} className="field m-0 min-w-0 border-0 p-0">
+                    <legend className="field-label mb-1.5 p-0">Your FRC seasons</legend>
+                    <p id="teach-events-hint" className="hint">
+                      For each season: the year, your team number that year, and the official events you competed
+                      at. Name them the way The Blue Alliance does. Leave out off-season events.
+                    </p>
+                    <FieldError id={fieldId("seasons")} text={serverError("seasons")} />
+                    <ol className="mt-2 flex list-none flex-col gap-3 p-0">
+                      {f.seasons.map((s, i) => {
+                        const n = i + 1;
+                        const yid = fieldId(`season-${n}-year`);
+                        const tid = fieldId(`season-${n}-team`);
+                        const eid = fieldId(`season-${n}-events`);
+                        const yErr = serverError(`season-${n}-year`);
+                        const tErr = serverError(`season-${n}-team`);
+                        const eErr = serverError(`season-${n}-events`);
+                        const set = (part: "year" | "earlier" | "team" | "events", field: string) => (value: string) => {
+                          dispatch({ type: "season", index: i, part, value });
+                          touch(field);
+                        };
+                        return (
+                          <li key={s.key} className="well p-4 sm:p-5">
+                            <div className="flex min-h-11 items-center justify-between gap-3">
+                              <p className="font-medium">Season {n}</p>
+                              {i > 0 ? (
+                                <button
+                                  type="button"
+                                  className="btn btn--ghost btn--sm"
+                                  onClick={() => {
+                                    dispatch({ type: "removeSeason", index: i });
+                                    touch(
+                                      ...f.seasons.flatMap((_, j) =>
+                                        ["year", "team", "events"].map((p) => `season-${j + 1}-${p}`)
+                                      )
+                                    );
+                                    // This button goes with its row: focus the row above's year.
+                                    const above = fieldId(`season-${i}-year`);
+                                    window.requestAnimationFrame(() => document.getElementById(above)?.focus());
+                                  }}
+                                >
+                                  Remove<span className="sr-only"> season {n}</span>
+                                </button>
                               ) : null}
-                              <FieldError id={yid} text={yErr} />
                             </div>
-                            <div className="nb-field content-start">
-                              <label htmlFor={tid} className="nb-label">
-                                Team number<span className="sr-only">, season {n}</span>
-                              </label>
-                              <input
-                                id={tid}
-                                name="seasonTeam"
-                                type="number"
-                                inputMode="numeric"
-                                min={1}
-                                max={L.teamNumberMax}
-                                value={s.team}
-                                onChange={(e) => set("team", `season-${n}-team`)(e.target.value)}
-                                aria-invalid={tErr ? true : undefined}
-                                aria-describedby={describedBy(tErr && `${tid}-error`)}
-                                className="nb-input"
-                              />
-                              <FieldError id={tid} text={tErr} />
+                            <input type="hidden" name="seasonYear" value={s.year === "earlier" ? s.earlier : s.year} />
+                            <div className="mt-2 grid gap-4 sm:grid-cols-[minmax(0,9rem)_minmax(0,9rem)_minmax(0,1fr)]">
+                              <div className="field content-start">
+                                <label htmlFor={yid} className="field-label">
+                                  Year<span className="sr-only">, season {n}</span>
+                                </label>
+                                <select
+                                  id={yid}
+                                  value={s.year}
+                                  onChange={(e) => set("year", `season-${n}-year`)(e.target.value)}
+                                  aria-invalid={yErr ? true : undefined}
+                                  aria-describedby={describedBy(yErr && `${yid}-error`)}
+                                  className="input select"
+                                >
+                                  <option value="">Pick</option>
+                                  {years.map((y) => (
+                                    <option key={y} value={y}>
+                                      {y}
+                                    </option>
+                                  ))}
+                                  <option value="earlier">Earlier</option>
+                                </select>
+                                {s.year === "earlier" ? (
+                                  <>
+                                    <label htmlFor={`${yid}-earlier`} className="sr-only">
+                                      Which year, season {n}
+                                    </label>
+                                    <input
+                                      id={`${yid}-earlier`}
+                                      type="number"
+                                      inputMode="numeric"
+                                      min={FIRST_FRC_YEAR}
+                                      max={EARLIEST_LISTED_YEAR - 1}
+                                      placeholder="year"
+                                      value={s.earlier}
+                                      onChange={(e) => set("earlier", `season-${n}-year`)(e.target.value)}
+                                      aria-invalid={yErr ? true : undefined}
+                                      className="input"
+                                    />
+                                  </>
+                                ) : null}
+                                <FieldError id={yid} text={yErr} />
+                              </div>
+                              <div className="field content-start">
+                                <label htmlFor={tid} className="field-label">
+                                  Team number<span className="sr-only">, season {n}</span>
+                                </label>
+                                <input
+                                  id={tid}
+                                  name="seasonTeam"
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={1}
+                                  max={L.teamNumberMax}
+                                  value={s.team}
+                                  onChange={(e) => set("team", `season-${n}-team`)(e.target.value)}
+                                  aria-invalid={tErr ? true : undefined}
+                                  aria-describedby={describedBy(tErr && `${tid}-error`)}
+                                  className="input"
+                                />
+                                <FieldError id={tid} text={tErr} />
+                              </div>
+                              <div className="field content-start">
+                                <label htmlFor={eid} className="field-label">
+                                  Official events you competed at<span className="sr-only">, season {n}</span>
+                                </label>
+                                <input
+                                  id={eid}
+                                  name="seasonEvents"
+                                  type="text"
+                                  maxLength={L.seasonEventsMax}
+                                  placeholder="regionals, districts, championships, by name"
+                                  value={s.events}
+                                  onChange={(e) => set("events", `season-${n}-events`)(e.target.value)}
+                                  aria-invalid={eErr ? true : undefined}
+                                  aria-describedby={describedBy("teach-events-hint", eErr && `${eid}-error`)}
+                                  className="input"
+                                />
+                                <FieldError id={eid} text={eErr} />
+                              </div>
                             </div>
-                            <div className="nb-field content-start">
-                              <label htmlFor={eid} className="nb-label">
-                                Official events you competed at<span className="sr-only">, season {n}</span>
-                              </label>
-                              <input
-                                id={eid}
-                                name="seasonEvents"
-                                type="text"
-                                maxLength={L.seasonEventsMax}
-                                placeholder="regionals, districts, championships, by name"
-                                value={s.events}
-                                onChange={(e) => set("events", `season-${n}-events`)(e.target.value)}
-                                aria-invalid={eErr ? true : undefined}
-                                aria-describedby={describedBy("teach-events-hint", eErr && `${eid}-error`)}
-                                className="nb-input"
-                              />
-                              <FieldError id={eid} text={eErr} />
-                            </div>
-                          </div>
+                          </li>
+                        );
+                      })}
+                    </ol>
+                    {f.seasons.length < MAX_SEASONS ? (
+                      <div>
+                        <button
+                          type="button"
+                          className="btn btn--line btn--sm mt-1"
+                          onClick={() => dispatch({ type: "addSeason" })}
+                        >
+                          <PlusIcon className="size-4" />
+                          Add another season
+                        </button>
+                      </div>
+                    ) : null}
+                  </fieldset>
+
+                  <fieldset
+                    id={fieldId("frcRoles")}
+                    tabIndex={-1}
+                    className="field m-0 min-w-0 border-0 p-0"
+                    aria-describedby={describedBy(`${fieldId("frcRoles")}-hint`, serverError("frcRoles") && `${fieldId("frcRoles")}-error`)}
+                  >
+                    <legend className="field-label mb-1.5 p-0">What you worked on</legend>
+                    <p id={`${fieldId("frcRoles")}-hint`} className="hint">
+                      Tick everything you did a real share of.
+                    </p>
+                    <ul className="mt-1 grid list-none gap-x-6 p-0 sm:grid-cols-2">
+                      {FRC_ROLES.map((r) => (
+                        <li key={r.id} className="min-w-0">
+                          <label className="choice">
+                            <input
+                              type="checkbox"
+                              name="frcRoles"
+                              value={r.id}
+                              className="check"
+                              checked={f.frcRoles.includes(r.id)}
+                              onChange={(e) => {
+                                dispatch({ type: "toggle", name: "frcRoles", id: r.id, on: e.target.checked });
+                                touch("frcRoles");
+                              }}
+                            />
+                            <span className="min-w-0">{r.label}</span>
+                          </label>
                         </li>
-                      );
-                    })}
-                  </ol>
-                  {f.seasons.length < MAX_SEASONS ? (
-                    <div>
-                      <button
-                        type="button"
-                        className="nb-btn-ghost nb-btn-sm mt-1"
-                        onClick={() => dispatch({ type: "addSeason" })}
-                      >
-                        Add another season
-                      </button>
-                    </div>
-                  ) : null}
+                      ))}
+                    </ul>
+                    <FieldError id={fieldId("frcRoles")} text={serverError("frcRoles")} />
+                  </fieldset>
+
+                  <LongAnswer
+                    name="experience"
+                    value={f.experience}
+                    onChange={text("experience")}
+                    onBlur={() => leave("experience")}
+                    left={left.includes("experience")}
+                    serverError={serverError("experience")}
+                  />
+
+                  <ShortField
+                    name="otherPrograms"
+                    label="Other robotics programs, optional"
+                    hint="FLL, FTC, VEX or anything else. It’s useful background, though it doesn’t count toward the FRC season."
+                    maxLength={L.otherProgramsMax}
+                    value={f.otherPrograms}
+                    onChange={text("otherPrograms")}
+                    error={serverError("otherPrograms")}
+                  />
                 </fieldset>
-
-                <fieldset
-                  id={fieldId("frcRoles")}
-                  tabIndex={-1}
-                  className="nb-field m-0 min-w-0 border-0 p-0"
-                  aria-describedby={describedBy(`${fieldId("frcRoles")}-hint`, serverError("frcRoles") && `${fieldId("frcRoles")}-error`)}
-                >
-                  <legend className="nb-label mb-1.5">What you worked on</legend>
-                  <p id={`${fieldId("frcRoles")}-hint`} className="nb-hint">
-                    Tick everything you did a real share of.
-                  </p>
-                  <ul className="mt-1 grid list-none gap-x-6 p-0 sm:grid-cols-2">
-                    {FRC_ROLES.map((r) => (
-                      <li key={r.id} className="min-w-0">
-                        <label className="flex min-h-[2.5rem] cursor-pointer items-center gap-3 text-[0.95rem] leading-snug">
-                          <input
-                            type="checkbox"
-                            name="frcRoles"
-                            value={r.id}
-                            className="size-4 shrink-0"
-                            checked={f.frcRoles.includes(r.id)}
-                            onChange={(e) => {
-                              dispatch({ type: "toggle", name: "frcRoles", id: r.id, on: e.target.checked });
-                              touch("frcRoles");
-                            }}
-                          />
-                          <span className="min-w-0">{r.label}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                  <FieldError id={fieldId("frcRoles")} text={serverError("frcRoles")} />
-                </fieldset>
-
-                <LongAnswer
-                  name="experience"
-                  value={f.experience}
-                  onChange={text("experience")}
-                  onBlur={() => leave("experience")}
-                  left={left.includes("experience")}
-                  serverError={serverError("experience")}
-                />
-
-                <ShortField
-                  name="otherPrograms"
-                  label="Other robotics programs, optional"
-                  hint="FLL, FTC, VEX or anything else. It’s useful background, though it doesn’t count toward the FRC season."
-                  maxLength={L.otherProgramsMax}
-                  value={f.otherPrograms}
-                  onChange={text("otherPrograms")}
-                  error={serverError("otherPrograms")}
-                />
-              </fieldset>
+              </div>
 
               {/* ── 2. What you'd teach ── */}
-              <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
-                <SectionLegend n={2} title="What you’d teach" />
-                <fieldset
-                  id={fieldId("topicIds")}
-                  tabIndex={-1}
-                  className="nb-field m-0 min-w-0 border-0 p-0"
-                  aria-describedby={describedBy(
-                    `${fieldId("topicIds")}-hint`,
-                    `${fieldId("topicIds")}-count`,
-                    serverError("topicIds") && `${fieldId("topicIds")}-error`
-                  )}
-                >
-                  <legend className="nb-label mb-1.5">Pick 1 to {L.maxTopicIds} LearnFRC modules you could teach</legend>
-                  <p id={`${fieldId("topicIds")}-hint`} className="nb-hint">
-                    Pick what you know well enough to answer questions on, not everything you&rsquo;ve read.
-                  </p>
-                  <p id={`${fieldId("topicIds")}-count`} className="nb-slug">
-                    {f.topicIds.length} of {L.maxTopicIds} picked{full ? ", untick one to pick another" : ""}
-                  </p>
-                  <div className="mt-1">
-                    {groups.map((g) => {
-                      const inGroup = g.modules.filter((m) => f.topicIds.includes(m.id)).length;
-                      return (
-                        <details key={g.department} className="border-t border-dashed border-rule py-1.5">
-                          <summary className="cursor-pointer py-1 text-[0.95rem] font-semibold">
-                            {g.department}
-                            {inGroup ? <span className="nb-slug ml-2">{inGroup} picked</span> : null}
-                          </summary>
-                          <ul className="mt-1 grid list-none gap-x-6 p-0 sm:grid-cols-2">
-                            {g.modules.map((m) => {
-                              const on = f.topicIds.includes(m.id);
-                              return (
-                                <li key={m.id} className="min-w-0">
-                                  <label className="flex min-h-[2.5rem] cursor-pointer items-center gap-3 text-[0.93rem] leading-snug">
-                                    <input
-                                      type="checkbox"
-                                      name="topicIds"
-                                      value={m.id}
-                                      className="size-4 shrink-0"
-                                      checked={on}
-                                      disabled={!on && full}
-                                      onChange={(e) => {
-                                        dispatch({ type: "toggle", name: "topicIds", id: m.id, on: e.target.checked });
-                                        touch("topicIds", "sampleLessonId");
-                                      }}
-                                    />
-                                    <span className="min-w-0">{m.title}</span>
-                                  </label>
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </details>
-                      );
-                    })}
-                  </div>
-                  <FieldError id={fieldId("topicIds")} text={serverError("topicIds")} />
+              <div className={SECTION}>
+                <fieldset className={SECTION_SET}>
+                  <SectionLegend title="What you’d teach" />
+                  <fieldset
+                    id={fieldId("topicIds")}
+                    tabIndex={-1}
+                    className="field m-0 min-w-0 border-0 p-0"
+                    aria-describedby={describedBy(
+                      `${fieldId("topicIds")}-hint`,
+                      `${fieldId("topicIds")}-count`,
+                      serverError("topicIds") && `${fieldId("topicIds")}-error`
+                    )}
+                  >
+                    <legend className="field-label mb-1.5 p-0">Pick 1 to {L.maxTopicIds} LearnFRC modules you could teach</legend>
+                    <p id={`${fieldId("topicIds")}-hint`} className="hint">
+                      Pick what you know well enough to answer questions on, not everything you&rsquo;ve read.
+                    </p>
+                    <p id={`${fieldId("topicIds")}-count`} className="label mt-1 flex items-center gap-2.5 tabular-nums">
+                      <Led on={f.topicIds.length > 0} size="sm" />
+                      {f.topicIds.length} of {L.maxTopicIds} picked{full ? ", untick one to pick another" : ""}
+                    </p>
+                    <div className="mt-3 rounded-m border border-line">
+                      {groups.map((g) => {
+                        const inGroup = g.modules.filter((m) => f.topicIds.includes(m.id)).length;
+                        return (
+                          <details key={g.department} className="group border-t border-line first:border-t-0">
+                            <summary className="disclosure min-h-12 gap-3 px-4 text-[15px] focus-visible:outline-offset-[-3px]">
+                              <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
+                                {g.department}
+                                {inGroup ? (
+                                  <span className="chip chip--go">
+                                    <Led on size="sm" />
+                                    {inGroup} picked
+                                  </span>
+                                ) : null}
+                              </span>
+                              <Caret />
+                            </summary>
+                            <ul className="grid list-none gap-x-6 px-4 pb-3 sm:grid-cols-2">
+                              {g.modules.map((m) => {
+                                const on = f.topicIds.includes(m.id);
+                                return (
+                                  <li key={m.id} className="min-w-0">
+                                    <label className="choice">
+                                      <input
+                                        type="checkbox"
+                                        name="topicIds"
+                                        value={m.id}
+                                        className="check"
+                                        checked={on}
+                                        disabled={!on && full}
+                                        onChange={(e) => {
+                                          dispatch({ type: "toggle", name: "topicIds", id: m.id, on: e.target.checked });
+                                          touch("topicIds", "sampleLessonId");
+                                        }}
+                                      />
+                                      <span className="min-w-0">{m.title}</span>
+                                    </label>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </details>
+                        );
+                      })}
+                    </div>
+                    <FieldError id={fieldId("topicIds")} text={serverError("topicIds")} />
+                  </fieldset>
                 </fieldset>
-              </fieldset>
+              </div>
 
               {/* ── 3. Teach one lesson ── */}
-              <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
-                <SectionLegend n={3} title="Teach one lesson" />
-                <div className="nb-field">
-                  <label htmlFor={fieldId("sampleLessonId")} className="nb-label">
-                    The lesson you&rsquo;d teach
-                  </label>
-                  <select
-                    id={fieldId("sampleLessonId")}
-                    name="sampleLessonId"
-                    value={f.sampleLessonId}
-                    disabled={pickedModules.length === 0}
-                    onChange={(e) => {
-                      dispatch({ type: "text", name: "sampleLessonId", value: e.target.value });
-                      touch("sampleLessonId");
-                    }}
-                    aria-invalid={serverError("sampleLessonId") ? true : undefined}
-                    aria-describedby={describedBy(
-                      `${fieldId("sampleLessonId")}-hint`,
-                      serverError("sampleLessonId") && `${fieldId("sampleLessonId")}-error`
-                    )}
-                    className="nb-input nb-select"
-                  >
-                    <option value="">{pickedModules.length ? "Pick a lesson" : "Pick a module above first"}</option>
-                    {pickedModules.map((m) => (
-                      <optgroup key={m.id} label={m.title}>
-                        {m.lessons.map((l) => (
-                          <option key={l.id} value={l.id}>
-                            {l.title}
-                          </option>
-                        ))}
-                      </optgroup>
-                    ))}
-                  </select>
-                  <p id={`${fieldId("sampleLessonId")}-hint`} className="nb-hint">
-                    One lesson from a module you picked. The next two answers are about this lesson.
-                  </p>
-                  <FieldError id={fieldId("sampleLessonId")} text={serverError("sampleLessonId")} />
-                </div>
+              <div className={SECTION}>
+                <fieldset className={SECTION_SET}>
+                  <SectionLegend title="Teach one lesson" />
+                  <div className="field">
+                    <label htmlFor={fieldId("sampleLessonId")} className="field-label">
+                      The lesson you&rsquo;d teach
+                    </label>
+                    <select
+                      id={fieldId("sampleLessonId")}
+                      name="sampleLessonId"
+                      value={f.sampleLessonId}
+                      disabled={pickedModules.length === 0}
+                      onChange={(e) => {
+                        dispatch({ type: "text", name: "sampleLessonId", value: e.target.value });
+                        touch("sampleLessonId");
+                      }}
+                      aria-invalid={serverError("sampleLessonId") ? true : undefined}
+                      aria-describedby={describedBy(
+                        `${fieldId("sampleLessonId")}-hint`,
+                        serverError("sampleLessonId") && `${fieldId("sampleLessonId")}-error`
+                      )}
+                      className="input select"
+                    >
+                      <option value="">{pickedModules.length ? "Pick a lesson" : "Pick a module above first"}</option>
+                      {pickedModules.map((m) => (
+                        <optgroup key={m.id} label={m.title}>
+                          {m.lessons.map((l) => (
+                            <option key={l.id} value={l.id}>
+                              {l.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <p id={`${fieldId("sampleLessonId")}-hint`} className="hint">
+                      One lesson from a module you picked. The next two answers are about this lesson.
+                    </p>
+                    <FieldError id={fieldId("sampleLessonId")} text={serverError("sampleLessonId")} />
+                  </div>
 
-                <LongAnswer
-                  name="teachingSample"
-                  value={f.teachingSample}
-                  onChange={text("teachingSample")}
-                  onBlur={() => leave("teachingSample")}
-                  left={left.includes("teachingSample")}
-                  serverError={serverError("teachingSample")}
-                />
-                <LongAnswer
-                  name="samplePlan"
-                  value={f.samplePlan}
-                  onChange={text("samplePlan")}
-                  onBlur={() => leave("samplePlan")}
-                  left={left.includes("samplePlan")}
-                  serverError={serverError("samplePlan")}
-                />
-              </fieldset>
+                  <LongAnswer
+                    name="teachingSample"
+                    value={f.teachingSample}
+                    onChange={text("teachingSample")}
+                    onBlur={() => leave("teachingSample")}
+                    left={left.includes("teachingSample")}
+                    serverError={serverError("teachingSample")}
+                  />
+                  <LongAnswer
+                    name="samplePlan"
+                    value={f.samplePlan}
+                    onChange={text("samplePlan")}
+                    onBlur={() => leave("samplePlan")}
+                    left={left.includes("samplePlan")}
+                    serverError={serverError("samplePlan")}
+                  />
+                </fieldset>
+              </div>
 
               {/* ── 4. Two situations ── */}
-              <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
-                <SectionLegend n={4} title="Two situations" />
-                <div className="nb-note max-w-[70ch]">
-                  <p className="nb-slug">the teacher code</p>
-                  <div className="nb-prose mt-2.5">
-                    <ul>
+              <div className={SECTION}>
+                <fieldset className={SECTION_SET}>
+                  <SectionLegend title="Two situations" />
+                  <div className="well">
+                    <p className="font-medium">The teacher code</p>
+                    <ul className="prose mt-2.5 text-[15px]">
                       {TEACHER_CODE.map((rule) => (
                         <li key={rule}>{rule}</li>
                       ))}
                     </ul>
                   </div>
-                </div>
-                <p className="max-w-[64ch] text-[0.97rem] leading-relaxed">
-                  There&rsquo;s no single right answer. Tell us what you&rsquo;d actually do and say.
-                </p>
-                <LongAnswer
-                  name="scenarioSafety"
-                  value={f.scenarioSafety}
-                  onChange={text("scenarioSafety")}
-                  onBlur={() => leave("scenarioSafety")}
-                  left={left.includes("scenarioSafety")}
-                  serverError={serverError("scenarioSafety")}
-                />
-                <LongAnswer
-                  name="scenarioTeaching"
-                  value={f.scenarioTeaching}
-                  onChange={text("scenarioTeaching")}
-                  onBlur={() => leave("scenarioTeaching")}
-                  left={left.includes("scenarioTeaching")}
-                  serverError={serverError("scenarioTeaching")}
-                />
-              </fieldset>
+                  <p className="max-w-[64ch] text-[16px] leading-[1.6]">
+                    There&rsquo;s no single right answer. Tell us what you&rsquo;d actually do and say.
+                  </p>
+                  <LongAnswer
+                    name="scenarioSafety"
+                    value={f.scenarioSafety}
+                    onChange={text("scenarioSafety")}
+                    onBlur={() => leave("scenarioSafety")}
+                    left={left.includes("scenarioSafety")}
+                    serverError={serverError("scenarioSafety")}
+                  />
+                  <LongAnswer
+                    name="scenarioTeaching"
+                    value={f.scenarioTeaching}
+                    onChange={text("scenarioTeaching")}
+                    onBlur={() => leave("scenarioTeaching")}
+                    left={left.includes("scenarioTeaching")}
+                    serverError={serverError("scenarioTeaching")}
+                  />
+                </fieldset>
+              </div>
 
               {/* ── 5. Why, when, and sign it ── */}
-              <fieldset className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0">
-                <SectionLegend n={5} title="Why, when, and sign it" />
-                <LongAnswer
-                  name="motivation"
-                  value={f.motivation}
-                  onChange={text("motivation")}
-                  onBlur={() => leave("motivation")}
-                  left={left.includes("motivation")}
-                  serverError={serverError("motivation")}
-                />
-
-                <fieldset
-                  id={fieldId("teachOften")}
-                  tabIndex={-1}
-                  className="nb-field m-0 min-w-0 border-0 p-0"
-                  aria-describedby={describedBy(
-                    `${fieldId("teachOften")}-hint`,
-                    serverError("teachOften") && `${fieldId("teachOften")}-error`
-                  )}
-                >
-                  <legend className="nb-label mb-1.5">About how often could you teach?</legend>
-                  <p id={`${fieldId("teachOften")}-hint`} className="nb-hint">
-                    You pick your own class times. This just helps us plan.
-                  </p>
-                  <div className="mt-1 flex flex-col">
-                    {TEACH_OFTEN.map((t) => (
-                      <label key={t.id} className="flex min-h-[2.5rem] cursor-pointer items-center gap-3 text-[0.95rem]">
-                        <input
-                          type="radio"
-                          name="teachOften"
-                          value={t.id}
-                          className="size-4 shrink-0"
-                          checked={f.teachOften === t.id}
-                          onChange={() => {
-                            dispatch({ type: "text", name: "teachOften", value: t.id });
-                            touch("teachOften");
-                          }}
-                        />
-                        {t.label}
-                      </label>
-                    ))}
-                  </div>
-                  <FieldError id={fieldId("teachOften")} text={serverError("teachOften")} />
-                </fieldset>
-
-                <ShortField
-                  name="availability"
-                  label="When you’re usually free, optional"
-                  placeholder="weekday evenings, Pacific time"
-                  maxLength={L.availabilityMax}
-                  value={f.availability}
-                  onChange={text("availability")}
-                  error={serverError("availability")}
-                />
-
-                <div className="flex flex-col gap-2">
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <ShortField
-                      name="referenceName"
-                      label="A mentor or coach on your team, optional"
-                      maxLength={L.referenceNameMax}
-                      value={f.referenceName}
-                      onChange={text("referenceName")}
-                      error={serverError("referenceName")}
-                      hintId="teach-reference-hint"
-                    />
-                    <ShortField
-                      name="referenceEmail"
-                      type="email"
-                      label="Their email, optional"
-                      maxLength={L.referenceEmailMax}
-                      value={f.referenceEmail}
-                      onChange={text("referenceEmail")}
-                      error={serverError("referenceEmail")}
-                      hintId="teach-reference-hint"
-                    />
-                  </div>
-                  <p id="teach-reference-hint" className="nb-hint max-w-[70ch]">
-                    An adult on your FRC team, not a parent. It helps if your seasons are hard to check. We&rsquo;d
-                    only email them if we can&rsquo;t confirm your seasons from event results, and only to ask
-                    whether you were on the team. Students never see this.
-                  </p>
-                </div>
-
-                <ShortField
-                  name="legalName"
-                  label="Name as your school knows it"
-                  hint="This goes on your hours letters, and you can’t change it yourself later. Students never see it. They see your username."
-                  maxLength={L.legalNameMax}
-                  value={f.legalName}
-                  onChange={text("legalName")}
-                  error={serverError("legalName")}
-                  autoComplete="name"
-                />
-
-                <div className="nb-field">
-                  <label htmlFor={fieldId("codeQuestions")} className="nb-label">
-                    Anything in the teacher code you&rsquo;d find hard to follow, or a question about it? Optional
-                  </label>
-                  <textarea
-                    id={fieldId("codeQuestions")}
-                    name="codeQuestions"
-                    rows={3}
-                    maxLength={L.codeQuestionsMax}
-                    value={f.codeQuestions}
-                    onChange={(e) => text("codeQuestions")(e.target.value)}
-                    aria-invalid={serverError("codeQuestions") ? true : undefined}
-                    aria-describedby={describedBy(
-                      `${fieldId("codeQuestions")}-hint`,
-                      serverError("codeQuestions") && `${fieldId("codeQuestions")}-error`
-                    )}
-                    className="nb-input min-h-[5.5rem]"
+              <div className={SECTION}>
+                <fieldset className={SECTION_SET}>
+                  <SectionLegend title="Why, when, and sign it" />
+                  <LongAnswer
+                    name="motivation"
+                    value={f.motivation}
+                    onChange={text("motivation")}
+                    onBlur={() => leave("motivation")}
+                    left={left.includes("motivation")}
+                    serverError={serverError("motivation")}
                   />
-                  <p id={`${fieldId("codeQuestions")}-hint`} className="nb-hint">
-                    Asking won&rsquo;t count against you.
-                  </p>
-                  <FieldError id={fieldId("codeQuestions")} text={serverError("codeQuestions")} />
-                </div>
 
-                <div className="nb-field">
-                  <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3 text-[0.97rem] font-semibold">
-                    <input
-                      id={fieldId("code")}
-                      type="checkbox"
-                      name="code"
-                      value={codeVersion}
-                      className="size-4 shrink-0"
-                      checked={f.code}
-                      onChange={(e) => {
-                        dispatch({ type: "box", name: "code", value: e.target.checked });
-                        touch("code");
-                      }}
-                      aria-invalid={serverError("code") ? true : undefined}
-                      aria-describedby={describedBy(serverError("code") && `${fieldId("code")}-error`)}
-                    />
-                    I&rsquo;ve read the teacher code and agree to it.
-                  </label>
-                  <FieldError id={fieldId("code")} text={serverError("code")} />
-                </div>
+                  <fieldset
+                    id={fieldId("teachOften")}
+                    tabIndex={-1}
+                    className="field m-0 min-w-0 border-0 p-0"
+                    aria-describedby={describedBy(
+                      `${fieldId("teachOften")}-hint`,
+                      serverError("teachOften") && `${fieldId("teachOften")}-error`
+                    )}
+                  >
+                    <legend className="field-label mb-1.5 p-0">About how often could you teach?</legend>
+                    <p id={`${fieldId("teachOften")}-hint`} className="hint">
+                      You pick your own class times. This just helps us plan.
+                    </p>
+                    <div className="mt-1 flex flex-col">
+                      {TEACH_OFTEN.map((t) => (
+                        <label key={t.id} className="choice">
+                          <input
+                            type="radio"
+                            name="teachOften"
+                            value={t.id}
+                            className="check"
+                            checked={f.teachOften === t.id}
+                            onChange={() => {
+                              dispatch({ type: "text", name: "teachOften", value: t.id });
+                              touch("teachOften");
+                            }}
+                          />
+                          {t.label}
+                        </label>
+                      ))}
+                    </div>
+                    <FieldError id={fieldId("teachOften")} text={serverError("teachOften")} />
+                  </fieldset>
 
-                <div className="nb-field">
-                  <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3 text-[0.97rem] font-semibold">
-                    <input
-                      id={fieldId("ownWords")}
-                      type="checkbox"
-                      name="ownWords"
-                      value="yes"
-                      className="size-4 shrink-0"
-                      checked={f.ownWords}
-                      onChange={(e) => {
-                        dispatch({ type: "box", name: "ownWords", value: e.target.checked });
-                        touch("ownWords");
-                      }}
-                      aria-invalid={serverError("ownWords") ? true : undefined}
+                  <ShortField
+                    name="availability"
+                    label="When you’re usually free, optional"
+                    placeholder="weekday evenings, Pacific time"
+                    maxLength={L.availabilityMax}
+                    value={f.availability}
+                    onChange={text("availability")}
+                    error={serverError("availability")}
+                  />
+
+                  <div className="flex flex-col gap-2">
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <ShortField
+                        name="referenceName"
+                        label="A mentor or coach on your team, optional"
+                        maxLength={L.referenceNameMax}
+                        value={f.referenceName}
+                        onChange={text("referenceName")}
+                        error={serverError("referenceName")}
+                        hintId="teach-reference-hint"
+                      />
+                      <ShortField
+                        name="referenceEmail"
+                        type="email"
+                        label="Their email, optional"
+                        maxLength={L.referenceEmailMax}
+                        value={f.referenceEmail}
+                        onChange={text("referenceEmail")}
+                        error={serverError("referenceEmail")}
+                        hintId="teach-reference-hint"
+                      />
+                    </div>
+                    <p id="teach-reference-hint" className="hint max-w-[70ch]">
+                      An adult on your FRC team, not a parent. It helps if your seasons are hard to check. We&rsquo;d
+                      only email them if we can&rsquo;t confirm your seasons from event results, and only to ask
+                      whether you were on the team. Students never see this.
+                    </p>
+                  </div>
+
+                  <ShortField
+                    name="legalName"
+                    label="Name as your school knows it"
+                    hint="This goes on your hours letters, and you can’t change it yourself later. Students never see it. They see your username."
+                    maxLength={L.legalNameMax}
+                    value={f.legalName}
+                    onChange={text("legalName")}
+                    error={serverError("legalName")}
+                    autoComplete="name"
+                  />
+
+                  <div className="field">
+                    <label htmlFor={fieldId("codeQuestions")} className="field-label">
+                      Anything in the teacher code you&rsquo;d find hard to follow, or a question about it? Optional
+                    </label>
+                    <textarea
+                      id={fieldId("codeQuestions")}
+                      name="codeQuestions"
+                      rows={3}
+                      maxLength={L.codeQuestionsMax}
+                      value={f.codeQuestions}
+                      onChange={(e) => text("codeQuestions")(e.target.value)}
+                      aria-invalid={serverError("codeQuestions") ? true : undefined}
                       aria-describedby={describedBy(
-                        `${fieldId("ownWords")}-hint`,
-                        serverError("ownWords") && `${fieldId("ownWords")}-error`
+                        `${fieldId("codeQuestions")}-hint`,
+                        serverError("codeQuestions") && `${fieldId("codeQuestions")}-error`
                       )}
+                      className="input min-h-[5.5rem]"
                     />
-                    I wrote these answers myself.
-                  </label>
-                  <p id={`${fieldId("ownWords")}-hint`} className="nb-hint max-w-[70ch]">
-                    Checking facts in lessons or the docs is fine. We don&rsquo;t run AI detectors. We read for how
-                    you explain things.
-                  </p>
-                  <FieldError id={fieldId("ownWords")} text={serverError("ownWords")} />
-                </div>
-              </fieldset>
+                    <p id={`${fieldId("codeQuestions")}-hint`} className="hint">
+                      Asking won&rsquo;t count against you.
+                    </p>
+                    <FieldError id={fieldId("codeQuestions")} text={serverError("codeQuestions")} />
+                  </div>
 
-              <div className="flex flex-col gap-3 border-t-2 border-ink pt-5">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="submit" className="nb-btn" disabled={isPending} aria-busy={isPending}>
+                  <div className="field border-t border-line pt-6">
+                    <label className="choice font-medium">
+                      <input
+                        id={fieldId("code")}
+                        type="checkbox"
+                        name="code"
+                        value={codeVersion}
+                        className="check"
+                        checked={f.code}
+                        onChange={(e) => {
+                          dispatch({ type: "box", name: "code", value: e.target.checked });
+                          touch("code");
+                        }}
+                        aria-invalid={serverError("code") ? true : undefined}
+                        aria-describedby={describedBy(serverError("code") && `${fieldId("code")}-error`)}
+                      />
+                      I&rsquo;ve read the teacher code and agree to it.
+                    </label>
+                    <FieldError id={fieldId("code")} text={serverError("code")} />
+                  </div>
+
+                  <div className="field -mt-4">
+                    <label className="choice font-medium">
+                      <input
+                        id={fieldId("ownWords")}
+                        type="checkbox"
+                        name="ownWords"
+                        value="yes"
+                        className="check"
+                        checked={f.ownWords}
+                        onChange={(e) => {
+                          dispatch({ type: "box", name: "ownWords", value: e.target.checked });
+                          touch("ownWords");
+                        }}
+                        aria-invalid={serverError("ownWords") ? true : undefined}
+                        aria-describedby={describedBy(
+                          `${fieldId("ownWords")}-hint`,
+                          serverError("ownWords") && `${fieldId("ownWords")}-error`
+                        )}
+                      />
+                      I wrote these answers myself.
+                    </label>
+                    <p id={`${fieldId("ownWords")}-hint`} className="hint max-w-[70ch] pl-[34px]">
+                      Checking facts in lessons or the docs is fine. We don&rsquo;t run AI detectors. We read for how
+                      you explain things.
+                    </p>
+                    <FieldError id={fieldId("ownWords")} text={serverError("ownWords")} />
+                  </div>
+                </fieldset>
+              </div>
+
+              <div className="flex flex-col gap-4 pt-4">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <button type="submit" className="btn btn--go btn--lg" disabled={isPending} aria-busy={isPending}>
                     {isPending ? "Sending" : again ? "Send it again" : "Send the application"}
+                    {isPending ? null : <Arrow />}
                   </button>
-                  <span className="nb-hint">You&rsquo;ll get an email when it&rsquo;s decided.</span>
+                  <span className="small">You&rsquo;ll get an email when it&rsquo;s decided.</span>
                 </div>
-                <p className="nb-hint max-w-[62ch]">
+                <p className="small max-w-[62ch]">
                   We keep it 180 days if it&rsquo;s turned down or withdrawn, and while your account exists if
                   it&rsquo;s accepted. A reference&rsquo;s name and email are deleted once it&rsquo;s decided or
                   withdrawn.
                 </p>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  {form.saved ? <span className="nb-slug">Saved on this device.</span> : null}
-                  <button type="button" className="nb-btn-ghost nb-btn-sm" onClick={clearDraft} {...clearScope}>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
+                  {form.saved ? (
+                    <span className="label flex items-center gap-2.5">
+                      <Led on size="sm" />
+                      Saved on this device.
+                    </span>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={clearArmed ? "btn btn--danger btn--sm" : "btn btn--ghost btn--sm"}
+                    onClick={clearDraft}
+                    {...clearScope}
+                  >
                     {clearArmed ? "Press again to clear" : "Clear draft"}
                   </button>
-                  <span role="status" className="nb-slug">
+                  <span role="status" className="label">
                     {form.cleared ? "Draft cleared." : ""}
                   </span>
                 </div>

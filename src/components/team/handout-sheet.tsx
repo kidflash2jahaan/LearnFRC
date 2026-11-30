@@ -16,13 +16,11 @@ import { teamInviteUrl, teamInviteDisplayUrl } from "./invite-link";
  * signup form and whoever scanned still makes their own account. That is also
  * why the sheet has no "expires on" line and never needs reprinting.
  *
- * WHY IT IS WHITE AND NOT CARD STOCK. Every other surface on this site is the
- * binder's `--card`, but this one is going through a printer, and a printer
- * throws background colour away by default. Drawing it on white means what you
- * see is what comes out, and it means nothing on the sheet depends on a fill
- * surviving: the step numerals are ruled boxes with ink numbers rather than
- * white numerals knocked out of a filled circle, which is the version that
- * prints blank when a browser strips backgrounds.
+ * WHITE, WITH 1PX LINES. A printer throws background colour away by default,
+ * so nothing on the sheet depends on a fill surviving: the step numerals are
+ * ink numbers in outlined squares, not white numerals knocked out of a filled
+ * disc. The only fill is the green FRC box in the wordmark, and the page opts
+ * #sheet back into exact colour for it.
  *
  * THE "WHAT YOUR TEAMMATES WILL SEE" NOTE IS NOT DECORATION. Readers are
  * minors and half of them will never open Settings. The sheet states, on
@@ -51,24 +49,20 @@ export function HandoutSheet({
   return (
     <div
       id="sheet"
-      className="nb-box bg-white p-[clamp(1.4rem,4vw,2.6rem)] print:p-8"
+      className="rounded-l border border-line bg-white p-[clamp(24px,4vw,44px)] text-ink print:border-0 print:p-8"
     >
       {/* Masthead */}
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-[clamp(1rem,2.2vw,1.4rem)]">
-        <span className="nb-brand text-[1.35rem]">
-          learn<b>FRC</b>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line pb-5">
+        <span className="wordmark text-[24px]">
+          <span className="wordmark__learn">learn</span>
+          <span className="wordmark__frc">FRC</span>
         </span>
-        <span className="nb-slug">
-          {teamNumber ? `team / ${teamNumber}` : "free for every team"}
-        </span>
+        <span className="label">{teamNumber ? `Team ${teamNumber}` : "Free for every team"}</span>
       </div>
 
-      <div className="nb-rule pt-[clamp(1.2rem,2.6vw,1.8rem)]">
-        <h1 className="text-[clamp(1.9rem,1.3rem+2.4vw,2.9rem)]">
-          {teamLine} is on LearnFRC
-        </h1>
-
-        <p className="mt-3 max-w-[62ch] text-[0.98rem] leading-relaxed text-graphite">
+      <div className="pt-7">
+        <h1 className="h2">{teamLine} is on LearnFRC</h1>
+        <p className="mt-4 max-w-[62ch] text-[16px] leading-[1.6] text-muted">
           Free lessons for every seat on the team: mechanical, electrical, CAD,
           programming, controls, scouting, strategy, safety, business and
           outreach. No cost, no trial, no card. Take the subteam you actually
@@ -81,11 +75,11 @@ export function HandoutSheet({
           against, and this layout stacking on paper would push the sheet onto
           a second page, which is the one thing a one-page handout must not
           do. */}
-      <div className="mt-[clamp(1.4rem,3vw,2.2rem)] grid gap-[clamp(1.4rem,3vw,2.4rem)] sm:grid-cols-[minmax(0,12rem)_1fr] print:grid-cols-[minmax(0,11rem)_1fr] print:gap-7">
+      <div className="mt-9 grid gap-9 sm:grid-cols-[minmax(0,12rem)_1fr] print:grid-cols-[minmax(0,11rem)_1fr] print:gap-7">
         <div>
           {/* The code sits on its own white plate. That plate is the scanner's
               quiet zone, not a decoration, which is why nothing tints it. */}
-          <div className="border-2 border-ink bg-white p-2">
+          <div className="rounded-m border border-line bg-white p-2.5">
             {/* Same encoder and same component as the on-screen invite panel:
                 one QR implementation in this codebase, not two. */}
             <InviteQr
@@ -94,11 +88,11 @@ export function HandoutSheet({
               title={`QR code linking to ${shownUrl}`}
             />
           </div>
-          <p className="nb-slug mt-3">or type this in</p>
-          <p className="nb-slug mt-1 break-all font-bold text-ink">{shownUrl}</p>
+          <p className="label mt-4">Or type this in</p>
+          <p className="mt-1 break-all text-[15px] font-medium">{shownUrl}</p>
         </div>
 
-        <ol className="flex flex-col gap-[clamp(1rem,2.2vw,1.4rem)]">
+        <ol className="flex flex-col gap-6">
           <Step
             n={1}
             title="Scan the code"
@@ -118,12 +112,12 @@ export function HandoutSheet({
       </div>
 
       {/* What sharing actually means, stated on paper, before anyone scans. */}
-      <div className="nb-note mt-[clamp(1.4rem,3vw,2.2rem)] bg-white">
-        <p className="nb-slug">what your teammates will see</p>
-        <p className="mt-2 text-[0.9rem] leading-relaxed text-graphite">
+      <div className="mt-9 rounded-m border border-line p-5">
+        <p className="text-[15px] font-medium">What your teammates will see</p>
+        <p className="mt-2 text-[14px] leading-[1.6] text-muted">
           Everyone who signs up with the same team number shares one team
           sheet. On it, your teammates can see{" "}
-          <b className="font-bold text-ink">
+          <b className="font-semibold text-ink">
             your username, which lessons you have finished and
             when you were last active
           </b>
@@ -134,36 +128,31 @@ export function HandoutSheet({
       </div>
 
       {/* Footer */}
-      <div className="nb-rule mt-[clamp(1.2rem,2.6vw,1.8rem)] flex flex-wrap items-center justify-between gap-x-6 gap-y-1 pt-[clamp(0.8rem,1.8vw,1.1rem)]">
-        <span className="nb-slug">free forever / no card / every subteam</span>
-        <span className="nb-slug">learnfrc.com</span>
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-line pt-4">
+        <span className="label">Free for good, no card, every subteam</span>
+        <span className="label">learnfrc.com</span>
       </div>
     </div>
   );
 }
 
 /**
- * One numbered step. The numeral is ruled, not filled: a white numeral knocked
- * out of a solid disc is the single most common thing to vanish when a browser
- * strips backgrounds for print, and a handout whose steps are unnumbered is a
- * handout nobody can follow.
+ * One numbered step. The numeral is outlined, not filled: a white numeral
+ * knocked out of a solid disc is the single most common thing to vanish when
+ * a browser strips backgrounds for print.
  */
 function Step({ n, title, body }: { n: number; title: string; body: string }) {
   return (
-    <li className="flex gap-3.5">
+    <li className="flex gap-4">
       <span
-        className="nb-box-sm flex h-8 w-8 shrink-0 items-center justify-center bg-white"
+        className="num flex h-9 w-9 shrink-0 items-center justify-center rounded-s border border-line-strong text-[17px]"
         aria-hidden="true"
       >
-        <span className="nb-slug font-bold text-ink">{n}</span>
+        {n}
       </span>
       <span className="min-w-0">
-        <span className="block text-[1.05rem] font-extrabold leading-snug tracking-[-0.02em]">
-          {title}
-        </span>
-        <span className="mt-1 block text-[0.9rem] leading-relaxed text-graphite">
-          {body}
-        </span>
+        <span className="h4 block">{title}</span>
+        <span className="mt-1 block text-[15px] leading-[1.55] text-muted">{body}</span>
       </span>
     </li>
   );

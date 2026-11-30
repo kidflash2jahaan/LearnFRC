@@ -7,7 +7,8 @@ import { SIGNED_IN_HOME } from "@/lib/signed-in-routes";
 import { useViewerSignedIn } from "@/lib/signed-in-viewer";
 
 /**
- * The route-level error boundary: a correction stamped into the binder.
+ * The route-level error boundary: a plain card that says what happened and
+ * gives two ways forward.
  *
  * `unstable_retry` rather than `reset`, per this fork's error.js reference:
  * `reset` only clears the boundary's state and re-renders the same children,
@@ -38,7 +39,7 @@ export default function Error({
       ? { href: "/guides", label: "Go to the guides" }
       : signedIn
         ? { href: SIGNED_IN_HOME, label: "Go to your dashboard" }
-        : { href: "/", label: "Back to the front page" };
+        : { href: "/", label: "Go to the home page" };
 
   React.useEffect(() => {
     console.error(error);
@@ -60,32 +61,29 @@ export default function Error({
   }, [error]);
 
   return (
-    <div className="nb-wrap flex min-h-[70svh] items-center py-[clamp(2.5rem,6vw,4.5rem)]">
-      <div className="nb-box nb-tilt-3 w-full max-w-lg p-[clamp(1.4rem,3vw,2.2rem)]">
-        <span className="nb-tape -top-3 left-[26%] rotate-[-3deg]" aria-hidden="true" />
+    <div className="wrap page flex min-h-[70svh] items-center">
+      <div className="card w-full max-w-xl">
+        <h1 className="h2">Something on this page broke</h1>
 
-        <p className="nb-marker">error / this page did not render</p>
-
-        <h1 className="text-[clamp(1.8rem,1.2rem+2vw,2.6rem)]">
-          Something on this page threw.
-        </h1>
-
-        <p className="nb-sub mt-4">
-          The rest of the site is fine. Try the page again, and if it keeps
-          failing, the code below is what identifies it in the server log.
+        <p className="mt-4 text-[17px] leading-[1.55] text-[var(--muted)]">
+          The rest of the site is fine. Try the page again, and if it keeps failing, the code
+          below is what identifies it in the server log.
         </p>
 
         {error.digest && (
-          <p className="nb-slug mt-5 border-t border-dashed border-rule pt-4">
-            digest / <span className="font-bold text-ink">{error.digest}</span>
+          <p className="small mt-5 border-t border-[var(--line)] pt-4">
+            Error code{" "}
+            <code className="rounded-md bg-[var(--sunk)] px-1.5 py-0.5 text-[13px] text-[var(--ink)]">
+              {error.digest}
+            </code>
           </p>
         )}
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" className="nb-btn" onClick={() => unstable_retry()}>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <button type="button" className="btn btn--go" onClick={() => unstable_retry()}>
             Try again
           </button>
-          <Link href={out.href} className="nb-btn-ghost">
+          <Link href={out.href} className="btn btn--line">
             {out.label}
           </Link>
         </div>

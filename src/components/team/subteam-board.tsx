@@ -1,5 +1,8 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
+import { Led } from "@/components/ui/led";
+import { Arrow } from "@/components/ui/icons";
 import { subteamLabel } from "@/components/team/subteam-label";
 import { clampPct } from "@/lib/utils";
 
@@ -21,28 +24,27 @@ export type SubteamRow = {
   }[];
 };
 
+/** The drawn underline on a row's title, triggered by the whole row's hover. */
+const DRAW =
+  "bg-[linear-gradient(currentColor,currentColor)] bg-no-repeat bg-size-[0%_1.5px] bg-position-[right_100%] pb-0.5 transition-[background-size] duration-[var(--m-out)] ease-pit group-hover:bg-size-[100%_1.5px] group-hover:bg-position-[left_100%] group-focus-visible:bg-size-[100%_1.5px] group-focus-visible:bg-position-[left_100%]";
+
 /**
- * THE SIGN-OUT SHEET: the point of the whole /teams page.
+ * The subteam sheet: the point of the whole /teams page.
  *
  * Every pit has a board with the subteams down one side and names written
- * against them, and the useful thing about that board is never the names: it is
- * the lines with nothing next to them. This catalog is split into departments
- * and an FRC team is split into subteams, one for one, so the board can be
- * drawn for real. Eleven ruled lines, who from your team signed each one, and
- * how far the team has got through it.
+ * against them, and the useful thing about that board is the lines with
+ * nothing next to them. The catalog is split into departments and an FRC
+ * team into subteams, one for one, so the board is drawn for real: one row
+ * per subteam, who from your team is on it, and how far the team has got.
  *
- * IT IS A SHEET, NOT A GRID OF CARDS. Eleven cards make you read eleven objects
- * and compare them; eleven ruled lines make the empty ones fall out of the page
- * in one pass, which is the entire job. Nothing here is coloured per subteam
- * either: a subteam is its name and its mono slug, and the only accent on the
- * sheet is the ink in the meters.
+ * Rows, not a grid of cards, so the open ones fall out of the page in one
+ * pass. A subteam with somebody on it has its light on; an open one is off.
  *
- * Server Component. The hover slide is `.nb-row`, which is CSS, so this ships
- * no JavaScript at all.
+ * Server Component, no client JavaScript.
  */
 export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
   return (
-    <ul className="nb-list" aria-label="Subteam coverage across your team">
+    <ul className="border-t border-line" aria-label="Subteam coverage across your team">
       {rows.map((row) => {
         const pct =
           row.lessonCount > 0
@@ -71,31 +73,30 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
           <li key={row.slug}>
             <Link
               href={`/guides/${row.slug}`}
-              className="nb-row"
+              className="nudge group grid min-h-[76px] grid-cols-[12px_minmax(0,1fr)_18px] items-center gap-x-4 gap-y-3 border-b border-line py-4 text-[var(--text)] no-underline transition-colors duration-[var(--m-out)] hover:bg-sunk/40 sm:grid-cols-[12px_minmax(0,1fr)_minmax(0,9rem)_10rem_18px] sm:gap-x-6"
               aria-label={
                 gap
                   ? `${label}, nobody on your team has started it, 0 of ${row.lessonCount} lessons`
                   : `${label}, your team has finished ${row.teamCompleted} of ${row.lessonCount} lessons`
               }
             >
-              {/* who the line is for */}
-              <span className="min-w-0">
-                <span className="nb-slug block truncate">sub / {row.slug}</span>
-                <h3 className="mt-1">{label}</h3>
-              </span>
+              <Led on={!gap} />
 
-              {/* who signed it */}
-              <span className="flex min-w-0 items-center self-center">
+              {/* who the line is for */}
+              <h3 className="h4 min-w-0 truncate">
+                <span className={DRAW}>{label}</span>
+              </h3>
+
+              {/* who is on it */}
+              <span className="col-start-2 row-start-2 flex min-w-0 items-center sm:col-start-auto sm:row-start-auto">
                 {gap ? (
-                  <span className="nb-tag border-dashed text-graphite">
-                    nobody yet
-                  </span>
+                  <span className="text-[14px] text-muted">Nobody yet</span>
                 ) : (
                   <>
                     {shown.map((m, mi) => (
                       <span
                         key={m.userId}
-                        className="relative -ml-2 first:ml-0"
+                        className="relative -ml-2 rounded-full first:ml-0"
                         style={{ zIndex: shown.length - mi }}
                         title={`${m.name}, ${m.completed} ${m.completed === 1 ? "lesson" : "lessons"}`}
                       >
@@ -104,13 +105,13 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
                           seed={m.userId}
                           // Spotting yourself in a fifteen-person stack matters
                           // more than the stack looking uniform, so your own
-                          // mark is the one ringed in blue.
-                          className={`h-8 w-8 text-[0.62rem] ${m.isYou ? "border-blue" : ""}`}
+                          // mark is the one ringed in green.
+                          className={`h-8 w-8 text-[11px] ring-2 ${m.isYou ? "ring-go" : "ring-surface"}`}
                         />
                       </span>
                     ))}
                     {overflow > 0 && (
-                      <span className="nb-avatar relative -ml-2 h-8 w-8 text-[0.62rem]">
+                      <span className="avatar relative -ml-2 h-8 w-8 text-[11px] ring-2 ring-surface">
                         +{overflow}
                       </span>
                     )}
@@ -119,17 +120,19 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
               </span>
 
               {/* how far the team has got */}
-              <span className="block w-full self-center sm:w-[9.5rem]">
-                <span className="nb-slug flex items-baseline justify-between gap-2">
-                  <span>{done ? "all done" : "lessons"}</span>
-                  <b className="font-bold text-ink">
-                    {row.teamCompleted}/{row.lessonCount}
+              <span className="col-span-2 col-start-2 block sm:col-span-1 sm:col-start-auto">
+                <span className="flex items-baseline justify-between gap-2 text-[13px]">
+                  <span className="text-muted">{done ? "All done" : "Lessons"}</span>
+                  <b className="font-medium tabular-nums">
+                    {row.teamCompleted} of {row.lessonCount}
                   </b>
                 </span>
-                <span className="nb-meter mt-1.5 block">
-                  <span className="nb-meter-bar" style={{ width: `${pct}%` }} />
+                <span className="meter mt-1.5 block" aria-hidden="true">
+                  <span className="meter__bar" style={{ width: `${pct}%` }} />
                 </span>
               </span>
+
+              <Arrow className="col-start-3 row-start-1 text-muted sm:col-start-auto sm:row-start-auto" />
             </Link>
           </li>
         );
@@ -139,23 +142,22 @@ export function SubteamBoard({ rows }: { rows: SubteamRow[] }) {
 }
 
 /**
- * The whole team's shape in one line: a tick box per subteam, inked in when
- * somebody is on it and left empty when nobody is. It is the sheet above
- * compressed to eleven marks, so the gaps are countable before a word is read.
+ * The whole team's shape in one line: a pip per subteam, green when somebody
+ * is on it and empty when nobody is. It is the sheet below compressed to
+ * eleven marks, so the gaps are countable before a word is read.
  *
  * Decorative and `aria-hidden`. The sheet below is the accessible version, and
  * the covered / total figure is always printed next to this.
  */
 export function SubteamMeter({ rows }: { rows: SubteamRow[] }) {
   return (
-    <span className="flex items-center gap-1.5" aria-hidden="true">
+    <span
+      className="pips"
+      style={{ "--pips": rows.length } as CSSProperties}
+      aria-hidden="true"
+    >
       {rows.map((r) => (
-        <span
-          key={r.slug}
-          className={`h-3 flex-1 rounded-[var(--hand-s)] border-2 border-ink ${
-            r.crew.length ? "bg-blue" : "bg-transparent border-dashed"
-          }`}
-        />
+        <i key={r.slug} className={r.crew.length ? "is-on" : undefined} />
       ))}
     </span>
   );

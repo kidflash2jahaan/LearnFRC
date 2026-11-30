@@ -3,17 +3,10 @@ import Link from "next/link";
 export type Clause = { id: string; title: string };
 
 /**
- * The clause index, taped to the top of the page.
- *
- * What used to be here was a sticky sidebar carrying a scroll-spy progress
- * ring, a live pulsing dot and two count-up numbers, for a document that is ten
- * short clauses and about four minutes long. A rail that tells you how far
- * through four minutes you are is instrumentation for its own sake, and it cost
- * a client bundle plus a motion library to say it.
- *
- * A contract prints its contents on the first page. So does this: every clause
- * at once, numbered, reachable in one click, at every width. No state, so no
- * `"use client"`, so no JavaScript ships for it at all.
+ * The contents of the terms: every clause, reachable in one click, at every
+ * width. Above the clauses on a phone, a quiet sticky column beside them from
+ * 1024px up. A contract prints its contents on the first page, so this has
+ * no scroll spy, no state and no `"use client"`: no JavaScript ships for it.
  */
 export function ClauseIndex({
   clauses,
@@ -24,27 +17,23 @@ export function ClauseIndex({
   contactHref: string;
 }) {
   return (
-    <nav
-      aria-label="Contents"
-      className="nb-box p-[clamp(0.9rem,2vw,1.4rem)]"
-    >
-      <span className="nb-tape -top-3 left-[7%] rotate-[-3.1deg]" aria-hidden="true" />
-      <p className="nb-slug px-2">contents / {clauses.length} clauses</p>
-      <ol className="nb-hair mt-3 grid list-none pt-3 sm:grid-cols-2 sm:gap-x-[clamp(0.5rem,2vw,1.6rem)]">
-        {clauses.map((c, i) => (
-          <li key={c.id}>
-            <a href={`#${c.id}`} className="nb-menu-item items-baseline gap-2.5 text-[0.92rem]">
-              <span className="nb-slug shrink-0 font-bold tabular-nums">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span className="leading-snug">{c.title}</span>
+    <nav aria-label="Contents">
+      <p className="label mb-2">Contents</p>
+      <ol className="grid border-t border-line sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-1 lg:border-t-0">
+        {clauses.map((c) => (
+          <li key={c.id} className="border-b border-line lg:border-b-0">
+            <a
+              href={`#${c.id}`}
+              className="flex min-h-11 items-center py-1.5 text-[14px] leading-[1.35] text-muted no-underline transition-colors duration-[var(--m-out)] ease-pit hover:text-[var(--text)]"
+            >
+              <span className="uline">{c.title}</span>
             </a>
           </li>
         ))}
       </ol>
-      <p className="nb-hair nb-hint mt-3 pt-3">
+      <p className="hint mt-4">
         Something here unclear?{" "}
-        <Link href={contactHref} className="nb-link">
+        <Link href={contactHref} className="link">
           Ask about it
         </Link>
         , no account needed.

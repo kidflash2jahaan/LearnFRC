@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JsonLd } from "@/components/json-ld";
-import { Straighten } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow } from "@/components/ui/icons";
+import { PhotoBand } from "@/components/ui/photo-band";
+import { ToolStill } from "@/components/tools/tool-ui";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -22,137 +25,62 @@ export const metadata: Metadata = {
 /**
  * One entry per calculator.
  *
- * `ask` is the thing a person actually types into a search box, and it is what
- * this page is scanned for. The old tiles led with a coloured icon badge and a
- * department hue; in the notebook there are no per-tool colours, so a tool is
- * identified by its route slug and its question, and `gives` says what falls
- * out the other end so nobody opens a calculator to find out.
+ * `ask` is the thing a person actually types into a search box, and it is
+ * what this page is scanned for, so each row leads with the tool's name and
+ * then that question. `body` says what falls out the other end so nobody
+ * opens a calculator to find out.
  */
 const TOOLS = [
   {
-    href: "/tools/frc-budget-calculator",
-    slug: "frc-budget-calculator",
-    tag: "fundraising",
-    title: "Team Budget Calculator",
-    ask: "What will the season actually cost?",
-    body: "Itemise registration, the drive base, the control system, tools and travel, then print the sheet a sponsor will read.",
-    gives: "grand total / per student / itemised",
-    tilt: "nb-tilt-1",
-    tape: true,
-  },
-  {
     href: "/tools/frc-gear-ratio-calculator",
-    slug: "frc-gear-ratio-calculator",
-    tag: "drivetrain",
-    title: "Gear Ratio Calculator",
+    title: "Gear Ratio",
     ask: "Is this ratio fast enough, and can it still push?",
     body: "Overall reduction, free and adjusted speed, torque at the wheel, pushing force against the traction limit, and whether the draw browns you out.",
-    gives: "reduction / ft per s / lbf / bus volts",
-    tilt: "nb-tilt-2",
-    tape: false,
   },
   {
     href: "/tools/frc-wire-gauge-calculator",
-    slug: "frc-wire-gauge-calculator",
-    tag: "electrical",
     title: "Wire Gauge & Voltage Drop",
     ask: "Is this wire thick enough, and is it legal?",
     body: "Round-trip voltage drop from Ohm's law, checked against the minimum gauge the manual sets for each breaker size.",
-    gives: "volts dropped / % of 12 V / min AWG",
-    tilt: "nb-tilt-3",
-    tape: false,
-  },
-  {
-    href: "/tools/frc-tipping-calculator",
-    slug: "frc-tipping-calculator",
-    tag: "drivetrain",
-    title: "Tip-Over & Stability",
-    ask: "How hard can we turn before two wheels lift?",
-    body: "Track width, wheelbase and centre-of-gravity height give the tipping acceleration, the ramp angle, and whether you slide or tip first.",
-    gives: "g before tip / tip angle / lbf of push",
-    tilt: "nb-tilt-4",
-    tape: true,
   },
   {
     href: "/tools/frc-current-budget",
-    slug: "frc-current-budget",
-    tag: "power",
     title: "Current Budget & Brownout",
     ask: "Will it brown out when everything runs at once?",
     body: "Every motor against its own branch breaker, the total against the 120 A main, and the estimated bus voltage against the roboRIO brownout line.",
-    gives: "amps / breaker headroom / bus volts",
-    tilt: "nb-tilt-3",
-    tape: false,
+  },
+  {
+    href: "/tools/frc-tipping-calculator",
+    title: "Tip-Over & Stability",
+    ask: "How hard can we turn before two wheels lift?",
+    body: "Track width, wheelbase and center-of-gravity height give the tipping acceleration, the ramp angle, and whether you slide or tip first.",
   },
   {
     href: "/tools/frc-deflection-calculator",
-    slug: "frc-deflection-calculator",
-    tag: "mechanical",
     title: "Structural Deflection",
     ask: "Will this arm sag, or bend for good?",
-    body: "Material, cross-section, span and load give the tip or centre sag, the bending stress, and a safety factor against yield.",
-    gives: "inches of sag / MPa / safety factor",
-    tilt: "nb-tilt-1",
-    tape: false,
+    body: "Material, cross-section, span and load give the tip or center sag, the bending stress, and a safety factor against yield.",
+  },
+  {
+    href: "/tools/frc-budget-calculator",
+    title: "Team Budget",
+    ask: "What will the season actually cost?",
+    body: "Itemize registration, the drive base, the control system, tools and travel, then print the sheet a sponsor will read.",
   },
 ] as const;
 
-function ToolCard({ t }: { t: (typeof TOOLS)[number] }) {
-  return (
-    // The card goes up on the wall crooked and gets pushed square, over its
-    // own entry into the viewport. `asChild` so the class lands on the <Link>
-    // itself: a wrapper would draw a square box around four hand-drawn corners.
-    //
-    // No `tilt` prop here on purpose. Each card already carries a preset
-    // `nb-tilt-N`, and `tilt` would add `.nb-tilt` alongside it, so two rules
-    // would be writing the same `transform` and the resting angle would depend
-    // on source order in globals.css. `nb-straighten` animates the INDEPENDENT
-    // `rotate` and `translate` properties, so it composes with whichever tilt
-    // is there and the card lands on its own angle rather than on zero.
-    //
-    // The two columns are offset by 3.5rem at lg, and each card runs on its own
-    // view() timeline, so they arrive at six different moments with no stagger
-    // to configure. That is also why there is no RevealGroup on the columns:
-    // the cards never enter together, so a group range would fight the offset.
-    <Straighten asChild>
-      <Link
-        href={t.href}
-        className={`nb-box nb-lift group flex flex-col p-[clamp(1.1rem,2.1vw,1.7rem)] no-underline ${t.tilt}`}
-      >
-        {t.tape && (
-          <span
-            className="nb-tape -top-3 left-6 rotate-[-4deg]"
-            aria-hidden="true"
-          />
-        )}
-
-        <p className="nb-slug flex items-baseline justify-between gap-3">
-          <span className="min-w-0 truncate">tools / {t.slug}</span>
-          <span className="shrink-0">{t.tag}</span>
-        </p>
-
-        <h2 className="mt-3 text-[clamp(1.2rem,1.02rem+0.7vw,1.6rem)]">
-          {t.title}
-        </h2>
-
-        <p className="mt-2.5 text-[1.02rem] font-medium leading-snug text-ink">
-          {t.ask}
-        </p>
-
-        <p className="mt-2 mb-4 text-[0.93rem] leading-relaxed text-graphite">
-          {t.body}
-        </p>
-
-        <div className="nb-hair mt-auto flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pt-4">
-          <span className="nb-slug">{t.gives}</span>
-          <span className="nb-slug shrink-0 border-b-2 border-b-transparent text-ink group-hover:border-b-blue group-hover:text-blue">
-            open
-          </span>
-        </div>
-      </Link>
-    </Straighten>
-  );
-}
+/**
+ * The structured data keeps its own order and names (budget first), so the
+ * ItemList a search engine already has doesn't reshuffle.
+ */
+const LD_ORDER = [
+  { href: "/tools/frc-budget-calculator", name: "Team Budget Calculator" },
+  { href: "/tools/frc-gear-ratio-calculator", name: "Gear Ratio Calculator" },
+  { href: "/tools/frc-wire-gauge-calculator", name: "Wire Gauge & Voltage Drop" },
+  { href: "/tools/frc-tipping-calculator", name: "Tip-Over & Stability" },
+  { href: "/tools/frc-current-budget", name: "Current Budget & Brownout" },
+  { href: "/tools/frc-deflection-calculator", name: "Structural Deflection" },
+] as const;
 
 export default function ToolsPage() {
   // Collection structured data: the six calculators as an ordered list.
@@ -160,71 +88,84 @@ export default function ToolsPage() {
     "@context": "https://schema.org",
     "@type": "ItemList",
     name: "Free FRC tools & calculators",
-    itemListElement: TOOLS.map((t, i) => ({
+    itemListElement: LD_ORDER.map((t, i) => ({
       "@type": "ListItem",
       position: i + 1,
       url: `${SITE}${t.href}`,
-      name: t.title,
+      name: t.name,
     })),
   };
-
-  // Two columns, the right one dropped half a card, so the wall reads as
-  // sheets pinned up over time rather than a grid that was laid out at once.
-  const left = TOOLS.filter((_, i) => i % 2 === 0);
-  const right = TOOLS.filter((_, i) => i % 2 === 1);
 
   return (
     <>
       <JsonLd data={collectionLd} />
 
-      <div className="nb-wrap py-[clamp(2.4rem,5.5vw,4rem)]">
-        <div className="grid gap-x-[clamp(1.5rem,4vw,3rem)] gap-y-4 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-          <div>
-            <p className="nb-marker">tools / six calculators</p>
-            <h1 className="max-w-[16ch]">
-              The numbers, <span className="nb-mark">worked out</span>.
-            </h1>
-            <p className="nb-lede mt-5">
-              Six calculators for the questions that stop a build night. Every
-              default comes from an official FIRST page or a vendor spec sheet,
-              and the source is printed next to the number.
+      {/* The hero: what this is, where the numbers come from, a still. */}
+      <section className="enter pb-[clamp(56px,7vw,104px)] pt-[clamp(32px,4vw,64px)]">
+        <div className="wrap g12 items-center">
+          <div className="col-span-7 max-lg:col-span-12">
+            <EnterTitle className="h1 max-w-[14ch]">Six calculators for robot math</EnterTitle>
+            <p className="lead mt-6" data-enter-item="1">
+              Put in your own numbers and get the answer at the build table. Every
+              default comes from an official FIRST page or a vendor spec sheet, and
+              the source is printed next to the number.
+            </p>
+            <p className="small mt-5" data-enter-item="2">
+              Nothing here needs an account.
             </p>
           </div>
-          <p className="nb-pen max-w-[20ch] rotate-[1.4deg] lg:pb-2 lg:text-right">
-            nothing here needs an account
-          </p>
-        </div>
-      </div>
-
-      <section className="nb-rule py-[clamp(2.4rem,5.5vw,4rem)]">
-        <div className="nb-wrap">
-          {/* `grid-cols-1` below lg is not redundant. Without it the single
-              implicit track is `auto`, so it sizes to the widest card's
-              min-content and grows past `.nb-wrap`, and the root's
-              `overflow-x: clip` then shears the right edge off every card.
-              `minmax(0, 1fr)` caps the track at the gutter instead. */}
-          <div className="grid grid-cols-1 gap-[clamp(1.1rem,2.4vw,1.9rem)] lg:grid-cols-2">
-            <div className="flex flex-col gap-[clamp(1.1rem,2.4vw,1.9rem)]">
-              {left.map((t) => (
-                <ToolCard key={t.href} t={t} />
-              ))}
-            </div>
-            <div className="flex flex-col gap-[clamp(1.1rem,2.4vw,1.9rem)] lg:mt-[3.5rem]">
-              {right.map((t) => (
-                <ToolCard key={t.href} t={t} />
-              ))}
-            </div>
+          <div
+            className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-10"
+            data-enter-media
+            data-enter-photo
+          >
+            <ToolStill name="robotMechanism" ratio="4 / 3" preload />
           </div>
-
-          <p className="nb-note mt-[clamp(1.8rem,4vw,2.8rem)] max-w-[64ch] text-[0.95rem] leading-relaxed text-graphite">
-            <span className="nb-slug mb-1 block">before you trust a number</span>
-            Figures track the 2025-26 season and current vendor pricing. FIRST
-            revises fees and wiring rules most years, so check the current Game
-            Manual before an event. None of these tools is a substitute for
-            inspection.
-          </p>
         </div>
       </section>
+
+      {/* The six, as rows: scanned, not browsed. */}
+      <section className="pb-[var(--padb)]" aria-labelledby="tools-list-h">
+        <div className="wrap">
+          <h2 className="vh" id="tools-list-h">
+            The calculators
+          </h2>
+          <ul className="m-0 list-none border-t border-line p-0">
+            {TOOLS.map((t) => (
+              <li key={t.href} className="border-b border-line">
+                <Link
+                  href={t.href}
+                  className="nudge group grid grid-cols-12 items-start gap-x-[var(--col-gap)] gap-y-2 py-7 text-[var(--text)] no-underline max-md:grid-cols-[minmax(0,1fr)_auto]"
+                >
+                  <span className="uline h3 col-span-4 justify-self-start max-md:col-span-1">
+                    {t.title}
+                  </span>
+                  <span className="col-span-7 min-w-0 max-md:col-span-2 max-md:row-start-2">
+                    <span className="block text-[17px] font-medium leading-snug">{t.ask}</span>
+                    <span className="small mt-1.5 block max-w-[60ch]">{t.body}</span>
+                  </span>
+                  <span className="col-span-1 flex justify-end pt-1.5 text-muted group-hover:text-[var(--text)] max-md:col-span-1 max-md:col-start-2 max-md:row-start-1">
+                    <Arrow />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* The close, on the lit robot. */}
+      <PhotoBand name="robotOnField" labelledBy="tools-trust-h" tint={0.35} flushFoot>
+        <h2 className="h2" id="tools-trust-h">
+          Check the current manual before an event
+        </h2>
+        <p className="lead mt-5">
+          Figures track the 2025-26 season and current vendor pricing. FIRST
+          revises fees and wiring rules most years, so read the current Game
+          Manual before you rely on a number. None of these tools replaces
+          inspection.
+        </p>
+      </PhotoBand>
     </>
   );
 }

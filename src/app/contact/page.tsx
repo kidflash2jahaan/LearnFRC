@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ReportForm } from "@/components/report-form";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Still } from "@/components/ui/still";
+import { Arrow } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
   // The root template appends " · LearnFRC", so don't repeat it here.
@@ -11,18 +14,18 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-/** What the one form is actually for. Slug on the left, the case on the right. */
+/** What the one form is actually for: the case, then an example. */
 const USES: { slug: string; text: string }[] = [
   {
-    slug: "a factual error",
+    slug: "A factual error",
     text: "Something wrong in a lesson, article, or glossary entry: a stale rule reference, a wrong part number, a price that changed.",
   },
   {
-    slug: "a privacy request",
+    slug: "A privacy request",
     text: "Access to, correction of, or deletion of your account data, including full account deletion.",
   },
   {
-    slug: "anything else",
+    slug: "Anything else",
     text: "A question about the Terms of Service, a takedown or attribution issue, or anything else that needs a human.",
   },
 ];
@@ -36,138 +39,113 @@ const USES: { slug: string; text: string }[] = [
  * does receive mail. The form reaches the same person and needs no email
  * address at all, so it stays the page's main way in.
  *
- * LAYOUT: one narrow column, and the form is the page rather than a card
- * halfway down it. The page used to open with a chip, a gradient headline and
- * three icon tiles before the reader reached anything they could type in, which
- * is backwards for a surface whose entire job is "say the thing and send it".
- * The form is ruled straight onto the paper instead of boxed, because
- * ReportForm swaps itself for a taped confirmation card on success: a card
- * appearing inside a card would read as a rendering fault, and a receipt
- * dropped onto a ruled page reads as what happened.
+ * LAYOUT: the form is the page. The words and the form on columns 1-7, a
+ * still and what the form is for beside them at 1024+. ReportForm swaps
+ * itself for its own confirmation on success, so the form isn't boxed: a
+ * card appearing inside a card would read as a fault.
  *
  * Server Component. The form itself is the only client leaf.
  */
 export default function ContactPage() {
   return (
-    <div className="nb-wrap max-w-[52rem] py-[clamp(2.2rem,5vw,3.8rem)]">
-      <header>
-        <p className="nb-marker">contact / one form, one inbox</p>
-        <h1 className="text-[clamp(2.2rem,1.2rem+3.4vw,3.4rem)]">
-          Tell me what&rsquo;s <span className="nb-mark">wrong</span>.
-        </h1>
-        <p className="nb-lede mt-5">
-          One form, straight to the person who runs the site. You don&rsquo;t
-          need an account, and you don&rsquo;t need to give an email address
-          unless you want a reply.
+    <div className="enter wrap page g12 gap-y-14">
+      <div className="col-span-7 max-lg:col-span-12">
+        <EnterTitle className="h1">{"Tell me what\u2019s wrong"}</EnterTitle>
+        <p className="lead mt-6" data-enter-item="1">
+          One form, straight to the person who runs the site. You don&rsquo;t need an account,
+          and you don&rsquo;t need to give an email address unless you want a reply.
         </p>
-      </header>
 
-      {/* ---- the form, ruled onto the page ------------------------------ */}
-      <section
-        aria-labelledby="send"
-        className="mt-[clamp(2rem,4vw,3rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="send" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-            Send a message
-          </h2>
-          <p className="nb-slug">nothing sent here is published</p>
-        </div>
+        {/* ---- the form ---- */}
+        <section
+          aria-labelledby="send"
+          className="mt-12 border-t border-line pt-8"
+          data-enter-item="2"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 id="send" className="h3">
+              Send a message
+            </h2>
+            <p className="small">Nothing sent here is published.</p>
+          </div>
+          <div className="mt-6">
+            <ReportForm
+              kind="contact"
+              messageLabel="Your message"
+              messagePlaceholder="What's the issue? If it's about a specific page, a link or the lesson title helps."
+              pageLabel="Page it's about"
+              submitLabel="Send message"
+            />
+          </div>
+        </section>
 
-        <div className="mt-6">
-          <ReportForm
-            kind="contact"
-            messageLabel="Your message"
-            messagePlaceholder="What's the issue? If it's about a specific page, a link or the lesson title helps."
-            pageLabel="Page it's about"
-            submitLabel="Send message"
-          />
-        </div>
-      </section>
-
-      {/* ---- what it is for ---------------------------------------------
-          A ruled ledger, not three tiles. Each row is a case and its example,
-          which is a two-part shape, and a dashed rule between them carries
-          that better than a border drawn all the way around each one. */}
-      <section
-        aria-labelledby="uses"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="uses" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-          What this is for
-        </h2>
-        <dl className="mt-5">
-          {USES.map((u) => (
-            <div
-              key={u.slug}
-              className="grid gap-x-[clamp(1rem,3vw,2.4rem)] gap-y-1 border-t border-dashed border-rule py-4 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]"
-            >
-              <dt className="nb-slug font-bold text-ink">{u.slug}</dt>
-              <dd className="text-[0.99rem] leading-relaxed text-graphite">{u.text}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* ---- the aside ---------------------------------------------------
-          The one card on the page, so it reads as a note pinned to the sheet
-          rather than as the page's pattern. */}
-      <div className="nb-box nb-tilt-3 mt-[clamp(2.4rem,5vw,3.6rem)] p-[clamp(1.1rem,2.6vw,1.8rem)]">
-        <span className="nb-tape -top-3 left-[12%] rotate-[-3.2deg]" aria-hidden="true" />
-        <p className="nb-slug">or write an email</p>
-        <p className="mt-3 max-w-[62ch] text-[0.99rem] leading-relaxed">
+        <p className="well mt-10 max-w-[62ch]">
           Rather email? Write to{" "}
-          <a
-            href={`mailto:${PUBLIC_CONTACT_EMAIL}`}
-            className="nb-link [overflow-wrap:anywhere]"
-          >
+          <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link [overflow-wrap:anywhere]">
             {PUBLIC_CONTACT_EMAIL}
           </a>
           . It reaches the same person as the form.
         </p>
+
+        {/* ---- the other route ---- */}
+        <section aria-labelledby="edit" className="mt-16 border-t border-line pt-8">
+          <h2 id="edit" className="h3">
+            Want to fix the text yourself?
+          </h2>
+          <p className="mt-3 max-w-[64ch] text-muted">
+            Every lesson and article has a{" "}
+            <strong className="font-semibold text-ink">Suggest an edit</strong> control that lets
+            you rewrite the markdown directly. That one needs a free account, because the change
+            is credited to you and shows up in a public queue on the{" "}
+            <Link href="/contributions" className="link">
+              contributions page
+            </Link>
+            . The form above needs nothing at all.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/corrections" className="btn btn--line max-sm:w-full">
+              See the corrections log
+              <Arrow />
+            </Link>
+            <Link href="/guides" className="btn btn--ghost max-sm:w-full">
+              Browse the guides
+            </Link>
+          </div>
+        </section>
+
+        <p className="small mt-14 max-w-[68ch]">
+          See also the{" "}
+          <Link href="/privacy" className="link">
+            Privacy Policy
+          </Link>{" "}
+          and{" "}
+          <Link href="/terms" className="link">
+            Terms of Service
+          </Link>
+          . LearnFRC is an independent educational project and is not affiliated with or
+          endorsed by FIRST®. FIRST® and FRC® are trademarks of FIRST.
+        </p>
       </div>
 
-      {/* ---- the other route --------------------------------------------- */}
-      <section
-        aria-labelledby="edit"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <h2 id="edit" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-          Want to fix the text yourself?
-        </h2>
-        <p className="mt-4 max-w-[64ch] text-[0.99rem] leading-relaxed text-graphite">
-          Every lesson and article has a{" "}
-          <strong className="font-bold text-ink">Suggest an edit</strong>{" "}
-          control that lets you rewrite the markdown directly. That one needs a
-          free account, because the change is credited to you and shows up in a
-          public queue on the{" "}
-          <Link href="/contributions" className="nb-link">
-            contributions page
-          </Link>
-          . The form above needs nothing at all.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/corrections" className="nb-btn">
-            See the corrections log
-          </Link>
-          <Link href="/guides" className="nb-btn-ghost">
-            Browse the guides
-          </Link>
+      {/* ---- beside it: a still, and what the form is for ---- */}
+      <aside className="col-span-4 col-start-9 self-start max-lg:col-span-12 max-lg:col-start-1 lg:sticky lg:top-[calc(var(--nav)+24px)]">
+        <div className="max-lg:hidden" data-enter-media>
+          <Still name="robotMechanism" ratio="4 / 3" sizes="(min-width: 1280px) 410px, 32vw" preload />
         </div>
-      </section>
-
-      <p className="nb-hint mt-[clamp(2.4rem,5vw,3.4rem)] max-w-[68ch]">
-        See also the{" "}
-        <Link href="/privacy" className="nb-link">
-          Privacy Policy
-        </Link>{" "}
-        and{" "}
-        <Link href="/terms" className="nb-link">
-          Terms of Service
-        </Link>
-        . LearnFRC is an independent educational project and is not affiliated
-        with or endorsed by FIRST®. FIRST® and FRC® are trademarks of FIRST.
-      </p>
+        <section aria-labelledby="uses" className="lg:mt-8">
+          <h2 id="uses" className="h4">
+            What this is for
+          </h2>
+          <dl className="mt-3 border-t border-line">
+            {USES.map((u) => (
+              <div key={u.slug} className="border-b border-line py-4">
+                <dt className="font-medium">{u.slug}</dt>
+                <dd className="mt-1 text-[15px] leading-[1.5] text-muted">{u.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      </aside>
     </div>
   );
 }

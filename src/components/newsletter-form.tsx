@@ -6,13 +6,9 @@ import { subscribe } from "@/app/actions/subscribe";
 import { cn } from "@/lib/utils";
 
 /**
- * The mailing-list slip.
- *
- * The old version put the label in the placeholder and hung a submit button
- * inside the input's border, which is two of the things the system says not to
- * do: a placeholder is not a label, and a control's border says where the
- * control is. So it is an `.nb-field` now, label over input, button beside it,
- * the same stack every other form on the site uses.
+ * The mailing-list form: a visible label over the input, the button beside
+ * it, the same `.field` stack every form on the site uses. It adapts to a
+ * dark band by itself (the footer).
  *
  * Same server action, same `useActionState` wiring, same `onSuccess` contract.
  */
@@ -43,9 +39,9 @@ export function NewsletterForm({
 
   if (state?.success) {
     return (
-      <p role="status" className={cn("nb-note", className)}>
-        <span className="nb-slug block">subscribed</span>
-        <span className="mt-1 block text-[0.95rem]">
+      <p role="status" className={cn("well", className)}>
+        <span className="block font-medium">Subscribed</span>
+        <span className="mt-1 block text-[15px]">
           You&rsquo;re on the list. Check your inbox for the confirmation.
         </span>
       </p>
@@ -57,8 +53,8 @@ export function NewsletterForm({
       action={action}
       className={cn(compact ? "w-full sm:max-w-md" : "w-full max-w-sm", className)}
     >
-      <div className="nb-field">
-        <label htmlFor={inputId} className="nb-label">
+      <div className="field">
+        <label htmlFor={inputId} className="field-label">
           Email address
         </label>
         <div className={cn("flex gap-2.5", compact && "flex-row")}>
@@ -71,26 +67,26 @@ export function NewsletterForm({
             autoComplete="email"
             aria-invalid={state?.error ? true : undefined}
             aria-describedby={state?.error ? errorId : undefined}
-            className="nb-input min-w-0 flex-1"
+            className="input min-w-0 flex-1"
           />
           <button
             type="submit"
             disabled={pending}
             aria-busy={pending}
-            className="nb-btn shrink-0"
+            className="btn btn--go min-h-12 shrink-0"
           >
             {pending ? "Sending" : "Join"}
           </button>
         </div>
         {!compact && (
-          <p className="nb-hint">
+          <p className="hint">
             One email when something worth reading goes up. No other mail, ever.
           </p>
         )}
       </div>
 
       {state?.error && (
-        <p id={errorId} role="alert" className="nb-error mt-3">
+        <p id={errorId} role="alert" className="error mt-3">
           {state.error}
         </p>
       )}

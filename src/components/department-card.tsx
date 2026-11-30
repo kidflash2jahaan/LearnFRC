@@ -1,21 +1,17 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-
-/** Four angles, so no two cards next to each other were straightened the same. */
-const TILT = ["nb-tilt-1", "nb-tilt-2", "nb-tilt-3", "nb-tilt-4"] as const;
+import { Arrow } from "@/components/ui/icons";
+import { DeptPictogram } from "@/components/guides/dept-visuals";
 
 /**
- * One department, as an index card taped to the wall.
+ * One department as a whole-card link (`.tile`): its pictogram, its name, its
+ * size, and how far in you are when that is known.
  *
- * The old tile identified a department by a coloured icon badge and a coloured
- * progress bar. In this system a department is identified by its name and its
- * mono slug, full stop: there are no per-department hues, so the card leads
- * with `dept / electrical-wiring` and lets the name do the rest. The count in
- * the footer is the one figure that matters on a wall of eleven of these, so it
- * gets the blue and the mono numerals.
+ * The tile lifts 2px on hover, its border firms up, the arrow nudges and the
+ * pictogram's green part springs. Server Component: all of that is CSS.
  *
- * No motion of its own. `.nb-lift` is CSS, so this is a Server Component: it
- * was previously a client component solely to run a hover spring.
+ * Used on /guides and on the dashboard. `index` is still accepted so callers
+ * don't have to change; nothing depends on it now that cards don't tilt.
  */
 export function DepartmentCard({
   slug,
@@ -24,7 +20,7 @@ export function DepartmentCard({
   moduleCount,
   lessonCount,
   progressPct,
-  index,
+  className,
 }: {
   slug: string;
   name: string;
@@ -32,77 +28,49 @@ export function DepartmentCard({
   moduleCount?: number;
   lessonCount?: number;
   progressPct?: number;
-  /** Only decides which of the four tilts this card gets. */
+  /** Accepted for compatibility. No longer used. */
   index?: number;
+  className?: string;
 }) {
   const hasLessons = typeof lessonCount === "number" && lessonCount > 0;
   const hasModules = typeof moduleCount === "number" && moduleCount > 0;
   const hasProgress = typeof progressPct === "number";
-  const tilt = TILT[(index ?? 0) % TILT.length];
+  const pct = hasProgress ? Math.min(100, Math.max(0, Math.round(progressPct))) : 0;
+
+  const size = hasLessons
+    ? `${lessonCount} ${lessonCount === 1 ? "lesson" : "lessons"}`
+    : hasModules
+      ? `${moduleCount} ${moduleCount === 1 ? "module" : "modules"}`
+      : null;
 
   return (
-    <Link
-      href={`/guides/${slug}`}
-      className={cn(
-        "nb-box nb-lift group flex h-full flex-col p-[clamp(1rem,1.9vw,1.45rem)]",
-        tilt
+    <Link href={`/guides/${slug}`} className={cn("tile group h-full min-h-[168px]", className)}>
+      <DeptPictogram slug={slug} />
+      <Arrow className="absolute right-5 top-[22px] max-sm:hidden" />
+
+      <span className="mt-auto pt-4 text-[17px] font-medium leading-[1.25] max-sm:text-[15.5px] sm:pr-6">
+        {name}
+      </span>
+      {size && (
+        <span className="small mt-0.5">
+          {size}
+          {hasModules && hasLessons ? `, ${moduleCount} ${moduleCount === 1 ? "module" : "modules"}` : ""}
+        </span>
       )}
-    >
-      <span className="nb-tape -top-3 left-4" aria-hidden="true" />
-
-      {/* The slug line carries both identifiers, so the footer can stay two
-          things wide: the figure that matters, and the way in. */}
-      <p className="nb-slug flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate">dept / {slug}</span>
-        {hasModules && (
-          <span className="shrink-0">
-            {moduleCount} {moduleCount === 1 ? "module" : "modules"}
-          </span>
-        )}
-      </p>
-
-      <h3 className="mt-2">{name}</h3>
-
       {tagline && (
-        <p className="mt-2 text-[0.92rem] leading-snug text-graphite">
-          {tagline}
-        </p>
+        <span className="small mt-2 line-clamp-2 max-sm:hidden">{tagline}</span>
       )}
 
       {hasProgress && (
-        <div className="mt-4">
-          <div className="nb-slug mb-1.5 flex items-baseline justify-between gap-2">
-            <span>progress</span>
-            <span className="font-bold text-ink">{progressPct}%</span>
-          </div>
-          <span className="nb-meter block">
-            <span
-              className="nb-meter-bar"
-              style={{ width: `${Math.min(100, Math.max(0, progressPct))}%` }}
-            />
+        <span className="mt-4 flex items-center gap-3">
+          <span className="meter block flex-1" aria-hidden="true">
+            <span className="meter__bar" style={{ width: `${pct}%` }} />
           </span>
-        </div>
-      )}
-
-      <div className="nb-hair mt-auto flex items-baseline justify-between gap-3 pt-4">
-        {hasLessons ? (
-          <span className="nb-count">
-            {lessonCount}
-            <small>{lessonCount === 1 ? "lesson" : "lessons"}</small>
+          <span className="num text-[15px] text-muted">
+            {pct}%<span className="sr-only"> done</span>
           </span>
-        ) : hasModules ? (
-          <span className="nb-count">
-            {moduleCount}
-            <small>{moduleCount === 1 ? "module" : "modules"}</small>
-          </span>
-        ) : (
-          <span className="nb-slug">not counted yet</span>
-        )}
-
-        <span className="nb-slug border-b-2 border-b-transparent text-ink group-hover:border-b-blue group-hover:text-blue">
-          open
         </span>
-      </div>
+      )}
     </Link>
   );
 }

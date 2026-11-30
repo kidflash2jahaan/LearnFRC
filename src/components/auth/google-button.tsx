@@ -9,11 +9,10 @@ import { safeNextPath } from "@/lib/safe-next";
 /**
  * The Google mark, kept in its own four colours.
  *
- * Everything else on this site is drawn from the six-value palette, and this is
- * the one deliberate exception: it is somebody else's trademark, not our
+ * Everything else on this site is drawn from the Pit Lane palette, and this
+ * is the one deliberate exception: it is somebody else's trademark, not our
  * chrome, and recolouring a sign-in provider's mark to match a page is both a
- * brand violation and a recognition problem. It reads as what it is here, a
- * sticker someone put on the binder.
+ * brand violation and a recognition problem.
  */
 function GoogleMark({ className }: { className?: string }) {
   return (
@@ -77,10 +76,10 @@ export function GoogleSignInButton({
       onClick={onClick}
       disabled={loading}
       aria-busy={loading}
-      className={cn("nb-btn-ghost w-full")}
+      className={cn("btn btn--line btn--full")}
     >
       {/* The mark is hidden while busy rather than swapped for a spinner: the
-          system has no spinner, and the label already carries the state. */}
+          label already carries the state. */}
       {!loading && <GoogleMark className="h-[18px] w-[18px]" />}
       {loading ? "Opening Google" : "Continue with Google"}
     </button>

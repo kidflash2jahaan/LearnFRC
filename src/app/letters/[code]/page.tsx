@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { PrintButton } from "@/components/certificate/print-button";
+import { ArrowBack } from "@/components/ui/icons";
 import { InviteQr } from "@/components/team/invite-qr";
 import { FIRST_DISCLAIMER } from "@/lib/applications";
 import { SITE_URL, classesVisible } from "@/lib/classes/config";
@@ -68,20 +69,13 @@ const PRINT_CSS = `
 }
 `;
 
-/** The site's mark (src/app/icon.svg), drawn inline so the letter never waits on an image. */
+/** The wordmark, drawn in place (not a link) so the letter never waits on an image. */
 function Mark() {
   return (
-    <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" className="shrink-0">
-      <path
-        d="M6.9 4.5H26.4A1.7 1.7 0 0 1 28.1 6.2V24.4A3.1 3.1 0 0 1 25 27.5H5.6A1.9 1.9 0 0 1 3.7 25.6V7.7A3.2 3.2 0 0 1 6.9 4.5Z"
-        fill="#F5F6F2"
-        stroke="#16181B"
-        strokeWidth="2"
-      />
-      <path d="M8.4 13.1h15.2" stroke="#16181B" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M8.4 20.3h8.1" stroke="#1B36C8" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M17.9 3.4L27.6 1.9 28.7 8.4 19 9.9Z" fill="#C4A77D" opacity="0.85" />
-    </svg>
+    <span className="wordmark min-h-0 text-[26px]" aria-hidden="true">
+      <span className="wordmark__learn">learn</span>
+      <span className="wordmark__frc">FRC</span>
+    </span>
   );
 }
 
@@ -112,119 +106,118 @@ export default async function LetterPage({ params }: { params: Promise<{ code: s
   const long = letter.classes.length > 14;
 
   return (
-    <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)] pt-[clamp(1.6rem,4vw,2.8rem)]">
+    <section className="wrap page">
       <style>{PRINT_CSS}</style>
 
-      <div className="mx-auto max-w-[52rem]">
+      <div className="max-w-[52rem]">
         {/* Chrome. Never printed. */}
-        <div className="mb-[clamp(1.2rem,2.6vw,1.8rem)] flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
           <Link
             href={viewer === "owner" ? "/classes/teaching/letter" : "/admin/classes/letters"}
-            className="nb-navlink"
+            className="tlink nudge"
           >
-            {viewer === "owner" ? "back to your letters" : "back to the letters desk"}
+            <ArrowBack />
+            <span>{viewer === "owner" ? "Back to your letters" : "Back to the letters desk"}</span>
           </Link>
           {withdrawn ? null : <PrintButton />}
         </div>
 
         {withdrawn ? (
-          <div className="nb-note mb-[clamp(1.2rem,2.6vw,1.8rem)] print:hidden" role="status">
-            <p className="nb-slug">withdrawn</p>
-            <p className="mt-1.5 text-[0.95rem] leading-snug">
+          <div className="well mb-6 print:hidden" role="status">
+            <p className="font-medium text-stop">Withdrawn</p>
+            <p className="mt-1">
               This letter was withdrawn on {longDate(letter.revokedOn ?? letter.issuedOn)} and isn&rsquo;t valid any
               more. Its verify page says so.
               {letter.revokedReason ? ` Why: ${letter.revokedReason}` : ""}
             </p>
           </div>
         ) : (
-          <p className="nb-hint mb-[clamp(1rem,2.2vw,1.4rem)] print:hidden">
+          <p className="small mb-5 print:hidden">
             It prints on one page. Choose &quot;save as PDF&quot; in the print window to keep a copy.
           </p>
         )}
 
         <article
           id="letter"
-          className={`${long ? "letter-long " : ""}relative border-2 border-ink bg-white px-[clamp(1.2rem,4vw,3rem)] py-[clamp(1.4rem,4vw,2.6rem)] text-[0.98rem] leading-relaxed text-ink`}
+          className={`${long ? "letter-long " : ""}relative rounded-l border border-line bg-white px-[clamp(20px,4vw,48px)] py-[clamp(24px,4vw,44px)] text-[16px] leading-relaxed text-ink`}
         >
           {withdrawn ? (
-            <p className="mb-4 border-2 border-ink px-3 py-1.5 text-center font-extrabold uppercase tracking-[0.2em]">
+            <p className="mb-5 rounded-m border border-stop px-3 py-2 text-center font-semibold text-stop">
               Withdrawn on {longDate(letter.revokedOn ?? letter.issuedOn)}: not valid
             </p>
           ) : null}
 
-          <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-ink pb-3">
-            <div className="flex items-center gap-3">
+          <header className="flex flex-wrap items-start justify-between gap-4 border-b border-ink pb-4">
+            <div>
               <Mark />
-              <div>
-                <p className="text-[1.35rem] font-extrabold leading-none tracking-[-0.02em]">LearnFRC</p>
-                <p className="mt-1 font-mono text-[0.78rem] text-graphite">learnfrc.com</p>
-              </div>
+              <p className="mt-1 text-[13px] text-muted">learnfrc.com</p>
             </div>
             <p className="text-right">{longDate(letter.issuedOn)}</p>
           </header>
 
-          <p className="mt-5">To whom it may concern,</p>
+          <p className="mt-6">To whom it may concern,</p>
           <p className="mt-3">{p.confirms}</p>
           <p className="mt-3">{p.howChecked}</p>
 
-          <table className="letter-table mt-4 w-full border-collapse text-[0.9rem]" style={{ fontVariantNumeric: "tabular-nums" }}>
+          <table className="letter-table mt-5 w-full border-collapse text-[14.5px]" style={{ fontVariantNumeric: "tabular-nums" }}>
             <thead>
-              <tr className="border-b-2 border-ink text-left">
-                <th scope="col" className="py-1 pr-3 font-bold">
+              <tr className="border-b border-ink text-left">
+                <th scope="col" className="py-1.5 pr-3 font-semibold">
                   Date
                 </th>
-                <th scope="col" className="py-1 pr-3 font-bold">
+                <th scope="col" className="py-1.5 pr-3 font-semibold">
                   Class
                 </th>
-                <th scope="col" className="py-1 pr-3 font-bold">
+                <th scope="col" className="py-1.5 pr-3 font-semibold">
                   Topic
                 </th>
-                <th scope="col" className="py-1 text-right font-bold">
+                <th scope="col" className="py-1.5 text-right font-semibold">
                   Minutes
                 </th>
               </tr>
             </thead>
             <tbody>
               {letter.classes.map((c) => (
-                <tr key={c.classId} className="border-b border-rule align-top">
-                  <td className="whitespace-nowrap py-1 pr-3">{shortDate(c.date)}</td>
-                  <td className="py-1 pr-3">{c.title}</td>
-                  <td className="py-1 pr-3">{c.topic ?? ""}</td>
-                  <td className="py-1 text-right">{c.minutes}</td>
+                <tr key={c.classId} className="border-b border-line align-top">
+                  <td className="whitespace-nowrap py-1.5 pr-3">{shortDate(c.date)}</td>
+                  <td className="py-1.5 pr-3">{c.title}</td>
+                  <td className="py-1.5 pr-3">{c.topic ?? ""}</td>
+                  <td className="py-1.5 text-right">{c.minutes}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-ink">
-                <td className="py-1 pr-3 font-bold" colSpan={3}>
+              <tr className="border-t border-ink">
+                <td className="py-1.5 pr-3 font-semibold" colSpan={3}>
                   Total: {letter.classCount} {letter.classCount === 1 ? "class" : "classes"},{" "}
                   {hoursAndMinutes(letter.totalMinutes)}
                 </td>
-                <td className="py-1 text-right font-bold">{letter.totalMinutes}</td>
+                <td className="py-1.5 text-right font-semibold">{letter.totalMinutes}</td>
               </tr>
             </tfoot>
           </table>
 
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-5">
+          <div className="mt-7 flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="font-bold">/s/ {letter.coordinatorName}</p>
+              <p className="font-semibold">/s/ {letter.coordinatorName}</p>
               <p>{COORDINATOR.letterTitle}, LearnFRC</p>
               <p>{letter.coordinatorEmail}</p>
               {mailingAddress ? <p className="whitespace-pre-line">{mailingAddress}</p> : null}
-              <p className="mt-2 text-[0.88rem]">Reviewed and approved by the signer on {longDate(letter.issuedOn)}.</p>
+              <p className="mt-2 text-[14px]">Reviewed and approved by the signer on {longDate(letter.issuedOn)}.</p>
             </div>
             <div className="flex items-center gap-3">
               <InviteQr url={verifyUrl} title="QR code for this letter's verify page" className="size-[5.6rem] shrink-0" />
-              <p className="max-w-[15rem] text-[0.85rem] leading-snug">
-                Verify this letter at <span className="break-all font-mono font-bold">{verifyUrlLabel(SITE_URL, letter.code)}</span>
+              <p className="max-w-[15rem] text-[13.5px] leading-snug">
+                Verify this letter at{" "}
+                <span className="break-all font-code font-semibold">{verifyUrlLabel(SITE_URL, letter.code)}</span>
               </p>
             </div>
           </div>
 
-          <footer className="mt-6 border-t border-ink pt-2 text-[0.72rem] leading-snug text-graphite">
+          <footer className="mt-7 border-t border-ink pt-2.5 text-[12px] leading-snug text-muted">
             <p>{NOT_A_NONPROFIT}</p>
             <p className="mt-1">{FIRST_DISCLAIMER}</p>
-            <p className="mt-1 font-mono">Letter {letter.code}</p>
+            <p className="mt-1 font-code">Letter {letter.code}</p>
           </footer>
         </article>
       </div>

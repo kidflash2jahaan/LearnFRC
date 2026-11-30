@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { Arrow } from "@/components/ui/icons";
 
 /**
- * What is written at the foot of the sheet: finish this one, then turn the page.
+ * The "Keep going" block after the quiz: finish this one, then the next.
  *
  * WHY THIS EXISTS
  * ---------------
@@ -17,11 +18,9 @@ import Link from "next/link";
  *
  * HOW IT IS DRAWN
  * ---------------
- * Ruled, not boxed, except for one thing. The whole page above this is flat ink
- * on paper, so the single squared-up card here is the only object in the running
- * text with a border round it, and it is therefore the only thing that reads as
- * "press this". It carries no tape and no tilt on purpose: everything else
- * pinned to this page is a clipping, and this is the instruction.
+ * A heading, one line saying where you are, then the next lesson as the one
+ * linked tile (it lifts, its arrow nudges), then the quieter text links and
+ * the related lessons as rows. Exactly one thing is visually primary.
  *
  * CONTRACT
  * --------
@@ -83,131 +82,82 @@ export function LessonNextStep({
   showStart: boolean;
 }) {
   return (
-    <section
-      aria-labelledby="next-step-heading"
-      className="nb-rule mt-[clamp(2rem,4vw,3rem)] scroll-mt-24 pt-4"
-    >
-      {/* Where a cold visitor actually is. Mono, because every part of it is a
-          position or an identifier rather than a sentence. */}
-      {/* Sized like the breadcrumb at the top of the sheet: `min-h-11` on each
-          link with the padding cancelled on the row, so the trail still reads
-          as one quiet mono line while each link is a 44px target. Without it
-          these wrapped to their own 17px lines on a phone, touching each
-          other. */}
-      <p className="nb-slug -my-2 flex flex-wrap items-center gap-x-2">
-        <Link
-          href={deptHref}
-          className="inline-flex min-h-11 items-center py-2 no-underline hover:text-blue"
-        >
-          {deptName}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <Link
-          href={moduleHref}
-          className="inline-flex min-h-11 items-center py-2 no-underline hover:text-blue"
-        >
-          {moduleTitle}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span>
-          lesson {positionInModule} of {moduleLessonCount}
-        </span>
-      </p>
-
-      <div className="mt-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <h2
-          id="next-step-heading"
-          className="max-w-[18ch] text-[clamp(1.4rem,1.1rem+1vw,2rem)]"
-        >
-          {next ? "Keep going" : "That is the end of this track"}
+    <section aria-labelledby="next-step-heading" className="mt-14">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+        <h2 id="next-step-heading" className="h3">
+          {next ? "Keep going" : "That's the end of this track"}
         </h2>
 
-        {/* The activation, offered before the exit below it.
-            The XP qualifier is not padding. This page is ISR-cached
-            (`revalidate = 86400`), so this string is in the SAME static HTML for
-            every reader and cannot branch on auth. It once read "+10 XP" flat,
-            which is false for a logged-out reader: a guest completion writes a
-            `guest_progress` row, and the only thing that pays XP is the
-            `on_lesson_completed` trigger on `lesson_progress` (verified against
-            the live schema, there is no trigger on `guest_progress`). Guests
-            earn zero XP at quiz time. "with an account" is true in both
-            directions: signed in, it pays now; as a guest, it pays when the row
-            migrates at signup. 10 is the floor the trigger guarantees
-            (`10 + least(10, streak - 1)`), never an overstatement. */}
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <a href="#lesson-quiz" className="nb-btn-ghost nb-btn-sm">
-            Take the quiz
+        {/* The activation, offered before the exit below it. The XP
+            qualifier is not padding: this page is ISR-cached, so this string
+            is the same static HTML for every reader and can't branch on auth.
+            A guest completion writes `guest_progress`, which pays no XP; the
+            `on_lesson_completed` trigger on `lesson_progress` does. "With an
+            account" is true both ways: signed in it pays now, as a guest it
+            pays when the row migrates at signup. 10 is the trigger's floor. */}
+        <span className="flex flex-wrap items-center gap-x-3">
+          <a href="#lesson-quiz" className="tlink tlink--go text-[15px]">
+            <span>Take the quiz</span>
           </a>
-          <span className="nb-slug">+10 XP with an account</span>
+          <span className="small">+10 XP with an account</span>
         </span>
       </div>
 
+      {/* Where a cold visitor actually is. */}
+      <p className="small mt-2 text-[15px]">
+        Lesson {positionInModule} of {moduleLessonCount} in{" "}
+        <Link href={moduleHref} className="link link--ink">
+          {moduleTitle}
+        </Link>
+        , part of{" "}
+        <Link href={deptHref} className="link link--ink">
+          {deptName}
+        </Link>
+        .
+      </p>
+
       {/* ---- the one thing to press ---- */}
       {next && (
-        <Link
-          href={next.href}
-          className="nb-box nb-lift group mt-4 flex items-center gap-[clamp(1rem,3vw,2rem)] p-[clamp(1.1rem,2.4vw,1.75rem)] no-underline"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="nb-slug block">
-              {nextIsNewModule ? "next module starts with" : "next lesson"}
-            </span>
-            <span className="mt-1.5 block text-[clamp(1.15rem,1rem+0.7vw,1.5rem)] font-extrabold leading-[1.1] tracking-[-0.02em] group-hover:text-blue">
-              {next.title}
-            </span>
-            {/* No `block` on the clamp: Tailwind's `block` beats line-clamp's
-                required display:-webkit-box and the clamp silently dies
-                (verified at 375px, the summary ran to six lines). */}
-            {next.summary && (
-              <span className="mt-1.5 line-clamp-2 text-[0.95rem] leading-snug text-graphite">
-                {next.summary}
-              </span>
-            )}
+        <Link href={next.href} className="tile group mt-5 p-[var(--card-pad)] pr-14">
+          <span className="label">
+            {nextIsNewModule ? "The next module starts with" : "Next lesson"}
           </span>
-          {/* The turned corner. Drawn, and it says the word as well as the
-              shape, so it is not an arrow glyph doing the work alone. */}
-          <span
-            aria-hidden="true"
-            className="nb-box-sm hidden shrink-0 px-3 py-2 font-mono text-[0.78rem] font-bold text-blue sm:block"
-          >
-            open
+          <span className="mt-1.5 block font-display text-[clamp(20px,1.6vw,24px)] font-medium leading-[1.2] tracking-[-0.012em]">
+            {next.title}
           </span>
+          {/* No `block` on the clamp: `block` beats line-clamp's required
+              display:-webkit-box and the clamp silently dies. */}
+          {next.summary && (
+            <span className="small mt-1.5 line-clamp-2 text-[15px]">{next.summary}</span>
+          )}
+          <Arrow className="absolute right-6 top-1/2 -translate-y-1/2" />
         </Link>
       )}
 
       {/* ---- the quieter ways out ---- */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-1">
-        <Link
-          href={moduleHref}
-          className="nb-slug inline-flex min-h-11 items-center text-ink no-underline hover:text-blue"
-        >
-          All {moduleLessonCount} lessons in {moduleTitle}
+      <div className="mt-3 flex flex-wrap items-center gap-x-6">
+        <Link href={moduleHref} className="tlink text-[15px]">
+          <span>
+            All {moduleLessonCount} lessons in {moduleTitle}
+          </span>
         </Link>
         {showStart && (
-          <Link
-            href={startHref}
-            className="nb-slug inline-flex min-h-11 items-center text-ink no-underline hover:text-blue"
-          >
-            New to {deptName}? Start at lesson one
+          <Link href={startHref} className="tlink tlink--muted text-[15px]">
+            <span>New to {deptName}? Start at lesson one</span>
           </Link>
         )}
       </div>
 
       {/* ---- genuinely related: same module first, then track neighbours ---- */}
       {related.length > 0 && (
-        <div className="nb-hair mt-5 pt-4">
-          <p className="nb-slug">{relatedLabel}</p>
-          <ul className="mt-2 sm:columns-2 sm:gap-x-[clamp(1.4rem,3vw,2.6rem)]">
+        <div className="mt-8">
+          <h3 className="label">{relatedLabel}</h3>
+          <ul className="rows mt-2">
             {related.map((r) => (
-              <li key={r.href} className="break-inside-avoid">
-                <Link
-                  href={r.href}
-                  className="flex min-h-11 items-center gap-2 py-1 text-[0.95rem] leading-snug no-underline hover:text-blue"
-                >
-                  <span aria-hidden="true" className="font-bold text-blue">
-                    -
-                  </span>
-                  <span className="min-w-0">{r.title}</span>
+              <li key={r.href}>
+                <Link href={r.href} className="text-[15px]">
+                  <span className="min-w-0 leading-snug">{r.title}</span>
+                  <Arrow />
                 </Link>
               </li>
             ))}

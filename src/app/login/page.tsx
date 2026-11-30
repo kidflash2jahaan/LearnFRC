@@ -1,8 +1,9 @@
+import Link from "next/link";
 import { AuthForm } from "@/components/auth/auth-form";
+import { AuthShell } from "@/components/auth/auth-shell";
 import { HardRedirect } from "@/components/auth/hard-redirect";
 import { getSession } from "@/lib/auth";
 import { safeNextPath } from "@/lib/safe-next";
-import { SignInSheet, SignInAside } from "./_auth-scene";
 
 export const metadata = {
   title: "Log in",
@@ -11,13 +12,9 @@ export const metadata = {
 };
 
 /**
- * SIGN IN, the shop door with a sheet clipped to it.
- *
- * This is the most repeated task on the site, so the page is a headline band
- * and then an asymmetric split: the sheet on the left at a fixed 27rem, wide
- * enough for the two fields and no wider, and the margin on the right carrying
- * what the account is for. The form is the first thing in the reading order
- * and the first thing in the tab order.
+ * SIGN IN. The most repeated task on the site, so the page is the form and
+ * nothing that competes with it: a heading, one line, the form, and the phone
+ * leaning on the robot beside it at desktop width.
  *
  * The same session check, and the same HardRedirect rather than an RSC
  * redirect() when a session already exists, because a soft navigation would
@@ -42,27 +39,30 @@ export default async function LoginPage({
   const knownNotice = notice === "exists" || notice === "banned" ? notice : undefined;
 
   return (
-    <div className="nb-wrap py-[clamp(2.4rem,5vw,4.2rem)]">
-      <p className="nb-marker">returning</p>
-      <h1 className="max-w-[16ch]">Sign in and pick the binder back up.</h1>
-      <p className="nb-lede mt-[clamp(0.9rem,2vw,1.3rem)]">
-        Your progress, your certificates and your team are attached to the
-        account, not the browser. Sign in on any machine in the shop and they
-        follow you.
+    <AuthShell
+      title="Pick up where you left off"
+      lead={
+        <p>
+          Your lessons, XP, certificates and team are saved to your account, so
+          they follow you to any computer in the shop.
+        </p>
+      }
+      still="robotWithPhone"
+    >
+      <AuthForm
+        mode="login"
+        next={safeNext}
+        notice={knownNotice}
+        defaultEmail={typeof email === "string" ? email : undefined}
+      />
+
+      <p className="small mt-6">
+        Just here to read?{" "}
+        <Link href="/guides" className="link">
+          Every lesson is open without an account
+        </Link>
+        .
       </p>
-
-      <div className="mt-[clamp(1.8rem,4vw,3rem)] grid items-start gap-[clamp(1.8rem,4vw,3.4rem)] lg:grid-cols-[minmax(0,27rem)_minmax(0,1fr)]">
-        <SignInSheet>
-          <AuthForm
-            mode="login"
-            next={safeNext}
-            notice={knownNotice}
-            defaultEmail={typeof email === "string" ? email : undefined}
-          />
-        </SignInSheet>
-
-        <SignInAside />
-      </div>
-    </div>
+    </AuthShell>
   );
 }

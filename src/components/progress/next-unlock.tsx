@@ -17,7 +17,8 @@ import { cn } from "@/lib/utils";
  *
  * Renders nothing when there is no next badge, so the caller needs no guard.
  *
- * Server Component. Nothing here reads a clock or a browser API.
+ * A `.tile` when it links somewhere (the next lesson), a static `.card` when
+ * it doesn't. Server Component. Nothing here reads a clock or a browser API.
  */
 export function NextUnlock({
   name,
@@ -30,8 +31,7 @@ export function NextUnlock({
   description: string;
   /**
    * Icon NAME, still accepted so the department page does not have to change.
-   * The binder draws no icons: a badge is identified by its name and by the
-   * figure beside it, both of which survive a photocopy.
+   * A badge is identified by its name and the figure beside it.
    */
   icon?: string;
   progress: BadgeProgress | null | undefined;
@@ -57,43 +57,33 @@ export function NextUnlock({
   const body = (
     <>
       <span className="min-w-0">
-        <span className="nb-slug block">next unlock</span>
-        <span className="mt-1 block truncate text-[1.02rem] font-bold leading-tight">
+        <span className="label block">Next badge</span>
+        <span className="mt-1.5 block truncate text-[17px] font-medium leading-tight">
           {name}
         </span>
-        <span className="mt-1 block text-[0.9rem] leading-snug text-graphite">
+        <span className="small mt-1 block">
           {remaining} more {unit}. {description}
         </span>
       </span>
 
-      {/* The figure is printed next to the trough, always. A bar alone is one
-          colour against one colour, which tells a reader who cannot judge the
-          ratio by eye nothing at all. */}
-      <span className="w-full shrink-0 sm:w-[9rem]">
-        <span className="nb-slug flex items-baseline justify-between gap-2">
-          <span>progress</span>
-          <span className="font-bold text-ink">
-            {progress.current}/{progress.target}
-          </span>
+      {/* The figure is printed next to the bar, always. */}
+      <span className="mt-auto flex w-full items-center gap-3 pt-5">
+        <span className="meter block flex-1" aria-hidden="true">
+          <span className="meter__bar" style={{ width: `${pct}%` }} />
         </span>
-        <span className="nb-meter mt-1.5 block">
-          <span className="nb-meter-bar" style={{ width: `${pct}%` }} />
+        <span className="num shrink-0 text-[15px]">
+          {progress.current}
+          <span className="text-muted"> of {progress.target}</span>
         </span>
       </span>
     </>
   );
 
-  const classes = cn(
-    "nb-box flex flex-col items-start gap-4 p-[clamp(0.95rem,2vw,1.3rem)] sm:flex-row sm:items-center sm:justify-between sm:gap-6",
-    href && "nb-lift",
-    className
-  );
-
   return href ? (
-    <Link href={href} className={classes}>
+    <Link href={href} className={cn("tile", className)}>
       {body}
     </Link>
   ) : (
-    <div className={classes}>{body}</div>
+    <div className={cn("card flex flex-col", className)}>{body}</div>
   );
 }

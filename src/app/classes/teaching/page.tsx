@@ -19,6 +19,10 @@ import { BioContactLine } from "@/components/classes/bio-contact-line";
 import { ScheduleForm } from "./_schedule-form";
 import { CancelClassButton } from "./_cancel-class";
 import { DropTeachDraft } from "@/app/apply/teach/_drop-draft";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
+import { Arrow, Caret } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
   title: "Your classes",
@@ -57,13 +61,13 @@ async function viewerOf() {
 }
 
 const STATUS_LABEL: Record<TeachingClass["status"], string> = {
-  scheduled: "scheduled",
-  live: "live now",
-  ended: "ended, waiting on review",
-  in_review: "in review",
-  approved: "approved",
-  rejected: "not approved",
-  canceled: "canceled",
+  scheduled: "Scheduled",
+  live: "Live now",
+  ended: "Ended, waiting on review",
+  in_review: "In review",
+  approved: "Approved",
+  rejected: "Not approved",
+  canceled: "Canceled",
 };
 
 /** "3 hours 5 minutes" */
@@ -78,7 +82,7 @@ function minutesCell(c: TeachingClass): string {
   if (c.status === "approved") return `${c.creditedMinutes ?? 0} min`;
   if (c.status === "rejected" || c.status === "canceled") return "0";
   if (c.computedMinutes !== null) return `${c.computedMinutes} min, not final`;
-  return "not counted yet";
+  return "Not counted yet";
 }
 
 const NEXT_LINK: Record<Exclude<TeachingNext, null>, { href: string; label: string } | null> = {
@@ -100,205 +104,225 @@ export default async function TeachingPage() {
   const nextLink = blocked?.next ? NEXT_LINK[blocked.next] : null;
 
   return (
-    <div className="nb-wrap max-w-[56rem] py-[clamp(2.2rem,5vw,3.8rem)]">
-      <header>
-        <p className="nb-marker">classes / teaching</p>
-        <h1 className="text-[clamp(2.1rem,1.2rem+3.2vw,3.2rem)]">Your classes</h1>
-        <p className="nb-lede mt-5">
-          Schedule a class on any LearnFRC lesson or module, for up to {CLASS_LIMITS.maxCapacity} students.
-          Every class is recorded on video and reviewed afterwards, the first one included.
-        </p>
-      </header>
-
-      {/* ---- can't schedule yet ------------------------------------------ */}
-      {blocked && (
-        <div className="nb-box nb-tilt-2 mt-8 p-[clamp(1.1rem,2.6vw,1.8rem)]">
-          <span className="nb-tape -top-3 left-[20%] rotate-[-2.9deg]" aria-hidden="true" />
-          <p className="nb-slug">{desk.isTeacher ? "not right now" : "teachers only"}</p>
-          <p className="mt-3 max-w-[58ch] text-[0.99rem] leading-relaxed">{blocked.reason}</p>
-          {blocked.next === "contact" && (
-            <p className="nb-hint mt-3">Questions? Write to {PUBLIC_CONTACT_EMAIL}.</p>
-          )}
-          {nextLink && (
-            <Link href={nextLink.href} className="nb-btn mt-5">
-              {nextLink.label}
-            </Link>
-          )}
-        </div>
-      )}
-
-      {/* ---- the bio -------------------------------------------------------
-          scheduleClass refuses a bio with contact details, and joinClass
-          refuses the teacher too, so say so before the form, as
-          /apply/teach did before it sent teachers here. With classes coming
-          up, say what it does to them: students wait for the teacher. */}
-      {desk.isTeacher && desk.bioHasContact && (
-        <div className="nb-note mt-8 max-w-[64ch]" role="status">
-          <p className="nb-slug">before you can schedule or teach a class</p>
-          <p className="mt-2.5 text-[0.97rem] leading-relaxed">
-            <BioContactLine />
+    <div className="wrap page">
+      <div className="max-w-[920px]">
+        <header>
+          <h1 className="h1">Your classes</h1>
+          <p className="lead mt-6">
+            Schedule a class on any LearnFRC lesson or module, for up to {CLASS_LIMITS.maxCapacity} students.
+            Every class is recorded on video and reviewed afterwards, the first one included.
           </p>
-          {desk.upcoming.length > 0 && (
-            <p className="mt-2 text-[0.97rem] leading-relaxed">
-              Until you do, you can&rsquo;t open the room for your upcoming{" "}
-              {desk.upcoming.length === 1 ? "class" : "classes"}, and your students can&rsquo;t get in without
-              you.
-            </p>
-          )}
-        </div>
-      )}
+        </header>
 
-      {/* ---- schedule ---------------------------------------------------- */}
-      {desk.canSchedule.ok && (
-        <section
-          aria-labelledby="schedule"
-          className="mt-[clamp(2rem,4vw,3rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id="schedule" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-              Schedule a class
-            </h2>
-            <p className="nb-slug">
-              {desk.slotsLeft} of {CLASS_LIMITS.maxUpcomingPerTeacher} upcoming slots open
+        {/* ---- can't schedule yet ---------------------------------------- */}
+        {blocked && (
+          <div className="card mt-10">
+            <p className="flex items-center gap-3 text-[17px] font-medium">
+              <Led />
+              {desk.isTeacher ? "Not right now" : "Teachers only"}
             </p>
-          </div>
-          {!desk.configured && (
-            <p className="nb-note mt-5 max-w-[64ch]" role="status">
-              Classes open soon. The video rooms aren&rsquo;t switched on yet, so scheduling will say so
-              when you send.
-            </p>
-          )}
-          {desk.slotsLeft > 0 ? (
-            <div className="mt-6">
-              <ScheduleForm topics={topics} allowSoon={classesDevAllowSoon()} />
-            </div>
-          ) : (
-            <p className="mt-5 max-w-[60ch] text-[0.99rem] leading-relaxed">
-              You have {CLASS_LIMITS.maxUpcomingPerTeacher} upcoming classes, the most at once. Teach or cancel
-              one to schedule another.
-            </p>
-          )}
-        </section>
-      )}
-
-      {/* ---- upcoming ---------------------------------------------------- */}
-      {(desk.isTeacher || desk.upcoming.length > 0) && (
-        <section
-          aria-labelledby="upcoming"
-          className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-        >
-          <h2 id="upcoming" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-            Upcoming
-          </h2>
-          {desk.upcoming.length === 0 ? (
-            <p className="mt-4 text-[0.99rem] text-graphite">Nothing scheduled yet.</p>
-          ) : (
-            <ul className="nb-list mt-5">
-              {desk.upcoming.map((c) => (
-                <li
-                  key={c.id}
-                  className="grid gap-x-[clamp(1rem,3vw,2rem)] gap-y-2 border-b border-dashed border-rule py-4 sm:grid-cols-[minmax(0,13rem)_minmax(0,1fr)_auto]"
-                >
-                  <div className="flex flex-col gap-1">
-                    <LocalTime iso={c.startsAt} className="font-bold" />
-                    <span className="nb-slug">{lengthLabel(c.durationMinutes)}</span>
-                  </div>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <Link href={`/classes/${c.id}`} className="nb-link text-[1.04rem] font-bold">
-                      {c.title}
-                    </Link>
-                    {c.topicTitle && <span className="text-[0.92rem] text-graphite">On {c.topicTitle}</span>}
-                    <span className="nb-slug">
-                      {c.enrolled} of {c.capacity} signed up
-                      {c.status === "live" ? " / live now" : ""}
-                    </span>
-                  </div>
-                  <div>{c.status === "scheduled" && <CancelClassButton classId={c.id} enrolled={c.enrolled} />}</div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-
-      {/* ---- past and totals --------------------------------------------- */}
-      {(desk.isTeacher || desk.past.length > 0) && (
-        <section
-          aria-labelledby="past"
-          className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-        >
-          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-            <h2 id="past" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-              Past classes
-            </h2>
-            <p className="nb-slug">
-              {hoursText(desk.approvedMinutes)} approved over {desk.approvedCount}{" "}
-              {desk.approvedCount === 1 ? "class" : "classes"}
-            </p>
-          </div>
-          {desk.past.length === 0 ? (
-            <p className="mt-4 text-[0.99rem] text-graphite">None yet.</p>
-          ) : (
-            <div className="nb-scroll mt-5">
-              <table className="nb-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Date</th>
-                    <th scope="col">Class</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Minutes</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {desk.past.map((c) => (
-                    <tr key={c.id}>
-                      <td>
-                        <LocalTime iso={c.startsAt} />
-                      </td>
-                      <td>{c.title}</td>
-                      <td>{STATUS_LABEL[c.status]}</td>
-                      <td>{minutesCell(c)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          <div className="nb-note mt-6 max-w-[64ch]">
-            <p className="nb-slug">hours letters</p>
-            <p className="mt-2 text-[0.97rem] leading-relaxed">
-              A letter lists your approved teaching time, signed by LearnFRC&rsquo;s volunteer coordinator.
-              Check your school&rsquo;s rules first. Some schools don&rsquo;t count online service, some need a
-              registered nonprofit, and some want an adult present at every session. Misreporting hours means
-              removal from teaching and withdrawn letters.
-            </p>
-            {desk.isTeacher && (
-              <Link href="/classes/teaching/letter" className="nb-btn nb-btn-sm mt-4">
-                Get an hours letter
+            <p className="mt-3 max-w-[58ch] text-[16px] leading-[1.6] text-muted">{blocked.reason}</p>
+            {blocked.next === "contact" && (
+              <p className="hint mt-3">Questions? Write to {PUBLIC_CONTACT_EMAIL}.</p>
+            )}
+            {nextLink && (
+              <Link href={nextLink.href} className="btn btn--go mt-6">
+                {nextLink.label}
+                <Arrow />
               </Link>
             )}
           </div>
-        </section>
-      )}
+        )}
 
-      {/* ---- the code ---------------------------------------------------- */}
-      {desk.isTeacher && (
-        <details className="mt-[clamp(2.4rem,5vw,3.4rem)] max-w-[64ch]">
-          <summary className="nb-slug cursor-pointer font-bold text-ink">the teacher code you agreed to</summary>
-          <div className="nb-prose mt-3">
-            <ul>
-              {TEACHER_CODE.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
+        {/* ---- the bio -----------------------------------------------------
+            scheduleClass refuses a bio with contact details, and joinClass
+            refuses the teacher too, so say so before the form. With classes
+            coming up, say what it does to them: students wait for the teacher. */}
+        {desk.isTeacher && desk.bioHasContact && (
+          <div className="well mt-10 max-w-[64ch] p-5" role="status">
+            <p className="text-[15px] font-medium">Before you can schedule or teach a class</p>
+            <p className="mt-2 text-[15px] leading-[1.55]">
+              <BioContactLine />
+            </p>
+            {desk.upcoming.length > 0 && (
+              <p className="mt-2 text-[15px] leading-[1.55]">
+                Until you do, you can&rsquo;t open the room for your upcoming{" "}
+                {desk.upcoming.length === 1 ? "class" : "classes"}, and your students can&rsquo;t get in without
+                you.
+              </p>
+            )}
           </div>
-        </details>
-      )}
+        )}
 
-      {/* A teacher's unsent application draft has no use any more. /apply/teach
-          sends teachers here, so this is where it gets deleted. */}
-      {desk.isTeacher ? <DropTeachDraft userId={user.id} /> : null}
+        {/* ---- schedule -------------------------------------------------- */}
+        {desk.canSchedule.ok && (
+          <section aria-labelledby="schedule" className="frame mt-12">
+            <div className="frame__bar">
+              <h2 id="schedule" className="text-[15px] font-medium text-[var(--text)]">
+                Schedule a class
+              </h2>
+              <span>
+                {desk.slotsLeft} of {CLASS_LIMITS.maxUpcomingPerTeacher} upcoming slots open
+              </span>
+            </div>
+            <div className="frame__body">
+              {!desk.configured && (
+                <p className="well mb-6 max-w-[64ch]" role="status">
+                  Classes open soon. The video rooms aren&rsquo;t switched on yet, so scheduling will say so
+                  when you send.
+                </p>
+              )}
+              {desk.slotsLeft > 0 ? (
+                <ScheduleForm topics={topics} allowSoon={classesDevAllowSoon()} />
+              ) : (
+                <p className="max-w-[60ch] text-[16px] leading-[1.6]">
+                  You have {CLASS_LIMITS.maxUpcomingPerTeacher} upcoming classes, the most at once. Teach or
+                  cancel one to schedule another.
+                </p>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ---- upcoming -------------------------------------------------- */}
+        {(desk.isTeacher || desk.upcoming.length > 0) && (
+          <section aria-labelledby="upcoming" className="mt-16">
+            <h2 id="upcoming" className="h2">
+              Upcoming
+            </h2>
+            {desk.upcoming.length === 0 ? (
+              <EmptyState title="Nothing scheduled yet" className="mt-6">
+                Classes you schedule show up here with who signed up.
+              </EmptyState>
+            ) : (
+              <ul className="mt-6 border-t border-line">
+                {desk.upcoming.map((c) => (
+                  <li
+                    key={c.id}
+                    className="grid gap-x-6 gap-y-3 border-b border-line py-5 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto]"
+                  >
+                    <div className="flex flex-col gap-1">
+                      <LocalTime iso={c.startsAt} className="font-medium" />
+                      <span className="label">{lengthLabel(c.durationMinutes)}</span>
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <Link href={`/classes/${c.id}`} className="link link--ink self-start text-[17px]">
+                        {c.title}
+                      </Link>
+                      {c.topicTitle && <span className="small">On {c.topicTitle}</span>}
+                      <span className="flex flex-wrap items-center gap-2 text-[14px] text-muted">
+                        {c.enrolled} of {c.capacity} signed up
+                        {c.status === "live" ? (
+                          <Badge variant="go">
+                            <Led on pulse size="sm" />
+                            Live now
+                          </Badge>
+                        ) : null}
+                      </span>
+                    </div>
+                    <div>{c.status === "scheduled" && <CancelClassButton classId={c.id} enrolled={c.enrolled} />}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* ---- past and totals ------------------------------------------- */}
+        {(desk.isTeacher || desk.past.length > 0) && (
+          <section aria-labelledby="past" className="mt-16">
+            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+              <h2 id="past" className="h2">
+                Past classes
+              </h2>
+              <p className="label">
+                {hoursText(desk.approvedMinutes)} approved over {desk.approvedCount}{" "}
+                {desk.approvedCount === 1 ? "class" : "classes"}
+              </p>
+            </div>
+            {desk.past.length === 0 ? (
+              <EmptyState title="None yet" className="mt-6">
+                Classes you&rsquo;ve taught show up here with their review status and minutes.
+              </EmptyState>
+            ) : (
+              <div className="card card--flush mt-6">
+                <div className="scroll-x">
+                  <table className="table table--boxed">
+                    <thead>
+                      <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Class</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" className="num-col">
+                          Minutes
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {desk.past.map((c) => (
+                        <tr key={c.id}>
+                          <td className="whitespace-nowrap">
+                            <LocalTime iso={c.startsAt} />
+                          </td>
+                          <td>{c.title}</td>
+                          <td>
+                            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                              <Led
+                                on={c.status === "approved" || c.status === "rejected"}
+                                tone={c.status === "rejected" ? "stop" : "go"}
+                                size="sm"
+                              />
+                              {STATUS_LABEL[c.status]}
+                            </span>
+                          </td>
+                          <td className="num-col whitespace-nowrap">{minutesCell(c)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            <div className="well mt-8 max-w-[64ch] p-5">
+              <p className="text-[15px] font-medium">Hours letters</p>
+              <p className="mt-2 text-[15px] leading-[1.55]">
+                A letter lists your approved teaching time, signed by LearnFRC&rsquo;s volunteer coordinator.
+                Check your school&rsquo;s rules first. Some schools don&rsquo;t count online service, some need a
+                registered nonprofit, and some want an adult present at every session. Misreporting hours means
+                removal from teaching and withdrawn letters.
+              </p>
+              {desk.isTeacher && (
+                <Link href="/classes/teaching/letter" className="btn btn--ink btn--sm mt-4">
+                  Get an hours letter
+                  <Arrow />
+                </Link>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* ---- the code -------------------------------------------------- */}
+        {desk.isTeacher && (
+          <details className="group mt-16 max-w-[66ch] border-t border-line pt-4">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-s text-[16px] font-medium [&::-webkit-details-marker]:hidden">
+              The teacher code you agreed to
+              <Caret className="transition-transform duration-200 ease-pit group-open:rotate-180" />
+            </summary>
+            <div className="prose mt-4">
+              <ul>
+                {TEACHER_CODE.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </div>
+          </details>
+        )}
+
+        {/* A teacher's unsent application draft has no use any more. /apply/teach
+            sends teachers here, so this is where it gets deleted. */}
+        {desk.isTeacher ? <DropTeachDraft userId={user.id} /> : null}
+      </div>
     </div>
   );
 }

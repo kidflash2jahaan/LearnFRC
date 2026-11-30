@@ -5,18 +5,13 @@ import * as React from "react";
 export type TocItem = { id: string; title: string };
 
 /**
- * The binder index for the policy: numbered sections down the left of a long
- * document, with the one you are reading marked.
+ * "On this page" for the policy: its sections in a quiet column, the one you
+ * are reading lit by its LED.
  *
- * The observer logic is unchanged from the version this replaces. It tracks
- * which section is nearest the top of the reading band and marks it; the first
- * item is the deterministic initial state so server and client markup agree on
- * mount and nothing flashes.
- *
- * The mark itself is now `nb-menu-item`'s: a blue wash plus a blue bar down
- * the left edge, never colour on its own, so the current section survives a
- * greyscale photocopy. That also retires the shared-layout pill this used to
- * animate, which was the only reason the file pulled in a motion library.
+ * The observer logic is unchanged. It tracks which section is nearest the top
+ * of the reading band and marks it; the first item is the deterministic
+ * initial state so server and client markup agree on mount and nothing
+ * flashes. The mark is the LED plus ink text, never colour on its own.
  */
 export function PrivacyToc({ items }: { items: TocItem[] }) {
   const [active, setActive] = React.useState(items[0]?.id ?? "");
@@ -52,26 +47,25 @@ export function PrivacyToc({ items }: { items: TocItem[] }) {
 
   return (
     <nav aria-label="On this page">
-      <p className="nb-slug px-3 pb-2">on this page</p>
-      <ol className="nb-hair list-none pt-2">
-        {items.map((it, i) => {
+      <p className="label mb-2">On this page</p>
+      <ol>
+        {items.map((it) => {
           const isActive = it.id === active;
           return (
             <li key={it.id}>
               <a
                 href={`#${it.id}`}
                 aria-current={isActive ? "true" : undefined}
-                data-highlighted={isActive ? "" : undefined}
-                className="nb-menu-item items-baseline gap-2.5 py-2 text-[0.86rem] leading-snug"
+                className={[
+                  "grid min-h-11 grid-cols-[8px_minmax(0,1fr)] items-center gap-x-3 py-1.5 text-[14px] leading-[1.35] no-underline",
+                  "transition-colors duration-[var(--m-out)] ease-pit",
+                  isActive ? "font-medium text-[var(--text)]" : "text-muted hover:text-[var(--text)]",
+                ].join(" ")}
               >
-                <span
-                  className={`nb-slug shrink-0 tabular-nums ${
-                    isActive ? "font-bold text-blue" : ""
-                  }`}
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className={isActive ? "font-semibold" : ""}>{it.title}</span>
+                {/* Lit by aria-current on the link. Kept in the layout when
+                    off, so the words never shift sideways. */}
+                <span aria-hidden="true" className={`led led--sm ${isActive ? "" : "opacity-0"}`} />
+                <span className="min-w-0">{it.title}</span>
               </a>
             </li>
           );

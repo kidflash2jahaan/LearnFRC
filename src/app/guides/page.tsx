@@ -4,8 +4,13 @@ import { getDepartments, getCompletedLessonIds } from "@/lib/queries";
 import { getSession } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CatalogueWall } from "./_pit-row";
-import { Ink, nbMotion } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
 import { JsonLd } from "@/components/json-ld";
+import { Arrow } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { Still } from "@/components/ui/still";
+import { PhotoBand } from "@/components/ui/photo-band";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const SITE =
   process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
@@ -25,15 +30,12 @@ export const metadata: Metadata = {
 };
 
 /**
- * /guides is the contents page of the binder.
+ * /guides: the contents page.
  *
- * A person arrives here to do exactly one thing: pick which of the departments
- * they are going to read. So the page is built the way a contents page is: a
- * short masthead saying what the binder is, the totals ruled off across the
- * page, then the tabs themselves as a wall of index cards. Nothing else, and
- * nothing repeated. The eleven cards are the content, and they are already the
- * largest click targets on the page, so the page does not end in a third
- * restatement of the same two buttons.
+ * A person arrives here to do one thing: pick which department to read. So
+ * the page is three blocks: a hero that says what is here with the real
+ * counts, the departments as tiles, and one dark photo band saying it is all
+ * free. The counts are printed in the hero and once in the band, nowhere else.
  */
 export default async function GuidesPage() {
   const [departments, { user }] = await Promise.all([
@@ -109,136 +111,130 @@ export default async function GuidesPage() {
     <>
       <JsonLd data={catalogLd} />
 
-      {/* ===================== MASTHEAD ===================== */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)] pt-[clamp(2.2rem,5vw,4rem)]">
-        <p className="nb-marker">the catalogue</p>
+      {/* ===================== HERO =====================
+          What this page is for, one hard fact, two ways in, and the
+          mechanism close-up beside it. Enters once on load. */}
+      <section className="enter wrap page pb-[clamp(48px,6vw,80px)] lg:flex lg:min-h-[min(calc(100svh-var(--nav)),880px)] lg:items-center">
+        <div className="g12 w-full items-center gap-y-10">
+          <div className="col-span-7 max-lg:col-span-12">
+            <EnterTitle className="h1 max-w-[14ch]">
+              Pick the department you work on
+            </EnterTitle>
 
-        <h1 className="max-w-[16ch]">
-          Pick the department you actually work on.
-        </h1>
+            <p className="lead mt-6" data-enter-item="1">
+              {totalLessons.toLocaleString()} lessons in {departments.length} departments,
+              one for every job on an FRC team. Every lesson ends in a short quiz.
+            </p>
 
-        <p className="nb-lede mt-[clamp(1rem,2vw,1.5rem)]">
-          An FRC team is {departments.length} jobs happening at once, and each
-          one gets its own tab in here: the modules to work through, the lessons
-          inside them, and the parts that cost rookie teams a match.
+            <div className="mt-10 flex flex-wrap gap-3" data-enter-item="2">
+              <Link href="/guides/getting-started" className="btn btn--go">
+                Start with the basics
+                <Arrow />
+              </Link>
+              <Link href="/glossary" className="btn btn--line">
+                Decode the acronyms
+              </Link>
+            </div>
+
+            {showFirstRunEntry && (
+              <div
+                className="well mt-8 flex max-w-[34rem] items-start gap-3.5"
+                data-enter-item="3"
+              >
+                <Led className="mt-1.5" />
+                <p>
+                  You&rsquo;re signed in, but nothing is done yet. Answer one
+                  question and these {totalLessons} lessons narrow down to the five
+                  worth doing first.{" "}
+                  <Link href="/start" className="link">
+                    Build my plan
+                  </Link>
+                  .
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div
+            className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
+            data-enter-media
+          >
+            <div data-enter-photo>
+              <Still
+                name="robotMechanism"
+                ratio="4 / 3"
+                preload
+                sizes="(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ===================== THE DEPARTMENTS =====================
+          One idea: choose. Eleven tiles and the one ink tile for anyone who
+          doesn't know their job yet. */}
+      <section className="pb-[var(--padb)]" aria-labelledby="wall-h">
+        <div className="wrap">
+          <div className="sechead">
+            <h2 className="h2" id="wall-h">
+              All {departments.length} departments
+            </h2>
+            <p className="lead">
+              Each one is split into modules of short lessons. Start with any of
+              them: nothing is locked.
+            </p>
+          </div>
+
+          {departments.length > 0 ? (
+            <CatalogueWall
+              departments={departments}
+              progress={user ? progress : undefined}
+            />
+          ) : (
+            <EmptyState
+              title="The departments didn't load"
+              action={
+                <Link href="/guides" className="btn btn--line btn--sm">
+                  Try again
+                </Link>
+              }
+            >
+              Nothing came back from the catalogue just now. Reload the page in a
+              moment.
+            </EmptyState>
+          )}
+        </div>
+      </section>
+
+      {/* ===================== FREE, ALL OF IT =====================
+          The lit 5835 robot as the page's one dark band, flush with the
+          footer. It says the one thing left worth saying once the reader has
+          seen every department: none of this costs anything. */}
+      <PhotoBand name="robotOnField" labelledBy="free-h" flushFoot>
+        <h2 className="h2" id="free-h">
+          Free to read, all of it
+        </h2>
+        <p className="lead mt-5">
+          No account needed to read a lesson or pass its quiz, and this browser
+          keeps your progress. A free account carries it to every device and adds
+          XP, a leaderboard rank and the department certificate.
         </p>
-
-        <div className="mt-[clamp(1.4rem,2.6vw,2rem)] flex flex-wrap gap-3">
-          <Link href="/guides/getting-started" className="nb-btn">
-            Start with the basics
-          </Link>
-          <Link href="/glossary" className="nb-btn-ghost">
-            Decode the acronyms
-          </Link>
-        </div>
-
-        {showFirstRunEntry && (
-          <div className="nb-note mt-[clamp(1.4rem,2.6vw,2rem)] max-w-[42rem]">
-            <p className="nb-slug">your account</p>
-            <p className="mt-2 text-[0.95rem] leading-snug">
-              You are signed in, but nothing is ticked off yet. Answer one
-              question and these {totalLessons} lessons narrow down to the five
-              worth doing first.{" "}
-              <Link href="/start" className="nb-link">
-                Build my plan
-              </Link>
-              .
-            </p>
-          </div>
-        )}
-      </section>
-
-      {/* ===================== THE TALLY =====================
-          The one inverted surface on this page, and the only place the totals
-          are printed. A contents page states its own extent once, in figures
-          big enough to read from across the room. */}
-      <section className="nb-slab py-[clamp(2.2rem,4.5vw,3.4rem)]">
-        <div className="nb-wrap grid items-end gap-[clamp(1.3rem,3vw,2.6rem)] min-[900px]:grid-cols-[1.05fr_repeat(3,minmax(0,0.72fr))]">
+        <dl className="mt-10 grid max-w-[28rem] grid-cols-3 gap-6">
           <div>
-            <h2 className="max-w-[15ch] text-[clamp(1.6rem,1.1rem+1.9vw,2.55rem)]">
-              Free to read, all of it.
-            </h2>
-            <p className="mt-3 max-w-[34ch] text-[0.95rem] text-[rgba(245,246,242,0.85)]">
-              No account needed to read a lesson or pass its quiz, and this
-              browser keeps your ticks. A free account carries them to every
-              device and adds XP, a leaderboard rank and the department
-              certificate.
-            </p>
+            <dt className="label">Departments</dt>
+            <dd className="num num--l mt-2">{departments.length}</dd>
           </div>
-
-          {/* MOTION: the three figures are the page's whole claim, so they
-              land like a stamp rather than scrolling into view already set:
-              down 5px, scale 1.04 to 1, stopped dead. No bounce, because a
-              stamp does not bounce. `block` is required inside `.nb-stamp`,
-              which needs its <b> on its own line. */}
-          <p className="nb-stamp">
-            <Ink as="b" className="block">{departments.length}</Ink>
-            <span>departments</span>
-          </p>
-          <p className="nb-stamp">
-            <Ink as="b" className="block">{totalModules.toLocaleString()}</Ink>
-            <span>modules</span>
-          </p>
-          <p className="nb-stamp">
-            <Ink as="b" className="block">{totalLessons.toLocaleString()}</Ink>
-            <span>lessons</span>
-          </p>
-        </div>
-      </section>
-
-      {/* ===================== THE WALL ===================== */}
-      <section className="nb-wrap py-[clamp(2.6rem,5vw,4.4rem)]">
-        <div className="mb-[clamp(1.6rem,3.4vw,2.6rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div>
-            <h2>All {departments.length} departments</h2>
-            <p className="nb-sub mt-3">
-              Every card is a whole curriculum: modules in order, lessons inside
-              them, and a quiz at the end of each one. Read them in any order you
-              like.
-            </p>
+            <dt className="label">Modules</dt>
+            <dd className="num num--l mt-2">{totalModules.toLocaleString()}</dd>
           </div>
-          <p className="nb-pen max-w-[20ch] rotate-[1.5deg] min-[900px]:text-right">
-            start top left if this is your first season
-          </p>
-        </div>
-
-        {/* MOTION: same wall, same rule as the home page. The group class goes
-            on the <ol>; each <li> carries `nb-straighten` itself, so the cards
-            are dealt out one after another instead of arriving as a block. */}
-        <CatalogueWall
-          className={nbMotion.revealGroup}
-          departments={departments}
-          progress={user ? progress : undefined}
-        />
-      </section>
-
-      {/* ===================== THE NOTE AT THE END =====================
-          Not a third call to action. By this point the reader has scrolled past
-          every card on the site's largest set of click targets, so the only
-          thing left worth saying is which one to open when none of them
-          obviously fits. That is a sentence, so it is written as one. */}
-      <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)]">
-        <div className="nb-rule pt-[clamp(1.8rem,3.5vw,2.6rem)]">
-          {/* MOTION: taped at both corners, so it straightens on arrival. */}
-          <div className="nb-box nb-tilt-3 nb-straighten max-w-[46rem] p-[clamp(1.2rem,2.6vw,1.9rem)]">
-            <span className="nb-tape -top-3 left-[18%] rotate-[-3.2deg]" aria-hidden="true" />
-            <span className="nb-tape -bottom-3 right-[14%] rotate-[2.6deg]" aria-hidden="true" />
-
-            <h2 className="text-[clamp(1.4rem,1.1rem+1.1vw,2rem)]">
-              Not sure where you fit?
-            </h2>
-            <p className="mt-3 max-w-[52ch] text-graphite">
-              Open{" "}
-              <Link href="/guides/getting-started" className="nb-link">
-                Getting Started
-              </Link>
-              . It walks the whole map: what each department actually does during
-              a season, and what a rookie usually gets handed in week one. Every
-              other tab makes more sense afterwards.
-            </p>
+          <div>
+            <dt className="label">Lessons</dt>
+            <dd className="num num--l mt-2">{totalLessons.toLocaleString()}</dd>
           </div>
-        </div>
-      </section>
+        </dl>
+      </PhotoBand>
     </>
   );
 }

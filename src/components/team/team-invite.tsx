@@ -22,11 +22,10 @@ import { teamInviteUrl, teamInviteDisplayUrl } from "./invite-link";
  * revoke, nothing to rotate, and nothing that stops working while a printed
  * sheet is still pinned to a shop wall.
  *
- * HOW IT IS DRAWN. The QR is the thing that does the work, so it is the thing
- * that gets pinned: a white plate, taped to the card at a slight angle, sitting
- * beside the copy rather than under it. The code stays black on white while the
- * frame around it is ink on card stock, because a QR tinted to match a page is
- * a QR that fails to scan.
+ * HOW IT IS DRAWN. A card with the words and controls on the left and the QR
+ * on the right, on its own white plate with a 1px line. The code stays black
+ * on white whatever the page around it does, because a QR tinted to match a
+ * page is a QR that fails to scan.
  *
  * SERVER COMPONENT. The QR is encoded during the server render (lib/qr.ts,
  * ~250 lines of pure arithmetic) so none of the encoder ships to the browser;
@@ -76,7 +75,7 @@ export function TeamInvite({
       Right now you&apos;re the only one from {teamLabel} here, so this link is
       the whole job. Drop it in the team chat, or put the code on the projector
       at your next meeting and the room signs up in one go.{" "}
-      <span className="font-bold text-ink">Every lesson is free</span>, and you
+      <b className="font-semibold text-[var(--text)]">Every lesson is free</b>, and you
       both get +25 XP once they confirm their email.
     </>
   ) : (
@@ -85,14 +84,14 @@ export function TeamInvite({
       free, and land on the roster automatically.{" "}
       {referralCount > 0 && (
         <>
-          <span className="font-bold text-ink">
+          <b className="font-semibold text-[var(--text)]">
             {referralCount}{" "}
             {referralCount === 1 ? "teammate has" : "teammates have"}
-          </span>{" "}
+          </b>{" "}
           joined through you.{" "}
         </>
       )}
-      You <span className="font-bold text-ink">both get +25 XP</span> once they
+      You <b className="font-semibold text-[var(--text)]">both get +25 XP</b> once they
       confirm their email.
     </>
   );
@@ -102,50 +101,49 @@ export function TeamInvite({
     : "Learn every part of FRC, free. Join me on LearnFRC:";
 
   return (
-    <div className="nb-box grid gap-7 p-[clamp(1.2rem,2.6vw,1.9rem)] sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-9">
+    <div className="card grid gap-8 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-12">
       <div className="min-w-0">
-        <p className="nb-marker">
-          {solo ? "invite / one link, one code" : "invite / free for your team"}
-          {referralCount > 0 && (
-            <span className="text-ink">
-              {referralCount} joined so far
-            </span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+          <h2 className="h3">{heading}</h2>
+          {/* The crew body already says how many joined through you. */}
+          {solo && referralCount > 0 && (
+            <p className="shrink-0">
+              <span className="num text-[24px]">{referralCount}</span>
+              <span className="label"> joined so far</span>
+            </p>
           )}
-        </p>
-        <h2 className="text-[clamp(1.35rem,1.1rem+1vw,1.9rem)]">{heading}</h2>
-        <p className="nb-sub mt-2.5 text-[0.98rem]">{body}</p>
+        </div>
+        <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.55] text-muted">{body}</p>
 
-        <div className="mt-5">
+        <div className="mt-6 max-w-[560px]">
           <CopyLink url={link} />
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2.5">
+        <div className="mt-4 flex flex-wrap items-center gap-3">
           <ShareButton
             variant="brand"
             label={solo ? "Send the link" : "Share invite"}
             text={shareText}
             url={link}
           />
-          <Link href="/teams/print" className="nb-btn-ghost">
+          <Link href="/teams/print" className="btn btn--line btn--sm">
             Printable handout
           </Link>
         </div>
       </div>
 
-      {/* The code, taped up. Black on white inside its own plate, because that
-          is what a scanner needs; the notebook treatment is the tape and the
-          frame around it, never the code. */}
-      <div className="flex flex-col items-center gap-2.5 sm:w-[13rem] sm:shrink-0">
-        <div className="nb-box-sm nb-tilt-2 relative bg-white p-3">
-          <span className="nb-tape -top-3 left-6 rotate-[3.4deg]" aria-hidden="true" />
+      {/* The code on its own white plate, which is the scanner's quiet zone,
+          not decoration. Black on white in every context. */}
+      <div className="flex flex-col items-center gap-3 md:w-[13rem]">
+        <div className="rounded-m border border-line bg-white p-3">
           <InviteQr
             url={link}
             title={`QR code for ${shown}`}
             className="h-[10.5rem] w-[10.5rem]"
           />
         </div>
-        <p className="nb-slug max-w-[13rem] text-center leading-relaxed">
-          point a phone at it, same link, good on a projector
+        <p className="small max-w-[13rem] text-center">
+          The same link as a code. Put it on the projector at a meeting.
         </p>
       </div>
     </div>

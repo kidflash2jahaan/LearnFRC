@@ -1,106 +1,79 @@
+import { sentence } from "@/components/admin/desk";
+
 /**
- * The tally sheet: the standing totals, ruled off in columns.
+ * The standing totals, in three columns of one card.
  *
- * WHY THIS IS NOT A GRID OF TILES
- * -------------------------------
- * The old version rendered seventeen tinted cards, each washed in its own hue,
- * six across. That needed eight accent colours to tell the tiles apart, and the
- * notebook has one accent. It also made every number look equally important,
- * which is the opposite of what an operator needs: three of those seventeen are
- * things you act on today, four are the size of the whole project, and the rest
- * are standing totals you read in a column.
- *
- * So the numbers were split by the job they do. The ones you act on sit in the
- * taped card at the top of /admin, the four that say how far the thing has got
- * are stamped on the blue slab, and everything else is here: a ledger page,
- * ruled into three panels, one line per reading. Figures are Space Mono with
- * tabular numerals so a column of them lines up and nothing shifts when one of
- * them changes overnight.
+ * Split by the job a number does: the ones you act on sit in the "Waiting on
+ * a person" frame at the top of /admin, the four that say how far the thing
+ * has got are the big figures under it, and everything else is here, one row
+ * per reading. Figures are the display face with tabular numerals, so a
+ * column of them lines up and nothing shifts when one changes overnight.
  *
  * Server Components. Nothing here holds state, so nothing here ships JS.
  */
 
-/* ------------------------------------------------------------------ */
-/*  StatSheet                                                          */
-/* ------------------------------------------------------------------ */
+/** Display names for columns whose view-model name is an old metaphor. */
+const COLUMN_NAME: Record<string, string> = { "tally / the binder": "Content" };
 
-/**
- * The ruled page the columns sit on. One hand-drawn box divided by the 2px ink
- * rule that `.nb-panel` turns horizontal under 860px, so the grid has to turn
- * over on the same pixel: 861px, not a named breakpoint. Get that wrong and one
- * layout draws a left rule where it needs a top one.
- */
+/** The card the columns sit in: three across at 1024+, stacked under it. */
 export function StatSheet({ children }: { children: React.ReactNode }) {
   return (
-    <div className="nb-box grid grid-cols-1 min-[861px]:grid-cols-3">
+    <div className="card card--flush grid grid-cols-1 divide-y divide-line lg:grid-cols-3 lg:divide-x lg:divide-y-0">
       {children}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  StatColumn                                                         */
-/* ------------------------------------------------------------------ */
-
 /**
- * One panel of the sheet, headed by its mono slug. A column is a group of
- * readings that are about the same thing, which is the only grouping this page
- * has: departments and sections carry no colour in this system, they carry a
- * name and a slug.
+ * One column of the sheet: a group of readings about the same thing. `slug`
+ * is the view-model's name for it (`tally / reach`), printed in sentence case.
  */
 export function StatColumn({
   slug,
   children,
 }: {
-  /** The identifier printed above the column, e.g. `tally / reach`. */
+  /** The identifier the view-model sends, e.g. `tally / reach`. */
   slug: string;
   children: React.ReactNode;
 }) {
+  const name = COLUMN_NAME[slug] ?? sentence(slug);
   return (
-    <section aria-label={slug} className="nb-panel">
-      <p className="nb-slug">{slug}</p>
-      {/* A description list, because that is what this is: a term and the
-          figure measured against it. The rows carry their own rules, so the
-          list itself adds no spacing of its own. */}
-      <dl className="mt-3">{children}</dl>
+    <section aria-label={name} className="min-w-0 p-[var(--card-pad)]">
+      <h3 className="h4">{name}</h3>
+      {/* A description list: a term and the figure measured against it. */}
+      <dl className="mt-4 divide-y divide-line">{children}</dl>
     </section>
   );
 }
-
-/* ------------------------------------------------------------------ */
-/*  Stat                                                               */
-/* ------------------------------------------------------------------ */
 
 export type StatProps = {
   label: string;
   value: number;
   /** Printed hard against the figure, for a percentage. */
   suffix?: string;
-  /** The quiet mono line under the label: what the figure covers, or how it splits. */
+  /** The quiet line under the label: what the figure covers, or how it splits. */
   hint?: string;
 };
 
 /**
  * One reading. Label and its qualifier on the left, figure on the right.
  *
- * `min-w-0` on the label side is load-bearing: a grid item's automatic minimum
- * size is its longest unbreakable word, so without it a long hint refuses to
- * wrap and pushes the figure off a 375px screen.
- *
- * The figure is never the only thing that says what it is. `title` carries the
- * full unrounded value for a hover, and the suffix rides inside the figure
- * rather than in the unit slot, because "62" and "%" are one number.
+ * `min-w-0` on the label side is load-bearing: a flex item's automatic
+ * minimum is its longest unbreakable word, so without it a long hint refuses
+ * to wrap and pushes the figure off a 390px screen. `title` carries the full
+ * value for a hover, and the suffix rides inside the figure, because "62" and
+ * "%" are one number.
  */
 export function Stat({ label, value, suffix, hint }: StatProps) {
   const printed = `${value.toLocaleString()}${suffix ?? ""}`;
 
   return (
-    <div className="nb-hair flex items-baseline justify-between gap-3 py-2.5 first:border-t-0 first:pt-0">
+    <div className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
       <dt className="min-w-0">
-        <span className="block text-[0.95rem] leading-snug">{label}</span>
-        {hint ? <span className="nb-slug mt-1 block">{hint}</span> : null}
+        <span className="block text-[15px] leading-snug">{label}</span>
+        {hint ? <span className="small mt-0.5 block">{hint}</span> : null}
       </dt>
-      <dd className="nb-count shrink-0" title={printed}>
+      <dd className="num shrink-0 text-[24px]" title={printed}>
         {printed}
       </dd>
     </div>

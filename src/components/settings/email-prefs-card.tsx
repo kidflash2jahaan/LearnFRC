@@ -3,14 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import { setEmailOptIn } from "@/app/actions/profile";
 import { EMAIL_CHOICE_EVENT } from "@/components/settings/email-choice-prompt";
 
 /**
- * The learning-reminder switch, drawn like the motion switch beside it so the
- * two read as one kind of control: the knob moves AND the mono label reads
- * `on` / `off`, so the state survives greyscale and doesn't depend on blue.
+ * The learning-reminder switch, drawn like the motion switch above it so the
+ * two read as one kind of control: the knob slides and the track turns green,
+ * AND the word beside it reads On or Off, so the state never depends on
+ * seeing the colour.
  *
  * Reminders are opt-in (owner, 2026-10-12): new accounts start off, and this
  * switch or the box at signup is the only way to turn them on. It saves the
@@ -45,59 +45,44 @@ export function EmailPrefsCard({ initialOn }: { initialOn: boolean }) {
   };
 
   return (
-    <section className="nb-box p-[var(--pad)]" aria-labelledby="email-h">
-      <p className="nb-slug">settings / email</p>
-      <h3 id="email-h" className="mt-2">
+    <section className="card" aria-labelledby="email-h">
+      <h2 id="email-h" className="h3">
         Reminder emails
-      </h3>
-      <p className="nb-sub mt-2">
-        Now and then we can email you a reminder about your next lesson,
-        picked up from where you left off. They&rsquo;re off unless you turn them on, and every one
-        has a one-click unsubscribe. Account emails like verification and
-        password resets still come either way.{" "}
-        <Link href="/privacy" className="nb-link">
+      </h2>
+      <p className="mt-2 max-w-[56ch] text-muted">
+        Now and then we can email you a reminder about your next lesson, picked
+        up from where you left off. They&rsquo;re off unless you turn them on,
+        and every one has a one-click unsubscribe. Account emails like
+        verification and password resets still come either way.{" "}
+        <Link href="/privacy" className="link">
           Privacy policy
         </Link>
         .
       </p>
 
-      <div className="nb-hair mt-5 flex flex-wrap items-center justify-between gap-4 pt-4">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
         <span className="min-w-0">
-          <span className="block font-semibold">Send me reminder emails</span>
-          <span className="nb-hint mt-0.5 block">
+          <span className="block font-medium">Send me reminder emails</span>
+          <span className="hint mt-0.5 block">
             {on ? "On. You can turn it off any time." : "Off. Nothing but account emails."}
           </span>
         </span>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={on}
-          aria-label="Send me reminder emails"
-          aria-busy={isPending}
-          disabled={isPending}
-          onClick={flip}
-          className="inline-flex min-h-[var(--tap)] shrink-0 cursor-pointer items-center gap-2.5 disabled:cursor-wait"
-        >
-          <span
-            aria-hidden="true"
-            className={cn(
-              "nb-box-sm relative block h-8 w-[3.75rem]",
-              "transition-[background-color] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)]",
-              on ? "bg-blue" : "bg-paper"
-            )}
-          >
-            <span
-              className={cn(
-                "absolute left-1 top-1/2 block h-5 w-5 -translate-y-1/2 border-2 border-ink bg-card",
-                "transition-[translate] duration-[var(--nb-t-hover)] ease-[var(--nb-ease-out)]",
-                on ? "translate-x-[140%]" : "translate-x-0"
-              )}
-              style={{ borderRadius: "var(--hand-s)" }}
-            />
+        <span className="switch-row">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            aria-label="Send me reminder emails"
+            aria-busy={isPending}
+            disabled={isPending}
+            onClick={flip}
+            className="switch disabled:cursor-wait"
+          />
+          <span className="w-[3ch] font-medium" aria-hidden="true">
+            {on ? "On" : "Off"}
           </span>
-          <span className="nb-slug font-bold text-ink">{on ? "on" : "off"}</span>
-        </button>
+        </span>
       </div>
     </section>
   );

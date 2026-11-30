@@ -4,7 +4,11 @@ import { type Article } from "@/lib/blog-data";
 import { getArticles } from "@/lib/queries";
 import { NewsletterForm } from "@/components/newsletter-form";
 import { JsonLd } from "@/components/json-ld";
-import { Straighten } from "@/components/motion/primitives";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow } from "@/components/ui/icons";
+import { Still } from "@/components/ui/still";
+import { PhotoBand } from "@/components/ui/photo-band";
+import { EmptyState } from "@/components/ui/empty-state";
 import { DeskIndex, type DeskCount } from "./_desk-index";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
@@ -137,6 +141,15 @@ const FEATURED_SLUGS = [
   "how-to-win-the-impact-award",
 ];
 
+/**
+ * /blog: every article, filed on its desk.
+ *
+ * A hero with the phone-on-the-robot still beside it, then the six to read
+ * first as tiles, then every article as rows under its desk with one row of
+ * jump links above them, then the newsletter on the one dark photo band,
+ * joined to the footer. Rows rather than cards for the full list: it is a
+ * list to scan for one title.
+ */
 export default async function BlogPage() {
   const articles = await getArticles();
   const totalMins = articles.reduce((sum, a) => sum + a.readMins, 0);
@@ -157,21 +170,13 @@ export default async function BlogPage() {
     }))
     .filter((g) => g.items.length > 0);
 
-  // The divider card gets every desk that actually has articles on it, in the
-  // same order as the log, so the card is a real index and not a top-N chart.
+  // The jump links get every desk that actually has articles on it, in the
+  // same order as the list below.
   const deskIndex: DeskCount[] = grouped.map((g) => ({
     label: g.desk.label,
     slug: g.desk.slug,
     count: g.items.length,
   }));
-
-  // Split the front door down the middle, so the contents card reads as two
-  // ruled columns rather than one long list. Ceil keeps the left column longer
-  // when the count is odd, which is how a printed contents page sets.
-  const half = Math.ceil(featured.length / 2);
-  const featuredColumns = [featured.slice(0, half), featured.slice(half)].filter(
-    (col) => col.length > 0
-  );
 
   // Collection structured data, the full article library as an ordered list.
   const collectionLd = {
@@ -190,247 +195,175 @@ export default async function BlogPage() {
     <>
       <JsonLd data={collectionLd} />
 
-      {/* ===================== MASTHEAD =====================
-          Asymmetric on purpose: the sentence that says what this section is
-          runs down the left, and the card of dividers is taped to the right,
-          which is where a reader's hand goes to find a tab. */}
-      <section className="nb-wrap pb-[clamp(2rem,4vw,3rem)] pt-[clamp(2.2rem,5vw,4rem)]">
-        <div className="grid items-start gap-[clamp(1.8rem,4vw,3.6rem)] lg:grid-cols-[minmax(0,1.45fr)_minmax(0,0.85fr)]">
-          <div>
-            <p className="nb-marker">the loose pages</p>
-
-            <h1 className="max-w-[17ch]">
-              Every question a team ends up googling.
-            </h1>
-
-            <p className="nb-lede mt-[clamp(1rem,2vw,1.5rem)]">
+      {/* ===================== HERO ===================== */}
+      <section className="enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center" aria-labelledby="blog-h">
+        <div className="g12 items-center gap-y-10">
+          <div className="col-span-12 lg:col-span-6">
+            <EnterTitle id="blog-h" className="h1">
+              Articles on the questions every FRC team ends up googling
+            </EnterTitle>
+            <p className="lead mt-6" data-enter-item="1">
               {articles.length} write-ups of the things that break, the things
               nobody explains, and the parts of a season you only learn by
-              losing a match.
+              losing a match. {totalMins.toLocaleString()} minutes of reading,
+              and none of it needs an account.
             </p>
-
-            <div className="mt-[clamp(1.3rem,2.6vw,1.9rem)] flex flex-wrap gap-3">
-              <a href="#start-here-six" className="nb-btn">
-                Start with six
-              </a>
-              <Link href="/guides" className="nb-btn-ghost">
-                Browse the guides
+            <div className="mt-9 flex flex-wrap gap-3" data-enter-item="2">
+              {featured.length > 0 && (
+                <a href="#start-here-six" className="btn btn--go">
+                  Start with these {featured.length}
+                  <Arrow />
+                </a>
+              )}
+              <Link href="/guides" className="btn btn--line">
+                Browse the lessons
               </Link>
             </div>
-
-            <p className="nb-hair nb-slug mt-[clamp(1.3rem,2.6vw,1.9rem)] pt-3">
-              {articles.length} articles / {totalMins.toLocaleString()} minutes
-              of reading / no account to read any of it
-            </p>
           </div>
 
-          <div>
-            <DeskIndex desks={deskIndex} />
-            <p className="nb-pen mt-4 rotate-[-1.2deg] pl-2">
-              start at the desk your team is worst at
-            </p>
+          <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
+            <Still
+              name="robotWithPhone"
+              ratio="1 / 1"
+              preload
+              sizes="(min-width: 1024px) 40vw, 100vw"
+            />
           </div>
         </div>
       </section>
 
-      {/* ===================== THE FRONT DOOR =====================
-          The contents page a binder opens on: one drawn frame, two ruled
-          columns, six numbered entries. It is not a card grid, because these
-          six are an ordered reading list and cards would say they are peers. */}
+      {/* ===================== THE FIRST SIX =====================
+          The six to hand a stranger first, in the order to read them. They
+          also appear on their desk below: this is a front door, not a shelf. */}
       {featured.length > 0 && (
         <section
           id="start-here-six"
-          className="nb-wrap py-[clamp(2.4rem,5vw,4rem)]"
+          className="wrap scroll-mt-[calc(var(--nav)+24px)] pb-[var(--padb)]"
+          aria-labelledby="six-h"
         >
-          <div className="nb-rule pt-[clamp(1.8rem,3.5vw,2.6rem)]">
-            <div className="mb-[clamp(1.4rem,3vw,2.2rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-              <div>
-                <h2 className="max-w-[18ch]">If you only read {featured.length}</h2>
-                <p className="nb-sub mt-3">
-                  What FRC actually is, how to get a team off the ground, how a
-                  competition day runs, and the two topics every team ends up
-                  arguing about at 1am.
-                </p>
-              </div>
-              <p className="nb-slug shrink-0">read in this order</p>
-            </div>
-
-            {/* overflow-hidden clips the panels to the frame's hand-drawn
-                corners; without it the 2px divider runs past the border.
-
-                NO ARRIVAL ON THIS FRAME, and it is the one place on the page
-                where that was measured rather than argued. At 500px wide the
-                six entries stack and the frame is 990px tall, a full 1.56x a
-                phone viewport, so an arrival on it would still be settling
-                while the reader is already inside reading entry two. That is
-                the same objection that keeps motion out of the prose: a thing
-                you read does not move under you. It is comfortably short at
-                desktop, but a motion that only works on one class of screen is
-                not a motion this system has.
-
-                It would also be wrong as a `RevealGroup` on the two columns:
-                the 2px divider is the second column's own border, so dealing
-                them out separately would slide the rule around inside a frame
-                that stayed put and open a gap at the top edge of the box. */}
-            <div className="nb-box grid overflow-hidden min-[861px]:grid-cols-2">
-              {featuredColumns.map((col, colIndex) => (
-                <ol key={colIndex} className="nb-panel min-w-0 list-none">
-                  {col.map((a, i) => {
-                    const n = colIndex * half + i + 1;
-                    return (
-                      <li
-                        key={a.slug}
-                        className="nb-hair py-[clamp(0.9rem,1.8vw,1.15rem)] first:border-t-0 first:pt-0 last:pb-0"
-                      >
-                        <Link href={`/blog/${a.slug}`} className="group flex gap-4">
-                          <span
-                            className="nb-slug shrink-0 pt-1 text-[0.92rem] font-bold text-blue tabular-nums"
-                            aria-hidden="true"
-                          >
-                            {String(n).padStart(2, "0")}
-                          </span>
-                          <span className="min-w-0">
-                            <h3 className="group-hover:underline group-hover:decoration-blue group-hover:decoration-2 group-hover:underline-offset-[5px]">
-                              {a.title}
-                            </h3>
-                            <span className="mt-1.5 block text-[0.92rem] leading-snug text-graphite">
-                              {a.description}
-                            </span>
-                            <span className="nb-slug mt-2 block">
-                              {a.readMins} min
-                            </span>
-                          </span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ol>
-              ))}
-            </div>
+          <div className="sechead">
+            <h2 id="six-h" className="h2">
+              If you only read {featured.length}
+            </h2>
+            <p className="lead">
+              What FRC actually is, how to get a team off the ground, how a
+              competition day runs, and the two topics every team ends up
+              arguing about at 1am.
+            </p>
           </div>
+
+          <ol className="grid gap-6 max-sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {featured.map((a) => (
+              <li key={a.slug} className="flex">
+                <Link href={`/blog/${a.slug}`} className="tile group w-full p-[var(--card-pad)]">
+                  <span className="label">{a.readMins} min read</span>
+                  <h3 className="h3 mt-2">{a.title}</h3>
+                  <span className="mt-3 line-clamp-3 text-[15px] leading-[1.55] text-muted">
+                    {a.description}
+                  </span>
+                  <span className="mt-auto inline-flex items-center gap-2 pt-6 font-medium">
+                    <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                      Read it
+                    </span>
+                    <Arrow />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 
-      {/* ===================== THE LOG =====================
-          Every article, as carbon copies filed under the desk that owns it.
+      {/* ===================== EVERY ARTICLE =====================
           Rows rather than cards: this is a list to scan for one title, and a
           hundred cards would be a hundred equally loud invitations. */}
-      <section className="nb-wrap pb-[clamp(2.6rem,5vw,4.4rem)]">
-        <div className="nb-rule pt-[clamp(1.8rem,3.5vw,2.6rem)]">
-          <p className="nb-marker">
-            {articles.length} articles / {grouped.length} desks
-          </p>
-          <p className="nb-sub max-w-[52ch] text-[1.05rem]">
+      <section className="wrap pb-[var(--padb)]" aria-labelledby="all-h">
+        <div className="border-t border-line pt-[clamp(48px,6vw,80px)]">
+          <h2 id="all-h" className="h2">
+            All {articles.length} articles, by desk
+          </h2>
+          <p className="lead mt-5">
             Everything in print, filed where a person would go looking for it.
-            Jump straight to a desk, or read down the page.
+            Jump to a desk, or read down the page.
           </p>
-
-          <nav
-            aria-label="Jump to a desk"
-            className="mt-[clamp(1.1rem,2.2vw,1.5rem)] flex flex-wrap gap-2"
-          >
-            {grouped.map((g) => (
-              <a
-                key={g.desk.slug}
-                href={`#${g.desk.slug}`}
-                className="nb-tag min-h-[var(--tap)] px-3"
-              >
-                {g.desk.label}
-                <span className="font-bold text-blue tabular-nums">
-                  {g.items.length}
-                </span>
-              </a>
-            ))}
-          </nav>
+          <div className="mt-8">
+            <DeskIndex desks={deskIndex} />
+          </div>
         </div>
+
+        {articles.length === 0 && (
+          <div className="mt-10 max-w-[560px]">
+            <EmptyState title="No articles yet">
+              The first one shows up here as soon as it is published.
+            </EmptyState>
+          </div>
+        )}
 
         {grouped.map((g) => (
           <section
             key={g.desk.slug}
             id={g.desk.slug}
-            className="pt-[clamp(2.2rem,4.4vw,3.4rem)]"
+            className="mt-[clamp(56px,7vw,88px)] scroll-mt-[calc(var(--nav)+24px)]"
+            aria-labelledby={`${g.desk.slug}-h`}
           >
             <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
               <div>
-                <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
+                <h3 id={`${g.desk.slug}-h`} className="h3">
                   {g.desk.label}
-                </h2>
-                <p className="nb-sub mt-2 text-[0.98rem]">{g.desk.blurb}</p>
+                </h3>
+                <p className="small mt-1.5">{g.desk.blurb}</p>
               </div>
-              <p className="nb-count shrink-0">
-                {g.items.length}
-                <small>{g.items.length === 1 ? "article" : "articles"}</small>
+              <p className="small tabular-nums">
+                {g.items.length} {g.items.length === 1 ? "article" : "articles"}
               </p>
             </div>
 
-            <div className="nb-list mt-[clamp(1rem,2vw,1.4rem)]">
+            <ul className="mt-5 border-t border-line">
               {g.items.map((a) => (
-                <Link key={a.slug} href={`/blog/${a.slug}`} className="nb-row">
-                  <span className="nb-slug">
-                    {a.readMins} min read
-                    <br />
-                    {fmtDate(a.date)}
-                  </span>
-                  {/* Capped at a readable measure rather than filling the
-                      column: the empty space to its right is the ledger
-                      margin, and a 110-character line is not a scannable one. */}
-                  <span className="min-w-0 max-w-[62ch]">
-                    <h3>{a.title}</h3>
-                    <span className="mt-1.5 block text-[0.94rem] leading-snug text-graphite">
-                      {a.description}
+                <li key={a.slug}>
+                  <Link
+                    href={`/blog/${a.slug}`}
+                    className="group grid gap-x-8 gap-y-1.5 border-b border-line py-5 text-[var(--text)] no-underline lg:grid-cols-12 lg:items-baseline"
+                  >
+                    <span className="min-w-0 lg:col-span-9">
+                      <span className="block text-[18px] font-medium leading-snug">
+                        <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                          {a.title}
+                        </span>
+                      </span>
+                      <span className="mt-1.5 block max-w-[72ch] text-[15px] leading-[1.55] text-muted">
+                        {a.description}
+                      </span>
                     </span>
-                  </span>
-                  <span className="nb-slug hidden whitespace-nowrap min-[769px]:block">
-                    open
-                  </span>
-                </Link>
+                    <span className="flex items-center justify-between gap-4 text-[14px] text-muted lg:col-span-3 lg:justify-end">
+                      <span className="flex flex-wrap gap-x-3">
+                        <span>{a.readMins} min read</span>
+                        <span>{fmtDate(a.date)}</span>
+                      </span>
+                      <Arrow className="text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         ))}
       </section>
 
-      {/* ===================== THE LIST =====================
+      {/* ===================== THE NEWSLETTER =====================
           One ask, at the bottom, after the reader has seen everything on
-          offer. Taped to the page like a sign-up sheet on a shop wall.
-
-          The one place on this page that gets the taped arrival: it is the
-          only sheet here that is physically taped down, it is the only thing
-          the page asks the reader to do, and it is far enough below the fold
-          that it is always scrolled to rather than met on load. It straightens
-          onto its own -0.45deg resting angle, not onto zero, because `nb-tilt-3`
-          sets `transform` and the keyframe uses the independent `rotate`.
-
-          It does NOT lift. The card holds a text input, and a card that rises
-          while the cursor is travelling toward the field it contains is a card
-          fighting the person filling it in. */}
-      <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)]">
-        <div className="nb-rule pt-[clamp(1.8rem,3.5vw,2.6rem)]">
-          <Straighten className="nb-box nb-tilt-3 grid gap-[clamp(1.2rem,3vw,2.4rem)] p-[clamp(1.3rem,2.8vw,2.1rem)] min-[820px]:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] min-[820px]:items-center">
-            <span
-              className="nb-tape -top-3 left-[12%] rotate-[-3.4deg]"
-              aria-hidden="true"
-            />
-            <span
-              className="nb-tape -bottom-3 right-[16%] rotate-[2.8deg]"
-              aria-hidden="true"
-            />
-
-            <div>
-              <h2 className="text-[clamp(1.4rem,1.1rem+1.2vw,2.1rem)]">
-                One email when a new one goes up.
-              </h2>
-              <p className="mt-3 max-w-[42ch] text-graphite">
-                Nothing else gets sent. The articles stay free and readable
-                without an account either way, so this is only for people who
-                would rather not check back.
-              </p>
-            </div>
-
-            <NewsletterForm className="min-[820px]:justify-self-end" />
-          </Straighten>
-        </div>
-      </section>
+          offer. The page's one dark band, joined to the footer. */}
+      <PhotoBand name="fieldWide" labelledBy="news-h" tint={0.25} flushFoot>
+        <h2 id="news-h" className="h2">
+          One email when a new article goes up
+        </h2>
+        <p className="lead mt-5">
+          Nothing else gets sent. The articles stay free and readable without an
+          account either way, so this is only for people who would rather not
+          check back.
+        </p>
+        <NewsletterForm className="mt-8" />
+      </PhotoBand>
     </>
   );
 }

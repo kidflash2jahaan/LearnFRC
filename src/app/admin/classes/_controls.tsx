@@ -11,6 +11,7 @@ import {
   type ClassAdminState,
 } from "@/app/actions/class-admin";
 import { useArmed } from "@/components/use-armed";
+import { Led } from "@/components/ui/led";
 
 /**
  * The controls on /admin/classes and /admin/classes/[id]. Every check is made
@@ -37,6 +38,7 @@ export function ToolButton({
   pendingLabel,
   armedText,
   ghost = true,
+  danger = false,
 }: {
   tool: "rerun" | "pull" | "release" | "end" | "revoke" | "visible";
   classId?: string;
@@ -45,7 +47,10 @@ export function ToolButton({
   pendingLabel: string;
   /** When set, the first click arms and shows this; the second acts. */
   armedText?: string;
+  /** A quiet line button (the default), or the ink one when false. */
   ghost?: boolean;
+  /** For an answer that ends or takes something away for other people. */
+  danger?: boolean;
 }) {
   const [state, action, pending] = useActionState<ClassAdminState, FormData>(classAdminTool, undefined);
   const [armed, setArmed, armScope] = useArmed(false);
@@ -67,15 +72,15 @@ export function ToolButton({
         disabled={pending}
         aria-busy={pending}
         aria-describedby={armed ? `${uid}-armed` : undefined}
-        className={ghost ? "nb-btn-ghost nb-btn-sm" : "nb-btn nb-btn-sm"}
+        className={danger ? "btn btn--danger btn--sm" : ghost ? "btn btn--line btn--sm" : "btn btn--ink btn--sm"}
         {...armScope}
       >
         {pending ? pendingLabel : armed ? `Yes, ${label.toLowerCase()}` : label}
       </button>
-      <p id={`${uid}-armed`} role="status" className="nb-hint mt-1.5 max-w-[46ch] empty:mt-0" {...armScope}>
+      <p id={`${uid}-armed`} role="status" className="hint mt-2 max-w-[46ch] empty:mt-0" {...armScope}>
         {armed ? armedText : null}
       </p>
-      {state?.error ? <p className="nb-error mt-1.5 max-w-[46ch]">{state.error}</p> : null}
+      {state?.error ? <p className="error mt-2 max-w-[46ch]">{state.error}</p> : null}
     </form>
   );
 }
@@ -91,8 +96,8 @@ export function HoldForm({ classId, held }: { classId: string; held: number }) {
     <form action={action} className="max-w-xl">
       <input type="hidden" name="tool" value="hold" />
       <input type="hidden" name="classId" value={classId} />
-      <div className="nb-field">
-        <label className="nb-label" htmlFor={`${uid}-note`}>
+      <div className="field">
+        <label className="field-label" htmlFor={`${uid}-note`}>
           Note for the hold, optional
         </label>
         <input
@@ -102,9 +107,9 @@ export function HoldForm({ classId, held }: { classId: string; held: number }) {
           value={note}
           onChange={(e) => setNote(e.target.value)}
           disabled={pending}
-          className="nb-input"
+          className="input"
         />
-        <p className="nb-hint">
+        <p className="hint">
           {held > 0 ? `${held} ${held === 1 ? "hold already exists" : "holds already exist"} for this class.` : "Keeps the transcript, chat and recording for a year."}
         </p>
       </div>
@@ -115,15 +120,15 @@ export function HoldForm({ classId, held }: { classId: string; held: number }) {
         }}
         disabled={pending}
         aria-busy={pending}
-        className="nb-btn-ghost nb-btn-sm mt-2"
+        className="btn btn--line btn--sm mt-3"
         {...armScope}
       >
         {pending ? "Holding" : armed ? "Yes, hold this class" : "Hold this class"}
       </button>
-      <p role="status" className="nb-hint mt-1.5 empty:mt-0" {...armScope}>
+      <p role="status" className="hint mt-2 empty:mt-0" {...armScope}>
         {armed ? "One more click keeps this class's evidence for a year." : null}
       </p>
-      {state?.error ? <p className="nb-error mt-1.5">{state.error}</p> : null}
+      {state?.error ? <p className="error mt-2">{state.error}</p> : null}
     </form>
   );
 }
@@ -140,8 +145,8 @@ export function PauseForm({ paused, reason }: { paused: boolean; reason: string 
       <input type="hidden" name="tool" value="pause" />
       <input type="hidden" name="paused" value={paused ? "0" : "1"} />
       {!paused ? (
-        <div className="nb-field">
-          <label className="nb-label" htmlFor={`${uid}-reason`}>
+        <div className="field">
+          <label className="field-label" htmlFor={`${uid}-reason`}>
             Why, for the log
           </label>
           <input
@@ -152,11 +157,11 @@ export function PauseForm({ paused, reason }: { paused: boolean; reason: string 
             onChange={(e) => setWhy(e.target.value)}
             disabled={pending}
             aria-invalid={state?.field === "reason" || undefined}
-            className="nb-input"
+            className="input"
           />
         </div>
       ) : (
-        <p className="nb-hint">Paused{reason ? `: ${reason}` : ""}.</p>
+        <p className="hint">Paused{reason ? `: ${reason}` : ""}.</p>
       )}
       <button
         type={!paused && !armed ? "button" : "submit"}
@@ -165,15 +170,15 @@ export function PauseForm({ paused, reason }: { paused: boolean; reason: string 
         }}
         disabled={pending}
         aria-busy={pending}
-        className={paused ? "nb-btn nb-btn-sm mt-2" : "nb-btn-ghost nb-btn-sm mt-2"}
+        className={paused ? "btn btn--ink btn--sm mt-3" : "btn btn--danger btn--sm mt-3"}
         {...armScope}
       >
         {pending ? "Saving" : paused ? "Open joins" : armed ? "Yes, pause and end live classes" : "Pause all classes"}
       </button>
-      <p role="status" className="nb-hint mt-1.5 empty:mt-0" {...armScope}>
+      <p role="status" className="hint mt-2 empty:mt-0" {...armScope}>
         {armed ? "One more click stops every join and ends every live class right now." : null}
       </p>
-      {state?.error ? <p className="nb-error mt-1.5">{state.error}</p> : null}
+      {state?.error ? <p className="error mt-2">{state.error}</p> : null}
     </form>
   );
 }
@@ -192,8 +197,8 @@ export function SettingsForm({
   const uid = React.useId();
   useToast(state);
   const field = (name: string, label: string, value: number, hint: string) => (
-    <div className="nb-field">
-      <label className="nb-label" htmlFor={`${uid}-${name}`}>
+    <div className="field">
+      <label className="field-label" htmlFor={`${uid}-${name}`}>
         {label}
       </label>
       <input
@@ -204,22 +209,22 @@ export function SettingsForm({
         defaultValue={value}
         disabled={pending}
         aria-invalid={state?.field === name || undefined}
-        className="nb-input max-w-[12rem]"
+        className="input max-w-[12rem]"
       />
-      <p className="nb-hint">{hint}</p>
+      <p className="hint">{hint}</p>
     </div>
   );
   return (
-    <form action={action} className="grid max-w-xl gap-3">
+    <form action={action} className="grid max-w-xl gap-5">
       {field("monthlyMinuteCap", "Participant-minutes a month", monthlyMinuteCap, "Joins stop once the month reaches it. You get a warning at 75%.")}
       {field("maxLiveClasses", "Classes live at once", maxLiveClasses, "Scheduling refuses a class that would go over it.")}
       {field("minStudentAccountDays", "Minimum student account age, in days", minStudentAccountDays, "Newer students don't count toward a teacher's minutes.")}
       <div>
-        <button type="submit" disabled={pending} aria-busy={pending} className="nb-btn nb-btn-sm">
+        <button type="submit" disabled={pending} aria-busy={pending} className="btn btn--ink btn--sm">
           {pending ? "Saving" : "Save settings"}
         </button>
       </div>
-      {state?.error ? <p className="nb-error">{state.error}</p> : null}
+      {state?.error ? <p className="error">{state.error}</p> : null}
     </form>
   );
 }
@@ -231,8 +236,8 @@ export function SafetyLeadForm({ current }: { current: string | null }) {
   useToast(state);
   return (
     <form action={action} className="max-w-xl">
-      <div className="nb-field">
-        <label className="nb-label" htmlFor={`${uid}-handle`}>
+      <div className="field">
+        <label className="field-label" htmlFor={`${uid}-handle`}>
           Safety lead&rsquo;s username
         </label>
         <input
@@ -243,17 +248,17 @@ export function SafetyLeadForm({ current }: { current: string | null }) {
           autoComplete="off"
           disabled={pending}
           aria-invalid={state?.field === "handle" || undefined}
-          className="nb-input max-w-[20rem]"
+          className="input max-w-[20rem]"
         />
-        <p className="nb-hint">
+        <p className="hint">
           They get the class pages, restricted reviews and every urgent email. Nothing else in /admin. They have to be an
           adult: before you set them, they sign in and answer the age question on /classes/ready as 18 or older.
         </p>
       </div>
-      <button type="submit" disabled={pending} aria-busy={pending} className="nb-btn nb-btn-sm mt-2">
+      <button type="submit" disabled={pending} aria-busy={pending} className="btn btn--ink btn--sm mt-4">
         {pending ? "Saving" : "Save"}
       </button>
-      {state?.error ? <p className="nb-error mt-1.5">{state.error}</p> : null}
+      {state?.error ? <p className="error mt-2">{state.error}</p> : null}
     </form>
   );
 }
@@ -268,8 +273,8 @@ export function ConsentLookup() {
   return (
     <div className="max-w-3xl">
       <form action={action} className="flex flex-wrap items-end gap-3">
-        <div className="nb-field min-w-0 flex-1">
-          <label className="nb-label" htmlFor={`${uid}-handle`}>
+        <div className="field min-w-0 flex-1">
+          <label className="field-label" htmlFor={`${uid}-handle`}>
             Student&rsquo;s username
           </label>
           <input
@@ -278,25 +283,29 @@ export function ConsentLookup() {
             placeholder="@username"
             autoComplete="off"
             disabled={pending}
-            className="nb-input max-w-[20rem]"
+            className="input max-w-[20rem]"
           />
         </div>
-        <button type="submit" disabled={pending} aria-busy={pending} className="nb-btn nb-btn-sm">
+        <button type="submit" disabled={pending} aria-busy={pending} className="btn btn--ink btn--sm min-h-12">
           {pending ? "Looking" : "Look up"}
         </button>
       </form>
       <div aria-live="polite">
-        {state?.message ? <p className="nb-hint mt-3">{state.message}</p> : null}
+        {state?.message ? <p className="hint mt-3">{state.message}</p> : null}
         {state?.rows?.length ? (
-          <ul className="mt-4">
+          <ul className="mt-5 divide-y divide-line border-t border-line">
             {state.rows.map((c) => (
-              <li key={c.id} className="nb-hair flex flex-wrap items-start justify-between gap-3 py-3">
+              <li key={c.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
                 <div className="min-w-0">
-                  <p className="font-bold">
-                    @{c.studentHandle} <span className="nb-tag ml-1">{c.status}</span>
-                    {c.sameNetwork ? <span className="nb-tag ml-1">same network</span> : null}
+                  <p className="flex flex-wrap items-center gap-2 font-medium">
+                    @{c.studentHandle}
+                    <span className={c.status === "agreed" ? "chip chip--go" : "chip"}>
+                      {c.status === "agreed" ? <Led on size="sm" /> : null}
+                      {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
+                    </span>
+                    {c.sameNetwork ? <span className="chip chip--line">Same network</span> : null}
                   </p>
-                  <p className="nb-slug mt-1 break-all">
+                  <p className="small mt-1 break-all">
                     {c.parentEmail}
                     {c.parentName ? ` / ${c.parentName}` : ""} / sent {c.sentAt.slice(0, 10)}
                     {c.decidedAt ? ` / decided ${c.decidedAt.slice(0, 10)}` : ""}
@@ -308,6 +317,7 @@ export function ConsentLookup() {
                     extra={{ consentId: c.id }}
                     label="Revoke"
                     pendingLabel="Revoking"
+                    danger
                     armedText={`One more click revokes @${c.studentHandle}'s parent OK. They can't join a class until a parent says OK again.`}
                   />
                 ) : null}

@@ -4,9 +4,9 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const SKIN: Record<"brand" | "outline" | "ghost", string> = {
-  brand: "nb-btn",
-  outline: "nb-btn-ghost",
-  ghost: "nb-btn-ghost",
+  brand: "btn btn--go btn--sm",
+  outline: "btn btn--line btn--sm",
+  ghost: "btn btn--ghost btn--sm",
 };
 
 /**
@@ -15,13 +15,10 @@ const SKIN: Record<"brand" | "outline" | "ghost", string> = {
  * The behaviour is unchanged: native share where it exists, clipboard where it
  * doesn't, and the label reports back for 1.8s either way.
  *
- * What went is the motion. This used to be a `motion.button` wrapping an
- * `AnimatePresence` that cross-faded and scaled the label on every state
- * change, plus a hover spring, plus a tap spring. A button that reports what it
- * just did should report it instantly: the word changes, the width does not
- * (the label is `.nb-slug` mono with a min-width, so "Copied" and "Share" hold
- * the same box and the row never jumps), and the press is the ink drop the
- * whole system already presses buttons into.
+ * A button that reports what it just did should report it instantly: the
+ * word changes and the width does not (the label holds a min-width, so
+ * "Copied" and "Share" take the same box and the row never jumps), and the
+ * press is the same step every Pit Lane button has.
  *
  * The label is a live region, so the swap is announced rather than only seen.
  */

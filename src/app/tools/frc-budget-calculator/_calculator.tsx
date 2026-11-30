@@ -3,7 +3,9 @@
 import * as React from "react";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Ink } from "@/components/motion/primitives";
+import { Caret } from "@/components/ui/icons";
+import { Led } from "@/components/ui/led";
+import { Fact, NoteColumn, SectionHead, ToolHeader } from "@/components/tools/tool-ui";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED CONSTANTS: every value below is primary-sourced.
@@ -152,12 +154,12 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <div className="nb-field">
-      <label className="nb-label" htmlFor={htmlFor}>
+    <div className="field">
+      <label className="field-label" htmlFor={htmlFor}>
         {label}
       </label>
       {children}
-      {helper ? <p className="nb-hint">{helper}</p> : null}
+      {helper ? <p className="hint">{helper}</p> : null}
     </div>
   );
 }
@@ -182,7 +184,7 @@ function NumberInput({
       {prefix ? (
         <span
           aria-hidden="true"
-          className="nb-slug pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 !text-ink"
+          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[16px] text-muted"
         >
           {prefix}
         </span>
@@ -191,7 +193,7 @@ function NumberInput({
         id={id}
         type="number"
         inputMode="decimal"
-        className={prefix ? "nb-input pl-7" : "nb-input"}
+        className={prefix ? "input pl-7 tabular-nums" : "input tabular-nums"}
         value={Number.isFinite(value) ? value : 0}
         min={min}
         step={step}
@@ -207,10 +209,10 @@ function NumberInput({
 /**
  * A picked-one-of-these control.
  *
- * Built from nb-tag rather than a select, because the options are short and
- * the choice changes what the rest of the panel asks for, so it has to be
- * visible rather than folded away. aria-pressed carries the state, and the
- * selected chip fills blue, so it survives greyscale.
+ * Chips rather than a select, because the options are short and the choice
+ * changes what the rest of the panel asks for, so it has to stay visible.
+ * aria-pressed carries the state, and the pressed chip gets an ink edge and
+ * a lit LED, so it survives greyscale.
  */
 function Choice<T extends string>({
   legend,
@@ -231,8 +233,9 @@ function Choice<T extends string>({
           type="button"
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
-          className="nb-tag min-h-[2.75rem] px-3.5"
+          className="chip"
         >
+          <Led size="sm" />
           {o.label}
         </button>
       ))}
@@ -249,21 +252,19 @@ type LineItem = {
 };
 
 /**
- * One ruled line of the ledger.
+ * One line of the ledger.
  *
- * Description on the left, figure hard right in tabular mono, exactly like a
+ * Description on the left, figure hard right in tabular figures, like a
  * printed invoice, because this sheet gets handed to a sponsor or a booster
  * treasurer who is going to add the right-hand column up by eye.
  */
 function ItemRow({ item }: { item: LineItem }) {
   return (
-    <div className="nb-hair grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-2.5 first:border-t-0">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 border-b border-line px-7 py-3.5 max-sm:px-[18px]">
       <div className="min-w-0">
-        <p className="text-[0.95rem] leading-snug">
+        <p className="text-[15px] leading-snug">
           {item.label}
-          {item.estimate ? (
-            <span className="nb-slug ml-2 whitespace-nowrap">estimate</span>
-          ) : null}
+          {item.estimate ? <span className="chip ml-2 align-[1px]">Estimate</span> : null}
           {item.source ? (
             <>
               {" "}
@@ -271,22 +272,22 @@ function ItemRow({ item }: { item: LineItem }) {
                 href={item.source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="nb-link nb-slug whitespace-nowrap"
+                className="link ml-1 whitespace-nowrap text-[14px]"
                 aria-label={`Source: ${item.source.cite}`}
               >
-                source
+                Source
               </a>
             </>
           ) : null}
         </p>
-        {item.note ? <p className="nb-hint mt-1 max-w-[62ch]">{item.note}</p> : null}
+        {item.note ? <p className="hint mt-1 max-w-[62ch]">{item.note}</p> : null}
       </div>
-      <p className="nb-slug shrink-0 !text-[0.9rem] !text-ink">{fmt2.format(item.amount)}</p>
+      <p className="shrink-0 text-[15px] font-medium tabular-nums">{fmt2.format(item.amount)}</p>
     </div>
   );
 }
 
-/** A ruled section of the ledger: heading on a 2px ink rule, subtotal beside it. */
+/** One section of the ledger: its heading and subtotal, then its lines. */
 function LedgerSection({
   title,
   items,
@@ -298,10 +299,10 @@ function LedgerSection({
 }) {
   if (items.length === 0) return null;
   return (
-    <section className="mt-[clamp(1.4rem,2.8vw,2.1rem)]">
-      <div className="flex items-baseline justify-between gap-4 border-b-2 border-ink pb-2">
-        <h3 className="text-[1.05rem]">{title}</h3>
-        <p className="nb-count !text-[1.1rem]">{fmt0.format(subtotal)}</p>
+    <section>
+      <div className="flex items-baseline justify-between gap-4 border-b border-line bg-sunk px-7 py-3 max-sm:px-[18px]">
+        <h3 className="h4">{title}</h3>
+        <p className="num text-[20px]">{fmt0.format(subtotal)}</p>
       </div>
       {items.map((it, i) => (
         <ItemRow key={i} item={it} />
@@ -315,14 +316,13 @@ function LedgerSection({
 /* ------------------------------------------------------------------ */
 
 /**
- * The sponsor sheet.
+ * The budget sheet.
  *
  * A budget is a document before it is a calculator: somebody prints this and
- * puts it in front of a booster club. So it is laid out as a ledger, one
- * column of description against one column of money, on ruled paper. The
- * assumptions that drive it sit above in a three-panel strip, the way a form
- * header sits above the lines it fills in, and the total is taped up top
- * because that is the number everybody scrolls looking for.
+ * puts it in front of a booster club. So the assumptions sit on the left in
+ * three frames, the total stays in view on the right while you edit, and
+ * under it the whole plan is laid out as a ledger, one column of description
+ * against one column of money.
  */
 export default function BudgetCalculator({ authed }: { authed: boolean }) {
   // Team & program
@@ -625,524 +625,458 @@ export default function BudgetCalculator({ authed }: { authed: boolean }) {
 
   return (
     <>
-      {/* ---------------------------------------------------------------- *
-       * 1. The question, with the answer taped up beside it
-       * ---------------------------------------------------------------- */}
-      <div className="nb-wrap py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="grid items-start gap-[clamp(1.6rem,4vw,3.4rem)] lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.82fr)]">
-          <div>
-            <p className="nb-marker">tools / frc-budget-calculator</p>
-            <h1 className="max-w-[18ch]">
-              What will the season <span className="nb-mark">actually</span> cost?
-            </h1>
-            <p className="nb-lede mt-5">
-              Registration, the drive base, the control system, motors, tools and
-              travel, itemised into a sheet you can hand to a booster club without
-              apologising for it.
-            </p>
-            <p className="nb-slug mt-4 max-w-[62ch]">
-              {SEASON} season fees, hardware {AS_LISTED}. Every default is
-              primary-sourced and every line that varies by team stays editable.
-              Check current FIRST and vendor pricing before you commit money.
-            </p>
-          </div>
+      <ToolHeader
+        crumb="Team budget"
+        title="FRC team budget calculator"
+        lead="What will the season actually cost? Registration, the drive base, the control system, motors, tools and travel, itemized into a sheet you can hand to a booster club."
+        note={`${SEASON} season fees, hardware ${AS_LISTED}. Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.`}
+        still="robotOnField"
+      />
 
-          {/* The total, taped to the top of the sheet, because it is the one
-              number every visitor came here for. */}
-          <div
-            className="nb-box nb-tilt-1 relative mt-2 p-[clamp(1.2rem,2.4vw,1.7rem)]"
-            aria-live="polite"
-          >
-            <span className="nb-tape -top-3 left-[22%] rotate-[-3.6deg]" aria-hidden="true" />
-            <span
-              className="nb-tape -bottom-3 right-[16%] rotate-[2.4deg]"
-              aria-hidden="true"
-            />
-            <p className="nb-slug border-b border-dashed border-rule pb-2.5">
-              estimated season total
-            </p>
-            <p className="mt-3 font-mono text-[clamp(2rem,1.3rem+2.4vw,3rem)] font-bold leading-none tracking-[-0.03em] text-blue tabular-nums">
-              {fmt0.format(calc.grand)}
-            </p>
-            {hasBand ? (
-              <p className="nb-slug mt-3">
-                likely {fmt0.format(calc.low)} to {fmt0.format(calc.high)}, the district
-                fee and consumables move it
-              </p>
-            ) : null}
-
-            <dl className="nb-hair mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 pt-3.5">
-              <dt className="nb-slug">per student</dt>
-              <dd className="nb-slug !text-ink">
-                {calc.perStudent !== null
-                  ? fmt0.format(calc.perStudent)
-                  : "enter a team size below"}
-              </dd>
-              <dt className="nb-slug">events</dt>
-              <dd className="nb-slug !text-ink">
-                {calc.events} paid for in this plan
-              </dd>
-              <dt className="nb-slug">travel</dt>
-              <dd className="nb-slug !text-ink">
-                {calc.travel > 0
-                  ? `${fmt0.format(calc.travel)}, in the total`
-                  : "not costed yet"}
-              </dd>
-            </dl>
-          </div>
-        </div>
-      </div>
-
-      {/* ---------------------------------------------------------------- *
-       * 2. The assumptions, three panels in one drawn frame
-       *
-       * A budget is only as honest as what you told it, so the assumptions
-       * are one visible frame above the ledger rather than a scrolling form
-       * column beside it. Panels divide on a 2px ink rule and stack under
-       * 860px.
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <p className="nb-marker">what you told it</p>
-          <h2 className="max-w-[22ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-            Set the three things that move the number.
-          </h2>
-
-          {/* Every other panel strip on the site splits at 861px, the pixel
-              `.nb-panel` turns its 2px divider back to vertical. This one is
-              the exception: three columns of chip groups and hints do not fit
-              at 861, so it holds until `lg`. That means the divider has to be
-              held horizontal through the 861-1023 band by hand, or panels 2 and
-              3 wear a stray ink line down their left edge while still stacked. */}
-          <div className="nb-box mt-[clamp(1.4rem,3vw,2.2rem)] grid overflow-hidden max-lg:[&>.nb-panel+.nb-panel]:border-l-0 max-lg:[&>.nb-panel+.nb-panel]:border-t-2 lg:grid-cols-[1.05fr_1fr_0.92fr]">
-            {/* ---- Panel 1: the team and its events ---- */}
-            <div className="nb-panel gap-4">
-              <p className="nb-slug border-b-2 border-ink pb-2">01 / the team</p>
-
-              <div className="nb-field">
-                <span className="nb-label">Team type</span>
-                <Choice<TeamType>
-                  legend="Team type"
-                  value={teamType}
-                  onChange={setTeamType}
-                  options={[
-                    { value: "rookie", label: "rookie" },
-                    { value: "veteran", label: "veteran" },
-                  ]}
-                />
-                <p className="nb-hint">
-                  Rookies get the AM14U6 drive base free and may qualify for startup
-                  grants.
-                </p>
+      {/* The calculator: what you told it on the left, the total on the right. */}
+      <section aria-label="Budget inputs and total">
+        <div className="wrap g12 items-start">
+          <div className="col-span-7 grid gap-6 max-lg:col-span-12">
+            {/* ---- The team and its events ---- */}
+            <div className="frame">
+              <div className="frame__bar">
+                <b>The team and its events</b>
               </div>
+              <div className="frame__body grid gap-6">
+                <div className="field">
+                  <span className="field-label">Team type</span>
+                  <Choice<TeamType>
+                    legend="Team type"
+                    value={teamType}
+                    onChange={setTeamType}
+                    options={[
+                      { value: "rookie", label: "Rookie" },
+                      { value: "veteran", label: "Veteran" },
+                    ]}
+                  />
+                  <p className="hint">
+                    Rookies get the AM14U6 drive base free and may qualify for startup
+                    grants.
+                  </p>
+                </div>
 
-              <div className="nb-field">
-                <span className="nb-label">Program model</span>
-                <Choice<ProgramModel>
-                  legend="Program model"
-                  value={programModel}
-                  onChange={setProgramModel}
-                  options={[
-                    { value: "regional", label: "regional" },
-                    { value: "district", label: "district" },
-                  ]}
-                />
-                <p className="nb-hint">
-                  Regional charges per event. District adds a region-specific program
-                  fee on top of the FIRST fee.
-                </p>
-              </div>
+                <div className="field">
+                  <span className="field-label">Program model</span>
+                  <Choice<ProgramModel>
+                    legend="Program model"
+                    value={programModel}
+                    onChange={setProgramModel}
+                    options={[
+                      { value: "regional", label: "Regional" },
+                      { value: "district", label: "District" },
+                    ]}
+                  />
+                  <p className="hint">
+                    Regional charges per event. District adds a region-specific program
+                    fee on top of the FIRST fee.
+                  </p>
+                </div>
 
-              {programModel === "regional" ? (
-                <Field
-                  htmlFor="bg-addl"
-                  label="Additional Regionals"
-                  helper="Beyond the first, which the base fee covers. $3,000 each."
-                >
-                  <NumberInput id="bg-addl" value={addlRegionals} onChange={setAddlRegionals} />
-                </Field>
-              ) : (
-                <>
-                  <Field
-                    htmlFor="bg-dfee"
-                    label="District program fee"
-                    helper={`Region-specific, $${RANGES.districtFee.low.toLocaleString()} to $${RANGES.districtFee.high.toLocaleString()} is typical. Verify with your district.`}
-                  >
-                    <NumberInput id="bg-dfee" value={districtFee} onChange={setDistrictFee} prefix="$" step={50} />
-                  </Field>
-                  <Field
-                    htmlFor="bg-devents"
-                    label="District events"
-                    helper="How many qualifiers you will attend. Drives the travel count."
-                  >
-                    <NumberInput id="bg-devents" value={districtEvents} onChange={setDistrictEvents} />
-                  </Field>
-                  <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3 text-[0.95rem] font-medium">
-                    <input
-                      type="checkbox"
-                      className="size-4 shrink-0"
-                      checked={attendDistrictChamps}
-                      onChange={(e) => setAttendDistrictChamps(e.target.checked)}
-                    />
-                    Going to District Championship
-                  </label>
-                  {attendDistrictChamps ? (
+                <div className="grid gap-x-5 gap-y-6 border-t border-line pt-6 sm:grid-cols-2">
+                  {programModel === "regional" ? (
                     <Field
-                      htmlFor="bg-dchamps"
-                      label="District Championship fee"
-                      helper="Varies by district, so enter yours. Estimate."
+                      htmlFor="bg-addl"
+                      label="Additional Regionals"
+                      helper="Beyond the first, which the base fee covers. $3,000 each."
                     >
-                      <NumberInput id="bg-dchamps" value={districtChampsFee} onChange={setDistrictChampsFee} prefix="$" step={50} />
+                      <NumberInput id="bg-addl" value={addlRegionals} onChange={setAddlRegionals} />
                     </Field>
-                  ) : null}
-                </>
-              )}
+                  ) : (
+                    <>
+                      <Field
+                        htmlFor="bg-dfee"
+                        label="District program fee"
+                        helper={`Region-specific, $${RANGES.districtFee.low.toLocaleString()} to $${RANGES.districtFee.high.toLocaleString()} is typical. Check with your district.`}
+                      >
+                        <NumberInput id="bg-dfee" value={districtFee} onChange={setDistrictFee} prefix="$" step={50} />
+                      </Field>
+                      <Field
+                        htmlFor="bg-devents"
+                        label="District events"
+                        helper="How many qualifiers you'll attend. Sets the travel count."
+                      >
+                        <NumberInput id="bg-devents" value={districtEvents} onChange={setDistrictEvents} />
+                      </Field>
+                    </>
+                  )}
 
-              <label className="flex min-h-[2.75rem] cursor-pointer items-center gap-3 text-[0.95rem] font-medium">
-                <input
-                  type="checkbox"
-                  className="size-4 shrink-0"
-                  checked={attendFirstChamps}
-                  onChange={(e) => setAttendFirstChamps(e.target.checked)}
-                />
-                Going to FIRST Championship
-              </label>
-              {attendFirstChamps ? (
-                <Field
-                  htmlFor="bg-champs"
-                  label="FIRST Championship fee"
-                  helper="Not published for 2026. Seeded with the last cited figure, about $5,750 in 2024. Re-verify."
-                >
-                  <NumberInput id="bg-champs" value={champsFee} onChange={setChampsFee} prefix="$" step={50} />
-                </Field>
-              ) : null}
-
-              <Field
-                htmlFor="bg-grants"
-                label="Grants and vouchers to subtract"
-                helper="Rookie grants, sponsor vouchers, anything already promised."
-              >
-                <NumberInput id="bg-grants" value={grants} onChange={setGrants} prefix="$" step={50} />
-              </Field>
-            </div>
-
-            {/* ---- Panel 2: the robot ---- */}
-            <div className="nb-panel gap-4">
-              <p className="nb-slug border-b-2 border-ink pb-2">02 / the robot</p>
-
-              <div className="nb-field">
-                <span className="nb-label">Drivetrain</span>
-                <Choice<DrivetrainChoice>
-                  legend="Drivetrain"
-                  value={drivetrainChoice}
-                  onChange={setDrivetrainChoice}
-                  options={[
-                    { value: "kop", label: isRookie ? "KOP, free" : "KOP tank, $940" },
-                    { value: "swerve", label: "COTS swerve" },
-                    { value: "reuse", label: "reuse, $0" },
-                  ]}
-                />
-              </div>
-              {drivetrainChoice === "swerve" ? (
-                <Field
-                  htmlFor="bg-swerve"
-                  label="Swerve modules, your quote"
-                  helper="COTS swerve varies widely by vendor and module count."
-                >
-                  <NumberInput id="bg-swerve" value={swerveCost} onChange={setSwerveCost} prefix="$" step={50} />
-                </Field>
-              ) : null}
-
-              <div className="nb-field">
-                <span className="nb-label">Control system</span>
-                <Choice<ElectronicsPath>
-                  legend="Control system"
-                  value={electronicsPath}
-                  onChange={setElectronicsPath}
-                  options={[
-                    { value: "fullNew", label: "new, itemised" },
-                    { value: "bundle3230", label: "bundle $3,230" },
-                    { value: "bundle2750", label: "bundle $2,750" },
-                    { value: "own", label: "own it, $0" },
-                  ]}
-                />
-                <p className="nb-hint">
-                  Itemise a new legal control system, take an all-in-one AndyMark
-                  bundle, or reuse what is already in the crate.
-                </p>
-              </div>
-              {electronicsPath === "fullNew" ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field htmlFor="bg-batt" label="Batteries" helper="$58 each.">
-                    <NumberInput id="bg-batt" value={batteryQty} onChange={setBatteryQty} />
-                  </Field>
                   <Field
-                    htmlFor="bg-consum"
-                    label="Consumables"
-                    helper={`RSL, breaker, wiring. $${RANGES.consumables.low} to $${RANGES.consumables.high}.`}
+                    htmlFor="bg-grants"
+                    label="Grants and vouchers to subtract"
+                    helper="Rookie grants, sponsor vouchers, anything already promised."
                   >
-                    <NumberInput id="bg-consum" value={consumables} onChange={setConsumables} prefix="$" step={5} />
+                    <NumberInput id="bg-grants" value={grants} onChange={setGrants} prefix="$" step={50} />
                   </Field>
                 </div>
-              ) : null}
 
-              <div className="nb-hair grid gap-4 pt-4 sm:grid-cols-2">
-                <Field htmlFor="bg-neo" label="NEO motors" helper="$42.50 plus a $100 SPARK MAX each.">
-                  <NumberInput id="bg-neo" value={neoQty} onChange={setNeoQty} />
-                </Field>
-                <Field htmlFor="bg-kraken" label="Kraken X60" helper="$217.99, no controller needed.">
-                  <NumberInput id="bg-kraken" value={krakenQty} onChange={setKrakenQty} />
-                </Field>
-                <Field htmlFor="bg-other-qty" label="Other motors" helper="Quantity.">
-                  <NumberInput id="bg-other-qty" value={otherMotorQty} onChange={setOtherMotorQty} />
-                </Field>
-                <Field htmlFor="bg-other-unit" label="Other unit price" helper="Each.">
-                  <NumberInput id="bg-other-unit" value={otherMotorUnit} onChange={setOtherMotorUnit} prefix="$" step={0.5} />
-                </Field>
+                <div className="grid gap-x-5 gap-y-4 border-t border-line pt-5 sm:grid-cols-2">
+                  {programModel === "district" ? (
+                    <div className="grid content-start gap-3">
+                      <label className="choice">
+                        <input
+                          type="checkbox"
+                          className="check"
+                          checked={attendDistrictChamps}
+                          onChange={(e) => setAttendDistrictChamps(e.target.checked)}
+                        />
+                        <span className="font-medium">Going to District Championship</span>
+                      </label>
+                      {attendDistrictChamps ? (
+                        <Field
+                          htmlFor="bg-dchamps"
+                          label="District Championship fee"
+                          helper="Varies by district, so enter yours. Estimate."
+                        >
+                          <NumberInput id="bg-dchamps" value={districtChampsFee} onChange={setDistrictChampsFee} prefix="$" step={50} />
+                        </Field>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <div className="grid content-start gap-3">
+                    <label className="choice">
+                      <input
+                        type="checkbox"
+                        className="check"
+                        checked={attendFirstChamps}
+                        onChange={(e) => setAttendFirstChamps(e.target.checked)}
+                      />
+                      <span className="font-medium">Going to FIRST Championship</span>
+                    </label>
+                    {attendFirstChamps ? (
+                      <Field
+                        htmlFor="bg-champs"
+                        label="FIRST Championship fee"
+                        helper="Not published for 2026. Seeded with the last cited figure, about $5,750 in 2024. Check it again."
+                      >
+                        <NumberInput id="bg-champs" value={champsFee} onChange={setChampsFee} prefix="$" step={50} />
+                      </Field>
+                    ) : null}
+                  </div>
+                </div>
               </div>
             </div>
 
-            {/* ---- Panel 3: everything nobody budgets for ---- */}
-            <div className="nb-panel gap-4">
-              <p className="nb-slug border-b-2 border-ink pb-2">03 / the rest of it</p>
+            {/* ---- The robot ---- */}
+            <div className="frame">
+              <div className="frame__bar">
+                <b>The robot</b>
+              </div>
+              <div className="frame__body grid gap-6">
+                <div className="field">
+                  <span className="field-label">Drivetrain</span>
+                  <Choice<DrivetrainChoice>
+                    legend="Drivetrain"
+                    value={drivetrainChoice}
+                    onChange={setDrivetrainChoice}
+                    options={[
+                      { value: "kop", label: isRookie ? "KOP, free" : "KOP tank, $940" },
+                      { value: "swerve", label: "COTS swerve" },
+                      { value: "reuse", label: "Reuse, $0" },
+                    ]}
+                  />
+                </div>
+                {drivetrainChoice === "swerve" ? (
+                  <Field
+                    htmlFor="bg-swerve"
+                    label="Swerve modules, your quote"
+                    helper="COTS swerve varies widely by vendor and module count."
+                  >
+                    <NumberInput id="bg-swerve" value={swerveCost} onChange={setSwerveCost} prefix="$" step={50} />
+                  </Field>
+                ) : null}
 
-              <Field
-                htmlFor="bg-tools"
-                label="Tools and shop equipment"
-                helper="Your own figure. A tool set comes inside the Starter Bundle."
-              >
-                <NumberInput id="bg-tools" value={toolsCost} onChange={setToolsCost} prefix="$" step={25} />
-              </Field>
+                <div className="field">
+                  <span className="field-label">Control system</span>
+                  <Choice<ElectronicsPath>
+                    legend="Control system"
+                    value={electronicsPath}
+                    onChange={setElectronicsPath}
+                    options={[
+                      { value: "fullNew", label: "New, itemized" },
+                      { value: "bundle3230", label: "Bundle $3,230" },
+                      { value: "bundle2750", label: "Bundle $2,750" },
+                      { value: "own", label: "Own it, $0" },
+                    ]}
+                  />
+                  <p className="hint">
+                    Itemize a new legal control system, take an all-in-one AndyMark
+                    bundle, or reuse what&rsquo;s already in the crate.
+                  </p>
+                </div>
+                {electronicsPath === "fullNew" ? (
+                  <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+                    <Field htmlFor="bg-batt" label="Batteries" helper="$58 each.">
+                      <NumberInput id="bg-batt" value={batteryQty} onChange={setBatteryQty} />
+                    </Field>
+                    <Field
+                      htmlFor="bg-consum"
+                      label="Consumables"
+                      helper={`RSL, breaker, wiring. $${RANGES.consumables.low} to $${RANGES.consumables.high}.`}
+                    >
+                      <NumberInput id="bg-consum" value={consumables} onChange={setConsumables} prefix="$" step={5} />
+                    </Field>
+                  </div>
+                ) : null}
 
-              <Field
-                htmlFor="bg-travel"
-                label="Travel, lodging and food per event"
-                helper={`Team and region specific, $${RANGES.travelPerEvent.low.toLocaleString()} to $${RANGES.travelPerEvent.high.toLocaleString()} is typical. This is never a quote.`}
-              >
-                <NumberInput id="bg-travel" value={travelPerEvent} onChange={setTravelPerEvent} prefix="$" step={50} />
-              </Field>
+                <div className="grid gap-x-5 gap-y-6 border-t border-line pt-6 sm:grid-cols-2">
+                  <Field htmlFor="bg-neo" label="NEO motors" helper="$42.50 plus a $100 SPARK MAX each.">
+                    <NumberInput id="bg-neo" value={neoQty} onChange={setNeoQty} />
+                  </Field>
+                  <Field htmlFor="bg-kraken" label="Kraken X60" helper="$217.99, no controller needed.">
+                    <NumberInput id="bg-kraken" value={krakenQty} onChange={setKrakenQty} />
+                  </Field>
+                  <Field htmlFor="bg-other-qty" label="Other motors" helper="Quantity.">
+                    <NumberInput id="bg-other-qty" value={otherMotorQty} onChange={setOtherMotorQty} />
+                  </Field>
+                  <Field htmlFor="bg-other-unit" label="Other unit price" helper="Each.">
+                    <NumberInput id="bg-other-unit" value={otherMotorUnit} onChange={setOtherMotorUnit} prefix="$" step={0.5} />
+                  </Field>
+                </div>
+              </div>
+            </div>
 
-              <Field
-                htmlFor="bg-spares"
-                label="Spares, sensors, pneumatics"
-                helper="Everything the season eats that nobody writes down."
-              >
-                <NumberInput id="bg-spares" value={sparesOther} onChange={setSparesOther} prefix="$" step={25} />
-              </Field>
+            {/* ---- Everything nobody budgets for ---- */}
+            <div className="frame">
+              <div className="frame__bar">
+                <b>The rest of it</b>
+                <span>Travel is the line teams forget</span>
+              </div>
+              <div className="frame__body grid gap-x-5 gap-y-6 sm:grid-cols-2">
+                <Field
+                  htmlFor="bg-tools"
+                  label="Tools and shop equipment"
+                  helper="Your own figure. A tool set comes inside the Starter Bundle."
+                >
+                  <NumberInput id="bg-tools" value={toolsCost} onChange={setToolsCost} prefix="$" step={25} />
+                </Field>
 
-              <Field
-                htmlFor="bg-size"
-                label="Team size"
-                helper="Optional. Gives the per-student figure a grant application asks for."
-              >
-                <NumberInput id="bg-size" value={teamSize} onChange={setTeamSize} />
-              </Field>
+                <Field
+                  htmlFor="bg-travel"
+                  label="Travel, lodging and food per event"
+                  helper={`Team and region specific, $${RANGES.travelPerEvent.low.toLocaleString()} to $${RANGES.travelPerEvent.high.toLocaleString()} is typical. This is never a quote.`}
+                >
+                  <NumberInput id="bg-travel" value={travelPerEvent} onChange={setTravelPerEvent} prefix="$" step={50} />
+                </Field>
 
-              <p className="nb-pen mt-auto rotate-[-1.4deg] pt-4">
-                travel is the line teams forget
-              </p>
+                <Field
+                  htmlFor="bg-spares"
+                  label="Spares, sensors, pneumatics"
+                  helper="Everything the season eats that nobody writes down."
+                >
+                  <NumberInput id="bg-spares" value={sparesOther} onChange={setSparesOther} prefix="$" step={25} />
+                </Field>
+
+                <Field
+                  htmlFor="bg-size"
+                  label="Team size"
+                  helper="Optional. Gives the per-student figure a grant application asks for."
+                >
+                  <NumberInput id="bg-size" value={teamSize} onChange={setTeamSize} />
+                </Field>
+              </div>
+            </div>
+          </div>
+
+          {/* The total, in view while you edit, because it's the one number
+              every visitor came here for. */}
+          <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:row-start-1 max-lg:mb-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
+            <div className="frame" aria-live="polite">
+              <div className="frame__bar">
+                <b>Estimated season total</b>
+                <span>{isRookie ? "Rookie" : "Veteran"}, {programModel === "regional" ? "Regional" : "District"}</span>
+              </div>
+              <div className="frame__body">
+                <p className="num text-[clamp(48px,5vw,72px)]">{fmt0.format(calc.grand)}</p>
+                {hasBand ? (
+                  <p className="small mt-4">
+                    Likely {fmt0.format(calc.low)} to {fmt0.format(calc.high)}. The
+                    district fee and consumables move it.
+                  </p>
+                ) : null}
+              </div>
+              <dl className="m-0 border-t border-line px-7 py-2 max-sm:px-[18px]">
+                <Fact term="Per student">
+                  {calc.perStudent !== null ? fmt0.format(calc.perStudent) : "Enter a team size"}
+                </Fact>
+                <Fact term="Events">{calc.events} paid for in this plan</Fact>
+                <Fact term="Travel">
+                  {calc.travel > 0 ? `${fmt0.format(calc.travel)}, in the total` : "Not costed yet"}
+                </Fact>
+              </dl>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 3. The ledger
-       *
-       * One column of description against one column of money, ruled by
-       * category, exactly like the sheet a treasurer expects. It prints.
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <div className="grid gap-x-[clamp(1.5rem,4vw,3rem)] gap-y-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
-            <div>
-              <p className="nb-marker">the sheet / itemised</p>
-              <h2 className="max-w-[20ch] text-[clamp(1.5rem,1.1rem+1.6vw,2.4rem)]">
-                Every line, with where the price came from.
-              </h2>
+      {/* The ledger: one column of description against one of money, by
+          category, the way a treasurer expects. It prints. */}
+      <section className="section" aria-labelledby="bg-ledger-h">
+        <div className="wrap">
+          <SectionHead
+            id="bg-ledger-h"
+            title="Every line, with where the price came from"
+            lead="Each fixed price links to the page it came from. Lines marked estimate are yours to set."
+          />
+
+          <div className="g12 items-start">
+            <div className="frame col-span-8 max-lg:col-span-12">
+              <LedgerSection title="Registration" items={calc.regItems} subtotal={calc.registration} />
+              <LedgerSection title="Drivetrain" items={calc.driveItems} subtotal={calc.drivetrain} />
+              <LedgerSection title="Control system" items={calc.elecItems} subtotal={calc.electronics} />
+              <LedgerSection title="Motors and controllers" items={calc.motorItems} subtotal={calc.motors} />
+              <LedgerSection title="Tools" items={calc.toolItems} subtotal={calc.tools} />
+              <LedgerSection title="Travel" items={calc.travelItems} subtotal={calc.travel} />
+              <LedgerSection title="Spares and other" items={calc.spareItems} subtotal={calc.spares} />
+
+              {/* The bottom line. */}
+              <div className="px-7 py-6 max-sm:px-[18px]">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+                  <h3 className="h3">Grand total</h3>
+                  <p className="num num--xl">{fmt0.format(calc.grand)}</p>
+                </div>
+                <p className="small mt-3 max-w-[60ch]">
+                  {hasBand
+                    ? `Likely ${fmt0.format(calc.low)} to ${fmt0.format(calc.high)} once the district fee and consumables land where they land.`
+                    : "No documented range applies to this plan, so the total is the total."}
+                  {calc.travel === 0 ? " Travel is still zero here, and travel is almost never zero." : ""}
+                  {attendFirstChamps ? " The Championship fee on this sheet is a 2024-based estimate." : ""}
+                </p>
+              </div>
             </div>
-            <div className="flex flex-wrap gap-3 lg:pb-1">
-              <button type="button" className="nb-btn" onClick={() => window.print()}>
-                Print this sheet
-              </button>
-              {authed ? (
-                <button
-                  type="button"
-                  className="nb-btn-ghost"
-                  onClick={() =>
-                    window.alert("Scenario saved. (Persistence is wired to your account soon.)")
-                  }
-                >
-                  Save scenario
+
+            <div className="col-span-4 col-start-9 grid gap-6 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-6 lg:sticky lg:top-[calc(var(--nav)+24px)]">
+              <div className="flex flex-wrap gap-3">
+                <button type="button" className="btn btn--ink btn--sm" onClick={() => window.print()}>
+                  Print this sheet
                 </button>
-              ) : (
-                <Link href="/signup?next=/tools/frc-budget-calculator" className="nb-btn-ghost">
-                  Save this to an account
-                </Link>
-              )}
-            </div>
-          </div>
-
-          {calc.rookieBenefit > 0 ? (
-            <p className="nb-note mt-[clamp(1.4rem,3vw,2.2rem)] max-w-[64ch] text-[0.95rem] leading-relaxed">
-              <span className="nb-slug mb-1 block">rookie benefit, already applied</span>
-              The AM14U6 KOP drive base comes with your registration, so the{" "}
-              {fmt0.format(calc.rookieBenefit)} retail value is a zero on this sheet
-              rather than a cost. It is real money you are not spending, and it is
-              worth saying out loud in a sponsor letter.
-            </p>
-          ) : null}
-
-          <div className="mt-[clamp(1rem,2.4vw,1.6rem)] max-w-[74ch]">
-            <LedgerSection title="Registration" items={calc.regItems} subtotal={calc.registration} />
-            <LedgerSection title="Drivetrain" items={calc.driveItems} subtotal={calc.drivetrain} />
-            <LedgerSection title="Control system" items={calc.elecItems} subtotal={calc.electronics} />
-            <LedgerSection title="Motors and controllers" items={calc.motorItems} subtotal={calc.motors} />
-            <LedgerSection title="Tools" items={calc.toolItems} subtotal={calc.tools} />
-            <LedgerSection title="Travel" items={calc.travelItems} subtotal={calc.travel} />
-            <LedgerSection title="Spares and other" items={calc.spareItems} subtotal={calc.spares} />
-
-            {/* The bottom line, on the heaviest rule on the page.
-
-                This is the only figure on the sheet that gets the ink landing.
-                Seven subtotals land above it and every one of them is a real
-                number, but inking all eight would turn a ledger into a slot
-                machine: the point of a ledger is that the eye runs straight
-                down a still column. So the motion is spent once, on the line
-                everybody scrolled here to read.
-
-                The copy of this total taped up in the hero gets nothing, and
-                that is deliberate: it is above the fold, so any arrival would
-                fire on load, which is a beat the reader has to wait through
-                before they can read the number they came for. */}
-            <div className="mt-[clamp(1.6rem,3.2vw,2.4rem)] border-t-2 border-ink pt-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-                <h3 className="text-[clamp(1.2rem,1rem+0.8vw,1.6rem)]">Grand total</h3>
-                <Ink
-                  as="p"
-                  className="block font-mono text-[clamp(1.6rem,1.2rem+1.6vw,2.4rem)] font-bold leading-none tracking-[-0.03em] text-blue tabular-nums"
-                >
-                  {fmt0.format(calc.grand)}
-                </Ink>
+                {authed ? (
+                  <button
+                    type="button"
+                    className="btn btn--line btn--sm"
+                    onClick={() =>
+                      window.alert("Scenario saved. (Persistence is wired to your account soon.)")
+                    }
+                  >
+                    Save scenario
+                  </button>
+                ) : (
+                  <Link href="/signup?next=/tools/frc-budget-calculator" className="btn btn--line btn--sm">
+                    Save this to an account
+                  </Link>
+                )}
               </div>
-              <p className="nb-slug mt-3 max-w-[60ch]">
-                {hasBand
-                  ? `Likely ${fmt0.format(calc.low)} to ${fmt0.format(calc.high)} once the district fee and consumables land where they land.`
-                  : "No documented range applies to this plan, so the total is the total."}
-                {calc.travel === 0
-                  ? " Travel is still zero here, and travel is almost never zero."
-                  : ""}
-                {attendFirstChamps
-                  ? " The Championship fee on this sheet is a 2024-based estimate."
-                  : ""}
-              </p>
+
+              {calc.rookieBenefit > 0 ? (
+                <div className="well">
+                  <p className="flex items-center gap-2.5 font-medium text-[var(--text)]">
+                    <Led on size="sm" />
+                    Rookie benefit, already applied
+                  </p>
+                  <p className="mt-1 text-muted">
+                    The AM14U6 KOP drive base comes with your registration, so the{" "}
+                    {fmt0.format(calc.rookieBenefit)} retail value is a zero on this sheet
+                    rather than a cost. It&rsquo;s real money you aren&rsquo;t spending,
+                    and it&rsquo;s worth saying out loud in a sponsor letter.
+                  </p>
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
       </section>
 
-      {/* ---------------------------------------------------------------- *
-       * 4. The back of the sheet
-       * ---------------------------------------------------------------- */}
-      <section className="nb-rule py-[clamp(2.2rem,5vw,3.6rem)]">
-        <div className="nb-wrap">
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-baseline justify-between gap-4 [&::-webkit-details-marker]:hidden">
-              <span>
-                <span className="nb-marker">the back of the sheet</span>
-                <span className="block text-[clamp(1.35rem,1.05rem+1.2vw,2rem)] font-extrabold tracking-[-0.025em]">
-                  Where every default number came from.
-                </span>
-              </span>
-              <span className="nb-slug shrink-0 !text-ink" aria-hidden="true">
-                <span className="group-open:hidden">show</span>
-                <span className="hidden group-open:inline">hide</span>
+      {/* Where every default number came from. A native disclosure, the same
+          element as before. */}
+      <section className="pb-[var(--padb)]">
+        <div className="wrap">
+          <details className="group border-y border-line">
+            <summary className="flex min-h-[76px] cursor-pointer list-none items-center justify-between gap-6 py-4 [&::-webkit-details-marker]:hidden">
+              <span className="uline h3">Where every default number came from</span>
+              <span className="inline-flex shrink-0 items-center gap-2 text-[14px] font-medium text-muted group-hover:text-[var(--text)]">
+                <span className="group-open:hidden">Show</span>
+                <span className="hidden group-open:inline">Hide</span>
+                <Caret className="transition-[rotate] duration-200 group-open:rotate-180" />
               </span>
             </summary>
 
-            <div className="mt-[clamp(1.4rem,3vw,2.2rem)] grid gap-[clamp(1.4rem,3vw,2.6rem)] lg:grid-cols-2">
-              <div>
-                <p className="nb-slug border-b-2 border-ink pb-2">what to re-check every year</p>
-                <ul className="nb-prose mt-4 !max-w-none text-[0.95rem]">
-                  <li>
-                    Registration is FIRST&rsquo;s published {SEASON} pricing: $6,300 for
-                    every team worldwide, $3,000 per additional Regional. FIRST adjusts
-                    this annually, so re-verify before Kickoff.
-                  </li>
-                  <li>
-                    On the district model the $6,300 is only the base. Your district,
-                    whether that is FIRST Washington, FIN, PNW, NE or ONT, bills its own
-                    program and event fees separately.
-                  </li>
-                  <li>
-                    The FIRST Championship fee here is historical, about $5,750 from
-                    2024, and is not published for 2026. Treat it as an estimate.
-                  </li>
-                  <li>
-                    Vendor prices are the currently listed FRC and education prices,
-                    checked 2026-07. MSRP is higher on several items, like the Kraken X60
-                    at $399.99. Shipping and tax are not included.
-                  </li>
-                  <li>
-                    Travel, lodging and food are yours to enter. The typical range on
-                    this page is context, never a quote.
-                  </li>
-                  <li>
-                    This estimates cost only. It is not affiliated with or endorsed by
-                    FIRST, AndyMark, REV Robotics, CTR Electronics or WestCoast Products.
-                  </li>
-                </ul>
-              </div>
+            <div className="grid gap-10 pb-12 pt-2 lg:grid-cols-2">
+              <NoteColumn title="What to check again every year">
+                <li>
+                  Registration is FIRST&rsquo;s published {SEASON} pricing: $6,300 for every
+                  team worldwide, $3,000 per additional Regional. FIRST adjusts this
+                  annually, so check it again before Kickoff.
+                </li>
+                <li>
+                  On the district model the $6,300 is only the base. Your district, whether
+                  that&rsquo;s FIRST Washington, FIN, PNW, NE or ONT, bills its own program
+                  and event fees separately.
+                </li>
+                <li>
+                  The FIRST Championship fee here is historical, about $5,750 from 2024, and
+                  isn&rsquo;t published for 2026. Treat it as an estimate.
+                </li>
+                <li>
+                  Vendor prices are the currently listed FRC and education prices, checked
+                  2026-07. MSRP is higher on several items, like the Kraken X60 at $399.99.
+                  Shipping and tax aren&rsquo;t included.
+                </li>
+                <li>
+                  Travel, lodging and food are yours to enter. The typical range on this page
+                  is context, never a quote.
+                </li>
+                <li>
+                  This estimates cost only. It isn&rsquo;t affiliated with or endorsed by
+                  FIRST, AndyMark, REV Robotics, CTR Electronics or WestCoast Products.
+                </li>
+              </NoteColumn>
 
-              <div>
-                <p className="nb-slug border-b-2 border-ink pb-2">sourced default values</p>
-                <ul className="m-0 mt-1 list-none p-0">
+              <div className="min-w-0">
+                <h3 className="h4 border-b border-line pb-3">Sourced default values</h3>
+                <ul className="m-0 list-none p-0">
                   {Object.values(FEES).map((f) => (
                     <li
                       key={f.url + f.cite}
-                      className="nb-hair flex flex-wrap items-baseline gap-x-2 gap-y-1 py-2.5 first:border-t-0"
+                      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line py-3"
                     >
-                      <span className="min-w-0 flex-1 text-[0.9rem] leading-snug text-graphite">
-                        {f.cite}
-                      </span>
-                      <a
-                        href={f.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="nb-link nb-slug shrink-0"
-                      >
-                        source
+                      <span className="min-w-0 flex-1 text-[15px] leading-snug text-muted">{f.cite}</span>
+                      <a href={f.url} target="_blank" rel="noopener noreferrer" className="link shrink-0 text-[14px]">
+                        Source
                       </a>
                     </li>
                   ))}
-                  <li className="nb-hair flex flex-wrap items-baseline gap-x-2 gap-y-1 py-2.5">
-                    <span className="min-w-0 flex-1 text-[0.9rem] leading-snug text-graphite">
+                  <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line py-3">
+                    <span className="min-w-0 flex-1 text-[15px] leading-snug text-muted">
                       District program fee, region-specific $
                       {RANGES.districtFee.low.toLocaleString()} to $
-                      {RANGES.districtFee.high.toLocaleString()}, editable, verify with
-                      your district
+                      {RANGES.districtFee.high.toLocaleString()}, editable, check with your
+                      district
                     </span>
                     <a
                       href={RANGES.districtFee.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="nb-link nb-slug shrink-0"
+                      className="link shrink-0 text-[14px]"
                     >
-                      source
+                      Source
                     </a>
                   </li>
-                  <li className="nb-hair py-2.5 text-[0.9rem] leading-snug text-graphite">
+                  <li className="border-b border-line py-3 text-[15px] leading-snug text-muted">
                     RSL, 120 A main breaker and wiring consumables, bundled small parts,
-                    roughly ${RANGES.consumables.low} to ${RANGES.consumables.high},
-                    editable.
+                    roughly ${RANGES.consumables.low} to ${RANGES.consumables.high}, editable.
                   </li>
-                  <li className="nb-hair py-2.5 text-[0.9rem] leading-snug text-graphite">
+                  <li className="border-b border-line py-3 text-[15px] leading-snug text-muted">
                     Travel, lodging and food, user-entered. $
                     {RANGES.travelPerEvent.low.toLocaleString()} to $
                     {RANGES.travelPerEvent.high.toLocaleString()} is typical, and FIRST
                     publishes no travel model.
                   </li>
-                  <li className="nb-hair py-2.5 text-[0.9rem] leading-snug text-graphite">
+                  <li className="py-3 text-[15px] leading-snug text-muted">
                     FIRST Championship fee, about $5,750 last publicly cited in 2024, not
                     published for 2026. Editable estimate.
                   </li>

@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { Led } from "@/components/ui/led";
 
 type DailyPoint = { day: string; signups: number; completions: number; views: number; visitors: number };
 type Metric = "all" | "visitors" | "signups" | "completions";
@@ -10,16 +11,12 @@ type SeriesKey = "visitors" | "signups" | "completions";
 /**
  * THREE LINES, ONE ACCENT.
  *
- * The old chart gave each series its own hue (blue, violet, green). This system
- * has one accent and no second visual language, so the series are told apart by
- * PEN, the way you would draw them on graph paper: visitors in solid ballpoint,
- * signups in a long ink dash, completions in an ink dot. The legend under the
- * toggles draws the same stroke beside the label, so the reader never has to
- * infer which line is which from a colour they cannot see.
- *
- * That is also why visitors is the blue one: it is the line the area sits under
- * and the one this panel exists to show. Rank has to be carried by something,
- * and here it is weight and ink, not a palette.
+ * Each series is told apart by its stroke, not by a palette: visitors in a
+ * solid green line with a flat green wash under it (the line this panel
+ * exists to show, so it gets the one accent), signups in a long ink dash,
+ * completions in a short muted dot. The legend draws the same stroke beside
+ * each label, so the reader never has to infer which line is which from a
+ * colour they cannot see.
  */
 const SERIES: {
   key: SeriesKey;
@@ -28,9 +25,9 @@ const SERIES: {
   width: number;
   dash?: string;
 }[] = [
-  { key: "visitors", label: "Visitors", stroke: "var(--blue)", width: 2.4 },
+  { key: "visitors", label: "Visitors", stroke: "var(--go-ink)", width: 2.4 },
   { key: "signups", label: "Signups", stroke: "var(--ink)", width: 1.6, dash: "7 4" },
-  { key: "completions", label: "Completions", stroke: "var(--ink)", width: 1.6, dash: "1.5 4" },
+  { key: "completions", label: "Completions", stroke: "var(--muted)", width: 1.8, dash: "1.5 4" },
 ];
 
 const TOGGLES: { value: Metric; label: string }[] = [
@@ -71,7 +68,7 @@ const PAD_R = 6;
 const PLOT_H = VB_H - PAD_T - PAD_B;
 
 // X-axis label density. `MIN_LABEL_PX` is the smallest centre-to-centre gap
-// that keeps two "Sep 12"-sized labels (about 40px in Space Mono at 10px) from
+// that keeps two "Sep 12"-sized labels (about 36px in Funnel Sans at 11px) from
 // touching; `MAX_LABELS` stops a very wide chart turning into a wall of dates.
 const MIN_LABEL_PX = 68;
 const MAX_LABELS = 10;
@@ -79,9 +76,9 @@ const LABEL_EDGE_PAD = 22; // keeps the first and last label inside the box
 
 // Fixed tooltip width so it can be clamped in PIXELS (a percentage clamp lets
 // it hang off the edge on a phone, where 12% of 270px is only 32px).
-// KEEP IN SYNC with the tooltip's `w-[164px]` class: Tailwind cannot read this
+// KEEP IN SYNC with the tooltip's `w-[172px]` class: Tailwind cannot read this
 // constant, and if the two drift the edge clamp stops being exact.
-const TIP_W = 164;
+const TIP_W = 172;
 
 // useLayoutEffect on the client, useEffect on the server (avoids the SSR warn).
 // Measuring in a layout effect means the first painted frame already uses the
@@ -246,8 +243,8 @@ export function GrowthChart({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [points, n, yMax, w]);
 
-  // Four bands with value labels. The bottom one is the baseline and is drawn
-  // solid; the rest are the faint ruling of the paper the chart sits on.
+  // Four bands with value labels. The bottom one is the baseline, a shade
+  // firmer than the hairlines above it.
   const gridLines = useMemo(() => {
     const rows = 4;
     return Array.from({ length: rows + 1 }, (_, i) => {
@@ -314,22 +311,18 @@ export function GrowthChart({
 
   return (
     <div className="min-w-0">
-      {/* Which lines to draw. A dashed hairline under the strip, solid blue
-          under the selected one. */}
-      <div
-        className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-dashed border-rule"
-        role="group"
-        aria-label="Lines to draw"
-      >
+      {/* Which lines to draw: filter chips, the pressed one with an ink edge
+          and a lit LED. */}
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Lines to draw">
         {TOGGLES.map((t) => (
           <button
             key={t.value}
             type="button"
             aria-pressed={metric === t.value}
-            data-active={metric === t.value || undefined}
             onClick={() => setMetric(t.value)}
-            className="nb-tab"
+            className="chip"
           >
+            <Led size="sm" />
             {t.label}
           </button>
         ))}
@@ -337,21 +330,18 @@ export function GrowthChart({
 
       {/* Legend and the window totals in one row: the stroke sample is the key,
           the figure is the reading. A line that is currently switched off says
-          so in words rather than by fading out. */}
-      <ul className="mt-4 flex flex-wrap gap-2.5">
+          so in words as well as going muted. */}
+      <ul className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
         {SERIES.map((s) => {
           const off = !seriesShown(s.key);
           return (
-            <li
-              key={s.key}
-              className="nb-box-sm flex items-center gap-2 px-3 py-1.5"
-            >
+            <li key={s.key} className="flex items-center gap-2.5">
               <StrokeSwatch series={s} />
-              <span className="nb-slug">{s.label}</span>
-              <span className="font-mono text-[0.95rem] font-bold tabular-nums text-blue">
+              <span className="label">{s.label}</span>
+              <span className={off ? "num text-[18px] text-muted" : "num text-[18px]"}>
                 {fmt(chipTotals[s.key])}
               </span>
-              {off ? <span className="nb-slug">not drawn</span> : null}
+              {off ? <span className="label">not drawn</span> : null}
             </li>
           );
         })}
@@ -362,11 +352,11 @@ export function GrowthChart({
           viewport, so the floor has to sit under that or a phone gets a
           horizontal scrollbar. It also has to stay above roughly 160px so the
           fixed-width tooltip can still be clamped inside. */}
-      <div className="nb-scroll relative mt-4 w-full">
+      <div className="scroll-x relative mt-5 w-full">
         <div ref={wrapRef} className="relative min-w-[200px]">
           {isEmpty ? (
             <div
-              className="nb-slug flex items-center justify-center px-4 text-center"
+              className="small flex items-center justify-center rounded-m border border-dashed border-line-strong px-4 text-center"
               style={{ height: VB_H }}
             >
               Nothing plotted yet. The lines start the first day the beacon records anything.
@@ -393,18 +383,16 @@ export function GrowthChart({
                     x2={PAD_L + PLOT_W}
                     y1={g.y}
                     y2={g.y}
-                    stroke="var(--ink)"
-                    strokeOpacity={g.baseline ? 0.55 : 0.18}
-                    strokeWidth={g.baseline ? 1.5 : 1}
-                    strokeDasharray={g.baseline ? undefined : "2 4"}
+                    stroke={g.baseline ? "var(--line-strong)" : "var(--line)"}
+                    strokeWidth={1}
                   />
                   <text
                     x={PAD_L + PLOT_W}
                     y={g.y - GRID_LABEL_DY}
                     textAnchor="end"
-                    className="font-mono tabular-nums"
-                    fontSize={10}
-                    fill="var(--graphite)"
+                    className="font-sans tabular-nums"
+                    fontSize={11}
+                    fill="var(--muted)"
                   >
                     {g.value}
                   </text>
@@ -413,7 +401,7 @@ export function GrowthChart({
 
               {/* The visitors area: a flat wash of the one accent, no gradient. */}
               {seriesShown("visitors") && (
-                <path d={areaPath} fill="rgba(27,54,200,0.10)" />
+                <path d={areaPath} fill="var(--go-soft)" fillOpacity={0.7} />
               )}
 
               {SERIES.filter((s) => seriesShown(s.key)).map((s) => (
@@ -438,9 +426,9 @@ export function GrowthChart({
                   )}
                   y={VB_H - 7}
                   textAnchor="middle"
-                  className="font-mono"
-                  fontSize={10}
-                  fill="var(--graphite)"
+                  className="font-sans"
+                  fontSize={11}
+                  fill="var(--muted)"
                 >
                   {l.text}
                 </text>
@@ -454,9 +442,9 @@ export function GrowthChart({
                     x2={activeX}
                     y1={PAD_T}
                     y2={PAD_T + PLOT_H}
-                    stroke="var(--blue)"
-                    strokeWidth={1.5}
-                    strokeDasharray="3 3"
+                    stroke="var(--ink)"
+                    strokeOpacity={0.5}
+                    strokeWidth={1}
                   />
                   {SERIES.filter((s) => seriesShown(s.key)).map((s) => (
                     <circle
@@ -464,7 +452,7 @@ export function GrowthChart({
                       cx={activeX}
                       cy={yAt(active[s.key])}
                       r={3.5}
-                      fill="var(--card)"
+                      fill="var(--surface)"
                       stroke={s.stroke}
                       strokeWidth={2}
                     />
@@ -474,26 +462,22 @@ export function GrowthChart({
             </svg>
           )}
 
-          {/* The w-[164px] below MUST equal TIP_W, which is what the pixel edge
+          {/* The w-[172px] below MUST equal TIP_W, which is what the pixel edge
               clamp above is computed from. */}
           {active && hoverIdx != null && (
             <div
-              className="nb-surface pointer-events-none absolute top-1 z-10 w-[164px] -translate-x-1/2 px-2.5 py-2"
+              className="pointer-events-none absolute top-1 z-10 w-[172px] -translate-x-1/2 rounded-s border border-line bg-surface px-3 py-2.5 shadow-overlay"
               style={{ left: `${tipLeftPx}px` }}
             >
-              <p className="nb-slug border-b border-dashed border-rule pb-1.5">
-                {formatDay(active.day)}
-              </p>
-              <dl className="mt-1.5">
+              <p className="text-[13px] font-medium">{formatDay(active.day)}</p>
+              <dl className="mt-1.5 grid gap-1">
                 {SERIES.map((s) => (
-                  <div key={s.key} className="flex items-center justify-between gap-2 py-[1px]">
+                  <div key={s.key} className="flex items-center justify-between gap-2">
                     <dt className="flex items-center gap-1.5">
                       <StrokeSwatch series={s} />
-                      <span className="nb-slug">{s.label}</span>
+                      <span className="text-[12px] text-muted">{s.label}</span>
                     </dt>
-                    <dd className="font-mono text-[0.8rem] font-bold tabular-nums">
-                      {fmt(active[s.key])}
-                    </dd>
+                    <dd className="text-[13px] font-medium tabular-nums">{fmt(active[s.key])}</dd>
                   </div>
                 ))}
               </dl>

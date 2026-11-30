@@ -9,21 +9,20 @@ import {
 } from "@/lib/glossary-link";
 
 /* ================================================================== */
-/*  The notebook markdown renderer                                     */
+/*  The markdown renderer                                               */
 /*                                                                     */
-/*  Every element the parser can emit is styled once, in `.nb-prose` in */
-/*  globals.css: the 68ch measure, the vertical rhythm, headings on     */
-/*  their 2px ink rules, blue hyphen bullets, mono list markers, the    */
-/*  dashed table rules, inline code chips and the code listing panel.   */
-/*  So this file went from ~200 lines of per-element utility classes to */
-/*  a set of overrides for the three things CSS cannot know:            */
+/*  Every element the parser can emit is styled once, in `.prose` in    */
+/*  globals.css: 18px on a 66ch measure, the display-face headings,    */
+/*  green dot bullets, numbered squares, tables, inline code and the    */
+/*  code listing panel. So this file only overrides the three things    */
+/*  CSS can't know:                                                     */
 /*                                                                     */
 /*    - which heading gets which slug id (order matters, see below);    */
 /*    - whether a link is ours, someone else's, or one we auto-inserted;*/
 /*    - that a table has to sit inside its own scroller.               */
 /*                                                                     */
 /*  The remark/rehype pipeline is untouched, and so is every id, so a   */
-/*  contents rail built from `extractHeadings` still deep-links to the  */
+/*  contents list built from `extractHeadings` still deep-links to the  */
 /*  same anchors it did before.                                        */
 /* ================================================================== */
 
@@ -80,12 +79,9 @@ export function extractHeadings(content: string): TocHeading[] {
 }
 
 /**
- * The section mark, in the margin of the heading.
- *
- * A typographic `#` rather than an icon: this is a binder, and the one thing
- * that is allowed to sit beside a heading is a mark someone could have written
- * there. Invisible until the heading is hovered or something inside it takes
- * focus, so 30 headings do not print 30 marks down the page.
+ * The section link beside a heading: a `#` in the display face, invisible
+ * until the heading is hovered or something inside it takes focus, so thirty
+ * headings don't print thirty marks down the page.
  */
 function HeadingAnchor({ id, text }: { id?: string; text?: string }) {
   if (!id) return null;
@@ -93,7 +89,7 @@ function HeadingAnchor({ id, text }: { id?: string; text?: string }) {
     <a
       href={`#${id}`}
       aria-label={`Link to the "${text ?? ""}" section`}
-      className="ml-2 font-mono text-[0.6em] align-middle text-transparent no-underline group-hover:text-blue group-focus-within:text-blue focus-visible:text-blue"
+      className="ml-2 inline-flex align-middle font-display text-[0.7em] text-transparent no-underline transition-colors duration-[var(--m-out)] group-hover:text-line-strong group-focus-within:text-go-ink hover:!text-go-ink focus-visible:text-go-ink"
     >
       #
     </a>
@@ -134,7 +130,7 @@ export function Markdown({
   }
 
   return (
-    <div className={cn("nb-prose", className)}>
+    <div className={cn("prose", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         rehypePlugins={rehypePlugins}
@@ -177,16 +173,16 @@ export function Markdown({
             const h = href ?? "";
             const external =
               /^https?:\/\//i.test(h) && !h.startsWith("https://learnfrc.com");
-            // Glossary auto-links are ours, not the author's. They get a dotted
-            // underline instead of the solid blue one, so a paragraph the
-            // plugin has been through never reads as link spam, and so the
+            // Glossary auto-links are ours, not the author's. They stay ink with
+            // a dotted underline instead of the author's green, so a paragraph
+            // the plugin has been through never reads as link spam, and the
             // author's own links stay the loudest thing in the sentence.
             const auto =
               typeof nodeClass === "string" &&
               nodeClass.split(/\s+/).includes(GLOSSARY_AUTOLINK_CLASS);
             const cls = auto
               ? cn(
-                  "text-ink decoration-dotted decoration-[rgba(27,54,200,0.55)] decoration-1 underline-offset-[3px] hover:text-blue hover:decoration-blue",
+                  "text-[var(--text)] underline decoration-line-strong decoration-dotted decoration-1 underline-offset-[3px] transition-colors duration-[var(--m-out)] hover:text-go-ink hover:decoration-go-ink",
                   nodeClass
                 )
               : nodeClass;
@@ -207,17 +203,17 @@ export function Markdown({
           // and trackpad only and the right-hand columns are unreadable from
           // the keyboard. Focusable, so the arrow keys scroll it.
           table: ({ node: _node, ...p }) => (
-            <div className="nb-scroll" tabIndex={0}>
+            <div className="scroll-x" tabIndex={0}>
               <table {...p} />
             </div>
           ),
-          // A listing wider than the sheet scrolls sideways. Nothing inside it
+          // A listing wider than the column scrolls sideways. Nothing inside it
           // can take focus, so it needs to take focus itself or the end of
           // every long line is unreachable without a pointer. No `role` here
           // on purpose: one landmark per code block would bury the real ones.
           pre: ({ node: _node, ...p }) => <pre tabIndex={0} {...p} />,
           // `.hljs` is what the token colours in globals.css hang off. The
-          // panel around it is styled by `.nb-prose pre`.
+          // panel around it is styled by `.prose pre`.
           code: ({ className: codeClass, children, ...rest }) => {
             const isBlock = /language-/.test(codeClass || "");
             return isBlock ? (
@@ -232,7 +228,7 @@ export function Markdown({
           },
           img: ({ node: _node, alt, ...p }) => (
             // eslint-disable-next-line @next/next/no-img-element
-            <img className="border-2 border-ink" alt={alt ?? ""} {...p} />
+            <img alt={alt ?? ""} {...p} />
           ),
         }}
       >

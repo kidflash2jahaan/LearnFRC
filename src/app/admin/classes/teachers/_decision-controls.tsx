@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { toast } from "sonner";
 import { decideTeacherApplicationAction, type TeachFormState } from "@/app/actions/class-teachers";
 import { useArmed } from "@/components/use-armed";
+import { Led } from "@/components/ui/led";
 
 /**
  * Accept or reject one teacher application, with a note that rides along in
@@ -48,17 +49,21 @@ export function DecisionControls({
 
   if (decided) {
     return (
-      <p className="nb-slug mt-4">
-        <b className="text-ink">{decided === "reject" ? "turned down" : "accepted"}</b>, the email is on its way
+      <p className="small mt-6 flex items-center gap-2.5 border-t border-line pt-5">
+        <Led on size="sm" />
+        <span>
+          <b className="font-medium text-[var(--text)]">{decided === "reject" ? "Turned down." : "Accepted."}</b> The
+          email is on its way.
+        </span>
       </p>
     );
   }
 
   return (
-    <form action={action} className="mt-4 max-w-2xl">
+    <form action={action} className="mt-6 max-w-2xl border-t border-line pt-5">
       <input type="hidden" name="id" value={id} />
-      <div className="nb-field">
-        <label className="nb-label" htmlFor={`${uid}-note`}>
+      <div className="field">
+        <label className="field-label" htmlFor={`${uid}-note`}>
           Note to them, optional; it goes in the email
           <span className="sr-only"> to {handle}</span>
         </label>
@@ -71,9 +76,9 @@ export function DecisionControls({
           value={note}
           onChange={(e) => setNote(e.target.value)}
           aria-invalid={noteError || undefined}
-          className="nb-input min-h-[4.5rem]"
+          className="input min-h-[5rem]"
         />
-        <p className="nb-hint">
+        <p className="hint">
           {canAccept ? (
             <>
               Accepting locks &ldquo;{legalName}&rdquo; as the name on their hours letters. Only a super admin can
@@ -85,12 +90,12 @@ export function DecisionControls({
         </p>
       </div>
       {canAccept ? (
-        <label className="mt-3 flex min-h-[2.75rem] cursor-pointer items-center gap-3 text-[0.95rem] font-semibold">
+        <label className="choice mt-3 font-medium">
           <input
             type="checkbox"
             name="seasonsChecked"
             value="yes"
-            className="size-4 shrink-0"
+            className="check"
             checked={checked}
             disabled={pending}
             onChange={(e) => setChecked(e.target.checked)}
@@ -102,7 +107,7 @@ export function DecisionControls({
           </span>
         </label>
       ) : null}
-      <div aria-live="polite">{state?.error ? <p className="nb-error mt-2">{state.error}</p> : null}</div>
+      <div aria-live="polite">{state?.error ? <p className="error mt-2">{state.error}</p> : null}</div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         {canAccept ? (
           <button
@@ -115,7 +120,7 @@ export function DecisionControls({
             }}
             disabled={pending}
             aria-busy={pending && choice === "accept"}
-            className="nb-btn nb-btn-sm"
+            className="btn btn--ink btn--sm"
           >
             {pending && choice === "accept" ? "Accepting" : "Accept"}
             <span className="sr-only"> {handle}</span>
@@ -135,14 +140,14 @@ export function DecisionControls({
           disabled={pending}
           aria-busy={pending && choice === "reject"}
           aria-describedby={armed ? `${uid}-armed` : undefined}
-          className="nb-btn-ghost nb-btn-sm"
+          className="btn btn--danger btn--sm"
           {...armScope}
         >
           {pending && choice === "reject" ? "Rejecting" : armed ? "Yes, reject" : "Reject"}
           <span className="sr-only"> {handle}</span>
         </button>
       </div>
-      <p id={`${uid}-armed`} role="status" className="nb-hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
+      <p id={`${uid}-armed`} role="status" className="hint mt-2 max-w-[48ch] empty:mt-0" {...armScope}>
         {armed ? `One more click turns down ${handle}. You can’t take it back here.` : null}
       </p>
     </form>

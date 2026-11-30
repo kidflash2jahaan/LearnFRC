@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { loadReportsDesk, type DeskReport } from "@/lib/app/admin-reports";
+import { AdminLocked, DeskError, DeskHead, DeskSection, Meta, sentence } from "@/components/admin/desk";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Led } from "@/components/ui/led";
 import { ReportControls } from "./_report-controls";
 
 export const metadata: Metadata = {
@@ -59,6 +62,11 @@ function clock(answerBy: string | null): string {
   return left >= 0 ? `answer within ${h}h` : `overdue by ${h}h`;
 }
 
+/** Past its answer-by time. */
+function isOverdue(answerBy: string | null): boolean {
+  return !!answerBy && new Date(answerBy).getTime() < Date.now();
+}
+
 const SURFACE_WORD: Record<string, string> = {
   profile: "their profile",
   leaderboard: "a leaderboard",
@@ -79,11 +87,9 @@ const PLATFORM_WORD: Record<string, string> = {
 function Shown({ label, value }: { label: string; value: string | number | null }) {
   if (value === null || value === "") return null;
   return (
-    <div className="min-w-0">
-      <p className="nb-slug">{label}</p>
-      <p className="mt-0.5 max-w-[68ch] break-words whitespace-pre-wrap text-[0.95rem] leading-snug">
-        {value}
-      </p>
+    <div className="grid min-w-0 gap-1 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-4">
+      <dt className="label pt-0.5">{label}</dt>
+      <dd className="max-w-[68ch] whitespace-pre-wrap break-words text-[15px] leading-[1.5]">{value}</dd>
     </div>
   );
 }
@@ -99,59 +105,71 @@ function OpenReport({ r, canBan }: { r: DeskReport; canBan: boolean }) {
   const handle = who(r);
   const renamed =
     r.currentUsername && r.reportedUsername && r.currentUsername !== r.reportedUsername;
+  const overdue = isOverdue(r.answerBy);
   return (
-    <li className="nb-hair py-5 first:border-t-0 first:pt-0">
-      <p className="nb-slug flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-        <span className="min-w-0 max-w-full truncate font-bold text-ink">
-          {r.accountExists && r.currentUsername ? (
-            <Link href={`/u/${r.currentUsername}`} className="nb-link">
-              {handle}
-            </Link>
-          ) : (
-            handle
-          )}
-        </span>
-        <span className="whitespace-nowrap">{r.contentKindLabel.toLowerCase()}</span>
-        <span className="whitespace-nowrap">came in {timeAgo(r.createdAt)}</span>
-        <span className="whitespace-nowrap font-bold text-ink">{clock(r.answerBy)}</span>
-      </p>
+    <li className="card">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <p className="min-w-0 truncate text-[17px] font-medium">
+            {r.accountExists && r.currentUsername ? (
+              <Link href={`/u/${r.currentUsername}`} className="link link--ink">
+                {handle}
+              </Link>
+            ) : (
+              handle
+            )}
+          </p>
+          <Meta className="mt-1">
+            <span className="whitespace-nowrap">{sentence(r.contentKindLabel)}</span>
+            <span className="whitespace-nowrap">Came in {timeAgo(r.createdAt)}</span>
+          </Meta>
+        </div>
+        {r.answerBy ? (
+          <span className={overdue ? "chip chip--stop" : "chip chip--line"}>
+            {overdue ? <Led on tone="stop" size="sm" /> : null}
+            {sentence(clock(r.answerBy))}
+          </span>
+        ) : null}
+      </div>
 
-      <h3 className="mt-2 text-[1.05rem] leading-tight">{r.reasonLabel}</h3>
-      <p className="nb-slug mt-1">
-        from {r.reporterUsername ? `@${r.reporterUsername}` : "a member"}, on{" "}
-        {SURFACE_WORD[r.surface ?? ""] ?? "a page"}, in {PLATFORM_WORD[r.platform ?? ""] ?? "an unknown place"}
-        {r.openAboutAccount > 1 ? ` / ${r.openAboutAccount} open reports about this account` : ""}
-        {!r.accountExists ? " / the account is gone" : ""}
-        {renamed ? ` / reported as @${r.reportedUsername}` : ""}
+      <h3 className="h4 mt-4">{r.reasonLabel}</h3>
+      <p className="small mt-1">
+        From {r.reporterUsername ? `@${r.reporterUsername}` : "a member"}, on{" "}
+        {SURFACE_WORD[r.surface ?? ""] ?? "a page"}, in {PLATFORM_WORD[r.platform ?? ""] ?? "an unknown place"}.
+        {r.openAboutAccount > 1 ? ` ${r.openAboutAccount} open reports about this account.` : ""}
+        {!r.accountExists ? " The account is gone." : ""}
+        {renamed ? ` Reported as @${r.reportedUsername}.` : ""}
       </p>
 
       {r.details ? (
-        <div className="nb-note mt-3 max-w-[62ch]">
-          <p className="nb-slug">what the reporter wrote</p>
-          <p className="mt-1 whitespace-pre-wrap text-[0.93rem] leading-snug">{r.details}</p>
+        <div className="well mt-4 max-w-[64ch]">
+          <p className="label">What the reporter wrote</p>
+          <p className="mt-1.5 whitespace-pre-wrap">{r.details}</p>
         </div>
       ) : r.detailsWithheld ? (
-        <p className="nb-hint mt-3 max-w-[62ch]">
+        <p className="small mt-4 max-w-[62ch]">
           The reporter wrote more. It went to the safety lead, who has this one.
         </p>
       ) : null}
 
-      <div className="mt-3.5 grid gap-3">
-        <p className="nb-slug">what it showed when it was reported</p>
-        {r.contentKind === "profile" ? (
-          <>
-            <Shown label="username" value={s.username ? `@${s.username}` : null} />
-            <Shown label="bio" value={s.bio} />
-            <Shown label="team" value={s.teamNumber} />
-          </>
-        ) : (
-          <>
-            <Shown label="on" value={s.target} />
-            <Shown label="title" value={s.title} />
-            <Shown label="new module" value={s.newModuleTitle} />
-            <Shown label="their note" value={s.note} />
-          </>
-        )}
+      <div className="mt-5">
+        <p className="label">What it showed when it was reported</p>
+        <dl className="mt-3 grid gap-3">
+          {r.contentKind === "profile" ? (
+            <>
+              <Shown label="Username" value={s.username ? `@${s.username}` : null} />
+              <Shown label="Bio" value={s.bio} />
+              <Shown label="Team" value={s.teamNumber} />
+            </>
+          ) : (
+            <>
+              <Shown label="On" value={s.target} />
+              <Shown label="Title" value={s.title} />
+              <Shown label="New module" value={s.newModuleTitle} />
+              <Shown label="Their note" value={s.note} />
+            </>
+          )}
+        </dl>
       </div>
 
       <ReportControls
@@ -169,37 +187,25 @@ function OpenReport({ r, canBan }: { r: DeskReport; canBan: boolean }) {
 
 function ClosedLine({ r }: { r: DeskReport }) {
   return (
-    <li className="nb-hair flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5">
-      <span className="nb-tag">{r.statusWord}</span>
-      <span className="min-w-0 flex-1 text-[0.95rem] leading-snug">
-        <b>{who(r)}</b> <span className="text-graphite">/ {r.reasonLabel.toLowerCase()}</span>
+    <li className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 px-5 py-3.5">
+      <span className="chip">{sentence(r.statusWord)}</span>
+      <span className="min-w-0 flex-1 text-[15px] leading-snug">
+        <b className="font-medium">{who(r)}</b> <span className="text-muted">{r.reasonLabel}</span>
         {r.resolutionNote ? (
-          <span className="mt-0.5 block break-words text-[0.88rem] text-graphite">
-            {r.resolutionNote}
-          </span>
+          <span className="mt-0.5 block break-words text-[14px] text-muted">{r.resolutionNote}</span>
         ) : null}
       </span>
-      <span className="nb-slug shrink-0">{utcStamp(r.resolvedAt)}</span>
+      <span className="shrink-0 text-[14px] tabular-nums text-muted">{utcStamp(r.resolvedAt)}</span>
     </li>
   );
 }
 
 function LockedDrawer() {
   return (
-    <div className="nb-route nb-wrap flex min-h-[60dvh] items-center justify-center py-20">
-      <div className="nb-box nb-tilt-2 w-full max-w-lg p-[clamp(1.4rem,4vw,2.4rem)]">
-        <span className="nb-tape -top-3 left-[18%] rotate-[-3.2deg]" aria-hidden="true" />
-        <p className="nb-slug">access / denied</p>
-        <h1 className="mt-3 text-[clamp(1.9rem,1.3rem+2vw,2.8rem)]">This drawer is locked.</h1>
-        <p className="mt-4 text-graphite">
-          Reports name the people who sent them, so this desk is open to
-          administrators only. Nothing is wrong with your account.
-        </p>
-        <Link href="/dashboard" className="nb-btn mt-6">
-          Back to your dashboard
-        </Link>
-      </div>
-    </div>
+    <AdminLocked title="Admins only">
+      Reports name the people who sent them, so this desk is open to administrators only. Nothing is
+      wrong with your account.
+    </AdminLocked>
   );
 }
 
@@ -211,75 +217,56 @@ export default async function ReportsDeskPage() {
   const desk = await loadReportsDesk(user);
   if (!desk.ok) {
     if (desk.code === "forbidden") return <LockedDrawer />;
-    return (
-      <div className="nb-wrap py-16">
-        <p className="nb-error">{desk.error}</p>
-      </div>
-    );
+    return <DeskError message={desk.error} back={{ href: "/admin", label: "Back to the admin panel" }} />;
   }
 
   return (
-    <div className="nb-route pb-24">
-      <section className="nb-wrap pt-10 lg:pt-16">
-        <p className="nb-slug">
-          <Link href="/admin" className="nb-link">
-            admin
-          </Link>{" "}
-          / reports
-        </p>
-        <p className="nb-marker mt-3">sheet / reports</p>
-        <h1 className="text-[clamp(2.2rem,1rem+3.4vw,3.4rem)]">
-          What members flagged, and what was done.
-        </h1>
-        <p className="nb-lede mt-5 max-w-[60ch]">
-          Every report gets an answer within {desk.answerWithinHours} hours of
-          coming in. Close it when there&rsquo;s nothing to take down, remove the
-          content when there is, and ban the account when it shouldn&rsquo;t be
-          here at all. The person reported is never told who sent it.
+    <div className="wrap page">
+      <DeskHead
+        crumbs={[{ href: "/admin", label: "Admin" }]}
+        current="Reports"
+        title="What members flagged, and what was done"
+      >
+        <p className="lead">
+          Every report gets an answer within {desk.answerWithinHours} hours of coming in. Close it
+          when there&rsquo;s nothing to take down, remove the content when there is, and ban the
+          account when it shouldn&rsquo;t be here at all. The person reported is never told who
+          sent it.
         </p>
         {!desk.canBan ? (
-          <p className="nb-hint mt-3 max-w-[60ch]">
-            Banning deletes an account for good, so it&rsquo;s a super
-            admin&rsquo;s call. If an account needs banning, leave the report
-            open and tell a super admin.
+          <p className="small">
+            Banning deletes an account for good, so it&rsquo;s a super admin&rsquo;s call. If an
+            account needs banning, leave the report open and tell a super admin.
           </p>
         ) : null}
-      </section>
+      </DeskHead>
 
-      <section className="nb-wrap mt-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-          <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">Waiting on a person</h2>
-          <p className="nb-count shrink-0">
-            {desk.openCount}
-            <small>open</small>
-          </p>
-        </div>
+      <DeskSection id="open-h" title="Waiting on a person" count={desk.openCount} countLabel="open">
         {desk.open.length === 0 ? (
-          <div className="nb-note max-w-[46rem]">
-            <p className="nb-slug">desk / clear</p>
-            <p className="mt-1.5 text-[0.95rem] leading-snug">
-              Nothing is waiting. New reports land here and in your inbox.
-            </p>
-          </div>
+          <EmptyState title="Nothing is waiting">
+            New reports land here and in your inbox.
+          </EmptyState>
         ) : (
-          <ul className="max-w-[58rem]">
+          <ul className="grid gap-4">
             {desk.open.map((r) => (
               <OpenReport key={r.id} r={r} canBan={desk.canBan} />
             ))}
           </ul>
         )}
-      </section>
+      </DeskSection>
 
       {desk.closed.length > 0 ? (
-        <section className="nb-wrap mt-14 border-t-2 border-ink pt-[clamp(2rem,4vw,3rem)]">
-          <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">Recently answered</h2>
-          <p className="nb-sub mt-3">The last {desk.closed.length}, newest first. Each one is in the moderation log too.</p>
-          <ul className="mt-5 max-w-[58rem]">
+        <DeskSection
+          id="closed-h"
+          title="Recently answered"
+          lead={`The last ${desk.closed.length}, newest first. Each one is in the moderation log too.`}
+        >
+          <ul className="card card--flush divide-y divide-line">
             {desk.closed.map((r) => (
               <ClosedLine key={r.id} r={r} />
             ))}
           </ul>
-        </section>
+        </DeskSection>
       ) : null}
     </div>
   );

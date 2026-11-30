@@ -5,6 +5,8 @@ import { FirstTrademarkNotice } from "@/components/footer";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { classesVisibleOnStaticPages } from "@/lib/classes/static-pages";
 import { ClauseIndex, type Clause } from "./_contents-rail";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -334,19 +336,18 @@ const COUNT_WORDS = [
 ];
 
 /**
- * The terms, as the rules page at the front of the binder.
+ * The terms of service, as a long-form reading page.
  *
- * LAYOUT: a contract, not a feature grid. The clauses run as one continuous
- * ledger with the ordinal hanging in the margin, opened by a single ink rule
- * and separated by dashed hairlines, so the whole document reads as one
- * agreement instead of a dozen equally-weighted boxes. The contents sit on the
- * first page, taped down, the way a printed rulebook prints them, which is why
- * nothing here needs to track your scroll position.
+ * LAYOUT: the one sentence with legal weight (what you are agreeing to) goes
+ * first, then the clauses run as one reading column, with the contents beside
+ * them from 1024px up and above them on a phone. A contract prints its
+ * contents on the first page, so nothing here needs to track your scroll
+ * position. No box around each clause: the whole document is one agreement.
  *
  * Deliberately different from /privacy, which is the other long legal page:
  * that one leads with a table because its reader arrives with a question about
  * their own data. This one's reader arrives asking what they just agreed to, so
- * it leads with the agreement and then numbers it.
+ * it leads with the agreement.
  *
  * COVERS the website and the app. The "No objectionable content, no abuse"
  * clause is what App Review guideline 1.2 asks every app with user content to
@@ -364,101 +365,85 @@ export default async function TermsPage() {
   const clauses: Clause[] = rules.map(({ id, title }) => ({ id, title }));
   const count = COUNT_WORDS[rules.length] ?? String(rules.length);
   return (
-    <div className="nb-wrap max-w-[52rem] pb-[clamp(3rem,6vw,4.5rem)] pt-[clamp(2.2rem,5vw,3.8rem)]">
-      <header>
-        <p className="nb-marker">terms / the rules of the room</p>
-        <h1 className="text-[clamp(2.2rem,1.2rem+3.4vw,3.4rem)]">
-          {count} rules, and none of them are{" "}
-          <span className="nb-mark">a surprise</span>.
-        </h1>
-        <p className="nb-lede mt-5">
+    <div className="wrap page">
+      <header className="enter max-w-[820px]">
+        <EnterTitle className="h1">
+          {`Terms of service: ${count.toLowerCase()} rules for using LearnFRC`}
+        </EnterTitle>
+        <p className="lead mt-6" data-enter-item="1">
           LearnFRC is a free, independent place to learn the FIRST Robotics
           Competition, on the website and in the app. These are the terms for
           using it, written to be read rather than skipped.
         </p>
-        <p className="nb-slug mt-5">
-          revised {UPDATED} / {rules.length} clauses / about a{" "}
-          {classes ? "six" : "four"} minute read
+        <p className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted" data-enter-item="2">
+          <span>Revised {UPDATED}</span>
+          <span>{rules.length} clauses</span>
+          <span>About a {classes ? "six" : "four"}-minute read</span>
         </p>
       </header>
 
       {/* ---- the agreement itself ----------------------------------------
           The one sentence with legal weight goes above the contents, not
-          buried at the end. A note frame rather than a card, because it is
-          an aside on the page, not another section of it. */}
-      <p className="nb-note mt-[clamp(1.8rem,4vw,2.8rem)] max-w-[38rem]">
-        <span className="nb-slug">what you are agreeing to</span>
-        <span className="mt-2 block text-[0.99rem] leading-relaxed">
+          buried at the end. */}
+      <section aria-labelledby="agree-h" className="well mt-[clamp(40px,5vw,64px)] max-w-[66ch] p-6">
+        <h2 id="agree-h" className="h4">
+          What you are agreeing to
+        </h2>
+        <p className="mt-2 text-[16px] leading-[1.6]">
           By making an account or using LearnFRC, on the website or in the app,
           you accept these terms. If you don&rsquo;t accept them, don&rsquo;t
           use it. Reading the lessons needs no account, and most of these rules
           only matter once you make one.
-        </span>
-      </p>
+        </p>
+      </section>
 
-      <div className="mt-[clamp(1.6rem,3.4vw,2.4rem)]">
-        <ClauseIndex clauses={clauses} contactHref={CONTACT_PATH} />
-      </div>
+      {/* ---- the clauses, with the contents beside them ------------------
+          The contents come first in the markup, so a phone gets them above
+          the clauses; from 1024px up they move into the right-hand column. */}
+      <div className="g12 mt-[clamp(56px,7vw,96px)] gap-y-12">
+        <div className="col-span-12 lg:col-span-3 lg:col-start-10 lg:row-start-1">
+          <div className="lg:sticky lg:top-[calc(var(--nav)+24px)]">
+            <ClauseIndex clauses={clauses} contactHref={CONTACT_PATH} />
+          </div>
+        </div>
 
-      {/* ---- the ledger of clauses ---------------------------------------
-          Grid, not a list marker: the ordinal sits in its own column so every
-          clause body starts on the same left edge no matter how long the
-          number gets, which is what makes a numbered contract scannable. It
-          collapses to a single column under 640px, where a 3rem gutter would
-          cost a fifth of the line length. */}
-      <section
-        aria-label="The clauses"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] border-t-2 border-ink"
-      >
-        {rules.map((rule, i) => (
-          <section
-            key={rule.id}
-            id={rule.id}
-            className="grid gap-x-[clamp(1rem,3vw,2.2rem)] border-b border-dashed border-rule py-[clamp(1.4rem,3vw,2.2rem)] sm:grid-cols-[3.5rem_minmax(0,38rem)]"
-          >
-            <p
-              className="nb-slug font-bold tabular-nums text-blue sm:text-[0.95rem]"
-              aria-hidden="true"
+        <section aria-label="The clauses" className="col-span-12 min-w-0 max-w-[720px] lg:col-span-8 lg:row-start-1">
+          {rules.map((rule) => (
+            <section
+              key={rule.id}
+              id={rule.id}
+              className="scroll-mt-[calc(var(--nav)+24px)] border-t border-line pb-12 pt-10 first:border-t-0 first:pt-0"
             >
-              {String(i + 1).padStart(2, "0")}
+              <h2 className="h3">{rule.title}</h2>
+              <div className="prose mt-5">{rule.body}</div>
+            </section>
+          ))}
+
+          {/* ---- the way out ---------------------------------------------- */}
+          <section aria-labelledby="ask" className="card mt-4 max-w-[66ch]">
+            <h2 id="ask" className="h4">
+              Still not sure what a clause means?
+            </h2>
+            <p className="mt-2.5 text-[16px] leading-[1.6] text-muted">
+              Email{" "}
+              <a href={MAILTO} className="link [overflow-wrap:anywhere]">
+                {PUBLIC_CONTACT_EMAIL}
+              </a>{" "}
+              or use the form. One person reads it, and the form needs no account
+              and no email address unless you want an answer back.
             </p>
-            <div className="mt-1 sm:mt-0">
-              <h2 className="text-[clamp(1.25rem,1.05rem+0.8vw,1.6rem)]">
-                {rule.title}
-              </h2>
-              <div className="nb-prose mt-3">{rule.body}</div>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={CONTACT_PATH} className="btn btn--ink">
+                Ask about the terms
+                <Arrow />
+              </Link>
+              <Link href="/privacy" className="btn btn--line">
+                Read the privacy policy
+              </Link>
             </div>
           </section>
-        ))}
-      </section>
-
-      {/* ---- the way out -------------------------------------------------- */}
-      <section
-        aria-labelledby="ask"
-        className="mt-[clamp(2.4rem,5vw,3.6rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-6 border-t-2 border-ink pt-[clamp(1.4rem,3vw,2.2rem)]"
-      >
-        <div>
-          <h2 id="ask" className="text-[clamp(1.4rem,1.1rem+1.1vw,1.9rem)]">
-            Still not sure what a clause means?
-          </h2>
-          <p className="nb-sub mt-3">
-            Email{" "}
-            <a href={MAILTO} className="nb-link [overflow-wrap:anywhere]">
-              {PUBLIC_CONTACT_EMAIL}
-            </a>{" "}
-            or use the form. One person reads it, and the form needs no account
-            and no email address unless you want an answer back.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Link href={CONTACT_PATH} className="nb-btn">
-            Ask about the terms
-          </Link>
-          <Link href="/privacy" className="nb-btn-ghost">
-            Read the privacy policy
-          </Link>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

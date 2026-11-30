@@ -2,19 +2,17 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 /**
- * The record sheet. Every kind of data LearnFRC holds, why it is held, and the
+ * The data table. Every kind of data LearnFRC holds, why it is held, and the
  * one move that gets rid of it.
  *
  * A privacy policy is read by someone asking three questions: what do you have
  * on me, why, and how do I make it stop. Ten paragraphs make the reader
- * reassemble that answer themselves. A short ledger hands it over, and the
+ * reassemble that answer themselves. A short table hands it over, and the
  * sections underneath stay for the detail. It covers the website and the app,
  * which share one account.
  *
- * The file name is historical. What used to live here was a floating glass
- * gauge whose headline figure, "88% of what we store is not personal", was
- * invented. Nothing in this table is: every row restates something the policy
- * below actually says.
+ * The file name is historical. Nothing in this table is invented: every row
+ * restates something the policy below actually says.
  *
  * Server Component. Static rows cost no client JavaScript.
  */
@@ -41,7 +39,7 @@ export function DataLedger({
       remove: (
         <>
           Clear the field in{" "}
-          <Link href="/settings" className="nb-link">
+          <Link href="/settings" className="link">
             settings
           </Link>
           {" "}(an old photo link has its own delete box there), or delete the
@@ -68,7 +66,7 @@ export function DataLedger({
                 Recordings go after 7 days, transcripts and chat after a year,
                 and most of the rest with the account. Consent proof and safety
                 evidence stay longer:{" "}
-                <a href={classesHref} className="nb-link">
+                <a href={classesHref} className="link">
                   see Live classes
                 </a>
                 .
@@ -85,7 +83,7 @@ export function DataLedger({
       remove: (
         <>
           Edits, submitted lessons and applications go with the account.{" "}
-          <Link href={contactHref} className="nb-link">
+          <Link href={contactHref} className="link">
             Ask
           </Link>{" "}
           for anything else.
@@ -107,7 +105,7 @@ export function DataLedger({
       remove: (
         <>
           One click on the unsubscribe link in any email, or{" "}
-          <Link href={contactHref} className="nb-link">
+          <Link href={contactHref} className="link">
             ask
           </Link>
           .
@@ -117,40 +115,41 @@ export function DataLedger({
   ];
 
   return (
-    <div className="nb-scroll">
-      <table className="nb-table min-w-[46rem]">
-        <caption className="nb-slug pb-3 text-left">
-          everything LearnFRC holds, and how to get rid of it
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col" className="w-[9rem]">
-              what
-            </th>
-            <th scope="col">what it is</th>
-            <th scope="col">why it is kept</th>
-            <th scope="col">how to remove it</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.what}>
-              {/* A row header inherits the kit's 2px ink head rule and its
-                  nowrap, both of which belong to the column heads above, not
-                  to a label sitting in the body. */}
-              <th
-                scope="row"
-                className="whitespace-normal border-b border-dashed border-rule align-baseline text-ink"
-              >
-                {r.what}
+    <div className="card card--flush">
+      <div className="scroll-x">
+        <table className="table table--boxed min-w-[46rem] [&_td]:py-4 [&_td]:align-top [&_td]:leading-[1.55]">
+          <caption className="sr-only">
+            Everything LearnFRC holds, why it is kept, and how to get rid of it
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" className="w-[9rem]">
+                What
               </th>
-              <td>{r.detail}</td>
-              <td className="text-graphite">{r.why}</td>
-              <td>{r.remove}</td>
+              <th scope="col">What it is</th>
+              <th scope="col">Why it is kept</th>
+              <th scope="col">How to remove it</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.what}>
+                {/* A row header, so it reads as a label rather than taking the
+                    column heads' muted size and stronger rule. */}
+                <th
+                  scope="row"
+                  className="whitespace-normal border-line py-4 align-top text-[15px] font-medium text-[var(--text)]"
+                >
+                  {r.what}
+                </th>
+                <td>{r.detail}</td>
+                <td className="text-muted">{r.why}</td>
+                <td>{r.remove}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

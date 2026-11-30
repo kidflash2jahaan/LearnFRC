@@ -5,17 +5,17 @@ import * as React from "react";
 export type RailItem = { id: string; label: string; count: number };
 
 /**
- * The index tab down the side of the toolbox.
+ * The shelf index beside the toolbox.
  *
- * This is the one leaf on the page that genuinely needs the client: which shelf
- * you are looking at is a fact about the scroll position, and there is no way
- * to know it on the server. It is marked with `data-highlighted` as well as
- * `aria-current`, because the system draws that state as a blue wash AND a blue
- * bar rather than as colour alone, so it survives being printed in greyscale.
+ * From 1024px up it is a quiet sticky column, the shelf you are looking at
+ * lit by its LED. Below that the same links wrap as a row of 44px chips
+ * above the shelves, so every shelf is one tap away at every width.
  *
- * The observer's rootMargin ignores the top 100px (the sticky header) and the
- * bottom 65% of the viewport, so the "current" shelf is the one under the
- * reader's eye rather than whichever one happens to be entering from below.
+ * This is the one leaf on the page that needs the client: which shelf you are
+ * looking at is a fact about the scroll position. The observer's rootMargin
+ * ignores the top 100px (the sticky header) and the bottom 65% of the
+ * viewport, so the "current" shelf is the one under the reader's eye rather
+ * than whichever one happens to be entering from below.
  */
 export function ShelfRail({ items }: { items: RailItem[] }) {
   const [active, setActive] = React.useState<string>(items[0]?.id ?? "");
@@ -40,27 +40,33 @@ export function ShelfRail({ items }: { items: RailItem[] }) {
   }, [items]);
 
   return (
-    <nav aria-label="Shelves" className="nb-surface overflow-hidden pb-1">
-      <p className="nb-slug border-b border-dashed border-rule px-3.5 pb-2 pt-3">
-        the shelves
-      </p>
-      {items.map((item) => {
-        const isActive = item.id === active;
-        return (
-          <a
-            key={item.id}
-            href={`#${item.id}`}
-            aria-current={isActive ? "true" : undefined}
-            data-highlighted={isActive ? "" : undefined}
-            className="nb-menu-item justify-between gap-3"
-          >
-            <span className="min-w-0 text-[0.92rem] leading-snug">
-              {item.label}
-            </span>
-            <span className="nb-slug shrink-0">{item.count}</span>
-          </a>
-        );
-      })}
+    <nav aria-label="Shelves" className="lg:sticky lg:top-[calc(var(--nav)+24px)]">
+      <p className="label mb-2 max-lg:hidden">Shelves</p>
+      <ul className="flex flex-wrap gap-2 lg:block">
+        {items.map((item) => {
+          const isActive = item.id === active;
+          return (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                aria-current={isActive ? "true" : undefined}
+                className={[
+                  "items-center text-[14px] font-medium no-underline transition-colors duration-[var(--m-out)] ease-pit",
+                  // phones and tablets: a 44px chip
+                  "max-lg:inline-flex max-lg:min-h-11 max-lg:gap-2 max-lg:rounded-full max-lg:border max-lg:border-line max-lg:bg-surface max-lg:px-4 max-lg:text-[var(--text)] max-lg:hover:border-line-strong",
+                  // 1024 and up: a quiet row with its LED
+                  "lg:grid lg:min-h-11 lg:grid-cols-[8px_minmax(0,1fr)_auto] lg:gap-x-3 lg:py-1.5",
+                  isActive ? "lg:text-[var(--text)]" : "lg:text-muted lg:hover:text-[var(--text)]",
+                ].join(" ")}
+              >
+                <span aria-hidden="true" className="led led--sm max-lg:hidden" />
+                <span className="min-w-0 leading-snug">{item.label}</span>
+                <span className="tabular-nums text-muted">{item.count}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
     </nav>
   );
 }

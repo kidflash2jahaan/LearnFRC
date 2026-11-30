@@ -1,5 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { BadgeProgress } from "@/lib/streaks";
+import { Led } from "@/components/ui/led";
+import { Progress } from "@/components/ui/progress";
 
 export type AchievementView = {
   slug: string;
@@ -15,29 +17,22 @@ export type AchievementView = {
    * supply it gets exactly the previous behaviour.
    *
    * Why it matters: a zero-progress learner otherwise scrolls past eleven
-   * identical locked cards, which reads as a wall rather than a ladder. "3 / 5"
+   * identical locked cards, which reads as a wall rather than a ladder. "3 of 5"
    * on the nearest badge turns the same grid into something aimable.
    */
   progress?: BadgeProgress | null;
 };
 
 /**
- * One badge, as a card in the badge drawer.
+ * One badge, as a small card in the badge grid.
  *
- * THE TOOLTIP IS GONE, and that is the point of the rebuild. The old card was a
- * Client Component whose only state was a hover popover holding the badge's
- * description, plus a pulsing ring on every earned badge. A page with eleven of
- * these ran eleven hover listeners and up to eleven infinite animations to hide
- * one short sentence behind a gesture that does not exist on a phone. The
- * binder prints the sentence. No hover, no popover, no client bundle.
- *
- * STATE IS MARKED TWICE, never by colour alone: an earned badge has a solid 2px
- * ink edge and prints the date it was earned; a locked one has a dashed rule
- * edge and prints either the distance left or the word "locked". Both survive a
- * photocopy and a colour-blind reader.
+ * No hover popover: the description is printed, because a phone has no hover.
+ * STATE IS MARKED TWICE, never by colour alone: an earned badge's LED is lit
+ * and it prints the date; a locked one's LED is off, its name is muted, and it
+ * prints either the distance left or the word "Locked".
  *
  * `icon` stays on the type because the database column and the award logic use
- * it, but nothing is drawn from it: the binder identifies a badge by its name.
+ * it, but nothing is drawn from it: a badge is identified by its name.
  */
 export function AchievementBadge({
   achievement,
@@ -47,7 +42,7 @@ export function AchievementBadge({
   const { earned, name, description, earnedAt, progress } = achievement;
 
   // Only meaningful while locked and actually started. An untouched badge
-  // shows nothing rather than a zero-width bar and a "0 / 25".
+  // shows nothing rather than a zero-width bar and a "0 of 25".
   const meter =
     !earned && progress && progress.target > 0 && progress.current > 0
       ? progress
@@ -70,48 +65,39 @@ export function AchievementBadge({
     : null;
 
   return (
-    <article
-      className={cn(
-        "nb-box-sm flex h-full flex-col p-[clamp(0.85rem,1.9vw,1.15rem)]",
-        !earned && "border-dashed border-[var(--rule)]"
-      )}
-    >
-      <p className="nb-slug">
-        {earned
-          ? earnedLabel
-            ? `earned ${earnedLabel}`
-            : "earned"
-          : meter
-            ? `${remaining} more ${unit}`
-            : "locked"}
-      </p>
+    <article className="card flex h-full flex-col p-5">
+      <div className="flex items-start gap-3">
+        <Led on={earned} className="mt-1.5" />
+        <h3 className={cn("font-sans text-[16px] font-medium leading-snug tracking-normal", !earned && "text-muted")}>
+          {name}
+        </h3>
+      </div>
 
-      <h3
-        className={cn(
-          "mt-1.5 text-[0.98rem] leading-tight",
-          !earned && "text-graphite"
-        )}
-      >
-        {name}
-      </h3>
+      <p className="small mt-2 pl-[24px]">{description}</p>
 
-      <p className="mt-1.5 text-[0.84rem] leading-snug text-graphite">
-        {description}
-      </p>
-
-      {meter && (
-        <div className="mt-auto pt-3">
-          <p className="nb-slug flex items-baseline justify-between gap-2">
-            <span>progress</span>
-            <span className="font-bold text-ink">
-              {meter.current}/{meter.target}
-            </span>
+      <div className="mt-auto pl-[24px] pt-4">
+        {meter ? (
+          <>
+            <p className="label flex items-baseline justify-between gap-2">
+              <span>
+                {remaining} more {unit}
+              </span>
+              <span className="text-ink">
+                {meter.current} of {meter.target}
+              </span>
+            </p>
+            <Progress
+              className="mt-2"
+              value={meterPct}
+              label={`${meter.current} of ${meter.target} ${meter.unit} toward ${name}`}
+            />
+          </>
+        ) : (
+          <p className="label">
+            {earned ? (earnedLabel ? `Earned ${earnedLabel}` : "Earned") : "Locked"}
           </p>
-          <span className="nb-meter mt-1.5 block">
-            <span className="nb-meter-bar" style={{ width: `${meterPct}%` }} />
-          </span>
-        </div>
-      )}
+        )}
+      </div>
     </article>
   );
 }

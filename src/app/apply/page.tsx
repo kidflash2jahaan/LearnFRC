@@ -3,6 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { classesVisible } from "@/lib/classes/config";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow } from "@/components/ui/icons";
+import { Still } from "@/components/ui/still";
 
 export const metadata: Metadata = {
   title: "Apply",
@@ -31,24 +34,33 @@ export default async function ApplyPage() {
   if (await classesVisible()) redirect("/apply/teach");
 
   return (
-    <div className="nb-wrap max-w-[52rem] py-[clamp(2.2rem,5vw,3.8rem)]">
-      <header>
-        <p className="nb-marker">apply</p>
-        <h1 className="text-[clamp(2.2rem,1.2rem+3.4vw,3.4rem)]">Nothing to apply for right now.</h1>
-        <p className="nb-lede mt-5">
-          LearnFRC isn&rsquo;t taking applications at the moment. The lessons are all still yours, free.
-        </p>
-      </header>
-      <p className="nb-hint mt-6">
-        Questions go to{" "}
-        <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="nb-link">
-          {PUBLIC_CONTACT_EMAIL}
-        </a>
-        .
-      </p>
-      <Link href="/guides" className="nb-btn mt-8">
-        Back to the guides
-      </Link>
+    <div className="wrap page">
+      <section className="enter split items-center">
+        <div className="split__text">
+          <EnterTitle className="h1">Nothing to apply for right now</EnterTitle>
+          <p className="lead mt-6" data-enter-item="1">
+            LearnFRC isn&rsquo;t taking applications at the moment. The lessons are all still yours, free.
+          </p>
+          <div className="mt-9" data-enter-item="2">
+            <Link href="/guides" className="btn btn--go">
+              Back to the guides
+              <Arrow />
+            </Link>
+          </div>
+          <p className="small mt-8" data-enter-item="3">
+            Questions go to{" "}
+            <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
+              {PUBLIC_CONTACT_EMAIL}
+            </a>
+            .
+          </p>
+        </div>
+        <div className="split__ui" data-enter-media>
+          <div data-enter-photo>
+            <Still name="fieldWide" ratio="4 / 3" preload sizes="(min-width: 1024px) 40vw, 100vw" />
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

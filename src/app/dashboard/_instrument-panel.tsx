@@ -1,34 +1,36 @@
+import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { Progress } from "@/components/ui/progress";
+import { Arrow } from "@/components/ui/icons";
+import { BoardTabs } from "./_board-tabs";
 
 /**
- * The tally block at the top of the dashboard: the title block of a shop
- * drawing, printed once, in figures.
+ * The dashboard's main frame, the day-one dashboard from the homepage made
+ * real: your figures on the left, the leaderboard switch in the middle, and
+ * the next certificate on the right. One frame, three cells, divided by 1px
+ * lines; two cells and then one under 1024 and 768.
  *
- * WHAT IT REPLACED, and why none of it came back. This file used to draw three
- * animated SVG dials that spring-filled on load, inside a glass panel that
- * lifted under the cursor. Three problems with that on this page:
+ * Every figure is a real number from real data and is printed as a figure
+ * (`.num` over `.label`). Zero is printed as zero: a new account sees 0 XP,
+ * 0 badges, 0 of 11 certificates, and the boards say they're empty.
  *
- *  - A dial is an estimate. "Level 7, 40 XP to level 8" is a fact, and a
- *    learner reads the fact faster than they read an arc they have to judge by
- *    eye. The binder writes numbers down.
- *  - Six of those numbers used to live further down the page as six identical
- *    cards, which is the shape a reader skims past. Ruled into one block they
- *    read as a tally, which is what they are.
- *  - It was a Client Component holding framer-motion, a motion value, two
- *    animations and a `useEffect`, for a page a learner opens several times a
- *    day. Numbers on paper do not count themselves up while you look at them.
- *
- * Server Component. Nothing here reads a clock or a browser API, so the markup
- * the server sends is the final markup.
+ * Server Component, apart from the board switch, which holds the tab state.
  */
 
 type Reading = {
-  /** The figure, already a real number from real data. */
   value: number;
-  /** What it counts, in the mono caption under the rule. */
   label: string;
-  /** Optional second line, e.g. the streak's XP multiplier. */
+  /** Printed small after the figure: "of 11". */
+  of?: string;
+  /** A second line under the label, e.g. the streak's XP multiplier. */
   note?: string;
+};
+
+export type NextCertificate = {
+  slug: string;
+  name: string;
+  done: number;
+  total: number;
 };
 
 export function ProgressLedger({
@@ -43,8 +45,13 @@ export function ProgressLedger({
   lessonsCompleted,
   departmentsInProgress,
   departmentsCompleted,
+  departmentsTotal,
   achievementsEarned,
   achievementsTotal,
+  weekLessons,
+  teamNumber,
+  teamMembers,
+  nextCertificate,
   className,
 }: {
   level: number;
@@ -60,82 +67,140 @@ export function ProgressLedger({
   lessonsCompleted: number;
   departmentsInProgress: number;
   departmentsCompleted: number;
+  departmentsTotal: number;
   achievementsEarned: number;
   achievementsTotal: number;
+  weekLessons: number;
+  teamNumber: number | null;
+  teamMembers: number;
+  /** The department closest to a certificate, or null when the catalogue is empty. */
+  nextCertificate: NextCertificate | null;
   className?: string;
 }) {
   const readings: Reading[] = [
-    { value: lessonsCompleted, label: "lessons cleared" },
-    { value: departmentsInProgress, label: "departments open" },
-    { value: departmentsCompleted, label: "departments signed off" },
-    {
-      value: achievementsEarned,
-      label: "badges earned",
-      note: `of ${achievementsTotal}`,
-    },
+    { value: xp, label: "XP" },
+    { value: achievementsEarned, label: "Badges", of: `of ${achievementsTotal}` },
+    { value: departmentsCompleted, label: "Certificates", of: `of ${departmentsTotal}` },
+    { value: lessonsCompleted, label: lessonsCompleted === 1 ? "Lesson cleared" : "Lessons cleared" },
     {
       value: streak,
-      label: streak === 1 ? "day running" : "days running",
+      label: streak === 1 ? "Day running" : "Days running",
       // The multiplier is the only reason the streak is worth printing, so it
-      // is printed with it rather than hidden in a tooltip.
-      note: streak > 1 ? `${xpMultiplier}x xp` : undefined,
+      // is printed with it.
+      note: streak > 1 ? `${xpMultiplier}x XP` : undefined,
     },
-    { value: xp, label: "xp banked" },
+    { value: departmentsInProgress, label: "Departments open" },
   ];
 
+  const cert = nextCertificate;
+  const certPct = cert && cert.total > 0 ? Math.round((cert.done / cert.total) * 100) : 0;
+
   return (
-    // The grid splits at 861px because that is the pixel where `.nb-panel`
-    // turns its dividing rule from vertical to horizontal. Split anywhere else
-    // and the rule ends up on the wrong edge of the cell.
-    <section
-      aria-labelledby="ledger-heading"
-      className={cn("nb-box grid grid-cols-1 min-[861px]:grid-cols-[minmax(0,0.82fr)_minmax(0,1.5fr)]", className)}
-    >
-      {/* ---- Level, and the distance to the next one ---- */}
-      <div className="nb-panel p-[clamp(1.05rem,2.4vw,1.7rem)]">
-        <h2 id="ledger-heading" className="nb-slug">
-          level
+    <section aria-labelledby="ledger-heading" className={cn("frame", className)}>
+      <div className="frame__bar">
+        <h2 id="ledger-heading" className="font-sans text-[13px] font-medium leading-[1.3] tracking-normal text-[var(--text)]">
+          Your progress
         </h2>
-
-        <p className="mt-1 font-mono text-[clamp(2.6rem,1.9rem+2.4vw,3.6rem)] font-bold leading-none tabular-nums text-blue">
-          {level}
-        </p>
-
-        <span className="nb-meter mt-4 block">
-          <span className="nb-meter-bar" style={{ width: `${levelPct}%` }} />
-        </span>
-
-        {/* The figure is printed beside the trough, always. A bar alone is one
-            colour against one colour, so a reader who cannot judge that ratio
-            by eye gets nothing out of it. */}
-        <p className="nb-slug mt-2">
-          {xpIntoLevel} / 100 xp
-        </p>
-        <p className="mt-2 text-[0.92rem] leading-snug text-graphite">
-          <b className="font-bold text-ink">{xpToNext} XP</b> to level{" "}
-          {nextLevel}.
-        </p>
+        <span>Level {level}</span>
       </div>
 
-      {/* ---- Everything else this account has on file ---- */}
-      <div className="nb-panel p-[clamp(1.05rem,2.4vw,1.7rem)]">
-        <p className="nb-slug">the tally</p>
+      <div className="grid md:grid-cols-2 lg:grid-cols-[minmax(0,4fr)_minmax(0,5fr)_minmax(0,4fr)]">
+        {/* ---- the figures, and the level under them ---- */}
+        <div className="border-b border-line md:col-span-2 lg:col-span-1 lg:border-b-0">
+          <dl className="grid grid-cols-3">
+            {readings.map((r, i) => (
+              <div
+                key={r.label}
+                className={cn(
+                  "flex min-w-0 flex-col-reverse px-4 py-5 sm:px-6",
+                  i % 3 !== 0 && "border-l border-line",
+                  i >= 3 && "border-t border-line"
+                )}
+              >
+                {/* The label and its note sit in the <dt>; a <dl>'s grouping
+                    <div> may hold only <dt> and <dd>. */}
+                <dt className="label mt-2">
+                  {r.label}
+                  {r.note && <span className="block text-go-ink">{r.note}</span>}
+                </dt>
+                <dd className="num text-[clamp(26px,2.6vw,38px)]">
+                  {r.value.toLocaleString()}
+                  {r.of ? (
+                    <span className="text-[15px] tracking-normal text-muted"> {r.of}</span>
+                  ) : null}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
-        <dl className="mt-3 grid grid-cols-2 gap-x-[clamp(0.9rem,2.4vw,2rem)] gap-y-[clamp(0.8rem,1.8vw,1.15rem)] min-[520px]:grid-cols-3">
-          {readings.map((r) => (
-            <div key={r.label} className="border-t-2 border-ink pt-2">
-              <dd className="nb-count">{r.value.toLocaleString()}</dd>
-              {/* The note goes inside the <dt>, not beside it: a <dl>'s
-                  grouping <div> may hold only <dt> and <dd>, and a loose <p>
-                  breaks the term/description pairing. A block <span> renders
-                  identically to the <p> it was. */}
-              <dt className="nb-slug mt-1">
-                {r.label}
-                {r.note && <span className="block">{r.note}</span>}
-              </dt>
-            </div>
-          ))}
-        </dl>
+          <div className="border-t border-line px-4 py-5 sm:px-6">
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="font-medium">Level {level}</span>
+              <span className="label">
+                {xpIntoLevel} of 100 XP
+              </span>
+            </p>
+            <Progress
+              className="mt-2.5"
+              value={levelPct}
+              label={`${xpIntoLevel} of 100 XP toward level ${nextLevel}`}
+            />
+            {/* The figure is printed beside the bar, always. */}
+            <p className="small mt-2.5">
+              {xpToNext} XP to level {nextLevel}
+            </p>
+          </div>
+        </div>
+
+        {/* ---- the boards ---- */}
+        <div className="border-b border-line px-4 py-5 sm:px-6 md:border-b-0 lg:border-l">
+          <BoardTabs
+            xp={xp}
+            weekLessons={weekLessons}
+            teamNumber={teamNumber}
+            teamMembers={teamMembers}
+          />
+        </div>
+
+        {/* ---- the next certificate ---- */}
+        <div className="px-4 py-5 sm:px-6 md:border-l md:border-line">
+          <p className="flex items-baseline justify-between gap-3">
+            <span className="font-medium">Certificates</span>
+            <span className="label">
+              {departmentsCompleted} of {departmentsTotal}
+            </span>
+          </p>
+
+          {cert ? (
+            <>
+              <p className="mt-5 text-[15px]">
+                Closest:{" "}
+                <span className="font-medium">{cert.name}</span>
+              </p>
+              <Progress
+                className="mt-2.5"
+                value={certPct}
+                label={`${cert.done} of ${cert.total} ${cert.name} lessons finished`}
+              />
+              <p className="label mt-2.5">
+                {cert.done} of {cert.total} lessons
+              </p>
+              <p className="small mt-4">
+                Finish every lesson in a department to earn its certificate.
+                Every department has one.
+              </p>
+              <Link href={`/guides/${cert.slug}`} className="tlink mt-1 text-[15px]">
+                <span>Open {cert.name}</span>
+                <Arrow />
+              </Link>
+            </>
+          ) : (
+            <p className="small mt-4">
+              Finish every lesson in a department to earn its certificate.
+              Every department has one.
+            </p>
+          )}
+        </div>
       </div>
     </section>
   );

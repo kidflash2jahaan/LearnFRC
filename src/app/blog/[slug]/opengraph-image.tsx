@@ -1,52 +1,27 @@
 import { ImageResponse } from "next/og";
 import { getArticles } from "@/lib/queries";
-import { ogFonts, OG_DISPLAY, OG_MONO } from "@/app/_og/font";
+import { ogFonts, OG_DISPLAY, OG_TEXT } from "@/app/_og/font";
+import { OG } from "@/app/_og/pit-lane";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const alt = "LearnFRC article";
 
-const PAPER = "#E6E8E3";
-const CARD = "#F5F6F2";
-const INK = "#16181B";
-const GRAPHITE = "#565C60";
-const BLUE = "#1B36C8";
-const KRAFT = "#C4A77D";
-const RULE = "rgba(22,24,27,0.30)";
-const GRID = "rgba(27,54,200,0.055)";
-
 /**
- * An article's link preview: the page itself, torn out of the binder.
+ * An article's link preview in Pit Lane: the pit-floor ground, a white card
+ * with a 1px line, the reading time as a small label, the title large in
+ * Funnel Display, and the wordmark with its green FRC box at the foot beside
+ * the domain and the lit LED.
  *
- * It is deliberately NOT the site card with a different headline. The site
- * card is a centred sheet led by the logotype, because it is introducing the
- * whole binder. This one is a single article, so it reads like one: the ink
- * rule runs down the left margin, the title is set hard against it, and the
- * logotype is demoted to the filing line at the foot where the page number
- * would be.
- *
- * Two things the site does in CSS have to be built by hand, because Satori
- * (what renders an ImageResponse) supports neither:
- *
- *  - The 23px graph ruling. There is no repeating background, so the grid is
- *    drawn as absolutely positioned 1px divs.
- *  - The torn tape. There is no clip-path, so the strip is a plain kraft
- *    rectangle rotated a few degrees. It has to be the LAST child, because
- *    Satori paints siblings in document order and a strip declared before the
- *    card simply disappears behind it.
- *
- * The eight-value elliptical radius is not supported either, but the
- * four-value corner shorthand is, and a big corner opposite a tight one is
- * what makes the box read as ruled by hand rather than as a rounded rectangle.
+ * Deliberately not the site card with a different headline: the site card
+ * leads with the robot still because it introduces the whole site. This one
+ * is a single article, so the title gets the whole width.
  */
-const COLS = Math.ceil(size.width / 23);
-const ROWS = Math.ceil(size.height / 23);
 
 /**
  * Keep long headlines inside the card. Satori has no line-clamp, so we clamp
  * by character count and step the type down. Together these cap the title
- * block at about three lines for every article, so nothing spills off the
- * canvas.
+ * block at about three lines for every article.
  */
 const MAX_TITLE_CHARS = 108;
 
@@ -56,9 +31,9 @@ function clampTitle(title: string): string {
 }
 
 function titleFontSize(len: number): number {
-  if (len <= 34) return 78;
-  if (len <= 58) return 66;
-  if (len <= 82) return 57;
+  if (len <= 34) return 80;
+  if (len <= 58) return 68;
+  if (len <= 82) return 58;
   return 50;
 }
 
@@ -80,109 +55,43 @@ export default async function Image({
           width: "100%",
           height: "100%",
           display: "flex",
-          position: "relative",
-          background: PAPER,
-          fontFamily: OG_DISPLAY,
-          color: INK,
+          background: OG.ground,
+          fontFamily: OG_TEXT,
+          color: OG.ink,
+          padding: 40,
         }}
       >
-        {/* graph ruling */}
-        {Array.from({ length: COLS }, (_, i) => (
-          <div
-            key={`c${i}`}
-            style={{
-              position: "absolute",
-              left: i * 23,
-              top: 0,
-              width: 1,
-              height: size.height,
-              background: GRID,
-            }}
-          />
-        ))}
-        {Array.from({ length: ROWS }, (_, i) => (
-          <div
-            key={`r${i}`}
-            style={{
-              position: "absolute",
-              left: 0,
-              top: i * 23,
-              width: size.width,
-              height: 1,
-              background: GRID,
-            }}
-          />
-        ))}
-
-        {/* the sheet */}
         <div
           style={{
-            position: "absolute",
-            left: 52,
-            top: 50,
-            width: size.width - 104,
-            height: size.height - 100,
+            flex: 1,
             display: "flex",
             flexDirection: "column",
-            justifyContent: "center",
-            padding: "54px 62px 54px 96px",
-            background: CARD,
-            border: `2px solid ${INK}`,
-            borderRadius: "12px 32px 10px 30px",
-            transform: "rotate(0.5deg)",
+            justifyContent: "space-between",
+            padding: "52px 60px 46px",
+            background: OG.surface,
+            border: `1px solid ${OG.line}`,
+            borderRadius: 22,
           }}
         >
-          {/* the inset hairline */}
-          <div
-            style={{
-              position: "absolute",
-              left: 3,
-              top: 3,
-              right: 3,
-              bottom: 3,
-              border: `1px solid ${RULE}`,
-              borderRadius: "10px 28px 8px 26px",
-              display: "flex",
-            }}
-          />
-
-          {/* the ballpoint margin rule the title is set against */}
-          <div
-            style={{
-              position: "absolute",
-              left: 62,
-              top: 62,
-              bottom: 62,
-              width: 6,
-              background: BLUE,
-              display: "flex",
-            }}
-          />
-
           <div
             style={{
               display: "flex",
-              alignItems: "center",
-              fontFamily: OG_MONO,
-              fontWeight: 700,
-              fontSize: 22,
-              letterSpacing: "0.05em",
-              color: GRAPHITE,
+              fontSize: 26,
+              fontWeight: 500,
+              color: OG.muted,
             }}
           >
-            <span>article</span>
-            <span style={{ margin: "0 12px" }}>/</span>
-            <span style={{ color: INK }}>{readMins ? `${readMins} min read` : "free to read"}</span>
+            {readMins ? `Article, ${readMins} min read` : "Article, free to read"}
           </div>
 
           <div
             style={{
-              marginTop: 26,
+              fontFamily: OG_DISPLAY,
               fontSize: titleFontSize(title.length),
-              fontWeight: 800,
-              lineHeight: 1.04,
+              fontWeight: 500,
+              lineHeight: 1.05,
               letterSpacing: "-0.03em",
-              maxWidth: 940,
+              maxWidth: 1000,
               display: "flex",
               overflow: "hidden",
             }}
@@ -190,65 +99,59 @@ export default async function Image({
             {title}
           </div>
 
-          {/* the filing line, ruled off, with the logotype demoted into it */}
           <div
             style={{
-              marginTop: 38,
-              paddingTop: 22,
-              borderTop: `1px dashed ${RULE}`,
               display: "flex",
               alignItems: "center",
-              fontFamily: OG_MONO,
-              fontWeight: 700,
-              fontSize: 22,
-              color: GRAPHITE,
+              justifyContent: "space-between",
+              paddingTop: 26,
+              borderTop: `1px solid ${OG.line}`,
             }}
           >
+            {/* wordmark */}
             <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 fontFamily: OG_DISPLAY,
-                fontSize: 30,
-                fontWeight: 800,
+                fontWeight: 700,
+                fontSize: 36,
                 letterSpacing: "-0.04em",
-                color: INK,
               }}
             >
               <span>learn</span>
               <span
                 style={{
-                  marginLeft: 5,
-                  padding: "1px 9px 4px",
-                  color: BLUE,
-                  border: `3px solid ${BLUE}`,
-                  borderRadius: "11px 4px 9px 5px",
-                  transform: "rotate(-1.4deg)",
+                  marginLeft: 6,
+                  padding: "5px 8px 4px",
+                  fontSize: 24,
+                  letterSpacing: "0.01em",
+                  background: OG.go,
+                  color: OG.ink,
+                  borderRadius: 8,
                   display: "flex",
                 }}
               >
                 FRC
               </span>
             </div>
-            <span style={{ margin: "0 16px" }}>/</span>
-            <span>learnfrc.com</span>
+
+            <div style={{ display: "flex", alignItems: "center", fontSize: 24, fontWeight: 500 }}>
+              <div
+                style={{
+                  width: 14,
+                  height: 14,
+                  borderRadius: 7,
+                  background: OG.go,
+                  boxShadow: `0 0 0 5px ${OG.goSoft}`,
+                  marginRight: 16,
+                  display: "flex",
+                }}
+              />
+              learnfrc.com
+            </div>
           </div>
         </div>
-
-        {/* the tape, over the sheet's bottom edge */}
-        <div
-          style={{
-            position: "absolute",
-            right: 210,
-            bottom: 28,
-            width: 172,
-            height: 44,
-            background: KRAFT,
-            opacity: 0.82,
-            transform: "rotate(2.6deg)",
-            display: "flex",
-          }}
-        />
       </div>
     ),
     { ...size, fonts }

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Image, { type StaticImageData } from "next/image";
+import { PlayIcon } from "@/components/ui/icons";
 
 /**
  * A YouTube video as a poster until someone asks for it.
@@ -11,6 +12,10 @@ import Image, { type StaticImageData } from "next/image";
  * press play. Pressing play swaps in the youtube-nocookie player with autoplay
  * on, so one press is all it takes, and focus moves into the player so a
  * keyboard user lands on its controls instead of on a button that is gone.
+ *
+ * Drawn as a .still: a rounded frame, the poster zooming 1.03 inside it on
+ * hover, the green play badge in the middle and the label in a small ink
+ * pill. No caption under it.
  */
 export function YouTubeFacade({
   videoId,
@@ -41,7 +46,7 @@ export function YouTubeFacade({
   const src = poster ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
 
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-[10px] border-2 border-ink bg-ink">
+    <div className="still" style={{ "--ratio": "16 / 9" } as React.CSSProperties}>
       {playing ? (
         <iframe
           ref={frame}
@@ -57,13 +62,13 @@ export function YouTubeFacade({
           type="button"
           onClick={() => setPlaying(true)}
           aria-label={playLabel}
-          className="group absolute inset-0 block h-full w-full cursor-pointer"
+          className="still--link group absolute inset-0 block h-full w-full cursor-pointer focus-visible:outline-offset-[-4px]"
         >
           <Image src={src} alt="" fill sizes={sizes} className="object-cover" />
-          <span
-            aria-hidden="true"
-            className="nb-btn absolute bottom-[6%] right-[4%] group-hover:-translate-x-px group-hover:-translate-y-px"
-          >
+          <span className="still__play group-hover:scale-[1.08] group-active:scale-[0.94]" aria-hidden="true">
+            <PlayIcon />
+          </span>
+          <span aria-hidden="true" className="chip chip--ink absolute bottom-4 left-4">
             {label}
           </span>
         </button>

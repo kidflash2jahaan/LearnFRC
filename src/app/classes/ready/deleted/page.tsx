@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { Arrow } from "@/components/ui/icons";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { UNDER_13_COOKIE, UNDER_13_COOKIE_VALUE, classesVisible } from "@/lib/classes/config";
 
@@ -34,23 +35,22 @@ export default async function AccountDeletedPage() {
   if (user) redirect("/classes/ready");
 
   return (
-    <div className="nb-wrap flex min-h-[60dvh] max-w-[38rem] flex-col justify-center py-[clamp(2.5rem,6vw,4rem)]">
-      <div className="nb-box nb-tilt-1 p-[clamp(1.3rem,3vw,2rem)]">
-        <span className="nb-tape -top-3 left-[22%] rotate-[-3.4deg]" aria-hidden="true" />
-        <p className="nb-slug">learnfrc / account deleted</p>
-        <h1 className="mt-3 text-[clamp(1.6rem,1.2rem+1.6vw,2.2rem)]">We&rsquo;ve deleted this account.</h1>
-        <p className="mt-4 text-[0.99rem] leading-relaxed text-graphite">
+    <div className="wrap page flex min-h-[60dvh] flex-col justify-center">
+      <div className="max-w-[620px]">
+        <h1 className="h1">We&rsquo;ve deleted this account.</h1>
+        <p className="mt-6 text-[17px] leading-[1.6] text-muted">
           LearnFRC accounts are for people 13 and up, so we&rsquo;ve deleted this one. Every lesson is still
           free to read without an account. If you&rsquo;re a parent or guardian and want to talk to us, write
           to{" "}
-          <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="nb-link">
+          <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
             {PUBLIC_CONTACT_EMAIL}
           </a>
           .
         </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/guides" className="nb-btn">
+        <div className="mt-10 flex flex-wrap gap-3">
+          <Link href="/guides" className="btn btn--go">
             Read the lessons
+            <Arrow />
           </Link>
         </div>
       </div>

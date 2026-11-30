@@ -8,29 +8,19 @@ export interface TocItem {
 }
 
 /**
- * The margin index of the sheet.
+ * "On this page": the article's sections in a quiet column, the one you are
+ * reading lit by its LED.
  *
- * What this is NOT any more:
- *
- *  - It is not a second reading-progress bar. The site already rules one in
- *    ballpoint across the very top of every page (`ScrollProgress`), tracking
- *    the same document scroll from a motion value. This one tracked it from
- *    React state on a `scroll` listener, so every frame of every scroll on
- *    every article re-rendered a component, to draw a line that was already
- *    there.
- *  - It is not a card. The article body is the page; a boxed panel beside it
- *    would read as a second document. This is what a student writes down the
- *    edge of a page instead: a rule, then the sections, numbered.
- *
- * What is left is the one genuinely interactive thing, which is why this is
- * still a client leaf: an IntersectionObserver saying which section you are
- * in, and a jump that lands the heading clear of the sticky header and moves
- * focus there so a keyboard reader ends up where the click pointed.
+ * Not a second reading-progress bar (the site already draws one across the
+ * top of every page) and not a card (a boxed panel beside the article would
+ * read as a second document). The one interactive thing is why this is a
+ * client leaf: an IntersectionObserver saying which section you are in, and
+ * a jump that lands the heading clear of the sticky header and moves focus
+ * there, so a keyboard reader ends up where the click pointed.
  *
  * The ids are NOT assigned here. `Markdown` stamps every heading with the id
  * `extractHeadings` derived from the same markdown string, and the page builds
- * this list from that same function, so both sides agree by construction
- * rather than by walking the DOM in index order and hoping.
+ * this list from that same function, so both sides agree by construction.
  */
 export function ReadingRail({ items }: { items: TocItem[] }) {
   const [activeId, setActiveId] = React.useState<string>(items[0]?.id ?? "");
@@ -72,41 +62,29 @@ export function ReadingRail({ items }: { items: TocItem[] }) {
   if (items.length < 2) return null;
 
   return (
-    <nav aria-label="On this page" className="hidden xl:block">
-      <div className="sticky top-[5.5rem] max-h-[calc(100dvh-7rem)] overflow-y-auto">
-        <p className="nb-slug border-b-2 border-[var(--ink)] pb-2">
-          on this sheet / {items.length}
-        </p>
+    <nav aria-label="On this page" className="hidden h-full xl:block">
+      <div className="sticky top-[calc(var(--nav)+24px)] max-h-[calc(100dvh-var(--nav)-48px)] overflow-y-auto pb-4">
+        <p className="label mb-2">On this page</p>
 
-        <ol className="mt-1">
-          {items.map((it, i) => {
+        <ol>
+          {items.map((it) => {
             const active = it.id === activeId;
             return (
-              <li
-                key={it.id}
-                className="border-b border-dashed border-rule last:border-b-0"
-              >
+              <li key={it.id}>
                 <a
                   href={`#${it.id}`}
                   onClick={(e) => onJump(e, it.id)}
                   aria-current={active ? "location" : undefined}
                   className={[
-                    "flex min-h-[var(--tap)] items-baseline gap-2.5 border-l-2 py-2 pl-2.5",
-                    // The state is a bar plus weight plus colour, so it still
-                    // reads when the page is printed in greyscale.
-                    active
-                      ? "border-l-blue bg-[rgba(27,54,200,0.055)] font-bold text-ink"
-                      : "border-l-transparent text-graphite hover:text-ink",
+                    "grid min-h-11 grid-cols-[8px_minmax(0,1fr)] items-center gap-x-3 py-1.5 text-[14px] leading-[1.35] no-underline",
+                    "transition-colors duration-[var(--m-out)] ease-pit",
+                    active ? "font-medium text-[var(--text)]" : "text-muted hover:text-[var(--text)]",
                   ].join(" ")}
                 >
-                  {/* `text-inherit` so the ordinal takes the row's state
-                      colour instead of nb-slug's own graphite. */}
-                  <span className="nb-slug shrink-0 tabular-nums text-inherit">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span className="min-w-0 text-[0.88rem] leading-snug">
-                    {it.text}
-                  </span>
+                  {/* Lit by aria-current on the link. Kept in the layout when
+                      off, so the words never shift sideways. */}
+                  <span aria-hidden="true" className={`led led--sm ${active ? "" : "opacity-0"}`} />
+                  <span className="min-w-0">{it.text}</span>
                 </a>
               </li>
             );

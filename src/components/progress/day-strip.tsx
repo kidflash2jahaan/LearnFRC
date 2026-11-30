@@ -2,7 +2,7 @@ import type { DayCell } from "@/lib/streaks";
 import { cn } from "@/lib/utils";
 
 /**
- * Seven days, ruled off like the attendance row at the top of a shop log.
+ * Seven days in a row, one cell each.
  *
  * The measured reason it exists: coming back on a SECOND distinct day is worth
  * ~1.7x on d21 survival on top of lesson depth (5+ lessons on one day -> 24%,
@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
  * is the same thing.
  *
  * Today is marked twice, never by colour alone: the weekday letter goes bold
- * ink, and a short blue pen stroke sits under the cell. A filled day is marked
- * twice as well, by the blue fill AND by the count when more than one landed.
+ * ink, and a short ink bar sits under the cell. A filled day is green, with
+ * the count printed when more than one landed.
  *
  * Server Component. `label`, `isToday` and `isFuture` all arrive pre-computed
  * from `computeRhythm` on the server, so nothing here reads a clock and the
@@ -27,7 +27,7 @@ export function DayStrip({
   days: readonly DayCell[];
   /**
    * Accepted for compatibility with the department page, which still passes a
-   * department hex. The binder has one accent, so the colour is ignored: a
+   * department hex. There is one accent, so the colour is ignored: a
    * department is identified by its name and its slug, never by a hue.
    */
   accent?: string;
@@ -41,11 +41,11 @@ export function DayStrip({
       {days.map((d) => {
         const done = d.count > 0;
         return (
-          <li key={d.key} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+          <li key={d.key} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
             <span
               className={cn(
-                "font-mono text-[0.68rem] leading-none",
-                d.isToday ? "font-bold text-ink" : "text-graphite"
+                "text-[12px] leading-none",
+                d.isToday ? "font-semibold text-ink" : "text-muted"
               )}
               aria-hidden="true"
             >
@@ -54,18 +54,17 @@ export function DayStrip({
 
             <span
               className={cn(
-                "flex h-9 w-full items-center justify-center border-2 font-mono text-[0.8rem] font-bold tabular-nums",
+                "num flex h-9 w-full items-center justify-center rounded-s text-[14px]",
                 done
-                  ? "border-[var(--blue)] bg-[var(--blue)] text-card"
+                  ? "bg-go text-ink"
                   : d.isFuture
-                    ? "border-dashed border-rule text-graphite"
-                    : "border-rule bg-paper text-graphite"
+                    ? "border border-line text-muted"
+                    : "bg-sunk text-muted shadow-[inset_0_0_0_1px_var(--line)]"
               )}
-              style={{ borderRadius: "var(--hand-s)" }}
             >
-              {/* The figure is only worth printing when more than one lesson
-                  landed: a single lesson reads better as a solid block. Screen
-                  readers get the full sentence either way. */}
+              {/* The figure only when more than one lesson landed: a single
+                  lesson reads better as a solid block. Screen readers get the
+                  full sentence either way. */}
               <span aria-hidden="true">{d.count > 1 ? d.count : ""}</span>
               <span className="sr-only">
                 {d.label}
@@ -80,13 +79,12 @@ export function DayStrip({
               </span>
             </span>
 
-            {/* The pen stroke under today. Two marks for one state, so it
-                survives greyscale and a colour-blind reader. */}
+            {/* Today, marked twice: the bold letter above and this bar. */}
             <span
               aria-hidden="true"
               className={cn(
-                "block h-[3px] w-full",
-                d.isToday ? "bg-[var(--blue)]" : "bg-transparent"
+                "block h-[3px] w-full rounded-full",
+                d.isToday ? "bg-ink" : "bg-transparent"
               )}
             />
           </li>

@@ -2,13 +2,13 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A placeholder that pulses, because a frozen grey block reads as broken
- * rather than as loading. `nb-skeleton` stops the pulse under reduced motion.
+ * A loading block: a flat sunk shape that pulses gently, and holds still
+ * under reduced motion. Size it to the thing it stands in for, so nothing
+ * jumps when the real content arrives.
  *
- * Hidden from assistive tech: there is nothing here to announce, and the
- * loading state itself belongs on the region that is waiting. A caller can
- * still override it through the spread.
+ * Hidden from assistive tech: the loading state belongs on the region that
+ * is waiting (aria-busy), not on each block.
  */
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div aria-hidden="true" className={cn("nb-skeleton", className)} {...props} />;
+  return <div aria-hidden="true" className={cn("skel", className)} {...props} />;
 }

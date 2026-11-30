@@ -1,4 +1,4 @@
-import { cache, type CSSProperties } from "react";
+import { cache } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,6 +10,8 @@ import {
 } from "@/lib/glossary-data";
 import { getAllDepartmentSlugs, getDepartmentBySlug, flattenLessons } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
+import { EnterTitle } from "@/components/motion/primitives";
+import { Arrow, ArrowOut } from "@/components/ui/icons";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -17,15 +19,6 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 // These pages now link into real lessons, so they have to re-render when the
 // catalog moves; content edits still push live via /api/revalidate.
 export const revalidate = 86400;
-
-/**
- * The related-terms wall. Uneven spans and four different angles, because a
- * wall of cards that all measure the same and all hang straight is a grid, and
- * a grid says these four are interchangeable. They are not: they are four
- * cards somebody pinned up in whatever order they came to hand.
- */
-const RELATED_SPANS = [7, 5, 5, 7];
-const RELATED_TILTS = ["nb-tilt-1", "nb-tilt-2", "nb-tilt-3", "nb-tilt-4"];
 
 // Slug → term, built once. Also the lookup for generateStaticParams and the
 // page/metadata resolvers, so every path here agrees on slugs.
@@ -234,14 +227,13 @@ export async function generateMetadata({
 }
 
 /**
- * One term.
+ * One term, as a reading page.
  *
- * A glossary entry IS an index card, so this is the one page in the binder
- * where the card is not a container for the content but the content itself:
- * the term, the drawer it is filed in, and the definition, on a single taped
- * card at the top of the sheet. Everything under it is what a person does
- * next, in the order they would want it: what the term looks like in a real
- * match, the lessons that use it, and the cards filed nearest to this one.
+ * The breadcrumb, the term, and its definition at the size of a lede, then
+ * what a person wants next in the order they want it: where the term shows
+ * up in a real match, the lessons that use it, and the terms filed nearest to
+ * it. At 1024 and up the related terms sit in a quiet column on the right, so
+ * the definition is never pushed down by them.
  */
 export default async function GlossaryTermPage({
   params,
@@ -296,216 +288,184 @@ export default async function GlossaryTermPage({
         }}
       />
 
-      {/* ===================== THE CARD =====================
-          The whole point of the page, and the only thing above the fold.
-          Everything about it is the filing metaphor taken literally: the
-          drawer slug at the top left, the short form stamped at the right,
-          the term, the definition, and the two places to go for more. */}
-      <section className="nb-wrap pb-[clamp(1.8rem,3.5vw,2.6rem)] pt-[clamp(1.8rem,4vw,3rem)]">
-        {/* Matches the BreadcrumbList schema above. */}
-        <nav aria-label="Breadcrumb" className="nb-slug">
-          <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <li>
-              <Link href="/" className="hover:text-blue hover:underline">
-                home
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link href="/glossary" className="hover:text-blue hover:underline">
-                glossary
-              </Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current="page" className="font-bold text-ink">
-              {slug}
-            </li>
-          </ol>
-        </nav>
+      <div className="wrap page">
+        <div className="g12 gap-y-16">
+          {/* ===================== THE TERM ===================== */}
+          <article className="col-span-12 min-w-0 lg:col-span-8" aria-labelledby="term-h">
+            <header className="enter">
+              {/* Matches the BreadcrumbList schema above. */}
+              <nav aria-label="Breadcrumb" data-enter-item="1">
+                <ol className="flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
+                  <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
+                    <Link href="/" className="inline-flex min-h-11 items-center hover:text-[var(--text)]">
+                      <span className="uline">Home</span>
+                    </Link>
+                  </li>
+                  <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
+                    <Link href="/glossary" className="inline-flex min-h-11 items-center hover:text-[var(--text)]">
+                      <span className="uline">Glossary</span>
+                    </Link>
+                  </li>
+                  <li aria-current="page" className="flex min-h-11 items-center text-[var(--text)]">
+                    {t.term}
+                  </li>
+                </ol>
+              </nav>
 
-        <div className="nb-box nb-tilt-3 mt-[clamp(1.2rem,2.4vw,1.8rem)] max-w-[46rem] p-[clamp(1.3rem,3vw,2.2rem)]">
-          <span className="nb-tape -top-3 left-[13%] rotate-[-3.6deg]" aria-hidden="true" />
-          <span className="nb-tape -bottom-3 right-[18%] rotate-[2.4deg]" aria-hidden="true" />
+              <EnterTitle id="term-h" className="h1 mt-4">
+                {t.term}
+              </EnterTitle>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-            <p className="nb-slug min-w-0">drawer / {t.category}</p>
-            {t.abbr && t.abbr !== t.term && (
-              <span className="nb-tag shrink-0">{t.abbr}</span>
-            )}
-          </div>
+              <p className="mt-5 flex flex-wrap items-center gap-2 text-[15px] text-muted" data-enter-item="2">
+                <span>{t.category}</span>
+                {t.abbr && t.abbr !== t.term && <span className="chip">{t.abbr}</span>}
+              </p>
 
-          <h1 className="mt-3 text-[clamp(2.1rem,1.3rem+2.6vw,3.4rem)]">
-            {t.term}
-          </h1>
+              <p className="mt-6 max-w-[60ch] text-[clamp(19px,1.5vw,22px)] leading-[1.55]" data-enter-item="3">
+                {t.definition}
+              </p>
 
-          <p className="mt-4 max-w-[54ch] text-[1.05rem] leading-relaxed">
-            {t.definition}
-          </p>
-
-          {t.alsoCalled && t.alsoCalled.length > 0 && (
-            <p className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="nb-slug">also called</span>
-              {t.alsoCalled.map((n) => (
-                <span key={n} className="nb-tag">
-                  {n}
-                </span>
-              ))}
-            </p>
-          )}
-
-          {(t.internalLink || t.link) && (
-            <div className="nb-hair mt-[clamp(1.2rem,2.4vw,1.7rem)] flex flex-wrap gap-3 pt-[clamp(1rem,2vw,1.4rem)]">
-              {t.internalLink && (
-                <Link href={t.internalLink} className="nb-btn">
-                  Read the full guide
-                </Link>
-              )}
-              {t.link && (
-                <a
-                  href={t.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="nb-btn-ghost"
-                >
-                  Official source
-                </a>
-              )}
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ===================== IN A MATCH =====================
-          The reason this page exists: what the term actually looks like from
-          the driver station, the pit, or the CAD review. Hand-written per
-          term, and omitted entirely rather than filled with anything generic,
-          which is why it is a margin note and not a section of its own. */}
-      {t.inMatch && (
-        <section className="nb-wrap pb-[clamp(1.8rem,3.5vw,2.6rem)]">
-          <div className="nb-note max-w-[52rem]">
-            <p className="nb-slug">where you actually meet {shortName}</p>
-            <p className="mt-2.5 text-[1rem] leading-relaxed">{t.inMatch}</p>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== THE LESSONS =====================
-          Real lessons from the catalogue, matched at build time on titles and
-          summaries. Empty when nothing scores high enough, see matchLessons. */}
-      {lessons.length > 0 && (
-        <section className="nb-wrap pb-[clamp(2.2rem,4.5vw,3.4rem)]">
-          <div className="nb-rule pt-[clamp(1.6rem,3.2vw,2.4rem)]">
-            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-              <div>
-                <h2 className="max-w-[24ch] text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
-                  Lessons that use {shortName}
-                </h2>
-                <p className="nb-sub mt-2 text-[0.98rem]">
-                  Free and structured, and none of them need an account to read.
+              {t.alsoCalled && t.alsoCalled.length > 0 && (
+                <p className="mt-5 flex flex-wrap items-center gap-2 text-[15px] text-muted" data-enter-item="4">
+                  <span>Also called</span>
+                  {t.alsoCalled.map((n) => (
+                    <span key={n} className="chip chip--line">
+                      {n}
+                    </span>
+                  ))}
                 </p>
+              )}
+
+              {(t.internalLink || t.link) && (
+                <div className="mt-8 flex flex-wrap gap-3" data-enter-item="5">
+                  {t.internalLink && (
+                    <Link href={t.internalLink} className="btn btn--go">
+                      Read the full guide
+                      <Arrow />
+                    </Link>
+                  )}
+                  {t.link && (
+                    <a
+                      href={t.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn btn--line nudge"
+                    >
+                      Official source
+                      <ArrowOut />
+                      <span className="vh"> (opens in a new tab)</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </header>
+
+            {/* ===================== IN A MATCH =====================
+                Hand-written per term, and left out entirely rather than
+                filled with anything generic. */}
+            {t.inMatch && (
+              <section className="well mt-12 max-w-[66ch] p-6" aria-labelledby="in-match-h">
+                <h2 id="in-match-h" className="h4">
+                  Where you actually meet {shortName}
+                </h2>
+                <p className="mt-2.5 text-[16px] leading-[1.65]">{t.inMatch}</p>
+              </section>
+            )}
+
+            {/* ===================== THE LESSONS =====================
+                Real lessons from the catalogue, matched at build time on
+                titles and summaries. Left out when nothing scores high
+                enough, see matchLessons. */}
+            {lessons.length > 0 && (
+              <section className="mt-16" aria-labelledby="lessons-h">
+                <h2 id="lessons-h" className="h3">
+                  {lessons.length === 1 ? "A lesson" : `${lessons.length} lessons`} that use {shortName}
+                </h2>
+                <p className="small mt-2">Free to read, and none of them need an account.</p>
+
+                <ul className="mt-5 border-t border-line">
+                  {lessons.map((l) => (
+                    <li key={l.path}>
+                      <Link
+                        href={l.path}
+                        className="group flex items-start justify-between gap-6 border-b border-line py-4 text-[var(--text)] no-underline"
+                      >
+                        <span className="min-w-0">
+                          <span className="label block">
+                            {l.departmentName}, {l.moduleTitle}
+                          </span>
+                          <h3 className="mt-1 text-[17px] font-medium leading-snug">
+                            <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                              {l.title}
+                            </span>
+                          </h3>
+                          {l.summary && (
+                            <span className="mt-1.5 block max-w-[62ch] text-[15px] leading-[1.5] text-muted">
+                              {l.summary}
+                            </span>
+                          )}
+                        </span>
+                        <Arrow className="mt-6 text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* ===================== WAYS OUT ===================== */}
+            <div className="mt-16 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-line pt-6">
+              <p className="small mr-auto max-w-[46ch]">
+                {t.term} is one of {GLOSSARY.length.toLocaleString()} terms in the
+                glossary. The lessons are where these words get used in order,
+                instead of one at a time.
+              </p>
+              <Link href="/glossary" className="tlink">
+                <span>Back to the glossary</span>
+              </Link>
+              <Link href="/guides" className="tlink">
+                <span>Browse the lessons</span>
+                <Arrow />
+              </Link>
+            </div>
+          </article>
+
+          {/* ===================== FILED NEXT TO IT =====================
+              A quiet column at 1024 and up, after the article below that. */}
+          {related.length > 0 && (
+            <aside
+              className="col-span-12 min-w-0 lg:col-span-3 lg:col-start-10"
+              aria-labelledby="related-h"
+            >
+              <div className="lg:sticky lg:top-[calc(var(--nav)+24px)] lg:pt-[60px]">
+                <h2 id="related-h" className="label">
+                  Related terms
+                </h2>
+                <ul className="mt-3 border-t border-line">
+                  {related.map((r) => (
+                    <li key={r.term}>
+                      <Link
+                        href={`/glossary/${glossarySlug(r.term)}`}
+                        className="group flex min-h-14 items-center justify-between gap-4 border-b border-line py-3 text-[var(--text)] no-underline"
+                      >
+                        <span className="min-w-0">
+                          <span className="block font-medium leading-snug">
+                            <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                              {r.term}
+                            </span>
+                          </span>
+                          <span className="mt-0.5 block text-[13px] text-muted">{r.category}</span>
+                        </span>
+                        <Arrow className="text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <p className="nb-count shrink-0">
-                {lessons.length}
-                <small>{lessons.length === 1 ? "lesson" : "lessons"}</small>
-              </p>
-            </div>
-
-            <div className="nb-list mt-[clamp(1rem,2vw,1.4rem)]">
-              {lessons.map((l) => (
-                <Link key={l.path} href={l.path} className="nb-row">
-                  <span className="nb-slug">
-                    {l.departmentName}
-                    <br />
-                    {l.moduleTitle}
-                  </span>
-                  <span className="min-w-0">
-                    <h3>{l.title}</h3>
-                    {l.summary && (
-                      <span className="mt-1.5 block text-[0.94rem] leading-snug text-graphite">
-                        {l.summary}
-                      </span>
-                    )}
-                  </span>
-                  <span className="nb-slug hidden whitespace-nowrap min-[769px]:block">
-                    open
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== THE CARDS NEXT TO IT ===================== */}
-      {related.length > 0 && (
-        <section className="nb-wrap pb-[clamp(2.2rem,4.5vw,3.4rem)]">
-          <div className="nb-rule pt-[clamp(1.6rem,3.2vw,2.4rem)]">
-            <div className="mb-[clamp(1.2rem,2.6vw,1.9rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-              <h2 className="text-[clamp(1.5rem,1.1rem+1.4vw,2.3rem)]">
-                Filed next to it
-              </h2>
-              <p className="nb-pen max-w-[20ch] rotate-[1.2deg] min-[900px]:text-right">
-                the jargon travels in packs
-              </p>
-            </div>
-
-            {/* Both breakpoints are written as arbitrary `min-[…]` queries on
-                purpose. A named variant like `sm:` lands LATER in the compiled
-                sheet than an arbitrary one, so `sm:grid-cols-2` would beat
-                `min-[1080px]:grid-cols-12` at every width above 1080 and the
-                wall would silently collapse to two columns. */}
-            <div className="grid grid-cols-1 gap-[clamp(0.85rem,1.7vw,1.35rem)] min-[640px]:grid-cols-2 min-[1080px]:grid-cols-12">
-              {related.map((r, i) => (
-                <Link
-                  key={r.term}
-                  href={`/glossary/${glossarySlug(r.term)}`}
-                  className={`nb-box nb-lift flex min-w-0 flex-col p-[clamp(1rem,1.9vw,1.4rem)] ${
-                    RELATED_TILTS[i % RELATED_TILTS.length]
-                  } min-[1080px]:[grid-column:var(--span)]`}
-                  style={
-                    {
-                      "--span": `span ${RELATED_SPANS[i % RELATED_SPANS.length]}`,
-                    } as CSSProperties
-                  }
-                >
-                  <span className="nb-tape -top-3 left-4 h-[21px] w-[74px] rotate-[-4deg]" aria-hidden="true" />
-
-                  <p className="nb-slug">{r.category}</p>
-                  <h3 className="mt-2">{r.term}</h3>
-                  <p className="mt-2 flex-1 text-[0.92rem] leading-snug text-graphite">
-                    {r.definition}
-                  </p>
-                  <span className="nb-hair nb-slug mt-4 pt-3 text-ink">
-                    read the entry
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ===================== BACK TO THE DRAWER =====================
-          Two doors and one sentence. The card at the top already carries the
-          "read the full guide" ask for the terms that have one, so repeating
-          it here would be the same button twice on one page. */}
-      <section className="nb-wrap pb-[clamp(3rem,6vw,5rem)]">
-        <div className="nb-rule flex flex-wrap items-center justify-between gap-x-8 gap-y-4 pt-[clamp(1.4rem,2.8vw,2rem)]">
-          <p className="max-w-[46ch] text-graphite">
-            {t.term} is one of {GLOSSARY.length.toLocaleString()} entries in the
-            catalogue. The guides are where these words get used in order,
-            instead of one at a time.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Link href="/glossary" className="nb-btn-ghost">
-              Back to the catalogue
-            </Link>
-            <Link href="/guides" className="nb-btn-ghost">
-              Browse the guides
-            </Link>
-          </div>
+            </aside>
+          )}
         </div>
-      </section>
+      </div>
     </>
   );
 }
