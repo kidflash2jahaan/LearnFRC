@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The lesson's answer sheet, and the sign-off it turns into once it's cleared.
+/// The lesson's quiz, and the done card it turns into once it's passed.
 ///
 ///     QuizView(lessonID: lesson.id, quiz: body.quiz, nextLesson: next) { goToNext() }
 ///
@@ -8,17 +8,22 @@ import SwiftUI
 /// every question must be right; a right answer stays banked through every retry; the
 /// explanation appears after the same question is missed twice; the right option is never
 /// revealed. A full pass calls `ProgressStore.complete(lessonID:answers:)`, so the server
-/// re-grades it; the sign-off shows the real XP and badges from that response, "saved, will
-/// sync" when it was queued offline, and "on this device" for guests.
+/// re-grades it; the done card shows the real XP and badges from that response, "will sync"
+/// when it was queued offline, and "on this device" for guests.
 ///
-/// A lesson with no quiz gets the site's "Read it all?" block with a single "Mark complete".
+/// The quiz is one card with every question on it (so the laptop answer pad, the kept state
+/// and the screenshot script work as before), each drawn as the site's question. Checking
+/// marks the answers one question at a time, the first after 160ms and then every 280ms (all
+/// at once under Reduce Motion).
+///
+/// A lesson with no quiz gets an empty state with a single "Mark complete".
 struct QuizView: View {
     let lessonID: UUID
     let quiz: [QuizQuestion]
     var nextLesson: LessonLocation?
     /// Opens the next lesson (or the department when this is the last one). nil hides the button.
     var onContinue: (() -> Void)?
-    /// Called after the card changes height (passed, or marked unread), so the lesson can
+    /// Called after the card changes height (passed, or marked not done), so the lesson can
     /// bring it back into view.
     var onSettled: (() -> Void)?
     /// Asks the lesson to scroll to an anchor on the sheet (the first question to redo after
@@ -53,7 +58,13 @@ struct QuizView: View {
     @State private var padIndex: Int
     /// Counts picks on the pad, so a move to the next question waits for the latest one.
     @State private var padPicks: Int
-    @ScaledMetric(relativeTo: .body) private var padding: CGFloat = 22
+    /// The questions the last check marked, in order, and how many of them are showing
+    /// whether they're right yet (the reveal steps through them). Empty: all showing.
+    @State private var checking: [Int]
+    @State private var revealedCount: Int
+    /// Goes up with every check, retry or reset, so an old reveal stops stepping.
+    @State private var checkRun: Int
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The scroll anchor of question `index` on the answer sheet.
     static func questionAnchor(_ index: Int) -> String { "lesson-quiz-question-\(index)" }
@@ -162,6 +173,9 @@ struct QuizView: View {
         _milestone = State(initialValue: startingMilestone)
         _padIndex = State(initialValue: 0)
         _padPicks = State(initialValue: 0)
+        _checking = State(initialValue: [])
+        _revealedCount = State(initialValue: 0)
+        _checkRun = State(initialValue: 0)
     }
 
     private var isCompleted: Bool { progress.isCompleted(lessonID) }
@@ -170,9 +184,9 @@ struct QuizView: View {
     private var ready: Bool { !account.isLoading }
 
     var body: some View {
-        // A ZStack, not a Group: while the answer sheet fades into the sign-off they overlap
-        // in place, so the card's top stays where the sheet's was and the page doesn't jump
-        // down to whatever followed the (much taller) sheet.
+        // A ZStack, not a Group: while the quiz card fades into the done card they overlap
+        // in place, so the card's top stays where the quiz's was and the page doesn't jump
+        // down to whatever followed the (much taller) quiz.
         ZStack(alignment: .top) {
             if isCompleted {
                 QuizSignOffCard(
@@ -191,11 +205,12 @@ struct QuizView: View {
                     .transition(.opacity)
             }
         }
-        .animation(reduceMotion ? nil : LF.Motion.arrive, value: isCompleted)
+        .animation(reduceMotion ? nil : LF.Motion.reveal, value: isCompleted)
         .onChange(of: isCompleted) { wasCompleted, nowCompleted in
-            // Marked unread somewhere else (another device, the header): hand back a fresh sheet.
+            // Marked not done somewhere else (another device, the header): hand back a fresh sheet.
             if wasCompleted, !nowCompleted, !isSaving {
                 sheet.reset()
+                stopReveal()
                 justPassed = false
                 session = nil
                 milestone = nil
@@ -213,84 +228,118 @@ struct QuizView: View {
         Remembered(sheet: sheet, session: session, justPassed: justPassed, milestone: milestone)
     }
 
-    // MARK: The answer sheet
+    // MARK: The quiz card
 
     private var answerSheet: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // The tag sits at the end of the heading's line when the whole heading fits beside
-            // it, and otherwise under it, so the heading never gets squeezed into a column.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    LessonSectionHeading(slug: "answer sheet", title: "Lesson quiz", size: 25)
-                        .fixedSize()
-                    Spacer(minLength: 8)
-                    TagView("required")
-                        .fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 10) {
-                    LessonSectionHeading(slug: "answer sheet", title: "Lesson quiz", size: 25)
-                    TagView("required")
-                        .fixedSize()
-                }
-            }
-
-            Text("All \(sheet.count) right completes the lesson. Miss one and only that question comes back, anything you already answered correctly stays banked.")
-                .font(LF.Fonts.body(16, relativeTo: .callout))
-                .foregroundStyle(LF.Palette.graphite)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-
-            MeterView(
-                value: Double(sheet.meterCount) / Double(max(1, sheet.count)),
-                label: sheet.attempts > 0 ? "banked" : "answered",
-                valueText: "\(sheet.meterCount) of \(sheet.count)"
-            )
-            .accessibilityLabel("Quiz progress, \(sheet.attempts > 0 ? "banked" : "answered")")
-            .padding(.top, 18)
+        PitCard {
+            head
 
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(quiz.enumerated()), id: \.offset) { index, question in
-                    QuizQuestionView(index: index, question: question, sheet: sheet) { option in
+                    QuizQuestionView(index: index, question: question, sheet: sheet, revealed: isRevealed(index)) { option in
                         guard sheet.canSelect(index) else { return }
                         if sheet.selection(index) != option { Haptics.select() }
                         sheet.select(option, for: index)
                     }
-                    .padding(.vertical, 18)
+                    .padding(.vertical, 22)
                     .overlay(alignment: .top) {
-                        if index > 0 { DashedRule() }
+                        if index > 0 { Rule() }
                     }
                     .id(Self.questionAnchor(index))
                 }
             }
-            .padding(.top, 10)
-            .animation(reduceMotion ? nil : LF.Motion.settle, value: sheet)
+            .padding(.top, 6)
+            .animation(reduceMotion ? nil : LF.Motion.accordion, value: sheet)
 
             footer
-                .padding(.top, 18)
+                .padding(.top, 20)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) { InkRule() }
-                .padding(.top, 6)
+                .overlay(alignment: .top) { Rule() }
         }
-        .padding(LessonLayout.cardPadding(padding))
-        .background { NotebookBoxBackground(size: .a, shadow: .card) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Lesson quiz")
+        .accessibilityLabel("Quiz")
+    }
+
+    /// "Quiz", what it asks of you, and a pip per question.
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 16) {
+                    Text("Quiz").lfText(.h3)
+                    Text(countLine)
+                        .lfText(.small)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    pips
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(alignment: .center, spacing: 16) {
+                        Text("Quiz").lfText(.h3)
+                        Spacer(minLength: 0)
+                        pips
+                    }
+                    Text(countLine)
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Text("Get all \(sheet.count) right to finish the lesson. Miss one and only that question comes back: anything you already got right stays banked.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+        }
+    }
+
+    private var countLine: String {
+        let questions = "\(sheet.count) question\(LessonText.plural(sheet.count))"
+        return account.isSignedIn ? "\(questions). Passing completes the lesson." : "\(questions). No account needed."
+    }
+
+    /// One pip per question: the one to answer next in ink, a banked one green, a missed one
+    /// red once the check reaches it. Read out as answered (or banked) of the total.
+    private var pips: some View {
+        let next = quiz.indices.first { !sheet.isLocked($0) && sheet.selection($0) == nil }
+        let states: [QuizPipState] = quiz.indices.map { index in
+            if sheet.isLocked(index) && isRevealed(index) { return .right }
+            if sheet.graded && !sheet.isLocked(index) && isRevealed(index) { return .wrong }
+            if !sheet.graded && index == next { return .now }
+            return .idle
+        }
+        return QuizPips(states: states)
+            .fixedSize()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Quiz progress")
+            .accessibilityValue("\(sheet.meterCount) of \(sheet.count) \(sheet.attempts > 0 ? "banked" : "answered")")
     }
 
     @ViewBuilder
     private var footer: some View {
         if sheet.graded && !sheet.passed {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(gradedStatus)
-                    .font(LF.Fonts.body(16, relativeTo: .callout))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 16) {
+                let layout = typeSize.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+                    : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
+                layout {
+                    PitRing(
+                        value: Double(revealedRight),
+                        max: Double(max(1, sheet.count)),
+                        size: 56,
+                        label: "\(sheet.lockedCount) of \(sheet.count) right"
+                    ) {
+                        Text("\(revealedRight)")
+                            .font(LF.Fonts.display(18, relativeTo: .title3).monospacedDigit())
+                            .foregroundStyle(LF.Palette.ink)
+                    }
+                    Text(gradedStatus)
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                        .lineSpacing(15 * 0.15)
+                        .foregroundStyle(LF.Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 Button(retryLabel) {
                     retry()
                 }
-                .buttonStyle(.ink)
+                .buttonStyle(.go)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else if !sheet.graded || isSaving {
@@ -298,26 +347,35 @@ struct QuizView: View {
                 Button {
                     submit()
                 } label: {
-                    Text(isSaving ? "Saving…" : "Submit and complete")
+                    Text(isSaving ? "Saving…" : "Check my answers")
                 }
-                .buttonStyle(.inkLarge)
+                .buttonStyle(.go)
                 .disabled(!sheet.allAnswered || isSaving || !ready)
-                .accessibilityHint(sheet.allAnswered ? "Grades every answer. All right completes the lesson." : "Answer every question first.")
+                .accessibilityHint(sheet.allAnswered ? "Marks every answer. All right completes the lesson." : "Answer every question first.")
                 if !sheet.allAnswered {
-                    SlugText("Answer every question to submit.")
+                    Text("Answer every question to check them.")
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let message {
-                    errorLine(message)
+                    errorNotice(message)
+                        .padding(.top, 4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
+    /// How many of the answers the check has shown so far were right: the ring counts up as
+    /// the reveal steps through them.
+    private var revealedRight: Int {
+        quiz.indices.filter { sheet.isLocked($0) && isRevealed($0) }.count
+    }
+
     private var gradedStatus: AttributedString {
         if sheet.lockedCount > 0 {
             var lead = AttributedString("\(sheet.lockedCount) of \(sheet.count) banked.")
-            lead.font = LF.Fonts.body(16, weight: .bold, relativeTo: .callout)
+            lead.font = LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline)
             lead.foregroundColor = LF.Palette.ink
             return lead + AttributedString(" Just \(sheet.remaining) to go, the rest stay saved.")
         }
@@ -332,30 +390,60 @@ struct QuizView: View {
     // MARK: No quiz written yet
 
     private var noQuiz: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("nothing to answer on this one")
-            Text("Read it all?")
-                .lessonHeading(22)
-                .padding(.top, 6)
-            Text("Mark it complete and it counts toward the department, signed in or not.")
-                .font(LF.Fonts.body(16, relativeTo: .callout))
-                .foregroundStyle(LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-            Button(isSaving ? "Saving…" : "Mark complete") {
-                completeWithoutQuiz()
+        VStack(alignment: .leading, spacing: 12) {
+            PitEmptyState(
+                title: "Nothing to answer on this one",
+                message: "Read it all? Mark it done and it counts toward the department, signed in or not."
+            ) {
+                Button(isSaving ? "Saving…" : "Mark complete") {
+                    completeWithoutQuiz()
+                }
+                .disabled(isSaving || !ready)
             }
-            .buttonStyle(.inkLarge)
-            .disabled(isSaving || !ready)
-            .padding(.top, 16)
             if let message {
-                errorLine(message)
-                    .padding(.top, 10)
+                errorNotice(message)
             }
         }
-        .padding(.top, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { InkRule() }
+    }
+
+    // MARK: The check, one question at a time
+
+    /// Whether question `index` shows if it's right yet.
+    private func isRevealed(_ index: Int) -> Bool {
+        guard let position = checking.firstIndex(of: index) else { return true }
+        return position < revealedCount
+    }
+
+    /// Marks `questions` one at a time: the first after 160ms, then every 280ms. Under Reduce
+    /// Motion they all show at once.
+    private func startReveal(_ questions: [Int]) {
+        checkRun += 1
+        guard !reduceMotion, !questions.isEmpty else {
+            checking = []
+            revealedCount = 0
+            return
+        }
+        checking = questions
+        revealedCount = 0
+        let run = checkRun
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(160))
+            for step in 1...questions.count {
+                guard run == checkRun else { return }
+                withAnimation(LF.Motion.reveal) { revealedCount = step }
+                if step < questions.count {
+                    try? await Task.sleep(for: .milliseconds(280))
+                }
+            }
+        }
+    }
+
+    /// Everything showing, and any reveal still stepping stopped.
+    private func stopReveal() {
+        checkRun += 1
+        checking = []
+        revealedCount = 0
     }
 
     // MARK: The laptop answer pad
@@ -367,7 +455,7 @@ struct QuizView: View {
         return open.contains(padIndex) ? padIndex : (open.first ?? 0)
     }
 
-    /// What the pad shows: nothing once the lesson is complete (the sign-off has the floor).
+    /// What the pad shows: nothing once the lesson is complete (the done card has the floor).
     private var padModel: QuizPadModel? {
         guard !isCompleted else { return nil }
         let index = padQuestion
@@ -421,7 +509,7 @@ struct QuizView: View {
         onScrollTo?(Self.questionAnchor(index))
     }
 
-    // MARK: The sign-off
+    // MARK: The done card
 
     private var signOffContent: QuizSignOffCard.Content {
         let signedIn = account.isSignedIn
@@ -450,7 +538,9 @@ struct QuizView: View {
 
     private func submit() {
         guard ready, !isSaving, sheet.allAnswered else { return }
+        let open = quiz.indices.filter { !sheet.isLocked($0) }
         let passed = sheet.grade()
+        startReveal(open)
         if passed {
             Haptics.success()
             justPassed = true
@@ -472,7 +562,8 @@ struct QuizView: View {
     /// Back to the questions still wrong, and the page to the first of them (it's usually
     /// above the fold by now: the retry button sits at the foot of the sheet).
     private func retry() {
-        LF.Motion.perform(LF.Motion.settle) { sheet.retry() }
+        stopReveal()
+        LF.Motion.perform(LF.Motion.accordion) { sheet.retry() }
         Haptics.select()
         if let first = quiz.indices.first(where: { !sheet.isLocked($0) }) {
             padIndex = first
@@ -508,6 +599,7 @@ struct QuizView: View {
         } catch {
             // The pass didn't stick: hand the sheet back, answers kept, ready to submit again.
             justPassed = false
+            stopReveal()
             sheet.reopen()
             message = APIError.from(error).message
             Haptics.warning()
@@ -515,7 +607,7 @@ struct QuizView: View {
         }
     }
 
-    /// "Mark it unread again": the server refunds the XP; a fresh sheet comes back.
+    /// "Mark it not done again": the server refunds the XP; a fresh sheet comes back.
     private func markUnread() async {
         guard ready, !isSaving else { return }
         isSaving = true
@@ -523,13 +615,14 @@ struct QuizView: View {
         defer { isSaving = false }
         let previous = (sheet, justPassed, session, milestone)
         sheet.reset()
+        stopReveal()
         justPassed = false
         session = nil
         milestone = nil
         do {
             try await progress.uncomplete(lessonID: lessonID)
             Haptics.select()
-            lessonAnnounce("Marked unread. The quiz is ready again.")
+            lessonAnnounce("Marked not done. The quiz is ready again.")
             onSettled?()
         } catch {
             (sheet, justPassed, session, milestone) = previous
@@ -560,15 +653,9 @@ struct QuizView: View {
         }
     }
 
-    private func errorLine(_ message: String) -> some View {
-        Text(message)
-            .font(LF.Fonts.body(15, relativeTo: .callout))
-            .foregroundStyle(LF.Palette.ink)
-            .padding(.leading, 12)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.heavyStroke)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+    private func errorNotice(_ message: String) -> some View {
+        PitNotice(kind: .error, title: "Couldn't save", message: message)
+            .accessibilityElement(children: .combine)
             .accessibilityLabel("Couldn't save. \(message)")
     }
 }
@@ -605,11 +692,11 @@ private enum QuizPreview {
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
         }
-        .paperBackground()
+        .groundBackground()
     }
 }
 
-#Preview("Fresh sheet, iPhone", traits: .fixedLayout(width: 393, height: 1300)) {
+#Preview("Fresh quiz, iPhone", traits: .fixedLayout(width: 393, height: 1300)) {
     QuizPreview.page {
         QuizView(lessonID: QuizPreview.lesson.id, quiz: QuizPreview.quiz, nextLesson: nil) {}
     }
@@ -624,7 +711,7 @@ private enum QuizPreview {
     .environment(\.colorScheme, .dark)
 }
 
-#Preview("Signed off with XP, iPad", traits: .fixedLayout(width: 820, height: 1100)) {
+#Preview("Done with XP, iPad", traits: .fixedLayout(width: 820, height: 1100)) {
     QuizPreview.page {
         QuizView(
             lessonID: QuizPreview.doneLesson.id,
@@ -637,7 +724,7 @@ private enum QuizPreview {
     .appEnvironment(.preview)
 }
 
-#Preview("Signed off, guest, iPad dark", traits: .fixedLayout(width: 820, height: 900)) {
+#Preview("Done, guest, iPad dark", traits: .fixedLayout(width: 820, height: 900)) {
     QuizPreview.page {
         QuizView(lessonID: PreviewData.allLessons[0].id, quiz: PreviewData.variablesLessonBody.quiz, nextLesson: PreviewData.allLessons[1]) {}
     }
@@ -645,7 +732,7 @@ private enum QuizPreview {
     .environment(\.colorScheme, .dark)
 }
 
-#Preview("Sheet and sign-off side by side", traits: .fixedLayout(width: 1240, height: 1500)) {
+#Preview("Quiz and done card side by side", traits: .fixedLayout(width: 1240, height: 1500)) {
     ScrollView {
         HStack(alignment: .top, spacing: 36) {
             QuizView(lessonID: QuizPreview.lesson.id, quiz: QuizPreview.quiz, previewSheet: QuizPreview.stuckSheet)
@@ -659,6 +746,6 @@ private enum QuizPreview {
         }
         .padding(32)
     }
-    .paperBackground()
+    .groundBackground()
     .appEnvironment(.preview(phase: .firstLesson))
 }

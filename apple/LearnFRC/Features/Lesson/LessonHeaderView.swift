@@ -1,84 +1,81 @@
 import SwiftUI
 
-/// The top of the sheet, written the way a student heads a worksheet: the file path, the
-/// title, one line saying what it is, then a ruled row of facts (which lesson, how long,
-/// which module, read or not) with the finish control at the end of it.
+/// The head of the lesson, the site's order: the breadcrumb (Guides / department / module),
+/// the title, a meta row (reading time, where it sits in the module, its state, the video),
+/// the summary, then the one control that finishes it.
 struct LessonHeaderView: View {
     let location: LessonLocation
-    /// 1-based position in the department, and the department's lesson count.
-    let position: (index: Int, total: Int)?
     /// Words / 200, the site's reading time. nil while the body loads.
     let readingMinutes: Int?
     let isCompleted: Bool
     let isPending: Bool
     let hasQuiz: Bool
+    /// The lesson has a video above its text ("Watch it narrated" scrolls to it).
+    let hasVideo: Bool
     let isWide: Bool
-    /// The facts two by two (this lesson and reading time, then filed under and state), for a
-    /// header kept to one page of iPhone Duo's open screen, where a free flow broke them 1, 2, 1.
-    var factsInPairs = false
     let metrics: LessonScrollMetrics
     let onOpen: (AppRoute) -> Void
-    /// Scrolls to the quiz or the sign-off.
+    /// Scrolls to the quiz or the done card.
     let onFinish: () -> Void
+    /// Scrolls to the video.
+    let onWatch: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var typeSize
+    /// 1-based position in the module, and the module's lesson count (the site's meta row).
+    private var positionInModule: (index: Int, count: Int) {
+        let lessons = location.module.lessons
+        return ((lessons.firstIndex { $0.id == location.lesson.id } ?? 0) + 1, lessons.count)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             crumb
+
             Text(location.lesson.title)
-                .font(LF.Fonts.display(isWide ? 46 : 36, relativeTo: .largeTitle))
-                .tracking((isWide ? 46 : 36) * -0.025)
-                .lineHeight(.multiple(factor: 0.98))
-                .foregroundStyle(LF.Palette.ink)
+                .lfText(.lessonTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: isWide ? 760 : .infinity, alignment: .leading)
-                .accessibilityAddTraits(.isHeader)
                 .textSelection(.enabled)
-                .padding(.top, isWide ? 22 : 14)
+                .padding(.top, 10)
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.frame(in: .named(LessonScrollMetrics.space)).maxY
                 } action: { bottom in
                     metrics.setTitleBottom(bottom)
                 }
 
+            meta
+                .padding(.top, 12)
+
             if let summary = location.lesson.summary, !summary.isEmpty {
                 Text(summary)
-                    .font(LF.Fonts.body(isWide ? 20 : 18.5, relativeTo: .title3))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .lineSpacing(4)
+                    .lfText(.lessonLede)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 640, alignment: .leading)
+                    .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
                     .textSelection(.enabled)
-                    .padding(.top, isWide ? 18 : 14)
+                    .padding(.top, 8)
             }
 
-            factsAndAction
-                .padding(.top, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) { InkRule() }
-                .padding(.top, isWide ? 30 : 22)
+            finishButton
+                .padding(.top, 24)
         }
     }
 
-    // MARK: The file path
+    // MARK: The breadcrumb
 
     private var crumb: some View {
-        LessonFlowLayout(spacing: 7, lineSpacing: 0, alignment: .center) {
-            SlugText("guides")
+        LessonFlowLayout(spacing: 8, lineSpacing: 0, alignment: .center) {
+            Text("Guides")
+                .lfText(.small)
                 .frame(minHeight: LF.Metrics.tap)
             divider
-            crumbLink(location.department.slug, label: "Department: \(location.department.name)") {
+            LessonCrumbButton(text: location.department.name) {
                 onOpen(.department(location.department.id))
             }
+            .accessibilityLabel("Department: \(location.department.name)")
             divider
-            crumbLink(location.module.slug, label: "Module: \(location.module.title)") {
+            LessonCrumbButton(text: location.module.title) {
                 onOpen(.module(location.module.id))
             }
-            divider
-            SlugText(location.lesson.slug, color: LF.Palette.ink, weight: .bold)
-                .frame(minHeight: LF.Metrics.tap)
-                .accessibilityLabel("This lesson")
+            .accessibilityLabel("Module: \(location.module.title)")
         }
         .padding(.vertical, -12)
         .accessibilityElement(children: .contain)
@@ -86,97 +83,80 @@ struct LessonHeaderView: View {
     }
 
     private var divider: some View {
-        SlugText("/")
+        Text(verbatim: "/")
+            .lfText(.small, color: LF.Palette.lineStrong)
             .frame(minHeight: LF.Metrics.tap)
             .accessibilityHidden(true)
     }
 
-    private func crumbLink(_ text: String, label: String, action: @escaping () -> Void) -> some View {
-        LessonCrumbButton(text: text, action: action)
-            .accessibilityLabel(label)
-    }
+    // MARK: The meta row
 
-    // MARK: The facts, ruled off
-
-    @ViewBuilder
-    private var factsAndAction: some View {
-        if isWide {
-            HStack(alignment: .bottom, spacing: 24) {
-                facts
-                Spacer(minLength: 0)
-                finishButton
+    private var meta: some View {
+        let position = positionInModule
+        return LessonFlowLayout(spacing: 20, lineSpacing: 0, alignment: .center) {
+            if let readingMinutes {
+                Label {
+                    Text("\(readingMinutes) min read")
+                } icon: {
+                    Image(systemName: "clock")
+                        .font(.system(size: 15, weight: .medium))
+                }
+                .labelStyle(LessonMetaLabelStyle())
+                .lfText(.small)
+                .frame(minHeight: LF.Metrics.tap)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Reading time, \(readingMinutes) minute\(LessonText.plural(readingMinutes))")
             }
-        } else {
-            VStack(alignment: .leading, spacing: 18) {
-                facts
-                finishButton
+            LabelText("Lesson \(position.index) of \(position.count)")
+                .frame(minHeight: LF.Metrics.tap)
+                .accessibilityLabel("Lesson \(position.index) of \(position.count) in \(location.module.title)")
+            if isPending {
+                PitChip("Saved, will sync", tone: .go)
+                    .fixedSize()
+                    .accessibilityLabel("Saved on this device, will sync")
+            } else if isCompleted {
+                PitChip("Done", tone: .go)
+                    .fixedSize()
             }
-        }
-    }
-
-    /// The size of the counts in the facts row.
-    static let countSize: CGFloat = 22
-
-    /// Each fact's label sits on one shared top line, whatever the value under it, and the
-    /// module title sits on the counts' baseline (`LessonFiledUnder`). Aligned at the bottom
-    /// instead, "filed under" sat about 13pt lower than "reading time" beside it.
-    @ViewBuilder
-    private var facts: some View {
-        if factsInPairs && !typeSize.isAccessibilitySize {
-            // Two equal columns, so each pair lines up under the other whatever the words.
-            LessonPairsLayout(spacing: 24, lineSpacing: 16) {
-                factViews
-            }
-        } else {
-            LessonFlowLayout(spacing: isWide ? 36 : 24, lineSpacing: 16, alignment: .top) {
-                factViews
+            if hasVideo {
+                Button(action: onWatch) {
+                    Label("Watch it narrated", systemImage: "play.circle")
+                        .labelStyle(LessonMetaLabelStyle())
+                }
+                .buttonStyle(PitTextLinkStyle(tone: .go, small: true, arrow: nil))
+                .accessibilityHint("Scrolls to the video version of this lesson")
             }
         }
     }
 
-    @ViewBuilder
-    private var factViews: some View {
-        if let position {
-            LessonFact(label: "this lesson") {
-                CountText("\(position.index)", unit: "of \(position.total) in \(location.department.name)", size: Self.countSize)
-            }
-            .accessibilityLabel("Lesson \(position.index) of \(position.total) in \(location.department.name)")
-        }
-        if let readingMinutes {
-            LessonFact(label: "reading time") {
-                CountText(readingMinutes, unit: "min", size: Self.countSize)
-            }
-            .accessibilityLabel("Reading time, \(readingMinutes) minute\(LessonText.plural(readingMinutes))")
-        }
-        LessonFiledUnder(title: location.module.title) {
-            onOpen(.module(location.module.id))
-        }
-        LessonFact(label: "state") {
-            TagView(stateText, on: isCompleted && !isPending)
-                .fixedSize()
-        }
-    }
-
-    private var stateText: String {
-        if isPending { return "saved, will sync" }
-        return isCompleted ? "read" : "not yet"
-    }
+    // MARK: The finish control
 
     @ViewBuilder
     private var finishButton: some View {
         if isCompleted {
             Button(isPending ? "Saved, will sync" : "Completed", action: onFinish)
-                .buttonStyle(.inkGhost)
-                .accessibilityHint("Shows the sign-off at the end of the lesson")
+                .buttonStyle(.lineSmall)
+                .accessibilityHint("Shows the done card at the end of the lesson")
         } else {
             Button(hasQuiz ? "Take the quiz" : "Mark complete", action: onFinish)
-                .buttonStyle(.ink)
+                .buttonStyle(.inkSmall)
                 .accessibilityHint(hasQuiz ? "Jumps to the quiz at the end of the lesson" : "Jumps to the end of the lesson")
         }
     }
 }
 
-/// A slug in the breadcrumb that opens its page; blue under a pointer.
+/// The meta row's icon and words, 8 apart, the icon in the words' colour.
+private struct LessonMetaLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon
+                .accessibilityHidden(true)
+            configuration.title
+        }
+    }
+}
+
+/// A crumb that opens its page: `small` muted, ink and underlined under a pointer, 44pt tall.
 private struct LessonCrumbButton: View {
     let text: String
     let action: () -> Void
@@ -184,7 +164,10 @@ private struct LessonCrumbButton: View {
 
     var body: some View {
         Button(action: action) {
-            SlugText(text, color: hovering ? LF.Palette.blue : LF.Palette.graphite)
+            Text(text)
+                .lfText(.small, color: hovering ? LF.Palette.ink : LF.Palette.muted)
+                .underline(hovering, color: LF.Palette.ink)
+                .multilineTextAlignment(.leading)
                 .frame(minHeight: LF.Metrics.tap)
                 .contentShape(Rectangle())
         }
@@ -192,53 +175,14 @@ private struct LessonCrumbButton: View {
         .onHover { hovering = $0 }
         #if os(macOS)
         .pointerStyle(.link)
-        #endif
-    }
-}
-
-/// "filed under" and the module title, the fact that's a link to the module. The label is
-/// part of the button so the target is 44pt tall without padding the row; the title wraps
-/// rather than cut off (at the largest sizes it can take several lines).
-private struct LessonFiledUnder: View {
-    let title: String
-    let action: () -> Void
-    @State private var hovering = false
-    @ScaledMetric(relativeTo: .subheadline) private var maxWidth: CGFloat = 240
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 5) {
-                SlugText("filed under")
-                // On the counts' baseline: the title shares its first baseline with an
-                // invisible count, so it lines up with "2 min" beside it at every text size.
-                ZStack(alignment: Alignment(horizontal: .leading, vertical: .firstTextBaseline)) {
-                    CountText("0", size: LessonHeaderView.countSize)
-                        .hidden()
-                        .accessibilityHidden(true)
-                    Text(title)
-                        .font(LF.Fonts.body(15.5, weight: .bold, relativeTo: .subheadline))
-                        .foregroundStyle(hovering ? LF.Palette.blue : LF.Palette.ink)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            // The label at the top, level with the other facts' labels; the 44pt target
-            // extends below.
-            .frame(maxWidth: maxWidth, minHeight: LF.Metrics.tap, alignment: .topLeading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hovering = $0 }
-        .accessibilityLabel("Filed under \(title)")
-        .accessibilityHint("Opens the module")
-        #if os(macOS)
-        .pointerStyle(.link)
+        #else
+        .hoverEffectDisabled()
         #endif
     }
 }
 
 /// Two equal columns, filled left to right and top to bottom; each row is as tall as the
-/// taller of its two and both sit at its top. The lesson header's facts in a page column.
+/// taller of its two and both sit at its top. The laptop deck's headings.
 struct LessonPairsLayout: Layout {
     var spacing: CGFloat = 24
     var lineSpacing: CGFloat = 16

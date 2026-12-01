@@ -14,7 +14,7 @@ import Markdown
 
 enum MarkdownParser {
     /// Parses and fully prepares one document. Pure, safe off the main thread.
-    static func document(from markdown: String, glossary: GlossaryLinkTable?, scale: MarkdownTypeScale = .standard) -> MarkdownDocument {
+    static func document(from markdown: String, glossary: GlossaryLinkTable?, size: MarkdownProseSize = .compact) -> MarkdownDocument {
         var builder = Builder(source: markdown)
         var blocks = builder.build()
 
@@ -22,13 +22,10 @@ enum MarkdownParser {
             GlossaryAutoLinker.link(&blocks, table: glossary, authorLinkedSlugs: builder.authorGlossarySlugs)
         }
         blocks = blocks.map(CalloutLabels.extract)
-        let usedScale = MarkdownStyler.style(&blocks, scale: scale)
+        MarkdownStyler.style(&blocks, size: size)
 
         let plain = blocks.map(PlainText.of).filter { !$0.isEmpty }.joined(separator: "\n\n")
-        return MarkdownDocument(
-            blocks: blocks, headings: builder.headings, plainText: plain,
-            typeScale: scale, dependsOnTypeScale: usedScale
-        )
+        return MarkdownDocument(blocks: blocks, headings: builder.headings, plainText: plain, proseSize: size)
     }
 
     /// The site's `extractHeadings`: line based, so it agrees with the website's

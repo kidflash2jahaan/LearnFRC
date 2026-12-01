@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// The sign-off: what the answer sheet turns into once the lesson is done.
+/// The done card: what the quiz turns into once the lesson is done (the site's done panel).
 ///
-/// Drawn like a marked worksheet coming back: a solid blue band across the top
-/// ("lesson signed off"), the stamp struck at an angle, then one unmissable next action.
-/// The XP, badges and counts are the real ones from the completion response; a lesson
-/// finished in an earlier session shows the XP it was awarded then.
+/// A ring that fills (from empty only for a pass made just now, with the confetti and a firm
+/// haptic), "That one is done", when it was done and what it earned, then one clear next
+/// action, with "Mark it not done again" quiet under it. The XP, badges and counts are the
+/// real ones from the completion response; a lesson finished in an earlier session shows the
+/// XP it was awarded then.
 struct QuizSignOffCard: View {
     /// Everything the card shows, worked out by `QuizView`.
     struct Content {
@@ -40,14 +41,13 @@ struct QuizSignOffCard: View {
     var onDismissMilestone: () -> Void
     var onAccount: (LessonAccountRequest) -> Void
 
-    @ScaledMetric(relativeTo: .body) private var padding: CGFloat = 22
-    /// The ring around an unlocked badge's symbol, growing with the symbol.
-    @ScaledMetric(relativeTo: .body) private var badgeSize: CGFloat = 40
     @State private var showReasons = false
-    /// The pen-check burst. Starts at 1 so the animator is already in place (at rest) and
-    /// fires on the change to 2, once the card is on screen.
+    /// The confetti. Starts at 1 so the animator is already in place (at rest) and fires on
+    /// the change to 2, once the card is on screen.
     @State private var burst = 1
     @State private var didBurst = false
+    /// Set once a completion made on this screen has come back: the firm haptic fires on it.
+    @State private var landed = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -55,148 +55,137 @@ struct QuizSignOffCard: View {
     static let momentumTarget = 5
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            band
-            VStack(alignment: .leading, spacing: 0) {
-                headline
-                if let result = content.session, result.delivery == .server, result.xpAwarded > 0 {
-                    xpLine(result)
-                        .padding(.top, 16)
-                }
-                if let unlocked = content.session?.newAchievements, !unlocked.isEmpty {
-                    badges(unlocked)
-                        .padding(.top, 18)
-                }
-                if showMomentum {
-                    momentum
-                        .padding(.top, 18)
-                }
-                if !content.signedIn {
-                    guestAsk
-                        .padding(.top, content.completedTotal > 1 ? 18 : 10)
-                }
-                if content.hasContinue {
+        PitCard {
+            headline
+            if let result = content.session, result.delivery == .server, result.xpAwarded > 0 {
+                Text("\(result.xp.formatted()) XP in all, level \(result.level)")
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+                    .accessibilityLabel("Plus \(result.xpAwarded) XP. \(result.xp) XP in all, level \(result.level).")
+            }
+            if let unlocked = content.session?.newAchievements, !unlocked.isEmpty {
+                badges(unlocked)
+                    .padding(.top, 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .top) { Rule() }
+                    .padding(.top, 20)
+            }
+            if showMomentum {
+                momentum
+                    .padding(.top, 20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(alignment: .top) { Rule() }
+                    .padding(.top, 20)
+            }
+            if !content.signedIn {
+                guestAsk
+                    .padding(.top, 20)
+            }
+            if content.hasContinue {
+                if content.nextTitle == nil {
                     Button(action: onContinue) {
-                        Text(content.nextTitle == nil ? "Back to the department" : "Next lesson")
+                        Text("Back to the department")
                     }
-                    .buttonStyle(InkButtonStyle(.primary, size: .large, fullWidth: true))
+                    .buttonStyle(.lineFull)
+                    .padding(.top, 24)
+                } else {
+                    Button(action: onContinue) {
+                        Label {
+                            Text("Next lesson")
+                        } icon: {
+                            PitArrow()
+                        }
+                        .labelStyle(TrailingIconLabelStyle())
+                    }
+                    .buttonStyle(.goLargeFull)
                     .accessibilityHint(content.nextTitle.map { "Opens \($0)" } ?? "")
-                    .padding(.top, 22)
-                }
-                LessonQuietButton(content.isSaving ? "Saving…" : "Mark it unread again", action: onMarkUnread)
-                    .disabled(content.isSaving || !content.ready)
-                    .padding(.top, 6)
-                if let message = content.message {
-                    errorLine(message)
-                        .padding(.top, 6)
-                }
-                if let milestone = content.milestone, let username = content.username {
-                    DashedRule()
-                        .padding(.top, 20)
-                    LessonMilestoneCard(milestone: milestone, username: username, onDismiss: onDismissMilestone)
-                        .padding(.top, 26)
-                }
-                if content.justPassed, content.quiz.contains(where: { !$0.explanation.isEmpty }) {
-                    reasons
-                        .padding(.top, 20)
+                    .padding(.top, 24)
                 }
             }
-            .padding(LessonLayout.cardPadding(padding))
+            Button(content.isSaving ? "Saving…" : "Mark it not done again", action: onMarkUnread)
+                .buttonStyle(.ghostSmall)
+                .disabled(content.isSaving || !content.ready)
+                .padding(.top, 8)
+                .padding(.leading, -16)
+            if let message = content.message {
+                PitNotice(kind: .error, title: "Couldn't save", message: message)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Couldn't save. \(message)")
+                    .padding(.top, 8)
+            }
+            if let milestone = content.milestone, let username = content.username {
+                LessonMilestoneCard(milestone: milestone, username: username, onDismiss: onDismissMilestone)
+                    .padding(.top, 20)
+            }
+            if content.justPassed, content.quiz.contains(where: { !$0.explanation.isEmpty }) {
+                reasons
+                    .padding(.top, 16)
+            }
         }
-        .clipShape(HandShape(.a))
-        .background { NotebookBoxBackground(size: .a, shadow: .card) }
-        // The box's own edge stays on top of the band, like the site's `nb-box` around `nb-slab`.
-        .overlay {
-            HandShape(.a)
-                .strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .overlay { CompletionBurst(trigger: burst) }
+        .sensoryFeedback(.impact(weight: .heavy, intensity: 0.9), trigger: landed) { _, new in new }
         .task(id: content.session != nil) {
             // Only for a completion made on this screen, and only once.
-            guard content.session != nil, content.justPassed, !didBurst, !reduceMotion else { return }
+            guard content.session != nil, content.justPassed, !didBurst else { return }
             didBurst = true
+            landed = true
+            guard !reduceMotion else { return }
             await Task.yield()
             burst += 1
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Lesson signed off")
+        .accessibilityLabel("Lesson complete")
     }
 
     // MARK: Pieces
 
-    /// The stamp across the top of a marked worksheet (`nb-slab`, no top rule).
-    private var band: some View {
-        Text("lesson signed off")
-            .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .footnote))
-            .tracking(13 * 0.06)
-            .foregroundStyle(LF.Palette.onBlue)
-            .padding(.horizontal, LessonLayout.cardPadding(padding))
-            .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LF.Palette.blueButton)
-            .overlay(alignment: .bottom) { InkRule() }
-            .accessibilityAddTraits(.isHeader)
-    }
-
+    /// The ring (full, filling from empty for a pass made just now), the heading, when it was
+    /// done and what it earned, and what that means for where it's saved.
     private var headline: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if typeSize.isAccessibilitySize {
-                Text("That one is done").lessonHeading(25)
-                stamp.padding(.vertical, 6)
-            } else {
-                HStack(alignment: .center, spacing: 14) {
-                    Text("That one is done")
-                        .lessonHeading(25)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    stamp
-                        .padding(.trailing, 4)
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 20))
+        return layout {
+            PitRing(value: 1, max: 1, size: 64, label: "Lesson complete", fresh: content.justPassed && !reduceMotion)
+                .overlay { PitConfetti(trigger: burst) }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("That one is done")
+                    .lfText(.h3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let caption {
+                    LabelText(caption)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            Text(status)
-                .font(LF.Fonts.body(16, relativeTo: .callout))
-                .foregroundStyle(LF.Palette.graphite)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-            if content.isPending || content.session?.delivery == .queued {
-                TagView("saved, will sync", systemImage: "arrow.triangle.2.circlepath")
+                Text(status)
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
-                    .accessibilityLabel("Saved on this device, will sync")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    @ViewBuilder
-    private var stamp: some View {
-        // While the save is in flight the card can appear a moment before the result;
-        // the stamp waits for the result so it lands with the real figure on it.
-        if !(content.justPassed && content.session == nil) {
-            StampView(
-                "Completed",
-                caption: stampDate,
-                footnote: stampFootnote,
-                lands: content.session != nil
-            )
-            .fixedSize()
-        }
-    }
-
-    /// A stamp carries the day it was struck.
-    private var stampDate: String? {
+    /// When it was done, and what it earned or where it waits: "1 Dec 2026, +10 XP", "Will
+    /// sync when you're online". While the save is in flight the card can appear a moment
+    /// before the result; the caption waits for the result so it carries the real figure.
+    private var caption: String? {
+        if content.justPassed && content.session == nil { return nil }
         let date = content.session != nil ? Date.now : content.completedOn
-        return date?.formatted(.dateTime.day().month(.abbreviated).year()).lowercased()
+        let parts = [date?.formatted(.dateTime.day().month(.abbreviated).year()), captionNote].compactMap { $0 }
+        let joined = parts.joined(separator: ", ")
+        guard !joined.isEmpty else { return nil }
+        return joined.prefix(1).uppercased() + joined.dropFirst()
     }
 
-    private var stampFootnote: String? {
+    private var captionNote: String? {
         if let result = content.session {
             switch result.delivery {
             case .server: return result.xpAwarded > 0 ? "+\(result.xpAwarded) XP" : nil
-            case .queued: return "will sync"
-            case .guest: return "on this device"
+            case .queued: return "will sync when you're online"
+            case .guest: return "saved on this device"
             }
         }
-        if content.isPending { return "will sync" }
+        if content.isPending { return "will sync when you're online" }
         return content.storedXP > 0 ? "+\(content.storedXP) XP" : nil
     }
 
@@ -212,44 +201,20 @@ struct QuizSignOffCard: View {
             : "Saved on this device. No account needed."
     }
 
-    private func xpLine(_ result: CompletionResult) -> some View {
-        // Side by side, or the total under the award at the accessibility sizes.
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
-        return layout {
-            CountText("+\(result.xpAwarded)", unit: "XP", size: 24)
-            Text("\(result.xp.formatted()) XP in all, level \(result.level)")
-                .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                .foregroundStyle(LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { DashedRule() }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Plus \(result.xpAwarded) XP. \(result.xp) XP in all, level \(result.level).")
-    }
-
     private func badges(_ unlocked: [UnlockedAchievement]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SlugText(unlocked.count == 1 ? "badge unlocked" : "\(unlocked.count) badges unlocked")
+            LabelText(unlocked.count == 1 ? "Badge unlocked" : "\(unlocked.count) badges unlocked")
             ForEach(unlocked) { badge in
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: badge.systemImage)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(LF.Palette.blue)
-                        .frame(width: badgeSize, height: badgeSize)
-                        .overlay { Circle().strokeBorder(LF.Palette.blue, lineWidth: LF.Metrics.stroke) }
-                        .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    LED(true)
+                        .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(badge.name)
-                            .font(LF.Fonts.body(17, weight: .bold, relativeTo: .headline))
+                            .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                             .foregroundStyle(LF.Palette.ink)
                         if !badge.description.isEmpty {
                             Text(badge.description)
-                                .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                                .foregroundStyle(LF.Palette.graphite)
+                                .lfText(.small)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
@@ -258,9 +223,6 @@ struct QuizSignOffCard: View {
                 .accessibilityLabel("Badge unlocked: \(badge.name). \(badge.description)")
             }
         }
-        .padding(.top, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { DashedRule() }
     }
 
     /// Honest or absent: it needs a real signed-in count and retires past the threshold.
@@ -271,28 +233,13 @@ struct QuizSignOffCard: View {
     private var momentum: some View {
         let done = content.completedTotal
         let toGo = Self.momentumTarget - done
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 6) {
-                ForEach(0..<Self.momentumTarget, id: \.self) { index in
-                    if index < done {
-                        Rectangle()
-                            .fill(LF.Palette.blue)
-                            .frame(width: 36, height: 10)
-                    } else {
-                        Rectangle()
-                            .strokeBorder(LF.Palette.rule, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                            .frame(width: 24, height: 10)
-                    }
-                }
-            }
-            .accessibilityHidden(true)
-            Text("\(Text("\(done) of \(Self.momentumTarget)").font(LF.Fonts.mono(15, weight: .bold, relativeTo: .callout)).foregroundStyle(LF.Palette.ink)) \(Text(toGo > 0 ? "lessons. \(toGo) more and the \(content.momentumBadge) badge is yours." : "lessons. \(content.momentumBadge) unlocked.").foregroundStyle(LF.Palette.graphite))")
-                .font(LF.Fonts.body(15.5, relativeTo: .callout))
+        return VStack(alignment: .leading, spacing: 12) {
+            PitPips(count: Self.momentumTarget, on: done, columns: Self.momentumTarget)
+                .frame(maxWidth: 256)
+            Text("\(Text("\(done) of \(Self.momentumTarget)").font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(LF.Palette.ink)) \(Text(toGo > 0 ? "lessons. \(toGo) more and the \(content.momentumBadge) badge is yours." : "lessons. \(content.momentumBadge) unlocked.").foregroundStyle(LF.Palette.muted))")
+                .font(LF.Fonts.body(15, relativeTo: .subheadline))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.top, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) { DashedRule() }
         .accessibilityElement(children: .combine)
     }
 
@@ -301,26 +248,22 @@ struct QuizSignOffCard: View {
     private var guestAsk: some View {
         let done = content.completedTotal
         if done > 1 {
-            NoteCallout {
-                SlugText("saved on this device")
-                Text("\(Text("\(done) lessons done.").font(LF.Fonts.body(15.5, weight: .bold, relativeTo: .callout))) A free account gives them a permanent home, worth at least +\(done * 10) XP with the dates you actually earned them, and your progress follows you onto any device from then on.")
-                    .font(LF.Fonts.body(15.5, relativeTo: .callout))
+            PitWell {
+                Text("\(Text("\(done) lessons done, saved on this device.").font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))) A free account gives them a permanent home, worth at least +\(done * 10) XP with the dates you actually earned them, and your progress follows you onto any device from then on.")
                     .foregroundStyle(LF.Palette.ink)
-                    .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Claim my \(done) lessons") { onAccount(.signUp) }
-                    .buttonStyle(.inkSmall)
-                    .padding(.top, 8)
+                    .buttonStyle(.lineSmall)
+                    .padding(.top, 6)
             }
         } else {
             LessonSentenceWithLink(
-                "Keep going, there is nothing to sign up for.",
-                link: "Or make it permanent.",
-                color: LF.Palette.graphite
+                "Keep going, there's nothing to sign up for.",
+                link: "Or make it permanent."
             ) {
                 onAccount(.signUp)
             }
-            .font(LF.Fonts.body(15.5, relativeTo: .callout))
+            .font(LF.Fonts.body(15, relativeTo: .subheadline))
         }
     }
 
@@ -328,67 +271,41 @@ struct QuizSignOffCard: View {
     /// primary action, so it informs without standing between the reader and the next lesson.
     private var reasons: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DashedRule()
-            Button {
-                LF.Motion.perform(LF.Motion.settle) { showReasons.toggle() }
-            } label: {
-                HStack {
-                    Text("Why those answers were right")
-                        .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .footnote))
-                        .foregroundStyle(LF.Palette.ink)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 12)
-                    Text(showReasons ? "close" : "open")
-                        .font(LF.Fonts.mono(13, relativeTo: .footnote))
-                        .foregroundStyle(LF.Palette.blue)
-                }
-                .frame(minHeight: LF.Metrics.tap)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 8)
-            // Read like a system disclosure: the name, then its state. The printed "open" and
-            // "close" are what tapping does, so VoiceOver doesn't read them as part of the name.
-            .accessibilityLabel("Why those answers were right")
-            .accessibilityValue(showReasons ? "Expanded" : "Collapsed")
-            .accessibilityHint(showReasons ? "Hides the explanations" : "Shows the explanation for each question")
-            #if os(macOS)
-            .pointerStyle(.link)
-            #endif
+            Rule()
+            PitDisclosureRow(title: "Why those answers were right", isOpen: $showReasons)
+                .accessibilityHint(showReasons ? "Hides the explanations" : "Shows the explanation for each question")
 
             if showReasons {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 16) {
                     ForEach(Array(content.quiz.enumerated()), id: \.offset) { _, question in
                         if !question.explanation.isEmpty {
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(LessonText.inline(question.question, size: 15.5, weight: .bold, relativeTo: .callout))
+                                Text(LessonText.inline(question.question, size: 15, weight: .medium, relativeTo: .subheadline))
                                     .foregroundStyle(LF.Palette.ink)
-                                Text(LessonText.inline(question.explanation, size: 15.5, relativeTo: .callout))
-                                    .foregroundStyle(LF.Palette.graphite)
-                                    .lineSpacing(3)
+                                Text(LessonText.inline(question.explanation, size: 15, relativeTo: .subheadline))
+                                    .foregroundStyle(LF.Palette.muted)
+                                    .lineSpacing(15 * 0.35)
                             }
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityElement(children: .combine)
                         }
                     }
                 }
-                .padding(.top, 8)
+                .padding(.top, 14)
                 .textSelection(.enabled)
                 .transition(.opacity)
             }
         }
     }
+}
 
-    private func errorLine(_ message: String) -> some View {
-        Text(message)
-            .font(LF.Fonts.body(15, relativeTo: .callout))
-            .foregroundStyle(LF.Palette.ink)
-            .padding(.leading, 12)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.heavyStroke)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel("Couldn't save. \(message)")
+/// A button label with its icon after the words ("Next lesson" and its arrow), 10 apart.
+private struct TrailingIconLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 10) {
+            configuration.title
+            configuration.icon
+        }
     }
 }
 
@@ -426,8 +343,6 @@ struct LessonMilestone: Hashable, Sendable {
         return LessonMilestone(key: key, total: total)
     }
 
-    var slug: String { key == .firstLesson ? "first lesson done" : "\(total) lessons done" }
-
     var title: String { key == .firstLesson ? "Bring your team along" : "Worth passing to your team" }
 
     var body: String {
@@ -443,27 +358,21 @@ struct LessonMilestone: Hashable, Sendable {
     }
 }
 
-/// The milestone card: an index card taped into the sign-off at an angle nothing else uses.
+/// The milestone ask: a well under the done card's actions, with the share and "Not now".
 private struct LessonMilestoneCard: View {
     let milestone: LessonMilestone
     let username: String
     let onDismiss: () -> Void
 
     var body: some View {
-        NotebookCard(tilt: .preset(3), tape: true, tapeAngle: -5) {
-            SlugText(milestone.slug)
+        PitWell {
             Text(milestone.title)
-                .lessonHeading(19)
-                .padding(.top, 6)
-            Text(milestone.body)
-                .font(LF.Fonts.body(15.5, relativeTo: .callout))
-                .foregroundStyle(LF.Palette.graphite)
-                .lineSpacing(3)
+                .lfText(.h4)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-            DashedRule()
-                .padding(.top, 16)
-            HStack(spacing: 16) {
+            Text(milestone.body)
+                .foregroundStyle(LF.Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            LessonFlowLayout(spacing: 8, lineSpacing: 8, alignment: .center) {
                 ShareLink(
                     item: LessonLinks.referral(username: username),
                     subject: Text("LearnFRC"),
@@ -471,13 +380,14 @@ private struct LessonMilestoneCard: View {
                 ) {
                     Text("Send to a teammate")
                 }
-                .buttonStyle(.ink)
-                LessonQuietButton("Not now") {
+                .buttonStyle(.lineSmall)
+                Button("Not now") {
                     LessonMilestone.remember(milestone.key)
                     onDismiss()
                 }
+                .buttonStyle(.ghostSmall)
             }
-            .padding(.top, 14)
+            .padding(.top, 6)
         }
     }
 }

@@ -6,7 +6,7 @@ import SwiftUI
 // MARK: - Asking the shell for the account screens
 
 /// The account screens a guest can ask for from a lesson (the sign-up hook, the
-/// "claim my lessons" note on the sign-off card).
+/// "claim my lessons" note on the done card).
 enum LessonAccountRequest: Hashable, Sendable {
     case signUp
     case signIn
@@ -74,23 +74,33 @@ enum LessonText {
     }
 
     /// Takeaways, quiz questions and options are plain strings that sometimes carry inline
-    /// Markdown (`code`, **bold**). This renders that inline Markdown in the notebook faces:
-    /// code in Space Mono, bold in Bricolage 700. Anything it can't parse stays literal.
+    /// Markdown (`code`, **bold**). This renders that inline Markdown in the Pit Lane faces:
+    /// code in the system monospaced face, bold as Funnel Sans 600, the rest in Funnel Sans
+    /// (or Funnel Display with `display`, for a quiz question). Anything it can't parse stays
+    /// literal. Colour is left to the view, so `.foregroundStyle` and `.lfText` apply.
     static func inline(
         _ text: String,
         size: CGFloat = 17,
         weight: Font.Weight = .regular,
-        relativeTo style: Font.TextStyle = .body
+        relativeTo style: Font.TextStyle = .body,
+        display: Bool = false
     ) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         var out = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
-        let bold: Font.Weight = weight == .regular || weight == .medium ? .bold : .heavy
+        let strong: Font.Weight = weight == .regular || weight == .medium ? .semibold : weight
+        // Inline code at about 0.88em, on the text style nearest that size so it still scales.
+        let code = Font.system(size >= 18 ? .callout : (size >= 16 ? .subheadline : .footnote), design: .monospaced)
         for run in out.runs {
             let intent = run.inlinePresentationIntent ?? []
             if intent.contains(.code) {
-                out[run.range].font = LF.Fonts.mono(size * 0.88, weight: weight == .regular ? .regular : .bold, relativeTo: style)
+                out[run.range].font = weight == .regular ? code : code.weight(.semibold)
+            } else if display {
+                // Funnel Display has one weight: bold inside a question reads by its words.
+                out[run.range].font = LF.Fonts.display(size, relativeTo: style)
             } else if intent.contains(.stronglyEmphasized) {
-                out[run.range].font = LF.Fonts.body(size, weight: bold, relativeTo: style)
+                out[run.range].font = LF.Fonts.body(size, weight: strong, relativeTo: style)
+            } else if intent.contains(.emphasized) {
+                out[run.range].font = LF.Fonts.italic(size, weight: weight, relativeTo: style)
             } else {
                 out[run.range].font = LF.Fonts.body(size, weight: weight, relativeTo: style)
             }
@@ -152,18 +162,6 @@ enum LessonLinks {
 }
 
 // MARK: - Layout
-
-enum LessonLayout {
-    /// The most a card's inner padding grows to. Padding scales with the text, but at the
-    /// largest sizes a phone column needs its width for the words, not the margins (22pt
-    /// scaled to AX5 is about 70pt a side, and long words broke in half).
-    static let maxCardPadding: CGFloat = 24
-
-    /// `scaled` (a `@ScaledMetric` padding), no larger than `maxCardPadding`.
-    static func cardPadding(_ scaled: CGFloat) -> CGFloat {
-        min(scaled, maxCardPadding)
-    }
-}
 
 /// Lays its children out left to right and wraps onto new lines, aligning each line's
 /// children at the bottom like the site's `flex-wrap items-end` fact row.
@@ -271,81 +269,36 @@ struct LessonOfferedWidthModifier: ViewModifier {
 
 // MARK: - Small drawn pieces
 
-/// A ruled "label over value" pair from the lesson's fact row (`dt` / `dd` on the site).
-struct LessonFact<Value: View>: View {
-    let label: String
-    @ViewBuilder var value: Value
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            SlugText(label)
-            value
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A quiet underlined text button in Space Mono (`nb-slug` + underline): "Mark it unread
-/// again", "Not now", "open". Keeps the 44pt target.
-struct LessonQuietButton: View {
-    let title: String
-    var color: Color = LF.Palette.ink
-    let action: () -> Void
-
-    init(_ title: String, color: Color = LF.Palette.ink, action: @escaping () -> Void) {
-        self.title = title
-        self.color = color
-        self.action = action
-    }
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                .tracking(12.5 * 0.02)
-                .foregroundStyle(color)
-                .underline(true, color: LF.Palette.rule)
-                .frame(minHeight: LF.Metrics.tap)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        #if os(macOS)
-        .pointerStyle(.link)
-        #endif
-    }
-}
-
-/// An underlined link in running text ("Give it a permanent home.", "Log in"), in whatever
-/// font the surrounding text sets. At least 44 by 44pt to tap, though it reads as part of the
-/// sentence: a short word keeps its place after the text before it, and the spare width
-/// trails it.
+/// A link in running text ("Give it a permanent home.", "Log in"): `goInk` at 500 with a 1pt
+/// underline at 32%, in whatever size the surrounding text sets. At least 44 by 44pt to tap,
+/// though it reads as part of the sentence: a short word keeps its place after the text
+/// before it, and the spare width trails it.
 struct LessonTextLink: View {
     let title: String
-    var color: Color = LF.Palette.blue
-    var underline: Color?
-    var bold = false
     let action: () -> Void
 
-    init(_ title: String, color: Color = LF.Palette.blue, underline: Color? = nil, bold: Bool = false, action: @escaping () -> Void) {
+    @Environment(\.pitOnNight) private var onNight
+    @State private var hovering = false
+
+    init(_ title: String, action: @escaping () -> Void) {
         self.title = title
-        self.color = color
-        self.underline = underline
-        self.bold = bold
         self.action = action
     }
 
     var body: some View {
+        let color = LF.Palette.roles(onNight: onNight).goInk
         Button(action: action) {
             Text(title)
-                .bold(bold)
+                .fontWeight(.medium)
                 .foregroundStyle(color)
-                .underline(true, color: underline ?? color)
+                .underline(true, color: color.opacity(hovering ? 1 : 0.32))
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: LF.Metrics.tap, minHeight: LF.Metrics.tap, alignment: .leading)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering = $0 }
         #if os(macOS)
         .pointerStyle(.link)
         #endif
@@ -361,14 +314,12 @@ struct LessonSentenceWithLink: View {
     let sentence: String
     let link: String
     var color: Color
-    var linkColor: Color
     let action: () -> Void
 
-    init(_ sentence: String, link: String, color: Color = LF.Palette.graphite, linkColor: Color = LF.Palette.blue, action: @escaping () -> Void) {
+    init(_ sentence: String, link: String, color: Color = LF.Palette.muted, action: @escaping () -> Void) {
         self.sentence = sentence
         self.link = link
         self.color = color
-        self.linkColor = linkColor
         self.action = action
     }
 
@@ -377,71 +328,60 @@ struct LessonSentenceWithLink: View {
             Text(sentence)
                 .foregroundStyle(color)
                 .fixedSize(horizontal: false, vertical: true)
-            LessonTextLink(link, color: linkColor, action: action)
+            LessonTextLink(link, action: action)
         }
     }
 }
 
-/// A row-style link inside the lesson (`- Title` with the blue hyphen bullet). Tapping it
-/// runs `action`; under a pointer the title turns blue.
-struct LessonBulletLink: View {
+/// A row in one of the lesson's lists of lessons (the margin, the contents): a lit LED when
+/// the lesson is done and only then, the title, and for the lesson on screen a `goSoft` fill,
+/// ink 600 and the words "You're here" (never the light, never colour alone). The others are
+/// muted and fill with `sunk` under a pointer. 44pt tall at least, radius 12.
+struct LessonListRow: View {
     let title: String
+    let isCurrent: Bool
+    let isDone: Bool
+    var size: CGFloat = 15
     let action: () -> Void
+
     @State private var hovering = false
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.smallControl, style: .continuous)
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 9) {
-                Text(verbatim: "-")
-                    .font(LF.Fonts.body(16, weight: .bold, relativeTo: .callout))
-                    .foregroundStyle(LF.Palette.blue)
-                    .accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                LED(isDone, size: .small)
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 4.5 }
                 Text(title)
-                    .font(LF.Fonts.body(16, relativeTo: .callout))
-                    .foregroundStyle(hovering ? LF.Palette.blue : LF.Palette.ink)
+                    .font(LF.Fonts.body(size, weight: isCurrent ? .semibold : .regular, relativeTo: .subheadline))
+                    .lineSpacing(size * 0.1)
+                    .foregroundStyle(isCurrent || hovering ? LF.Palette.ink : LF.Palette.muted)
                     .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if isCurrent {
+                    LabelText("You're here", color: LF.Palette.ink)
+                        .fixedSize()
+                }
             }
-            .padding(.vertical, 4)
-            .frame(minHeight: LF.Metrics.tap)
-            .contentShape(Rectangle())
+            .padding(.horizontal, 10)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: LF.Metrics.tap, alignment: .leading)
+            .background {
+                shape.fill(isCurrent ? LF.Palette.goSoft : (hovering ? LF.Palette.sunk : .clear))
+            }
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         #if os(macOS)
         .pointerStyle(.link)
+        #else
+        .hoverEffectDisabled()
         #endif
-    }
-}
-
-/// The section kicker plus heading the site sets over every block on the sheet:
-/// a mono slug, then a Bricolage 800 heading.
-struct LessonSectionHeading: View {
-    let slug: String
-    let title: String
-    var size: CGFloat = 21
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SlugText(slug)
-            Text(title)
-                .lessonHeading(size)
-        }
-    }
-}
-
-extension View {
-    /// A heading at an in-between size (the site's `clamp()` headings on the lesson sheet):
-    /// Bricolage 800 at the matching cut, tracking -0.025em, tight leading, header trait.
-    func lessonHeading(_ size: CGFloat, color: Color = LF.Palette.ink) -> some View {
-        let style: Font.TextStyle = size >= 26 ? .title : (size >= 21 ? .title2 : .title3)
-        return self
-            .font(LF.Fonts.display(size, relativeTo: style))
-            .tracking(size * -0.025)
-            .lineHeight(.multiple(factor: 1.04))
-            .foregroundStyle(color)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
+        .accessibilityLabel("\(isDone ? "Done" : "Not done yet"): \(title)")
+        .accessibilityValue(isCurrent ? "You're here" : "")
+        .accessibilityAddTraits(isCurrent ? .isSelected : [])
     }
 }
 

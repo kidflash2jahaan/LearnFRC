@@ -21,22 +21,30 @@ struct LessonMarkdownHeading: Hashable, Sendable, Identifiable {
     let level: Int
 }
 
+/// The column the prose is set for (the site's `--t-prose`): 17pt text in a
+/// column under 640pt, 18pt from 640pt up (`\.pitRegular`). The finished
+/// strings carry their sizes, so a document is styled once per size. Every
+/// font is relative to a Dynamic Type style, so neither size needs restyling
+/// when the reader's text size changes.
+enum MarkdownProseSize: Hashable, Sendable {
+    case compact
+    case regular
+
+    init(regular: Bool) {
+        self = regular ? .regular : .compact
+    }
+}
+
 /// The finished document.
 struct MarkdownDocument: Sendable {
     let blocks: [MarkdownBlock]
     let headings: [LessonMarkdownHeading]
     /// Plain text of the whole body, for read-aloud and search.
     let plainText: String
-    /// The Dynamic Type scale it was styled for, and whether that mattered
-    /// (only emphasis and code comments use fixed-size sheared fonts).
-    let typeScale: MarkdownTypeScale
-    let dependsOnTypeScale: Bool
+    /// The column size its strings were styled for.
+    let proseSize: MarkdownProseSize
 
-    static let empty = MarkdownDocument(blocks: [], headings: [], plainText: "", typeScale: .standard, dependsOnTypeScale: false)
-
-    func fits(_ scale: MarkdownTypeScale) -> Bool {
-        !dependsOnTypeScale || typeScale == scale
-    }
+    static let empty = MarkdownDocument(blocks: [], headings: [], plainText: "", proseSize: .compact)
 }
 
 // MARK: - Inline content
@@ -85,7 +93,7 @@ enum MarkdownInlineRole: Hashable, Sendable {
 /// How a styled run is marked for the decorations drawn behind the text.
 enum MarkdownSegmentMark: Hashable, Sendable {
     case none
-    /// Inline code: a paper chip with a hairline rule border.
+    /// Inline code: a sunk chip behind the run.
     case code
     /// A glossary auto-link: tapping it opens the term card.
     case glossary(String)

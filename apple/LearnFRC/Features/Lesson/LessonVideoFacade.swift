@@ -1,17 +1,20 @@
 import SwiftUI
 import YouTubePlayerKit
 
-/// "the video version": a lesson's narrated video as a poster until someone asks for it.
+/// A lesson's narrated video as a poster until someone asks for it.
 ///
-/// Nothing from YouTube loads until play is pressed (one thumbnail image, no player, no
-/// cookies), exactly like the site's `YouTubeFacade`. Pressing play swaps in the YouTube
-/// player and starts that one video, so one press is all it takes; it never starts on its
-/// own, never plays in the background, and nothing is drawn over a playing video. Any link
-/// inside the player, and "Watch it on YouTube", opens outside the app. The player keeps
-/// YouTube's cookies in memory only, so none outlast the player.
+/// Nothing from YouTube loads until play is pressed (no thumbnail, no player, no cookies),
+/// like the site's `YouTubeFacade`: the poster is the department's still (or an ink frame
+/// for a department with none). Pressing play swaps in the YouTube player and starts that
+/// one video, so one press is all it takes; it never starts on its own, never plays in the
+/// background, and nothing is drawn over a playing video. Any link inside the player, and
+/// "Watch it on YouTube", opens outside the app. The player keeps YouTube's cookies in
+/// memory only, so none outlast the player.
 struct LessonVideoFacade: View {
     let videoID: String
     let lessonTitle: String
+    /// The department's slug, which picks the poster (`Still.lessonPoster(department:)`).
+    let departmentSlug: String
     /// The live player once play was pressed, owned by the lesson so read-aloud can pause it.
     @Binding var player: YouTubePlayer?
     /// The playing video is shown somewhere else on the screen (pinned to the top half of
@@ -23,21 +26,19 @@ struct LessonVideoFacade: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel("the video version")
+            // Said above the video, never as a caption under it.
+            Text(caption)
+                .lfText(.small)
+                .tint(LF.Palette.goInk)
+                .fixedSize(horizontal: false, vertical: true)
             LessonVideoScreen(
                 videoID: videoID,
                 lessonTitle: lessonTitle,
+                departmentSlug: departmentSlug,
                 player: $player,
                 showsPlayer: !isPlayingElsewhere,
                 onPlay: onPlay
             )
-                .padding(8)
-                .background { NotebookBoxBackground(size: .a, shadow: .card) }
-            Text(caption)
-                .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                .foregroundStyle(LF.Palette.graphite)
-                .tint(LF.Palette.blue)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Video version of this lesson")
@@ -47,24 +48,32 @@ struct LessonVideoFacade: View {
         var text = AttributedString("The same lesson as a narrated video. ")
         var link = AttributedString("Watch it on YouTube")
         link.link = LessonLinks.youTube(videoID)
-        link.foregroundColor = LF.Palette.blue
-        link.underlineStyle = .single
+        link.foregroundColor = LF.Palette.goInk
+        link.underlineStyle = Text.LineStyle(pattern: .solid, color: LF.Palette.goInk.opacity(0.32))
         text.append(link)
         return text
     }
 }
 
 /// A 16:9 frame that the poster and the player both fill exactly, so pressing play swaps
-/// one for the other without the page moving. The frame's size comes from the black
-/// backing alone; whatever sits on it is laid over it and clipped to it. Offered less height
-/// than 16:9 needs, it fits the height instead (the pinned video in laptop posture).
+/// one for the other without the page moving. The frame's size comes from the backing
+/// alone; whatever sits on it is laid over it and clipped to it (radius 22). Offered less
+/// height than 16:9 needs, it fits the height instead (the pinned video in laptop posture).
 struct LessonVideoScreen: View {
     let videoID: String
     let lessonTitle: String
+    /// The department's slug for the poster; nil gives the ink frame.
+    var departmentSlug: String?
     @Binding var player: YouTubePlayer?
     /// False while the playing video is shown somewhere else: this frame says so instead.
     var showsPlayer = true
     var onPlay: () -> Void = {}
+
+    @Environment(\.openURL) private var openURL
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous)
+    }
 
     var body: some View {
         Color.black
@@ -93,12 +102,7 @@ struct LessonVideoScreen: View {
                     .accessibilityHint("Loads the video from YouTube and starts it")
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-                    .allowsHitTesting(false)
-            }
+            .clipShape(shape)
     }
 
     private var playingElsewhere: some View {
@@ -107,7 +111,7 @@ struct LessonVideoScreen: View {
                 .font(.title2)
                 .accessibilityHidden(true)
             Text("Playing in the top half.")
-                .font(LF.Fonts.body(16, weight: .bold, relativeTo: .callout))
+                .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                 .multilineTextAlignment(.center)
         }
         .foregroundStyle(.white)
@@ -140,75 +144,63 @@ struct LessonVideoScreen: View {
     }
 
     private func poster(loading: Bool) -> some View {
-        ZStack(alignment: .bottomTrailing) {
-            // YouTube's `hqdefault` is 4:3 with black bars baked in above and below a 16:9
-            // video. Filling the 16:9 frame (sized by the clear base, not by the image) crops
-            // exactly those bars away.
-            Color.clear
-                .overlay {
-                    AsyncImage(url: URL(string: "https://i.ytimg.com/vi/\(videoID)/hqdefault.jpg")) { phase in
-                        if let image = phase.image {
-                            image
-                                .resizable()
-                                .scaledToFill()
-                        } else {
-                            Color.black
-                                .overlay {
-                                    Image(systemName: "play.rectangle")
-                                        .font(.largeTitle)
-                                        .foregroundStyle(.white.opacity(0.5))
-                                }
-                        }
-                    }
-                }
-                .clipped()
-                .accessibilityHidden(true)
+        ZStack {
+            LessonVideoPoster(departmentSlug: departmentSlug)
 
             if loading {
                 ProgressView()
                     .controlSize(.regular)
                     .tint(.white)
-                    .padding(10)
-                    .background(.black.opacity(0.55), in: Circle())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding(12)
+                    .background(LF.Palette.night.opacity(0.8), in: Circle())
                     .accessibilityLabel("Loading the video")
             } else {
-                Label("watch", systemImage: "play.fill")
-                    .labelStyle(.titleAndIcon)
-                    .font(LF.Fonts.mono(14, weight: .bold, relativeTo: .callout))
-                    .foregroundStyle(LF.Palette.onBlue)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background {
-                        ZStack {
-                            HandShape(.s).fill(Color(red: 0.07, green: 0.08, blue: 0.09)).offset(x: 3, y: 3)
-                            HandShape(.s).fill(LF.Palette.blueButton)
-                            HandShape(.s).strokeBorder(LF.Palette.blueButton, lineWidth: LF.Metrics.stroke)
-                        }
-                    }
-                    .padding(.trailing, 14)
-                    .padding(.bottom, 12)
+                PlayBadge()
+            }
+        }
+        .overlay(alignment: .bottomLeading) {
+            if !loading {
+                PitChip("Watch", tone: .ink, systemImage: "play.fill")
+                    .padding(.leading, 14)
+                    .padding(.bottom, 14)
                     .accessibilityHidden(true)
             }
         }
     }
 
     private var unavailable: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "play.slash")
-                .font(.title)
-                .accessibilityHidden(true)
-            Text("This video won't play here.")
-                .font(LF.Fonts.body(16, weight: .bold, relativeTo: .callout))
-            Link("Watch it on YouTube", destination: LessonLinks.youTube(videoID))
-                .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .footnote))
-                .underline()
+        PitNotice(kind: .info, title: "This video won't play here") {
+            Button("Open on YouTube") { openURL(LessonLinks.youTube(videoID)) }
         }
-        .foregroundStyle(.white)
-        .tint(.white)
+        .frame(maxWidth: 360)
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(.black)
+    }
+}
+
+/// The poster under the play badge: the department's still (the wiring and phone departments
+/// use the robot on the field), or an ink frame for a department with no still (ink in light,
+/// night with a 1pt night line in dark). Decorative: the button says what it does.
+private struct LessonVideoPoster: View {
+    let departmentSlug: String?
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        if let slug = departmentSlug, let still = Still.lessonPoster(department: slug) {
+            StillFill(still: still)
+                .accessibilityHidden(true)
+        } else {
+            Rectangle()
+                .fill(colorScheme == .dark ? LF.Palette.night : LF.Palette.ink)
+                .overlay {
+                    if colorScheme == .dark {
+                        RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous)
+                            .strokeBorder(LF.Palette.nightLine, lineWidth: 1)
+                    }
+                }
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -217,23 +209,19 @@ struct LessonVideoScreen: View {
 struct LessonPinnedVideo: View {
     let videoID: String
     let lessonTitle: String
+    var departmentSlug: String?
     @Binding var player: YouTubePlayer?
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            LessonVideoScreen(videoID: videoID, lessonTitle: lessonTitle, player: $player)
+            LessonVideoScreen(videoID: videoID, lessonTitle: lessonTitle, departmentSlug: departmentSlug, player: $player)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             Button {
                 player = nil
             } label: {
                 Image(systemName: "xmark")
-                    .font(.body.weight(.bold))
-                    .foregroundStyle(LF.Palette.ink)
-                    .frame(width: LF.Metrics.tap, height: LF.Metrics.tap)
-                    .background { HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke) }
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.iconLine)
             .accessibilityLabel("Close the video")
             .accessibilityHint("Stops the video and puts the lesson back in the top half")
         }
@@ -242,8 +230,8 @@ struct LessonPinnedVideo: View {
     }
 }
 
-/// The poster's press: the "watch" button nudges up and left under a pointer, like the site,
-/// and the whole poster dims a touch while held.
+/// The poster's press: under a pointer the play badge springs up (`\.pitHovered`), held down
+/// the poster dims a touch; a keyboard focus ring sits outside the frame.
 private struct PosterButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         PosterButton(configuration: configuration)
@@ -253,16 +241,23 @@ private struct PosterButtonStyle: ButtonStyle {
 private struct PosterButton: View {
     let configuration: ButtonStyleConfiguration
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isFocused) private var isFocused
     @State private var hovering = false
 
     var body: some View {
         configuration.label
+            .environment(\.pitHovered, hovering)
             .opacity(configuration.isPressed ? 0.88 : 1)
-            .offset(x: hovering && !reduceMotion ? -1 : 0, y: hovering && !reduceMotion ? -1 : 0)
+            .overlay {
+                if isFocused {
+                    RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous)
+                        .strokeBorder(LF.Palette.goInk, lineWidth: 3)
+                }
+            }
             .contentShape(Rectangle())
             .onHover { hovering = $0 }
-            .animation(reduceMotion ? nil : LF.Motion.hover, value: hovering)
             .animation(reduceMotion ? nil : LF.Motion.press, value: configuration.isPressed)
+            .focusEffectDisabled()
             #if os(macOS)
             .pointerStyle(.link)
             #else
@@ -273,17 +268,17 @@ private struct PosterButton: View {
 
 #Preview("Video facade, iPhone", traits: .fixedLayout(width: 393, height: 420)) {
     @Previewable @State var player: YouTubePlayer?
-    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", player: $player)
+    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", departmentSlug: "getting-started", player: $player)
         .padding(LF.Metrics.gutter)
         .frame(maxHeight: .infinity, alignment: .top)
-        .paperBackground()
+        .groundBackground()
 }
 
-#Preview("Video facade, iPad dark", traits: .fixedLayout(width: 760, height: 560)) {
+#Preview("Video facade, iPad dark, no still", traits: .fixedLayout(width: 760, height: 560)) {
     @Previewable @State var player: YouTubePlayer?
-    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", player: $player)
+    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", departmentSlug: "business-operations", player: $player)
         .padding(32)
         .frame(maxHeight: .infinity, alignment: .top)
-        .paperBackground()
+        .groundBackground()
         .environment(\.colorScheme, .dark)
 }

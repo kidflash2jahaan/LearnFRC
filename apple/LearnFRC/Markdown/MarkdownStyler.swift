@@ -1,145 +1,124 @@
 import SwiftUI
-import CoreText
-import Synchronization
-#if canImport(UIKit)
-import UIKit
-#endif
 
-// Turns parsed spans into finished `AttributedString`s, once per document.
-// Fonts are the notebook faces and scale with Dynamic Type through their
-// `relativeTo:` text styles; colours are the dynamic palette, so the cached
-// strings follow light and dark mode without being rebuilt.
-//
-// Emphasis is the one exception. Neither Bricolage Grotesque nor Space Mono
-// ships an italic, and SwiftUI won't synthesise one for a custom face, so an
-// emphasised run uses a sheared copy of the upright face (what a browser does
-// on the website). A sheared font has a fixed size, so it is built for the
-// reader's current Dynamic Type size (`MarkdownTypeScale`).
+// Turns parsed spans into finished `AttributedString`s, once per document and
+// prose size. Fonts are the Pit Lane faces (Funnel Display for prose headings,
+// Funnel Sans with its real italics for text, the system monospaced face for
+// code) and scale with Dynamic Type through their `relativeTo:` text styles;
+// colours are the dynamic palette, so the cached strings follow light, dark
+// and Increase Contrast without being rebuilt.
 
-/// Type sizes and colours for rendered Markdown, from `.nb-prose` in the site's CSS.
+/// Type sizes and colours for rendered Markdown, from `.prose` in the site's CSS.
 enum MarkdownStyle {
-    /// Running text (`.nb-prose`: 1.02rem). 17pt is the iOS body size.
-    static let bodySize: CGFloat = 17
-    static let calloutSize: CGFloat = 16.5
-    static let tableSize: CGFloat = 15.5
-    static let tableHeaderSize: CGFloat = 12
-    /// Prose h2 (clamp(1.5rem, ..., 2rem)) and h3 (clamp(1.15rem, ..., 1.45rem)).
-    static let h2Size: CGFloat = 25
-    static let h3Size: CGFloat = 19.5
-    static let h4Size: CGFloat = 17.5
-    /// Code listings (`pre code`: 0.84rem) and inline code (0.86em).
-    static let codeSize: CGFloat = 13.5
-    static let inlineCodeScale: CGFloat = 0.86
-    /// About 12 degrees, the slant browsers synthesise.
-    static let obliqueShear: CGFloat = 0.21
+    /// Running text (`--t-prose`): 17pt in a compact column, 18pt in a regular one.
+    static func bodySize(_ size: MarkdownProseSize) -> CGFloat {
+        size == .regular ? 18 : 17
+    }
 
-    static func size(for role: MarkdownInlineRole) -> CGFloat {
+    /// Quotes and callouts sit in a well at 0.94em.
+    static func wellSize(_ size: MarkdownProseSize) -> CGFloat {
+        size == .regular ? 17 : 16
+    }
+
+    static let tableSize: CGFloat = 15
+    static let tableHeaderSize: CGFloat = 13
+    /// Prose h2 (500 30px/1.15), h3 (500 21px/1.3) and h4 (600 18px/1.4).
+    static let h2Size: CGFloat = 30
+    static let h3Size: CGFloat = 21
+    static let h4Size: CGFloat = 18
+
+    /// Funnel's own line is 1.25em, so a line height of `factor` adds this much
+    /// space between lines (SwiftUI's `lineSpacing`).
+    static func leading(_ factor: CGFloat, size: CGFloat) -> CGFloat {
+        max(0, size * (factor - 1.25))
+    }
+
+    static func size(for role: MarkdownInlineRole, prose: MarkdownProseSize) -> CGFloat {
         switch role {
-        case .body, .quote: bodySize
-        case .callout: calloutSize
+        case .body: bodySize(prose)
+        case .quote, .callout: wellSize(prose)
         case .heading(let level): level <= 2 ? h2Size : (level == 3 ? h3Size : h4Size)
         case .tableHeader: tableHeaderSize
         case .tableCell: tableSize
         }
     }
 
-    static func textStyle(for role: MarkdownInlineRole) -> MarkdownTypeScale.Style {
+    static func textStyle(for role: MarkdownInlineRole) -> Font.TextStyle {
         switch role {
-        case .body, .quote: .body
-        case .callout: .callout
-        case .heading(let level): level <= 2 ? .title2 : (level == 3 ? .title3 : .headline)
-        case .tableHeader: .caption
+        case .body: .body
+        case .quote, .callout: .callout
+        case .heading(let level): level <= 2 ? .title : (level == 3 ? .title2 : .title3)
+        case .tableHeader: .footnote
         case .tableCell: .subheadline
         }
     }
 
     static func color(for role: MarkdownInlineRole) -> Color {
         switch role {
-        case .quote, .tableHeader: LF.Palette.graphite
+        case .tableHeader: LF.Palette.muted
         default: LF.Palette.ink
         }
     }
 
-    /// The face `font(for:traits:scale:)` uses, for building a sheared copy.
-    static func face(for role: MarkdownInlineRole, traits: MarkdownTraits) -> FontFace {
-        switch role {
-        case .heading(let level) where level <= 3:
-            let size = size(for: role)
-            return size >= 38 ? .displayLarge : (size >= 24 ? .displayMedium : .displaySmall)
-        case .heading:
-            return .bodyExtraBold
-        case .tableHeader:
-            return .monoBold
-        default:
-            return traits.contains(.bold) ? .bodyBold : .bodyRegular
-        }
-    }
-
-    static func font(for role: MarkdownInlineRole, traits: MarkdownTraits, scale: MarkdownTypeScale) -> Font {
-        let size = size(for: role)
+    /// `strong` is Funnel Sans 600, `em` its real italic, an author's link 500.
+    static func font(for role: MarkdownInlineRole, traits: MarkdownTraits, link: Bool, prose: MarkdownProseSize) -> Font {
+        let size = size(for: role, prose: prose)
         let style = textStyle(for: role)
-        if traits.contains(.italic) {
-            return oblique(face(for: role, traits: traits), size: size * scale.factor(style))
-        }
+        let italic = traits.contains(.italic)
         switch role {
         case .heading(let level) where level <= 3:
-            return LF.Fonts.display(size, relativeTo: style.fontStyle)
+            // Funnel Display has no italic: emphasis in a heading stays upright.
+            return LF.Fonts.display(size, relativeTo: style)
         case .heading:
-            return LF.Fonts.body(size, weight: .heavy, relativeTo: style.fontStyle)
+            return italic
+                ? LF.Fonts.italic(size, weight: .semibold, relativeTo: style)
+                : LF.Fonts.body(size, weight: .semibold, relativeTo: style)
         case .tableHeader:
-            return LF.Fonts.mono(size, weight: .bold, relativeTo: style.fontStyle)
+            return italic
+                ? LF.Fonts.italic(size, weight: .medium, relativeTo: style)
+                : LF.Fonts.body(size, weight: .medium, relativeTo: style)
         default:
-            return LF.Fonts.body(size, weight: traits.contains(.bold) ? .bold : .regular, relativeTo: style.fontStyle)
+            let weight: Font.Weight = traits.contains(.bold) ? .semibold : (link ? .medium : .regular)
+            return italic
+                ? LF.Fonts.italic(size, weight: weight, relativeTo: style)
+                : LF.Fonts.body(size, weight: weight, relativeTo: style)
         }
     }
 
+    /// Inline code: the system monospaced face at about 0.86em, on the text
+    /// style nearest that size so it scales with Dynamic Type.
     static func codeFont(for role: MarkdownInlineRole, traits: MarkdownTraits) -> Font {
-        let scale: CGFloat = role == .tableHeader ? 1 : inlineCodeScale
-        let size = (size(for: role) * scale).rounded(.toNearestOrEven)
+        let style: Font.TextStyle = switch role {
+        case .body: .subheadline
+        case .quote, .callout, .tableCell: .footnote
+        case .heading(let level): level <= 2 ? .title2 : (level == 3 ? .body : .subheadline)
+        case .tableHeader: .caption
+        }
+        let font = Font.system(style, design: .monospaced)
         let bold: Bool = switch role {
         case .heading, .tableHeader: true
         default: traits.contains(.bold)
         }
-        return LF.Fonts.mono(size, weight: bold ? .bold : .regular, relativeTo: textStyle(for: role).fontStyle)
+        return bold ? font.weight(.semibold) : font
     }
 
     static func tracking(for role: MarkdownInlineRole) -> CGFloat? {
         switch role {
-        case .heading(let level) where level <= 3: size(for: role) * -0.025
-        case .tableHeader: size(for: role) * 0.05
+        case .heading(let level) where level <= 2: h2Size * -0.02
+        case .heading(let level) where level == 3: h3Size * -0.01
         default: nil
         }
     }
 
-    private static let obliqueFonts = Mutex<[String: Font]>([:])
+    // MARK: Code listings
 
-    /// A sheared copy of a bundled face (or the system font if it didn't register).
-    static func oblique(_ face: FontFace, size: CGFloat) -> Font {
-        let key = "\(face.rawValue)@\(size)"
-        if let cached = obliqueFonts.withLock({ $0[key] }) { return cached }
-        let font = makeOblique(face, size: size)
-        obliqueFonts.withLock { $0[key] = font }
-        return font
-    }
+    /// A listing's text (`pre code`): the system monospaced face, 14 to 15pt.
+    static let listingFont = Font.system(.subheadline, design: .monospaced)
 
-    private static func makeOblique(_ face: FontFace, size: CGFloat) -> Font {
-        var shear = CGAffineTransform(a: 1, b: 0, c: obliqueShear, d: 1, tx: 0, ty: 0)
-        let font: CTFont
-        if FontRegistry.isAvailable(face) {
-            font = CTFontCreateWithName(face.postScriptName as CFString, size, &shear)
-        } else {
-            let system = CTFontCreateUIFontForLanguage(face.isMono ? .userFixedPitch : .system, size, nil)
-                ?? CTFontCreateWithName("Helvetica" as CFString, size, nil)
-            font = CTFontCreateCopyWithAttributes(system, size, &shear, nil)
-        }
-        return Font(font)
-    }
-
-    // Colours for code tokens (the site's `.hljs-*` rules).
+    /// Colours for code tokens (the site's `.hljs-*` rules).
     static func codeColor(_ kind: CodeHighlighter.TokenKind) -> Color {
         switch kind {
-        case .keyword, .literal, .string: LF.Palette.blue
-        case .comment, .punctuation: LF.Palette.graphite
+        case .keyword, .literal, .string: LF.Palette.goInk
+        case .comment, .punctuation: LF.Palette.muted
         default: LF.Palette.ink
         }
     }
@@ -152,105 +131,46 @@ enum MarkdownStyle {
     }
 }
 
-/// How far Dynamic Type has scaled each text style the renderer uses. Only the
-/// sheared (emphasis) fonts need it; everything else scales by itself.
-struct MarkdownTypeScale: Hashable, Sendable {
-    enum Style: Hashable, Sendable, CaseIterable {
-        case body, callout, subheadline, title2, title3, headline, caption
-
-        var fontStyle: Font.TextStyle {
-            switch self {
-            case .body: .body
-            case .callout: .callout
-            case .subheadline: .subheadline
-            case .title2: .title2
-            case .title3: .title3
-            case .headline: .headline
-            case .caption: .caption
-            }
-        }
-
-        #if canImport(UIKit)
-        var uiStyle: UIFont.TextStyle {
-            switch self {
-            case .body: .body
-            case .callout: .callout
-            case .subheadline: .subheadline
-            case .title2: .title2
-            case .title3: .title3
-            case .headline: .headline
-            case .caption: .caption1
-            }
-        }
-        #endif
-    }
-
-    private var factors: [Style: CGFloat] = [:]
-
-    /// The default text size (and the Mac, which has no Dynamic Type).
-    static let standard = MarkdownTypeScale()
-
-    func factor(_ style: Style) -> CGFloat { factors[style] ?? 1 }
-
-    static func current(_ size: DynamicTypeSize) -> MarkdownTypeScale {
-        #if canImport(UIKit)
-        guard size != .large else { return .standard }
-        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
-        var scale = MarkdownTypeScale()
-        for style in Style.allCases {
-            scale.factors[style] = UIFontMetrics(forTextStyle: style.uiStyle).scaledValue(for: 100, compatibleWith: traits) / 100
-        }
-        return scale
-        #else
-        return .standard
-        #endif
-    }
-}
-
 enum MarkdownStyler {
     /// Space added after the character before inline code and after its last
     /// character, so the chip drawn behind it has room on both sides.
     static let chipKern: CGFloat = 3.5
 
-    /// Styles every inline container and code block. Returns whether any run
-    /// used a sheared font (and so depends on `scale`).
-    @discardableResult
-    static func style(_ blocks: inout [MarkdownBlock], scale: MarkdownTypeScale) -> Bool {
-        var usedScale = false
+    /// Styles every inline container and code block for one prose size.
+    static func style(_ blocks: inout [MarkdownBlock], size: MarkdownProseSize) {
         for index in blocks.indices {
-            style(&blocks[index], scale: scale, usedScale: &usedScale)
+            style(&blocks[index], size: size)
         }
-        return usedScale
     }
 
-    private static func style(_ block: inout MarkdownBlock, scale: MarkdownTypeScale, usedScale: inout Bool) {
+    private static func style(_ block: inout MarkdownBlock, size: MarkdownProseSize) {
         switch block.kind {
         case .heading(let level, var content, let anchor):
-            style(&content, scale: scale, usedScale: &usedScale)
+            style(&content, size: size)
             block.kind = .heading(level: level, content: content, anchor: anchor)
         case .paragraph(var content):
-            style(&content, scale: scale, usedScale: &usedScale)
+            style(&content, size: size)
             block.kind = .paragraph(content)
         case .list(var list):
             for item in list.items.indices {
                 for index in list.items[item].blocks.indices {
-                    style(&list.items[item].blocks[index], scale: scale, usedScale: &usedScale)
+                    style(&list.items[item].blocks[index], size: size)
                 }
             }
             block.kind = .list(list)
         case .quote(var blocks):
-            for index in blocks.indices { style(&blocks[index], scale: scale, usedScale: &usedScale) }
+            for index in blocks.indices { style(&blocks[index], size: size) }
             block.kind = .quote(blocks)
         case .callout(let label, var blocks):
-            for index in blocks.indices { style(&blocks[index], scale: scale, usedScale: &usedScale) }
+            for index in blocks.indices { style(&blocks[index], size: size) }
             block.kind = .callout(label: label, blocks: blocks)
         case .code(var code):
-            code.attributed = highlighted(code, scale: scale, usedScale: &usedScale)
+            code.attributed = highlighted(code)
             block.kind = .code(code)
         case .table(var table):
-            for column in table.header.indices { style(&table.header[column], scale: scale, usedScale: &usedScale) }
+            for column in table.header.indices { style(&table.header[column], size: size) }
             for row in table.rows.indices {
-                for column in table.rows[row].indices { style(&table.rows[row][column], scale: scale, usedScale: &usedScale) }
+                for column in table.rows[row].indices { style(&table.rows[row][column], size: size) }
             }
             block.kind = .table(table)
         case .image, .rule:
@@ -260,7 +180,7 @@ enum MarkdownStyler {
 
     // MARK: Inline
 
-    static func style(_ inline: inout MarkdownInline, scale: MarkdownTypeScale, usedScale: inout Bool) {
+    static func style(_ inline: inout MarkdownInline, size: MarkdownProseSize) {
         let role = inline.role
 
         // 1. Runs of text with their attributes. Attribute containers are built once
@@ -276,17 +196,16 @@ enum MarkdownStyler {
         var runs: [Run] = []
         var cache: [Int: AttributeContainer] = [:]
 
-        func base(code: Bool, traits: MarkdownTraits, image: Bool) -> AttributeContainer {
-            let key = Int(traits.rawValue) | (code ? 1 << 8 : 0) | (image ? 1 << 9 : 0)
+        func base(code: Bool, traits: MarkdownTraits, image: Bool, link: Bool) -> AttributeContainer {
+            let key = Int(traits.rawValue) | (code ? 1 << 8 : 0) | (image ? 1 << 9 : 0) | (link ? 1 << 10 : 0)
             if let cached = cache[key] { return cached }
             var container = AttributeContainer()
             if code {
                 container.font = MarkdownStyle.codeFont(for: role, traits: traits)
             } else {
-                container.font = MarkdownStyle.font(for: role, traits: traits, scale: scale)
-                if traits.contains(.italic) { usedScale = true }
+                container.font = MarkdownStyle.font(for: role, traits: traits, link: link, prose: size)
             }
-            container.foregroundColor = image ? LF.Palette.graphite : MarkdownStyle.color(for: role)
+            container.foregroundColor = image ? LF.Palette.muted : MarkdownStyle.color(for: role)
             if let tracking = MarkdownStyle.tracking(for: role), !code {
                 container.tracking = tracking
             }
@@ -312,19 +231,22 @@ enum MarkdownStyler {
             let isCode = span.kind == .code
             var isImage = false
             if case .image = span.kind { isImage = true }
-            var attributes = base(code: isCode, traits: span.traits, image: isImage)
+            let glossaryURL = span.glossarySlug.flatMap { MarkdownLinks.glossaryURL(slug: $0) }
+            let linkURL = glossaryURL == nil ? (span.link ?? imageDestination(span)).flatMap(url(from:)) : nil
+            var attributes = base(code: isCode, traits: span.traits, image: isImage, link: linkURL != nil && !isCode)
             var mark: MarkdownSegmentMark = isCode ? .code : .none
 
-            if let slug = span.glossarySlug, let url = MarkdownLinks.glossaryURL(slug: slug) {
-                // Quieter than an author's link: ink with a dotted blue underline.
-                attributes.link = url
+            if let slug = span.glossarySlug, let glossaryURL {
+                // Quieter than an author's link: ink with a dotted green underline.
+                attributes.link = glossaryURL
                 attributes.foregroundColor = LF.Palette.ink
-                attributes.underlineStyle = Text.LineStyle(pattern: .dot, color: LF.Palette.blue.opacity(0.7))
+                attributes.underlineStyle = Text.LineStyle(pattern: .dot, color: LF.Palette.goInk.opacity(0.7))
                 mark = .glossary(slug)
-            } else if let destination = span.link ?? imageDestination(span), let url = url(from: destination) {
-                attributes.link = url
-                attributes.foregroundColor = LF.Palette.blue
-                attributes.underlineStyle = Text.LineStyle(pattern: .solid, color: LF.Palette.blue.opacity(0.45))
+            } else if let linkURL {
+                // The site's prose link: goInk at 500, a 1pt underline at 32%.
+                attributes.link = linkURL
+                attributes.foregroundColor = LF.Palette.goInk
+                attributes.underlineStyle = Text.LineStyle(pattern: .solid, color: LF.Palette.goInk.opacity(0.32))
             }
 
             let text = display(span)
@@ -388,26 +310,21 @@ enum MarkdownStyler {
 
     // MARK: Code
 
-    /// A highlighted listing. Comments are graphite and slanted, like the site's.
-    static func highlighted(_ code: MarkdownCode, scale: MarkdownTypeScale, usedScale: inout Bool) -> AttributedString {
+    /// A highlighted listing. Comments are muted and italic, like the site's.
+    static func highlighted(_ code: MarkdownCode) -> AttributedString {
         let language = CodeHighlighter.Language(info: code.language)
         var regular = AttributeContainer()
-        regular.font = LF.Fonts.mono(MarkdownStyle.codeSize, relativeTo: .callout)
+        regular.font = MarkdownStyle.listingFont
         var bold = AttributeContainer()
-        bold.font = LF.Fonts.mono(MarkdownStyle.codeSize, weight: .bold, relativeTo: .callout)
-        var comment: AttributeContainer?
+        bold.font = MarkdownStyle.listingFont.weight(.semibold)
+        var comment = AttributeContainer()
+        comment.font = MarkdownStyle.listingFont.italic()
 
         var out = AttributedString()
         for token in CodeHighlighter.tokens(code.code, language: language) {
             var attributes: AttributeContainer
             if token.kind == .comment {
-                if comment == nil {
-                    var container = AttributeContainer()
-                    container.font = MarkdownStyle.oblique(.monoRegular, size: MarkdownStyle.codeSize * scale.factor(.callout))
-                    comment = container
-                    usedScale = true
-                }
-                attributes = comment ?? regular
+                attributes = comment
             } else {
                 attributes = MarkdownStyle.codeIsBold(token.kind) ? bold : regular
             }

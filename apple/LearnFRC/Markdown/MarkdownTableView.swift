@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A GFM table as the site draws it (`.nb-prose table`): Space Mono header over a
-/// 2pt ink rule, dashed hairlines between rows, tabular figures. Columns are
+/// A GFM table as the site draws it (`.prose table`): 15pt tabular figures, a 13pt muted
+/// head over a 1pt `lineStrong` rule, a 1pt `line` rule under every row. Columns are
 /// sized like a browser's auto table layout: when everything fits on one line
 /// the columns share the full width; when it doesn't, long columns wrap; and
 /// only when even that can't fit does the table scroll sideways.
@@ -18,7 +18,7 @@ struct MarkdownTableView: View {
     @ScaledMetric(relativeTo: .subheadline) private var minColumnWidth: CGFloat = 116
     @ScaledMetric(relativeTo: .subheadline) private var scrollingColumnWidth: CGFloat = 176
     @ScaledMetric(relativeTo: .subheadline) private var cellPadding: CGFloat = 10
-    @ScaledMetric(relativeTo: .subheadline) private var columnGap: CGFloat = 13
+    @ScaledMetric(relativeTo: .subheadline) private var columnGap: CGFloat = 16
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -62,18 +62,14 @@ struct MarkdownTableView: View {
         let alignment = table.alignments.indices.contains(column) ? table.alignments[column] : .leading
         let isLast = column == table.columnCount - 1
         return MarkdownInlineText(content: cell, context: context)
-            .lineSpacing(header ? 1 : 3)
+            .lineSpacing(header ? 1 : MarkdownStyle.leading(1.5, size: MarkdownStyle.tableSize))
             .monospacedDigit()
             .multilineTextAlignment(alignment.text)
             .padding(.vertical, cellPadding)
             .padding(.trailing, isLast ? 0 : columnGap)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: alignment.horizontal, vertical: .top))
             .overlay(alignment: .bottom) {
-                if header {
-                    InkRule()
-                } else {
-                    DashedRule()
-                }
+                Rule(color: header ? LF.Palette.lineStrong : LF.Palette.line)
             }
     }
 

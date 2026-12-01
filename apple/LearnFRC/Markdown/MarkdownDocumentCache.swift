@@ -1,15 +1,17 @@
 import Foundation
 import Synchronization
 
-/// Parsed documents, keyed by content and glossary, so each lesson or article
-/// is parsed once. A lesson takes about 2 ms to prepare (10 ms for the longest
-/// article); after that, showing it again is a dictionary lookup.
+/// Parsed documents, keyed by content, glossary and prose size, so each lesson
+/// or article is parsed once per column size. A lesson takes about 2 ms to
+/// prepare (10 ms for the longest article); after that, showing it again is a
+/// dictionary lookup.
 final class MarkdownDocumentCache: Sendable {
     static let shared = MarkdownDocumentCache()
 
     private struct Key: Hashable, Sendable {
         let markdown: String
         let glossary: Int
+        let size: MarkdownProseSize
     }
 
     private struct State: Sendable {
@@ -22,16 +24,16 @@ final class MarkdownDocumentCache: Sendable {
     private let capacity = 64
     private let state = Mutex(State())
 
-    /// The prepared document, parsing it now if it isn't cached yet (or was
-    /// styled for another Dynamic Type size and has emphasis that depends on it).
-    func document(for markdown: String, glossary: [GlossaryLinkEntry], scale: MarkdownTypeScale = .standard) -> MarkdownDocument {
+    /// The prepared document, parsing it now if it isn't cached yet for this
+    /// prose size.
+    func document(for markdown: String, glossary: [GlossaryLinkEntry], size: MarkdownProseSize = .compact) -> MarkdownDocument {
         let signature = Self.signature(of: glossary)
-        let key = Key(markdown: markdown, glossary: signature)
-        if let cached = state.withLock({ $0.documents[key] }), cached.fits(scale) {
+        let key = Key(markdown: markdown, glossary: signature, size: size)
+        if let cached = state.withLock({ $0.documents[key] }) {
             return cached
         }
         let table = self.table(for: glossary, signature: signature)
-        let document = MarkdownParser.document(from: markdown, glossary: table, scale: scale)
+        let document = MarkdownParser.document(from: markdown, glossary: table, size: size)
         state.withLock { state in
             if state.documents[key] == nil {
                 state.order.append(key)
@@ -46,9 +48,9 @@ final class MarkdownDocumentCache: Sendable {
     }
 
     /// True when this document is ready to show without parsing.
-    func contains(_ markdown: String, glossary: [GlossaryLinkEntry], scale: MarkdownTypeScale = .standard) -> Bool {
-        let key = Key(markdown: markdown, glossary: Self.signature(of: glossary))
-        return state.withLock { $0.documents[key]?.fits(scale) ?? false }
+    func contains(_ markdown: String, glossary: [GlossaryLinkEntry], size: MarkdownProseSize = .compact) -> Bool {
+        let key = Key(markdown: markdown, glossary: Self.signature(of: glossary), size: size)
+        return state.withLock { $0.documents[key] != nil }
     }
 
     func removeAll() {
