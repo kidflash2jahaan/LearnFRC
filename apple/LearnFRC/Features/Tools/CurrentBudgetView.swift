@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Current Budget & Brownout (learnfrc.com/tools/frc-current-budget). The robot's one
-/// question, does it keep running when everything moves at once, is stamped on the blue band;
-/// under it the pack on one tag, the load list as a stack of index cards, and every motor
-/// checked against its own breaker. Status is carried by sentences, never by a hue.
+/// Current budget and brownout (learnfrc.com/tools/frc-current-budget). The robot's one
+/// question, does it keep running when everything moves at once, is the verdict beside the
+/// pack (above it on a narrow column); under them the load list as a stack of cards, and every
+/// motor checked against its own breaker. Status is carried by sentences, never by a hue.
 struct CurrentBudgetView: View {
     @State private var inputs = CurrentBudgetMath.Inputs()
     @State private var nextID = 1000
@@ -33,46 +33,53 @@ struct CurrentBudgetView: View {
         return nextID
     }
 
+    private func addMechanism() {
+        let mechanismID = makeID()
+        inputs.mechanisms.append(Math.newMechanism(id: mechanismID, motorID: makeID(), existing: inputs.mechanisms.count))
+    }
+
     var body: some View {
         let r = Math.compute(inputs)
         let stamps = Math.stamps(r)
         let verdict = ToolVerdict(kicker: Math.kicker(r), line: Math.verdictLine(r),
-                                  message: Math.verdictBody(r), figures: stamps)
+                                  message: Math.verdictBody(r), figures: stamps, unit: "A")
         ToolPage(tool: tool, focus: $focus, order: order, readout: [
             ToolReadout(value: stamps[0].value, unit: "A drawn at once"),
             ToolReadout(value: stamps[1].value, unit: r.offScale ? "under the blackout floor" : "V at the board"),
             ToolReadout(value: stamps[2].value, unit: "A \(r.headroomA >= 0 ? "under" : "over") the main"),
         ], keypadSummary: "\(stamps[0].value) A · \(r.offScale ? "dark" : stamps[1].value + " V")", verdict: verdict) { layout in
             VStack(alignment: .leading, spacing: 0) {
-                ToolHeader(slug: tool.slug, before: "Can it all run at once, or does the robot ", mark: "go dark", after: "?",
+                ToolHeader(title: "Can it all run at once, or does the robot go dark?",
                            lede: "List every motor, set the smart-current limits you actually configured, and see the total against the 120 A main breaker and the roboRIO brownout line before a match finds it for you.",
                            note: "Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and brownout figures come from WPILib. Bus-voltage sag is a first-order estimate, not a promise.",
-                           pen: "the breaker doesn’t care what you meant", layout: layout)
+                           layout: layout)
                 scenarios
-                    .padding(.top, 28)
+                    .padding(.top, 32)
             }
             .learnColumn(layout)
             .padding(.top, 20)
 
-            ToolVerdictSlab(verdict, layout: layout)
-
-            pack(r, layout: layout)
-                .learnColumn(layout)
-                .padding(.top, 44)
+            ToolInputsAndResult(layout: layout) {
+                pack(r, layout: layout.toolInputs)
+            } result: {
+                ToolVerdictFrame(verdict, layout: layout)
+            }
+            .learnColumn(layout)
+            .padding(.top, 40)
 
             loadList(r, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
+                .padding(.top, 56)
 
             check(r, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
+                .padding(.top, 56)
 
-            ToolBackOfSheet(title: "Every constant, and where it stops being true.", columns: Self.notes, layout: layout) {
+            ToolBackOfSheet(title: "Every constant, and where it stops being true", columns: Self.notes, layout: layout) {
                 motorLibrary(layout: layout)
             }
             .learnColumn(layout)
-            .padding(.top, 52)
+            .padding(.top, 56)
         }
     }
 
@@ -80,26 +87,24 @@ struct CurrentBudgetView: View {
 
     private var scenarios: some View {
         VStack(alignment: .leading, spacing: 0) {
-            DashedRule()
-            SlugText("start from a scenario")
-                .padding(.top, 16)
+            FieldLabel("Start from a scenario")
             ToolFlowLayout(spacing: 12, lineSpacing: 12) {
                 Button("Typical drive") {
                     inputs.mechanisms = Math.typicalDrive()
                     focus = nil
                 }
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
                 Button("Full send, everything stalled") {
                     var id = nextID
                     inputs.mechanisms = Math.fullSend { id += 1; return id }
                     nextID = id
                     focus = nil
                 }
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
             }
             .padding(.top, 10)
             Text("Typical drive is a four-Kraken drivetrain at a 40 A limit with the intake and elevator idle. Full send runs the same robot with every motor stalled at once, which is what a pin against the wall looks like electrically.")
-                .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
                 .learnMeasure(70)
                 .padding(.top, 12)
@@ -109,45 +114,42 @@ struct CurrentBudgetView: View {
     // MARK: The pack
 
     private func pack(_ r: CurrentBudgetMath.Result, layout: LearnLayout) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: "the pack / four numbers set the lines", title: "Describe the battery and the roboRIO you actually have.")
-            NotebookCard(tape: true) {
-                VStack(alignment: .leading, spacing: 20) {
-                    ToolFieldGrid(layout: layout) {
-                        ToolMenuPicker(label: "roboRIO version", options: Math.RoboRIO.allCases.map { (value: $0, title: $0.title) },
-                                       selection: $inputs.rorio,
-                                       hint: "Sets the brownout line. The 1.0 is fixed at 6.3 V, the 2.0 defaults to 6.75 V.")
-                        if inputs.rorio == .v1 {
-                            ToolNumberField(label: "Brownout threshold (V)", text: .constant(JS.string(Math.roboRIO1BrownoutV)),
-                                            field: "brownout-fixed", focus: $focus, hint: "Fixed in hardware on the roboRIO 1.0.")
-                                .disabled(true)
-                        } else {
-                            ToolNumberField(label: "Brownout threshold (V)", text: $inputs.brownout2, field: "brownout", focus: $focus,
-                                            hint: "Software-settable on the 2.0 with setBrownoutVoltage().", next: next(after: "brownout"))
-                        }
-                        ToolNumberField(label: "Battery resting voltage Voc (V)", text: $inputs.vOc, field: "voc", focus: $focus,
-                                        hint: "12.5 V is a conservative default. A healthy match pack reads about 12.7 to 13.5 V open circuit.",
-                                        next: next(after: "voc"))
-                        resistanceSlider
+        PitFrame(title: "The pack and the roboRIO", note: "Four numbers set the lines") {
+            VStack(alignment: .leading, spacing: 20) {
+                ToolFieldGrid(layout: layout) {
+                    ToolMenuPicker(label: "roboRIO version", options: Math.RoboRIO.allCases.map { (value: $0, title: $0.title) },
+                                   selection: $inputs.rorio,
+                                   hint: "Sets the brownout line. The 1.0 is fixed at 6.3 V, the 2.0 defaults to 6.75 V.")
+                    if inputs.rorio == .v1 {
+                        ToolNumberField(label: "Brownout threshold (V)", text: .constant(JS.string(Math.roboRIO1BrownoutV)),
+                                        field: "brownout-fixed", focus: $focus, hint: "Fixed in hardware on the roboRIO 1.0.")
+                            .disabled(true)
+                    } else {
+                        ToolNumberField(label: "Brownout threshold (V)", text: $inputs.brownout2, field: "brownout", focus: $focus,
+                                        hint: "Software-settable on the 2.0 with setBrownoutVoltage().", next: next(after: "brownout"))
                     }
-                    DashedRule()
-                    ToolTerms(rows: Math.packLines(r, rorio: inputs.rorio, rInt: inputs.rInt))
+                    ToolNumberField(label: "Battery resting voltage Voc (V)", text: $inputs.vOc, field: "voc", focus: $focus,
+                                    hint: "12.5 V is a conservative default. A healthy match pack reads about 12.7 to 13.5 V open circuit.",
+                                    next: next(after: "voc"))
+                    resistanceSlider
                 }
+                ToolTerms(rows: Math.packLines(r, rorio: inputs.rorio, rInt: inputs.rInt).map { (term: ToolCopy.sentence($0.term), value: $0.value) })
             }
-            .padding(.top, 22)
         }
     }
 
     private var resistanceSlider: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
-            FieldLabel("Internal resistance Rint (Ω)")
+        VStack(alignment: .leading, spacing: 6) {
+            FieldLabel("Internal resistance Rint (Ω)")
                 .accessibilityHidden(true)
             HStack(spacing: 12) {
                 Slider(value: $inputs.rInt, in: Math.rintMinOhm...Math.rintMaxOhm, step: 0.001)
-                    .tint(LF.Palette.blue)
+                    .tint(LF.Palette.go)
                     .accessibilityLabel("Internal resistance")
                     .accessibilityValue("\(JS.toFixed(inputs.rInt, 3)) ohms")
-                SlugText(JS.toFixed(inputs.rInt, 3), color: LF.Palette.ink, weight: .bold)
+                Text(JS.toFixed(inputs.rInt, 3))
+                    .font(LF.Fonts.display(17, relativeTo: .body).monospacedDigit())
+                    .foregroundStyle(LF.Palette.ink)
                     .fixedSize()
                     .accessibilityHidden(true)
             }
@@ -160,23 +162,14 @@ struct CurrentBudgetView: View {
 
     private func loadList(_ r: CurrentBudgetMath.Result, layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            let head = LearnSectionHeader(kicker: "the load list / one line per motor", title: "Every motor, and whether it is moving right now.",
-                                          sub: "Only mechanisms marked running are counted in the simultaneous total. Untick the ones that never move at the same time, because a budget that assumes everything stalls at once is a budget nobody can build to.")
-            let add = Button("Add a mechanism") {
-                let mechanismID = makeID()
-                inputs.mechanisms.append(Math.newMechanism(id: mechanismID, motorID: makeID(), existing: inputs.mechanisms.count))
-            }
-            .buttonStyle(.inkGhostSmall)
-            if layout.isRegular {
-                HStack(alignment: .bottom, spacing: 28) {
-                    head.frame(maxWidth: .infinity, alignment: .leading)
-                    add
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    head
-                    add
-                }
+            let head = ToolSectionHead(title: "Every motor, and whether it is moving right now",
+                                       lead: "Only mechanisms marked running are counted in the simultaneous total. Untick the ones that never move at the same time, because a budget that assumes everything stalls at once is a budget nobody can build to.",
+                                       layout: layout)
+            let add = Button("Add a mechanism") { addMechanism() }
+                .buttonStyle(.lineSmall)
+            VStack(alignment: .leading, spacing: 20) {
+                head
+                add
             }
 
             VStack(spacing: 24) {
@@ -184,11 +177,12 @@ struct CurrentBudgetView: View {
                     mechanismCard(mechanism, index: index, check: r.perMech.first { $0.mechanism.id == mechanism.id }, layout: layout)
                 }
                 if inputs.mechanisms.isEmpty {
-                    ToolNote(kicker: "nothing to budget",
-                             text: "The list is empty. Add a mechanism, or load one of the two scenarios at the top of the page.")
+                    PitEmptyState(title: "Nothing to budget",
+                                  message: "The list is empty. Add a mechanism, or load one of the two scenarios at the top of the page.",
+                                  actionTitle: "Add a mechanism") { addMechanism() }
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, 28)
         }
     }
 
@@ -205,23 +199,21 @@ struct CurrentBudgetView: View {
     private func mechanismCard(_ mechanism: CurrentBudgetMath.Mechanism, index: Int, check: CurrentBudgetMath.MechanismCheck?,
                                layout: LearnLayout) -> some View {
         if let binding = mechanismBinding(mechanism.id) {
-            NotebookCard(tape: index == 0) {
+            PitCard {
                 VStack(alignment: .leading, spacing: 16) {
-                    let nameField = VStack(alignment: .leading, spacing: 6.4) {
+                    let nameField = VStack(alignment: .leading, spacing: 6) {
                         FieldLabel("Mechanism")
                             .accessibilityHidden(true)
                         TextField("Mechanism", text: binding.name, prompt: Text(verbatim: ""))
                             .focused($focus, equals: "name-\(mechanism.id)")
-                            .inkField(focused: focus == "name-\(mechanism.id)")
+                            .pitField(focused: focus == "name-\(mechanism.id)")
                             .submitLabel(.next)
                             .onSubmit(next(after: "name-\(mechanism.id)"))
                     }
                     let running = Toggle(isOn: binding.running) {
                         Text("Running now")
-                            .font(LF.Fonts.body(16, weight: .semibold))
-                            .foregroundStyle(LF.Palette.ink)
                     }
-                    .toggleStyle(ToolCheckboxStyle())
+                    .toggleStyle(.pitCheckbox)
                     let remove = ToolRemoveButton(label: "Remove \(mechanism.name)") {
                         inputs.mechanisms.removeAll { $0.id == mechanism.id }
                     }
@@ -240,15 +232,17 @@ struct CurrentBudgetView: View {
                     }
 
                     VStack(spacing: 0) {
-                        InkRule()
+                        Rule()
                         ForEach(mechanism.motors) { motor in
                             motorRow(motor, mechanism: binding, layout: layout)
+                            Rule()
                         }
                         if mechanism.motors.isEmpty {
-                            SlugText("nothing on this mechanism yet")
+                            Text("No motors on this mechanism yet.")
+                                .lfText(.small)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(.vertical, 16)
-                                .overlay(alignment: .bottom) { DashedRule() }
+                            Rule()
                         }
                     }
 
@@ -256,7 +250,7 @@ struct CurrentBudgetView: View {
                         Button("Add a motor") {
                             binding.wrappedValue.motors.append(Math.newMotor(id: makeID()))
                         }
-                        .buttonStyle(.inkGhostSmall)
+                        .buttonStyle(.lineSmall)
                         CountText(ToolFormat.fixed(check?.current ?? 0, 0),
                                   unit: Math.mechanismTotalCaption(running: mechanism.running))
                     }
@@ -282,11 +276,14 @@ struct CurrentBudgetView: View {
                 ToolNumberField(label: "Amps", text: binding.limit, field: "amps-\(motor.id)", focus: $focus,
                                 next: next(after: "amps-\(motor.id)"))
             } else {
-                VStack(alignment: .leading, spacing: 6.4) {
+                VStack(alignment: .leading, spacing: 6) {
                     FieldLabel("Amps")
                         .accessibilityHidden(true)
-                    SlugText(Math.fixedDraw(motor), color: LF.Palette.ink, weight: .bold)
-                        .frame(minHeight: LF.Metrics.tap, alignment: .leading)
+                    Text(Math.fixedDraw(motor))
+                        .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                        .monospacedDigit()
+                        .foregroundStyle(LF.Palette.ink)
+                        .frame(minHeight: 48, alignment: .leading)
                         .accessibilityLabel("Amps: \(Math.fixedDraw(motor))")
                 }
             }
@@ -341,165 +338,165 @@ struct CurrentBudgetView: View {
             }
         }
         .padding(.vertical, 14)
-        .overlay(alignment: .bottom) { DashedRule() }
     }
 
     // MARK: The check
 
     private func check(_ r: CurrentBudgetMath.Result, layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            let head = LearnSectionHeader(kicker: "the check / one breaker, one controller", title: "Every motor measured against its own breaker.",
-                                          sub: "A four-motor drivetrain is four separate 40 A breakers, not one 160 A one. Read the headroom column per motor, then read the total against the main.")
+            let head = ToolSectionHead(title: "Every motor measured against its own breaker",
+                                       lead: "A four-motor drivetrain is four separate 40 A breakers, not one 160 A one. Read the headroom column per motor, then read the total against the main.",
+                                       layout: layout)
             let total = CountText(ToolFormat.fixed(r.iTotal, 0), unit: "A against the 120 A main")
-            if layout.isRegular {
-                HStack(alignment: .bottom, spacing: 28) {
-                    head.frame(maxWidth: .infinity, alignment: .leading)
-                    total
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    head
-                    total
-                }
+            VStack(alignment: .leading, spacing: 20) {
+                head
+                total
             }
 
             VStack(spacing: 0) {
                 if layout.isRegular {
-                    HStack(spacing: 10) {
-                        ForEach(["mechanism", "motor", "drawing", "amps", "breaker", "headroom", "verdict"], id: \.self) { title in
-                            SlugText(title).frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Color.clear.frame(width: 12, height: 1)
+                        ForEach(["Mechanism", "Motor", "Drawing", "Amps", "Breaker", "Headroom", "Verdict"], id: \.self) { title in
+                            LabelText(title)
+                                .frame(maxWidth: .infinity, alignment: ["Amps", "Breaker"].contains(title) ? .trailing : .leading)
                         }
                     }
                     .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
+                    .padding(.bottom, 10)
                     .accessibilityHidden(true)
+                    Rule(color: LF.Palette.lineStrong)
+                } else {
+                    Rule()
                 }
-                InkRule()
                 ForEach(r.rows) { row in
                     checkRow(row, layout: layout)
+                    Rule()
                 }
                 if r.rows.isEmpty {
-                    SlugText("no motors in the load list yet")
+                    Text("No motors in the load list yet.")
+                        .lfText(.small)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 14)
-                        .overlay(alignment: .bottom) { DashedRule() }
+                    Rule()
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, 28)
 
             Group {
                 if r.callouts.isEmpty {
-                    ToolNote(kicker: "nothing flagged",
-                             text: "No motor is over its own breaker and the total sits under the main with voltage to spare. That is the budget working, not a promise about a worn battery on the third match of the day.")
+                    ToolNote(kicker: "Nothing flagged",
+                             text: "No motor is over its own breaker and the total sits under the main with voltage to spare. That is the budget working, not a promise about a worn battery on the third match of the day.",
+                             led: .on)
                 } else {
-                    NoteCallout {
-                        SlugText("what goes wrong first", color: LF.Palette.ink)
-                        VStack(alignment: .leading, spacing: 8) {
-                            ForEach(r.callouts.indices, id: \.self) { index in
-                                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                    Text(verbatim: "–")
-                                        .font(LF.Fonts.mono(13))
-                                        .foregroundStyle(LF.Palette.blue)
-                                        .accessibilityHidden(true)
-                                    Text(r.callouts[index])
-                                        .lfProse(15.5, lineHeight: 1.5)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                        }
-                        .padding(.top, 4)
+                    PitWell(led: .stop) {
+                        Text("What goes wrong first")
+                            .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .callout))
+                            .foregroundStyle(LF.Palette.ink)
+                        ToolBullets(items: r.callouts, color: LF.Palette.ink, dot: LF.Palette.ink)
+                            .padding(.top, 4)
                     }
                     .learnMeasure(68)
                 }
             }
-            .padding(.top, 26)
+            .padding(.top, 28)
         }
     }
 
     private func checkRow(_ row: CurrentBudgetMath.Row, layout: LearnLayout) -> some View {
         let flagged = row.status != .ok
-        let weight: Font.Weight = flagged ? .bold : .regular
+        let weight: Font.Weight = flagged ? .semibold : .regular
         let mech = row.mechName + (row.running ? "" : " (idle)")
         let amps = "\(ToolFormat.fixed(row.current, 0)) A"
-        return Group {
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            LED(true, tone: .stop)
+                .opacity(flagged ? 1 : 0)
+                .frame(width: 12)
+                .alignmentGuide(.firstTextBaseline) { d in d[.bottom] }
             if layout.isRegular {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Text(mech)
-                        .font(LF.Fonts.body(14.5, weight: flagged ? .bold : .medium))
-                        .foregroundStyle(LF.Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(row.motorName, color: LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(row.mode.word, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(amps, color: LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText("\(row.branch) A", color: LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(row.headroom, color: LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(row.verdict, color: LF.Palette.ink, weight: weight)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                Text(mech)
+                    .font(LF.Fonts.body(15, weight: flagged ? .semibold : .medium, relativeTo: .subheadline))
+                    .foregroundStyle(LF.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                tableCell(row.motorName, LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
+                tableCell(ToolCopy.sentence(row.mode.word), LF.Palette.muted, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
+                tableCell(amps, LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .trailing)
+                tableCell("\(row.branch) A", LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .trailing)
+                tableCell(ToolCopy.sentence(row.headroom), LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
+                tableCell(ToolCopy.sentence(row.verdict), LF.Palette.ink, weight: weight).frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     ToolFlowLayout(spacing: 12, lineSpacing: 2) {
                         Text(mech)
-                            .font(LF.Fonts.body(15, weight: flagged ? .bold : .semibold))
+                            .font(LF.Fonts.body(15, weight: flagged ? .semibold : .medium, relativeTo: .subheadline))
                             .foregroundStyle(LF.Palette.ink)
-                        SlugText(row.verdict, color: LF.Palette.ink, weight: weight)
+                        tableCell(ToolCopy.sentence(row.verdict), LF.Palette.ink, weight: weight)
                     }
                     ToolFlowLayout(spacing: 14, lineSpacing: 4) {
-                        SlugText(row.motorName, color: LF.Palette.ink)
-                        SlugText(row.mode.word)
-                        SlugText("\(amps) of \(row.branch) A", color: LF.Palette.ink, weight: weight)
-                        SlugText(row.headroom, weight: weight)
+                        LabelText(row.motorName, color: LF.Palette.ink)
+                        LabelText(ToolCopy.sentence(row.mode.word))
+                        LabelText("\(amps) of \(row.branch) A", color: LF.Palette.ink)
+                        LabelText(ToolCopy.sentence(row.headroom))
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.vertical, 11)
+        .padding(.vertical, 12)
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(flagged ? LF.Palette.rowWash : Color.clear)
-        .overlay(alignment: .leading) {
-            Rectangle().fill(flagged ? LF.Palette.blue : Color.clear).frame(width: 3)
-        }
-        .overlay(alignment: .bottom) { DashedRule() }
+        .background(flagged ? LF.Palette.stopSoft : Color.clear)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(mech), \(row.motorName)")
         .accessibilityValue("\(row.mode.word), \(amps) on a \(row.branch) A breaker, \(row.headroom), \(row.verdict)")
     }
 
-    // MARK: The back of the sheet
+    /// One cell of the table: 15pt, tabular, the row's weight.
+    private func tableCell(_ text: String, _ color: Color, weight: Font.Weight) -> some View {
+        Text(text)
+            .font(LF.Fonts.body(15, weight: weight, relativeTo: .subheadline))
+            .monospacedDigit()
+            .foregroundStyle(color)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Sources and assumptions
 
     private func motorLibrary(layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText("motor library / published figures at 12 V", color: LF.Palette.ink)
-                .padding(.bottom, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { InkRule() }
+            Text("Motor library, published figures at 12 V")
+                .lfText(.h4)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 12)
+            Rule()
             ForEach(Math.motors) { motor in
                 VStack(alignment: .leading, spacing: 5) {
                     Text(motor.menuName)
-                        .font(LF.Fonts.body(15, weight: .semibold))
+                        .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .subheadline))
                         .foregroundStyle(LF.Palette.ink)
                     ToolFlowLayout(spacing: 14, lineSpacing: 4) {
-                        SlugText("\(JS.locale(motor.freeRpm, 0)) free rpm", color: LF.Palette.ink)
-                        SlugText("\(JS.string(motor.stallA)) stall A", color: LF.Palette.ink)
-                        SlugText("\(JS.string(motor.freeA)) free A", color: LF.Palette.ink)
-                        SlugText("\(JS.string(motor.stallNm)) stall N·m", color: LF.Palette.ink)
+                        LabelText("\(JS.locale(motor.freeRpm, 0)) free rpm", color: LF.Palette.ink)
+                        LabelText("\(JS.string(motor.stallA)) stall A", color: LF.Palette.ink)
+                        LabelText("\(JS.string(motor.freeA)) free A", color: LF.Palette.ink)
+                        LabelText("\(JS.string(motor.stallNm)) stall N·m", color: LF.Palette.ink)
                     }
-                    SlugText(motor.source)
+                    Text(motor.source)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, 10)
-                .overlay(alignment: .bottom) { DashedRule() }
+                .padding(.vertical, 12)
                 .accessibilityElement(children: .combine)
+                Rule()
             }
-            SlugText("The CIM is listed by the FIRST 2017 sheet at 5310 rpm and 133 A, while VEX and AndyMark product sheets say 5330 rpm and 131 A. Kraken X60 Trapezoidal (366 A stall) and FOC (483 A stall) are distinct modes, so pick the one your controller actually runs. Falcon 500 is discontinued but still legal.")
+            Text("The CIM is listed by the FIRST 2017 sheet at 5310 rpm and 133 A, while VEX and AndyMark product sheets say 5330 rpm and 131 A. Kraken X60 Trapezoidal (366 A stall) and FOC (483 A stall) are distinct modes, so pick the one your controller actually runs. Falcon 500 is discontinued but still legal.")
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
                 .learnMeasure(74)
                 .padding(.top, 16)
-            SlugText("This tool estimates current and voltage only. Not affiliated with or endorsed by FIRST, WPILib, WestCoast Products, REV Robotics, CTR Electronics, or Eaton and Bussmann.")
+            Text("This tool estimates current and voltage only. Not affiliated with or endorsed by FIRST, WPILib, WestCoast Products, REV Robotics, CTR Electronics, or Eaton and Bussmann.")
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
                 .learnMeasure(74)
                 .padding(.top, 12)
@@ -507,14 +504,14 @@ struct CurrentBudgetView: View {
     }
 
     private static let notes: [ToolNoteColumn] = [
-        ToolNoteColumn(heading: "where it stops being true", bullets: [
+        ToolNoteColumn(heading: "Where it stops being true", bullets: [
             "The bus voltage is a first-order estimate, V = Voc minus I times R. Real sustained sag is worse, because the pack droops under a long pull and its internal resistance climbs as it discharges and ages. Treat the brownout line as a planning guide.",
-            "Snap-Action branch breakers and the 120 A main are thermal breakers with trip curves. They carry rated current continuously and tolerate a brief overcurrent. This sheet flags when you exceed a rating, it does not model trip time.",
+            "Snap-Action branch breakers and the 120 A main are thermal breakers with trip curves. They carry rated current continuously and tolerate a brief overcurrent. This tool flags when you exceed a rating, it does not model trip time.",
             "Stall currents are the theoretical unlimited worst case at 12 V. In practice you run configured supply limits, CTRE SupplyCurrentLimit or REV setSmartCurrentLimit, well below stall. Enter your own limits for a budget you can build to.",
             "Internal resistance and resting voltage vary with age, charge state and temperature. The defaults are typical WPILib values, so replace them with your Battery Beak numbers.",
             "Published motor specs carry tolerance. REV lists plus or minus 10% on brushless motors, and the figures here are nominal manufacturer values.",
         ]),
-        ToolNoteColumn(heading: "sourced constants used", bullets: [
+        ToolNoteColumn(heading: "Sourced constants used", bullets: [
             "120 A main breaker, Cooper Bussmann CB285-120 via AndyMark and Eaton Bussmann.",
             "Branch breakers at 40, 30, 20 and 10 A, Snap-Action MX5 and VB3, from WPILib Control System Hardware.",
             "Brownout at 6.3 V on the roboRIO 1.0 (fixed) and 6.75 V on the 2.0 (default, software-settable). Stage-1 rail droop 6.8 V, blackout 4.5 V, recovery 7.5 V, from WPILib roboRIO Brownouts. The 6.8 V figure is the rail-droop point, not the roboRIO 2 brownout.",

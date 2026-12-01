@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Team Budget Calculator (learnfrc.com/tools/frc-budget-calculator). A budget is a document
-/// before it's a calculator: somebody hands it to a booster club. So the total is taped up top,
-/// the three things that move it sit in three panels, and the ledger lists every line with
-/// where the price came from.
+/// Team budget calculator (learnfrc.com/tools/frc-budget-calculator). A budget is a document
+/// before it's a calculator: somebody hands it to a booster club. So the total sits up top in
+/// its result frame, the three things that move it sit in three frames, and the ledger lists
+/// every line with where the price came from.
 struct BudgetView: View {
     /// What's typed in each field; the sheet reads it the way the site's inputs do
     /// (`Number()`, clamped to zero).
@@ -102,116 +102,89 @@ struct BudgetView: View {
 
             assumptions(layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 48)
+                .padding(.top, 56)
 
             ledger(r, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
+                .padding(.top, 56)
 
-            ToolBackOfSheet(title: "Where every default number came from.", columns: Self.notes, layout: layout)
+            ToolBackOfSheet(title: "Where every default number came from", columns: Self.notes, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
+                .padding(.top, 56)
         }
     }
 
-    // MARK: The question, with the total taped beside it
+    // MARK: The question, with the total beside it
 
     private func header(_ r: BudgetMath.Result, layout: LearnLayout) -> some View {
         let words = VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("tools / \(tool.slug)")
-            ToolMarkedTitle(before: "What will the season ", mark: "actually", after: " cost?")
-                .frame(maxWidth: 600, alignment: .leading)
-                .padding(.top, 14)
-            LearnLede("Registration, the drive base, the control system, motors, tools and travel, itemised into a sheet you can hand to a booster club without apologising for it.")
-                .padding(.top, 16)
-            SlugText("\(Math.season) season fees, hardware \(Math.asListed). Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.")
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 14)
+            ToolHeader(title: "What will the season actually cost?",
+                       lede: "Registration, the drive base, the control system, motors, tools and travel, itemised into a sheet you can hand to a booster club without apologising for it.",
+                       note: "\(Math.season) season fees, hardware \(Math.asListed). Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.",
+                       layout: layout)
         }
         return Group {
             if layout.isRegular {
                 HStack(alignment: .top, spacing: 36) {
                     words.frame(maxWidth: .infinity, alignment: .leading)
-                    totalCard(r).frame(width: min(380, layout.contentWidth * 0.4))
+                    totalFrame(r).frame(width: min(400, layout.contentWidth * 0.42))
                 }
             } else {
-                VStack(alignment: .leading, spacing: 30) {
+                VStack(alignment: .leading, spacing: 32) {
                     words
-                    totalCard(r)
+                    totalFrame(r)
                 }
             }
         }
     }
 
-    private func totalCard(_ r: BudgetMath.Result) -> some View {
-        NotebookCard(tilt: .tool(0, dynamicTypeSize), tape: true) {
-            ToolCardKicker(text: "estimated season total")
-            Text(Math.usd0(r.grand))
-                .font(LF.Fonts.mono(40, weight: .bold, relativeTo: .largeTitle))
-                .tracking(-1.2)
-                .monospacedDigit()
-                .foregroundStyle(LF.Palette.blue)
-                .lineLimit(1)
-                .minimumScaleFactor(0.4)
-                .padding(.top, 12)
-                .accessibilityLabel("Estimated season total, \(Math.usd0(r.grand))")
-            if let band = Math.bandLine(r) {
-                SlugText(band)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 10)
-            }
-            DashedRule()
-                .padding(.top, 14)
-            ToolTerms(rows: [
-                ("per student", Math.perStudentLine(r)),
-                ("events", Math.eventsLine(r)),
-                ("travel", Math.travelLine(r)),
-            ])
-            .padding(.top, 12)
-        }
-        .toolHeadline()
+    private func totalFrame(_ r: BudgetMath.Result) -> some View {
+        ToolResultFrame(title: "Estimated season total",
+                        figure: Math.usd0(r.grand),
+                        summary: Math.bandLine(r).map(ToolCopy.sentence),
+                        facts: [
+                            (term: "Per student", value: ToolCopy.sentence(Math.perStudentLine(r))),
+                            (term: "Events", value: ToolCopy.sentence(Math.eventsLine(r))),
+                            (term: "Travel", value: ToolCopy.sentence(Math.travelLine(r))),
+                        ])
+            .toolHeadline()
     }
 
     // MARK: What you told it
 
     private func assumptions(layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: "what you told it", title: "Set the three things that move the number.")
+            ToolSectionHead(title: "Set the three things that move the number", layout: layout)
             Group {
                 if layout.isWide {
-                    HStack(alignment: .top, spacing: 18) {
+                    HStack(alignment: .top, spacing: 20) {
                         teamPanel.frame(maxWidth: .infinity)
                         robotPanel.frame(maxWidth: .infinity)
                         restPanel.frame(maxWidth: .infinity)
                     }
                 } else if layout.isRegular {
-                    VStack(spacing: 18) {
-                        HStack(alignment: .top, spacing: 18) {
+                    VStack(spacing: 20) {
+                        HStack(alignment: .top, spacing: 20) {
                             teamPanel.frame(maxWidth: .infinity)
                             robotPanel.frame(maxWidth: .infinity)
                         }
                         restPanel
                     }
                 } else {
-                    VStack(spacing: 18) {
+                    VStack(spacing: 20) {
                         teamPanel
                         robotPanel
                         restPanel
                     }
                 }
             }
-            .padding(.top, 24)
+            .padding(.top, 32)
         }
     }
 
-    private func panel<Content: View>(_ kicker: String, @ViewBuilder content: () -> Content) -> some View {
-        NotebookCard {
-            VStack(alignment: .leading, spacing: 18) {
-                SlugText(kicker, color: LF.Palette.ink)
-                    .padding(.bottom, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .bottom) { InkRule() }
+    private func panel<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        PitFrame(title: title) {
+            VStack(alignment: .leading, spacing: 20) {
                 content()
             }
         }
@@ -219,10 +192,12 @@ struct BudgetView: View {
 
     private func choice<Value: Hashable>(_ label: String, options: [(Value, String)], selected: Value, hint: String? = nil,
                                          select: @escaping (Value) -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel(label)
                 .accessibilityHidden(true)
-            ToolChips(label: label, options: options.map { (value: $0.0, title: $0.1) }, selected: selected, select: select)
+            ToolChips(label: label, options: options.map { (value: $0.0, title: ToolCopy.sentence($0.1)) }, selected: selected,
+                      select: select)
+                .padding(.top, 4)
             if let hint {
                 FieldHint(hint)
             }
@@ -230,10 +205,10 @@ struct BudgetView: View {
     }
 
     private var teamPanel: some View {
-        panel("01 / the team") {
-            choice("Team type", options: [(BudgetMath.TeamType.rookie, "rookie"), (.veteran, "veteran")], selected: teamType,
+        panel("Team") {
+            choice("Team type", options: [(BudgetMath.TeamType.rookie, "Rookie"), (.veteran, "Veteran")], selected: teamType,
                    hint: "Rookies get the AM14U6 drive base free and may qualify for startup grants.") { teamType = $0 }
-            choice("Program model", options: [(BudgetMath.ProgramModel.regional, "regional"), (.district, "district")],
+            choice("Program model", options: [(BudgetMath.ProgramModel.regional, "Regional"), (.district, "District")],
                    selected: programModel,
                    hint: "Regional charges per event. District adds a region-specific program fee on top of the FIRST fee.") { programModel = $0 }
             if programModel == .regional {
@@ -256,7 +231,7 @@ struct BudgetView: View {
     }
 
     private var robotPanel: some View {
-        panel("02 / the robot") {
+        panel("Robot") {
             choice("Drivetrain", options: Math.drivetrainOptions(isRookie: teamType == .rookie), selected: drivetrainChoice) {
                 drivetrainChoice = $0
             }
@@ -271,7 +246,7 @@ struct BudgetView: View {
                 count("Batteries", "batteryQty", hint: "$58 each.")
                 money("Consumables", "consumables", hint: "RSL, breaker, wiring. $40 to $80.")
             }
-            DashedRule()
+            Rule()
             count("NEO motors", "neoQty", hint: "$42.50 plus a $100 SPARK MAX each.")
             count("Kraken X60", "krakenQty", hint: "$217.99, no controller needed.")
             count("Other motors", "otherMotorQty", hint: "Quantity.")
@@ -280,15 +255,15 @@ struct BudgetView: View {
     }
 
     private var restPanel: some View {
-        panel("03 / the rest of it") {
+        panel("Everything else") {
             money("Tools and shop equipment", "toolsCost", hint: "Your own figure. A tool set comes inside the Starter Bundle.")
             money("Travel, lodging and food per event", "travelPerEvent",
                   hint: "Team and region specific, $500 to $5,000 is typical. This is never a quote.")
             money("Spares, sensors, pneumatics", "sparesOther", hint: "Everything the season eats that nobody writes down.")
             count("Team size", "teamSize", hint: "Optional. Gives the per-student figure a grant application asks for.")
-            MarkerText("travel is the line teams forget", angle: -1.4)
-                .padding(.trailing, 4)
-                .padding(.top, 4)
+            Text("Travel is the line teams forget.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -296,9 +271,9 @@ struct BudgetView: View {
 
     private func ledger(_ r: BudgetMath.Result, layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: "the sheet / itemised", title: "Every line, with where the price came from.")
+            ToolSectionHead(title: "Every line, with where the price came from", layout: layout)
             if let note = Math.rookieBenefitNote(r) {
-                ToolNote(kicker: "rookie benefit, already applied", text: note)
+                ToolNote(kicker: "Rookie benefit, already applied", text: note, led: .on)
                     .padding(.top, 24)
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -311,26 +286,24 @@ struct BudgetView: View {
                 ledgerSection("Spares and other", r.spareItems, r.spares)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    InkRule()
+                    Rule(color: LF.Palette.lineStrong)
                     ToolFlowLayout(spacing: 20, lineSpacing: 6) {
                         Text("Grand total")
-                            .lfTitle(.h3)
+                            .lfText(.h3)
                         Text(Math.usd0(r.grand))
-                            .font(LF.Fonts.mono(34, weight: .bold, relativeTo: .title))
-                            .tracking(-1)
-                            .monospacedDigit()
-                            .foregroundStyle(LF.Palette.blue)
+                            .lfText(.figureXL)
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
                     }
-                    .padding(.top, 16)
+                    .padding(.top, 18)
                     .accessibilityElement(children: .combine)
-                    SlugText(Math.grandFootnote(r, attendFirstChamps: attendFirstChamps))
+                    Text(Math.grandFootnote(r, attendFirstChamps: attendFirstChamps))
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
                         .learnMeasure(60)
                         .padding(.top, 12)
                 }
-                .padding(.top, 34)
+                .padding(.top, 36)
             }
             .frame(maxWidth: 760, alignment: .leading)
             .padding(.top, 12)
@@ -343,45 +316,41 @@ struct BudgetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
                     Text(title)
-                        .font(LF.Fonts.display(18, relativeTo: .headline))
-                        .tracking(-0.3)
-                        .foregroundStyle(LF.Palette.ink)
+                        .lfText(.h4)
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 8)
-                    CountText(Math.usd0(subtotal), size: 19)
+                    CountText(Math.usd0(subtotal), size: 18)
                 }
-                .padding(.bottom, 8)
-                .overlay(alignment: .bottom) { InkRule() }
+                .padding(.bottom, 10)
+                Rule(color: LF.Palette.lineStrong)
                 ForEach(items.indices, id: \.self) { index in
+                    if index > 0 { Rule() }
                     ledgerRow(items[index])
                 }
+                Rule()
             }
-            .padding(.top, 26)
+            .padding(.top, 28)
         }
     }
 
     private func ledgerRow(_ item: BudgetMath.LineItem) -> some View {
-        let amount = SlugText(Math.usd2(item.amount), color: LF.Palette.ink, size: 14, weight: .bold)
+        let amount = Text(Math.usd2(item.amount))
+            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+            .monospacedDigit()
+            .foregroundStyle(LF.Palette.ink)
             .fixedSize()
-        let words = VStack(alignment: .leading, spacing: 4) {
+        let words = VStack(alignment: .leading, spacing: 6) {
             Text(item.label)
-                .font(LF.Fonts.body(15.5))
+                .font(LF.Fonts.body(15, relativeTo: .subheadline))
                 .foregroundStyle(LF.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if item.estimate || item.source != nil {
                 HStack(spacing: 12) {
                     if item.estimate {
-                        SlugText("estimate")
+                        PitChip("Estimate")
                     }
                     if let source = item.source, let url = URL(string: source.url) {
-                        Link(destination: url) {
-                            SlugText("source", color: LF.Palette.ink, weight: .bold)
-                                .underline(true, color: LF.Palette.blue)
-                                .frame(minHeight: 30)
-                                .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("Source: \(source.cite)")
+                        BudgetSourceLink(url: url, cite: source.cite)
                     }
                 }
             }
@@ -407,14 +376,13 @@ struct BudgetView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .padding(.vertical, 10)
-        .overlay(alignment: .bottom) { DashedRule() }
+        .padding(.vertical, 12)
     }
 
-    // MARK: The back of the sheet
+    // MARK: Sources and assumptions
 
     private static let notes: [ToolNoteColumn] = [
-        ToolNoteColumn(heading: "what to re-check every year", bullets: [
+        ToolNoteColumn(heading: "What to re-check every year", bullets: [
             "Registration is FIRST’s published \(BudgetMath.season) pricing: $6,300 for every team worldwide, $3,000 per additional Regional. FIRST adjusts this annually, so re-verify before Kickoff.",
             "On the district model the $6,300 is only the base. Your district, whether that is FIRST Washington, FIN, PNW, NE or ONT, bills its own program and event fees separately.",
             "The FIRST Championship fee here is historical, about $5,750 from 2024, and is not published for 2026. Treat it as an estimate.",
@@ -422,13 +390,28 @@ struct BudgetView: View {
             "Travel, lodging and food are yours to enter. The typical range on this page is context, never a quote.",
             "This estimates cost only. It is not affiliated with or endorsed by FIRST, AndyMark, REV Robotics, CTR Electronics or WestCoast Products.",
         ]),
-        ToolNoteColumn(heading: "sourced default values", bullets: BudgetMath.Fees.all.map { "\($0.cite) [source](\($0.url))" } + [
+        ToolNoteColumn(heading: "Sourced default values", bullets: BudgetMath.Fees.all.map { "\($0.cite) [source](\($0.url))" } + [
             "District program fee, region-specific $3,500 to $5,500, editable, verify with your district [source](\(BudgetMath.Ranges.districtFeeURL))",
             "RSL, 120 A main breaker and wiring consumables, bundled small parts, roughly $40 to $80, editable.",
             "Travel, lodging and food, user-entered. $500 to $5,000 is typical, and FIRST publishes no travel model.",
             "FIRST Championship fee, about $5,750 last publicly cited in 2024, not published for 2026. Editable estimate.",
         ]),
     ]
+}
+
+/// "Source", a small text link out to where a price came from. It opens through the page's
+/// link handler (`ToolLinks`), like every other link on a tool page.
+private struct BudgetSourceLink: View {
+    let url: URL
+    let cite: String
+
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        Button("Source") { openURL(url) }
+            .buttonStyle(PitTextLinkStyle(tone: .ink, small: true, arrow: .out))
+            .accessibilityLabel("Source: \(cite)")
+    }
 }
 
 #Preview("Budget, iPhone", traits: .fixedLayout(width: 393, height: 4400)) {

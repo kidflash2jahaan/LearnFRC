@@ -1,105 +1,292 @@
 import SwiftUI
 
-// The pieces every calculator is built from, in the notebook system: the marked h1, the
-// number field with its keypad, chips, menus and checkboxes for the site's selects, the
-// blue verdict band, the ruled definition list, the working table and the folded "back of
-// the sheet". Everything is prefixed `Tool` so it can't collide with another feature.
+// The pieces every calculator is built from, in Pit Lane: the header, the number field with
+// its keypad and stepper box, filter chips, menus and checkboxes for the site's selects, the
+// result frame, the fact rows, the working table and the folded sources and assumptions.
+// Everything is prefixed `Tool` so it can't collide with another feature.
 
-// MARK: - The marked heading
+// MARK: - Copy
 
-/// The site's `nb-mark`: a thick ballpoint stroke under one word of an h1.
-struct ToolMarkAttribute: TextAttribute {}
+/// Display wording for lines the math files write for the old notebook (lowercase slugs).
+/// The math files stay the site's ports, untouched; the screens set their words in sentence
+/// case here.
+enum ToolCopy {
+    /// The line with its first letter capitalised: "using 63 of 100 lbf" reads "Using 63 of
+    /// 100 lbf". Lines that start with a number or a symbol come back as they are.
+    static func sentence(_ text: String) -> String {
+        guard let first = text.first, first.isLowercase else { return text }
+        return first.uppercased() + text.dropFirst()
+    }
 
-/// Draws a 0.11em blue bar under every run carrying `ToolMarkAttribute`, under the text.
-struct ToolMarkRenderer: TextRenderer {
-    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        for line in layout {
-            for run in line where run[ToolMarkAttribute.self] != nil {
-                let bounds = run.typographicBounds
-                let em = (bounds.ascent + bounds.descent) / 1.2
-                let thickness = max(2, em * 0.11)
-                let bottom = bounds.origin.y + bounds.descent + em * 0.06
-                let bar = CGRect(x: bounds.origin.x, y: bottom - thickness, width: bounds.width, height: thickness)
-                context.fill(Path(bar), with: .color(LF.Palette.blue))
+    /// A math file's verdict kicker ("verdict / passes the gauge rule") as a frame note:
+    /// the slug in front dropped, the rest in sentence case ("Passes the gauge rule").
+    static func note(fromKicker kicker: String) -> String {
+        let prefix = "verdict / "
+        let rest = kicker.hasPrefix(prefix) ? String(kicker.dropFirst(prefix.count)) : kicker
+        return sentence(rest)
+    }
+}
+
+// MARK: - The header
+
+/// The top of every calculator: the way back to the tools when they aren't underneath, the
+/// question as a plain h1 (never broken inside a word), the lede, the sourcing line and, where
+/// it's a real tip, one more short sentence. From regular width a still can sit beside it.
+struct ToolHeader: View {
+    let title: String
+    let lede: String
+    let note: String
+    var tip: String?
+    var still: Still?
+    var stillRatio: CGFloat = 16 / 10
+    let layout: LearnLayout
+
+    var body: some View {
+        ToolHero(layout: layout, still: still, ratio: stillRatio) {
+            VStack(alignment: .leading, spacing: 0) {
+                ToolBackToTools()
+                ToolTitle(text: title)
+                    .frame(maxWidth: 640, alignment: .leading)
+                    .padding(.top, 4)
+                ToolLead(text: lede)
+                Text(note)
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 560, alignment: .leading)
+                    .padding(.top, 20)
+                if let tip {
+                    Text(tip)
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                }
             }
-            context.draw(line)
         }
     }
 }
 
-/// An h1 with one word marked, like every tool page's question: "What will the season
-/// <mark>actually</mark> cost?". Never breaks inside a word at the largest text sizes.
-struct ToolMarkedTitle: View {
-    let before: String
-    let mark: String
-    let after: String
-    var level: LF.TitleLevel = .h1
-
-    private var plain: String { before + mark + after }
-
-    private func text(_ string: String) -> Text {
-        guard string == plain else { return Text(verbatim: string) }
-        let marked = Text(verbatim: mark).customAttribute(ToolMarkAttribute())
-        return Text("\(Text(verbatim: before))\(marked)\(Text(verbatim: after))")
-    }
+/// The page's h1: plain text that never breaks inside a word, read once as a heading.
+struct ToolTitle: View {
+    let text: String
 
     var body: some View {
-        LearnWholeWords(text: plain) { string in
-            text(string)
-                .lfTitle(level)
-                .textRenderer(ToolMarkRenderer())
+        LearnWholeWords(text: text) { string in
+            Text(string)
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(plain)
+        .accessibilityLabel(text)
         .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// The top of every calculator: `tools / <slug>`, the question, the lede, the sourcing
-/// line in mono, and the blue margin note.
-struct ToolHeader: View {
-    let slug: String
-    let before: String
-    let mark: String
-    let after: String
-    let lede: String
-    let note: String
-    let pen: String
-    let layout: LearnLayout
+/// The paragraph under an h1 (`lead`), its space above set by the column.
+struct ToolLead: View {
+    let text: String
+
+    @Environment(\.pitMetrics) private var metrics
 
     var body: some View {
-        let text = VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("tools / \(slug)")
-            ToolMarkedTitle(before: before, mark: mark, after: after)
-                .frame(maxWidth: 640, alignment: .leading)
-                .padding(.top, 14)
-            LearnLede(lede)
-                .padding(.top, 16)
-            SlugText(note)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 14)
+        Text(text)
+            .lfText(.lead)
+            .fixedSize(horizontal: false, vertical: true)
+            .learnMeasure(52)
+            .padding(.top, metrics.leadBelowH1)
+    }
+}
+
+/// "Tools", a quiet text link back to the index, shown when the index isn't the screen
+/// underneath (a tool opened from a lesson, a search or a link). Where it is, the system's
+/// back button already goes there.
+private struct ToolBackToTools: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.navigationTab) private var tab
+
+    private var stack: [AppRoute] { model.paths[tab ?? model.selectedTab] ?? [] }
+
+    private var toolsUnderneath: Bool {
+        guard let index = stack.lastIndex(where: Self.isTool), index > 0 else { return false }
+        return stack[index - 1] == .tools
+    }
+
+    private static func isTool(_ route: AppRoute) -> Bool {
+        if case .tool = route { return true }
+        return false
+    }
+
+    var body: some View {
+        if !toolsUnderneath {
+            Button {
+                model.push(.tools, in: tab)
+            } label: {
+                HStack(spacing: 6) {
+                    PitArrow(.back, size: 16)
+                    Text("Tools")
+                }
+            }
+            .buttonStyle(PitTextLinkStyle(tone: .muted, small: true, arrow: nil))
+            .accessibilityLabel("Tools")
+            .accessibilityHint("Opens all six calculators.")
         }
-        if layout.isRegular {
-            HStack(alignment: .bottom, spacing: 32) {
-                text.frame(maxWidth: .infinity, alignment: .leading)
-                MarkerText(pen, angle: 1.4)
-                    .multilineTextAlignment(.trailing)
-                    .padding(.trailing, 4)
-                    .frame(maxWidth: 200, alignment: .trailing)
+    }
+}
+
+/// A hero's words with a still beside them (the site's 7 and 5 columns) once the column is
+/// 1024pt wide, the still under the words from regular width, and no still on a phone.
+struct ToolHero<Words: View>: View {
+    let layout: LearnLayout
+    var still: Still?
+    var ratio: CGFloat
+    /// The caller laid this section across both of iPhone Duo's pages
+    /// (`learnColumn(layout, spread: true)`), so the still can take the second page.
+    var spreads: Bool
+    @ViewBuilder var words: Words
+
+    init(layout: LearnLayout, still: Still?, ratio: CGFloat, spreads: Bool = false, @ViewBuilder words: () -> Words) {
+        self.layout = layout
+        self.still = still
+        self.ratio = ratio
+        self.spreads = spreads
+        self.words = words()
+    }
+
+    var body: some View {
+        if let pages = layout.pages {
+            if let still, spreads {
+                // iPhone Duo's two pages: the words on one, the still on the other.
+                LearnSpread(pages: pages, alignment: .center) {
+                    words
+                } trailing: {
+                    StillView(still, ratio: ratio)
+                }
+            } else {
+                // One of the two pages is a phone's column: words only.
+                words
+            }
+        } else if let still, layout.toolSplits {
+            ToolGridRow(spans: [7, 5], spacing: 24, alignment: .center) {
+                words.frame(maxWidth: .infinity, alignment: .leading)
+                StillView(still, ratio: ratio)
+            }
+        } else if let still, layout.isRegular {
+            VStack(alignment: .leading, spacing: 40) {
+                words
+                StillView(still, ratio: ratio)
+                    .frame(maxWidth: 560, alignment: .leading)
             }
         } else {
-            VStack(alignment: .leading, spacing: 16) {
-                text
-                MarkerText(pen, angle: 1.4)
-                    .padding(.trailing, 4)
+            words
+        }
+    }
+}
+
+/// A section's h2 with its lead: beside it from 1024pt (the site's `sechead`, 7 and 5,
+/// bottom-aligned), under it below that.
+struct ToolSectionHead: View {
+    let title: String
+    var lead: String?
+    let layout: LearnLayout
+
+    @Environment(\.pitMetrics) private var metrics
+
+    private var heading: some View {
+        LearnWholeWords(text: title) { string in
+            Text(string)
+                .lfText(.h2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private func leadText(_ lead: String) -> some View {
+        Text(lead)
+            .lfText(.lead)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    var body: some View {
+        if let lead, layout.toolSplits {
+            ToolGridRow(spans: [7, 5], spacing: 24, alignment: .bottom) {
+                heading.frame(maxWidth: .infinity, alignment: .leading)
+                leadText(lead).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                heading
+                    .frame(maxWidth: 620, alignment: .leading)
+                if let lead {
+                    leadText(lead)
+                        .learnMeasure(56)
+                        .padding(.top, metrics.leadBelowH1)
+                }
             }
         }
     }
 }
 
 // MARK: - Layout
+
+extension LearnLayout {
+    /// The column is wide enough for the site's 7 and 5 split: a calculator's inputs beside
+    /// its result, a header beside its still (1024pt and up; below that they stack).
+    var toolSplits: Bool { column.contentWidth >= 1024 }
+
+    /// The layout for what sits inside the inputs frame of a split (`ToolInputsAndResult`):
+    /// seven of twelve columns less the frame's padding, so the fields inside choose their
+    /// phone or regular forms by the room they really have. The page's own layout otherwise.
+    var toolInputs: LearnLayout {
+        guard toolSplits else { return self }
+        return .page(max(0, (column.contentWidth - 24) * 7 / 12 - 56))
+    }
+}
+
+/// Lays its subviews side by side in shares of the site's twelve columns (`spans`), with
+/// `spacing` between them, each offered its share of the width.
+struct ToolGridRow: Layout {
+    enum Placement: Sendable, Hashable { case top, center, bottom }
+
+    var spans: [Int]
+    var spacing: CGFloat = 24
+    var alignment: Placement = .top
+
+    private func columnWidths(for total: CGFloat, count: Int) -> [CGFloat] {
+        let shares = Array(spans.prefix(count)) + Array(repeating: 1, count: max(0, count - spans.count))
+        let sum = CGFloat(max(1, shares.reduce(0, +)))
+        let usable = max(0, total - spacing * CGFloat(max(0, count - 1)))
+        return shares.map { usable * CGFloat($0) / sum }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        // With no width offered (an ideal size), the row is as wide as its parts want to be.
+        let total = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.reduce(0, +)
+            + spacing * CGFloat(max(0, subviews.count - 1))
+        let widths = columnWidths(for: total, count: subviews.count)
+        var height: CGFloat = 0
+        for index in subviews.indices {
+            height = max(height, subviews[index].sizeThatFits(ProposedViewSize(width: widths[index], height: nil)).height)
+        }
+        return CGSize(width: total, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let widths = columnWidths(for: bounds.width, count: subviews.count)
+        var x = bounds.minX
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(ProposedViewSize(width: widths[index], height: nil))
+            let y: CGFloat = switch alignment {
+            case .top: bounds.minY
+            case .center: bounds.minY + (bounds.height - size.height) / 2
+            case .bottom: bounds.maxY - size.height
+            }
+            subviews[index].place(at: CGPoint(x: x, y: y), anchor: .topLeading,
+                                  proposal: ProposedViewSize(width: widths[index], height: size.height))
+            x += widths[index] + spacing
+        }
+    }
+}
 
 /// Lays children out in rows and wraps them, like the site's `flex flex-wrap`. A child too
 /// wide for a line of its own is offered the line's width and wraps inside it.
@@ -156,16 +343,18 @@ struct ToolFlowLayout: Layout {
     }
 }
 
-/// Two columns from regular width (iPad, Mac), one on a phone.
+/// Two columns from regular width (iPad, Mac), one on a phone. `spans` shares the row out in
+/// the site's twelve columns (6 and 6 unless told otherwise).
 struct ToolColumns<Leading: View, Trailing: View>: View {
     let layout: LearnLayout
     var spacing: CGFloat = 28
+    var spans: [Int] = [6, 6]
     @ViewBuilder var leading: Leading
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
         if layout.isRegular {
-            HStack(alignment: .top, spacing: spacing) {
+            ToolGridRow(spans: spans, spacing: spacing) {
                 VStack(alignment: .leading, spacing: 0) { leading }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading, spacing: 0) { trailing }
@@ -175,6 +364,30 @@ struct ToolColumns<Leading: View, Trailing: View>: View {
             VStack(alignment: .leading, spacing: spacing) {
                 leading
                 trailing
+            }
+        }
+    }
+}
+
+/// A calculator's inputs and its result: side by side (7 and 5) from 1024pt, the result first
+/// on a narrower column, where the answer leads the page.
+struct ToolInputsAndResult<Inputs: View, Answer: View>: View {
+    let layout: LearnLayout
+    @ViewBuilder var inputs: Inputs
+    @ViewBuilder var result: Answer
+
+    var body: some View {
+        if layout.toolSplits {
+            ToolGridRow(spans: [7, 5], spacing: 24) {
+                VStack(alignment: .leading, spacing: 0) { inputs }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 0) { result }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 24) {
+                result
+                inputs
             }
         }
     }
@@ -233,12 +446,11 @@ struct ToolKeyboardBar: ViewModifier {
                     Spacer()
                     if let summary, !summary.isEmpty {
                         Text(summary)
-                            .font(LF.Fonts.mono(14, weight: .bold, relativeTo: .footnote))
-                            .monospacedDigit()
-                            .foregroundStyle(LF.Palette.blue)
+                            .font(LF.Fonts.display(15, relativeTo: .footnote).monospacedDigit())
+                            .foregroundStyle(LF.Palette.ink)
                             .lineLimit(1)
                             .fixedSize()
-                            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                             .accessibilityLabel("Result: \(summary)")
                         Spacer()
                     }
@@ -261,12 +473,13 @@ enum ToolKeypad: Sendable {
     case integer
 }
 
-/// A labelled number field (`nb-field` with `nb-input type=number`): label above, the
-/// keypad for numbers, the hint below. Text is kept with a "." decimal point, the way the
-/// site reads it; a person whose region writes "1,5" sees and types a comma.
+/// A labelled number field: label above, the keypad for numbers, the hint below. Text is kept
+/// with a "." decimal point, the way the site reads it; a person whose region writes "1,5"
+/// sees and types a comma.
 ///
-/// With `step`, a − and a + sit beside it for counts you nudge in the pit (and VoiceOver can
-/// swipe up and down to change it).
+/// With `step` it's the site's stepper box (`44 | value | 44`, one border round all three),
+/// for counts you nudge in the pit, and VoiceOver can swipe up and down to change it. At the
+/// accessibility sizes the number keeps the row and the − and + go under it.
 struct ToolNumberField: View {
     let label: String
     @Binding var text: String
@@ -285,11 +498,12 @@ struct ToolNumberField: View {
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var scaledStepSide: CGFloat = 44
-    /// The − and + boxes grow with the text, but only to 64pt.
+    /// The − and + buttons grow with the text, but only to 64pt.
     private var stepSide: CGFloat { min(scaledStepSide, 64) }
-    /// The ink box's vertical padding (`inkField`), which the tap bands cover.
-    @ScaledMetric(relativeTo: .body) private var boxPadding: CGFloat = 10
+    /// The box's vertical padding (`pitField`), which the tap bands cover.
+    @ScaledMetric(relativeTo: .callout) private var boxPadding: CGFloat = 11
 
     private var separator: String { Locale.current.decimalSeparator ?? "." }
 
@@ -304,7 +518,7 @@ struct ToolNumberField: View {
     private var isFocused: Bool { focus.wrappedValue == field }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             if showsLabel {
                 FieldLabel(label)
                     .fixedSize(horizontal: false, vertical: true)
@@ -314,17 +528,13 @@ struct ToolNumberField: View {
                 // At the largest sizes the number keeps the row and the buttons go under it.
                 input
                 HStack(spacing: 8) {
-                    stepButton("minus", label: "Decrease \(label)") { nudge(-step) }
-                    stepButton("plus", label: "Increase \(label)") { nudge(step) }
+                    looseStepButton("minus", label: "Decrease \(label)") { nudge(-step) }
+                    looseStepButton("plus", label: "Increase \(label)") { nudge(step) }
                 }
+            } else if let step {
+                stepperBox(step: step)
             } else {
-                HStack(spacing: 8) {
-                    input
-                    if let step {
-                        stepButton("minus", label: "Decrease \(label)") { nudge(-step) }
-                        stepButton("plus", label: "Increase \(label)") { nudge(step) }
-                    }
-                }
+                input
             }
             if let hint {
                 FieldHint(hint)
@@ -334,27 +544,74 @@ struct ToolNumberField: View {
         .id(ToolFocusScroll.anchor(field))
     }
 
+    private var textField: some View {
+        TextField(label, text: shown, prompt: Text(verbatim: prompt ?? "").foregroundStyle(LF.Palette.muted))
+            .focused(focus, equals: field)
+            #if os(iOS)
+            .keyboardType(keypad == .integer ? .numberPad : .decimalPad)
+            #endif
+            .autocorrectionDisabled()
+            .onSubmit(next)
+            .accessibilityHint(hint ?? "")
+            .modifier(ToolAdjustable(step: step) { nudge($0) })
+    }
+
+    private var prefixText: some View {
+        Text(prefix ?? "")
+            .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+            .foregroundStyle(LF.Palette.muted)
+            .accessibilityHidden(true)
+    }
+
+    /// The plain input box.
     private var input: some View {
         HStack(spacing: 6) {
-            if let prefix {
-                Text(prefix)
-                    .font(LF.Fonts.mono(15, weight: .bold, relativeTo: .body))
-                    .foregroundStyle(LF.Palette.ink)
-                    .accessibilityHidden(true)
-            }
-            TextField(label, text: shown, prompt: Text(verbatim: prompt ?? "").foregroundStyle(LF.Palette.graphite))
-                .focused(focus, equals: field)
-                #if os(iOS)
-                .keyboardType(keypad == .integer ? .numberPad : .decimalPad)
-                #endif
-                .autocorrectionDisabled()
-                .onSubmit(next)
-                .accessibilityHint(hint ?? "")
-                .modifier(ToolAdjustable(step: step) { nudge($0) })
+            if prefix != nil { prefixText }
+            textField
         }
-        .inkField(focused: isFocused)
+        .pitField(focused: isFocused)
         .monospacedDigit()
         .overlay { paddingTargets }
+    }
+
+    /// The stepper box: − and + inside the field's own border, the value centred as a figure.
+    private func stepperBox(step: Double) -> some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous)
+        return HStack(spacing: 0) {
+            stepButton("minus", label: "Decrease \(label)", enabled: canDecrease(by: step)) { nudge(-step) }
+            HStack(spacing: 4) {
+                if prefix != nil { prefixText }
+                textField
+                    .textFieldStyle(.plain)
+                    .multilineTextAlignment(.center)
+                    .font(LF.Fonts.display(20, relativeTo: .title3).monospacedDigit())
+                    .foregroundStyle(isEnabled ? LF.Palette.ink : LF.Palette.muted)
+                    .tint(LF.Palette.goInk)
+            }
+            .padding(.vertical, boxPadding)
+            .frame(maxWidth: .infinity)
+            .overlay { paddingTargets }
+            stepButton("plus", label: "Increase \(label)", enabled: true) { nudge(step) }
+        }
+        .frame(minHeight: 48)
+        .background { shape.fill(isEnabled ? LF.Palette.surface : LF.Palette.sunk) }
+        .overlay {
+            shape.strokeBorder(isEnabled ? (isFocused ? LF.Palette.goInk : LF.Palette.edge) : LF.Palette.line, lineWidth: 1)
+        }
+        .overlay {
+            if isFocused && isEnabled {
+                RoundedRectangle(cornerRadius: LF.Radius.m + 3, style: .continuous)
+                    .strokeBorder(LF.Palette.goSoft, lineWidth: 3)
+                    .padding(-3)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(reduceMotion ? nil : LF.Motion.hoverOut, value: isFocused)
+    }
+
+    private func canDecrease(by step: Double) -> Bool {
+        let current = JS.parseFloat(text)
+        return !current.isFinite || current > minimum
     }
 
     /// The box's padding is drawn around the text view, not part of it, so a tap there would
@@ -375,23 +632,30 @@ struct ToolNumberField: View {
             .accessibilityHidden(true)
     }
 
-    private func stepButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    /// A − or + inside the stepper box.
+    private func stepButton(_ symbol: String, label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.body.weight(.bold))
-                .foregroundStyle(isEnabled ? LF.Palette.ink : LF.Palette.graphite)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(isEnabled && enabled ? LF.Palette.ink : LF.Palette.lineStrong)
                 .frame(width: stepSide, height: stepSide)
-                .background {
-                    ZStack {
-                        HandShape(.s).fill(LF.Palette.card)
-                        HandShape(.s).strokeBorder(isEnabled ? LF.Palette.ink : LF.Palette.rule, lineWidth: LF.Metrics.stroke)
-                    }
-                }
-                .contentShape(HandShape(.s))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ToolStepPressStyle())
+        .disabled(!enabled)
         .accessibilityLabel(label)
         // The field itself is adjustable for VoiceOver; these are for touch.
+        .accessibilityHidden(true)
+    }
+
+    /// A − or + on its own line under the field, at the accessibility sizes.
+    private func looseStepButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .frame(width: stepSide, height: stepSide)
+        }
+        .buttonStyle(.iconLine)
+        .accessibilityLabel(label)
         .accessibilityHidden(true)
     }
 
@@ -399,6 +663,35 @@ struct ToolNumberField: View {
         let current = JS.parseFloat(text)
         let base = current.isFinite ? current : 0
         text = JS.string(JS.max(minimum, base + delta))
+    }
+}
+
+/// A stepper button's press (scale 0.88, spring) and hover (`sunk`).
+private struct ToolStepPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ToolStepPress(configuration: configuration)
+    }
+}
+
+private struct ToolStepPress: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovering = false
+
+    var body: some View {
+        configuration.label
+            .background {
+                RoundedRectangle(cornerRadius: LF.Radius.smallControl, style: .continuous)
+                    .fill(isHovering && isEnabled ? LF.Palette.sunk : .clear)
+                    .padding(2)
+            }
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.88 : 1)
+            .onHover { isHovering = $0 }
+            #if os(iOS)
+            .hoverEffectDisabled()
+            #endif
+            .animation(reduceMotion ? nil : LF.Motion.led, value: configuration.isPressed)
     }
 }
 
@@ -424,10 +717,11 @@ private struct ToolAdjustable: ViewModifier {
 
 // MARK: - Choices
 
-/// A picked-one-of-these row of chips (the site's `nb-tag` with `aria-pressed`): the chosen
-/// chip fills blue, so the state survives greyscale. Wraps onto new lines. At the
-/// accessibility sizes the whole group steps down together to the largest size at which its
-/// longest chip still fits a line, so the chips stay one size and none is cut short.
+/// A pick-one-of-these row of filter chips (presets, the site's `chip` with `aria-pressed`):
+/// the chosen chip gets its lit LED and an ink edge, so the state never rests on colour.
+/// Wraps onto new lines. At the accessibility sizes the whole group steps down together to the
+/// largest size at which its longest chip still fits a line, so the chips stay one size and
+/// none is cut short.
 struct ToolChips<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String)]
@@ -449,7 +743,11 @@ struct ToolChips<Value: Hashable>: View {
                 ViewThatFits(in: .horizontal) {
                     ForEach(steps, id: \.self) { size in
                         ToolIdealWidth {
-                            TagView(longest).fixedSize().hidden().accessibilityHidden(true)
+                            Button(longest) {}
+                                .buttonStyle(.filterChip(isOn: true))
+                                .fixedSize()
+                                .hidden()
+                                .accessibilityHidden(true)
                             chips
                         }
                         .dynamicTypeSize(...size)
@@ -466,16 +764,17 @@ struct ToolChips<Value: Hashable>: View {
     }
 
     private var chips: some View {
-        ToolFlowLayout(spacing: 8, lineSpacing: 2) {
+        ToolFlowLayout(spacing: 8, lineSpacing: 8) {
             ForEach(options.indices, id: \.self) { index in
                 let option = options[index]
                 let isOn = option.value == selected
                 Button {
                     select(option.value)
                 } label: {
-                    TagView(option.title, on: isOn)
+                    Text(option.title)
+                        .multilineTextAlignment(.leading)
                 }
-                .buttonStyle(ToolChipPressStyle())
+                .buttonStyle(.filterChip(isOn: isOn))
                 .accessibilityLabel(option.title)
                 .accessibilityAddTraits(isOn ? [.isSelected] : [])
             }
@@ -501,26 +800,8 @@ private struct ToolIdealWidth: Layout {
     }
 }
 
-private struct ToolChipPressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        ToolChipPress(configuration: configuration)
-    }
-}
-
-private struct ToolChipPress: View {
-    let configuration: ButtonStyleConfiguration
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .frame(minHeight: LF.Metrics.tap)
-            .contentShape(Rectangle())
-            .animation(reduceMotion ? nil : (configuration.isPressed ? LF.Motion.press : LF.Motion.hover), value: configuration.isPressed)
-    }
-}
-
-/// A labelled select (the site's `nb-select`) as a menu in the ink box, with the hint below.
+/// A labelled select as a menu in the input box (`PitMenuField`'s look), with the hint below.
+/// The value never breaks inside a word ("Trapezoi / dal") at the largest sizes.
 struct ToolMenuPicker<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String)]
@@ -532,7 +813,7 @@ struct ToolMenuPicker<Value: Hashable>: View {
     private var title: String { options.first { $0.value == selection }?.title ?? "" }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             if showsLabel {
                 FieldLabel(label)
                     .fixedSize(horizontal: false, vertical: true)
@@ -546,24 +827,21 @@ struct ToolMenuPicker<Value: Hashable>: View {
                 }
                 .pickerStyle(.inline)
             } label: {
-                HStack(alignment: .firstTextBaseline) {
-                    // Never broken inside a word ("Trapezoi / dal") at the largest sizes.
+                HStack(alignment: .center, spacing: 12) {
                     LearnWholeWords(text: title) { string in
                         Text(string)
-                            .font(LF.Fonts.body(17))
                             .foregroundStyle(LF.Palette.ink)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(LF.Palette.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(LF.Palette.muted)
                         .accessibilityHidden(true)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .inkField()
-                .contentShape(HandShape(.s))
+                .pitField()
+                .contentShape(RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous))
             }
             .menuStyle(.button)
             .buttonStyle(.plain)
@@ -579,49 +857,7 @@ struct ToolMenuPicker<Value: Hashable>: View {
     }
 }
 
-/// A drawn checkbox with the whole sentence as the target (`<label>` around box and text).
-struct ToolCheckboxStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                ToolCheckBox(isOn: configuration.isOn)
-                    .padding(.top, 1)
-                configuration.label
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(minHeight: LF.Metrics.tap, alignment: .top)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-        }
-        .sensoryFeedback(.selection, trigger: configuration.isOn)
-    }
-}
-
-private struct ToolCheckBox: View {
-    var isOn: Bool
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 22
-
-    var body: some View {
-        ZStack {
-            HandShape(.s).fill(LF.Palette.card)
-            HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-            if isOn {
-                PenCheckMark(size: side * 0.52)
-            }
-        }
-        .frame(width: side, height: side)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A checkbox row: the sentence, and a quiet line under it.
+/// A checkbox row: the sentence, and a quiet line under it. The whole row is the target.
 struct ToolCheckbox: View {
     let title: String
     var detail: String?
@@ -632,8 +868,8 @@ struct ToolCheckbox: View {
             VStack(alignment: .leading, spacing: 3) {
                 LearnWholeWords(text: title) { string in
                     Text(string)
-                        .font(LF.Fonts.body(16, weight: .semibold))
                         .foregroundStyle(LF.Palette.ink)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let detail {
@@ -641,11 +877,11 @@ struct ToolCheckbox: View {
                 }
             }
         }
-        .toggleStyle(ToolCheckboxStyle())
+        .toggleStyle(.pitCheckbox)
     }
 }
 
-/// "lengths in  in  mm": a mono caption and the site's `nb-tab` pair.
+/// A caption and a segmented choice ("Lengths in  in | mm"): the site's `seg` as radios.
 struct ToolUnitSwitch<Value: Hashable>: View {
     let caption: String
     let options: [(value: Value, title: String)]
@@ -653,59 +889,50 @@ struct ToolUnitSwitch<Value: Hashable>: View {
     let select: (Value) -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 14) {
-            if !caption.isEmpty {
-                SlugText(caption, color: LF.Palette.ink)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 12) {
+                captionText
+                    .fixedSize()
+                segments
                     .fixedSize()
             }
-            InkTabStrip(selection: Binding(get: { selected }, set: { select($0) }),
-                        tabs: options.map { (value: $0.value, title: $0.title) })
+            VStack(alignment: .leading, spacing: 6) {
+                captionText
+                segments
+            }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(caption)
+    }
+
+    @ViewBuilder private var captionText: some View {
+        if !caption.isEmpty {
+            FieldLabel(caption)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var segments: some View {
+        PitSegmented(selection: Binding(get: { selected }, set: { select($0) }),
+                     options: options.map { (value: $0.value, title: $0.title) },
+                     mode: .radio,
+                     label: caption)
     }
 }
 
-/// The folded section the site opens with "show": a full-width row with the mono label,
-/// the sentence, and show or hide.
+/// A folded group of inputs ("Advanced: ..."), the site's small disclosure.
 struct ToolDisclosure<Content: View>: View {
     let label: String
     @Binding var isOpen: Bool
     @ViewBuilder var content: Content
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button {
-                LF.Motion.perform(LF.Motion.settle) { isOpen.toggle() }
-            } label: {
-                let toggle = SlugText(isOpen ? "hide" : "show", color: LF.Palette.ink)
-                    .accessibilityHidden(true)
-                Group {
-                    if dynamicTypeSize.isAccessibilitySize {
-                        VStack(alignment: .leading, spacing: 6) {
-                            LearnWholeWordSlug(text: label, color: LF.Palette.ink)
-                            toggle
-                        }
-                    } else {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            LearnWholeWordSlug(text: label, color: LF.Palette.ink)
-                            Spacer(minLength: 8)
-                            toggle
-                        }
-                    }
-                }
-                .padding(.bottom, 6)
-                .frame(maxWidth: .infinity, minHeight: LF.Metrics.tap, alignment: .leading)
-                .overlay(alignment: .bottom) { InkRule() }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+            Rule()
+            PitDisclosureRow(title: label, isOpen: $isOpen)
             if isOpen {
                 content
                     .padding(.top, 18)
+                    .padding(.bottom, 6)
+                    .transition(.opacity)
             }
         }
     }
@@ -713,8 +940,8 @@ struct ToolDisclosure<Content: View>: View {
 
 // MARK: - Results
 
-/// Hands the verdict band's visibility to the page, so the floating readout can show the
-/// figures while the band is scrolled away.
+/// Hands the result frame's visibility to the page, so the floating readout can show the
+/// figures while the frame is scrolled away.
 @MainActor @Observable
 final class ToolHeadlineTracker {
     var isOnScreen = true
@@ -738,135 +965,169 @@ private struct ToolHeadlineReporter: ViewModifier {
     }
 }
 
-/// One figure on the blue band (`nb-stamp`): the number big, its caption under a rule.
-struct ToolStampFigure: View {
-    let value: String
-    let label: String
-    var size: CGFloat = 46
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value)
-                .font(LF.Fonts.mono(size, weight: .bold, relativeTo: .largeTitle))
-                .tracking(-size * 0.04)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.35)
-            Rectangle()
-                .fill(LF.Palette.onBlue.opacity(0.4))
-                .frame(height: 1)
-                .padding(.top, 9)
-            Text(label)
-                .font(LF.Fonts.mono(12.8, relativeTo: .caption))
-                .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-        }
-        .foregroundStyle(LF.Palette.onBlue)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(value), \(label)")
-    }
-}
-
-/// What a calculator concludes: the kicker, the sentence, what it means, and three figures.
-/// The page stamps it on the blue band (`ToolVerdictSlab`), or, on iPhone Duo, on a page or
-/// half of the screen of its own (`ToolReadoutPanel`).
+/// What a calculator concludes: the kicker, the sentence, what it means, three figures (the
+/// first is the headline) and any facts that go with them. The page shows it in its result
+/// frame (`ToolVerdictFrame`), or, on iPhone Duo, on a page or half of the screen of its own
+/// (`ToolReadoutPanel`).
 struct ToolVerdict {
     let kicker: String
     let line: String
     let message: String
     let figures: [(value: String, label: String)]
+    /// The headline figure's unit, printed small beside it ("V", "A", "g").
+    var unit: String?
+    /// Fact rows after the other figures (the conductor, the motor).
+    var facts: [(term: String, value: String)] = []
+
+    /// The frame bar's note: the kicker in sentence case.
+    var note: String { ToolCopy.note(fromKicker: kicker) }
+
+    /// The figures after the headline, then the facts, as fact rows.
+    var factRows: [(term: String, value: String)] {
+        figures.dropFirst().map { (term: ToolCopy.sentence($0.label), value: $0.value) } + facts
+    }
 }
 
-/// The verdict, stamped across the blue band (`nb-slab`): the kicker, the sentence, what it
-/// means, and three figures. The words carry the state; the band is weight, never the only
-/// signal.
-///
-/// It brings its own space above it (`topPadding`), and steps aside while the verdict has a
-/// place of its own: iPhone Duo's other page, or the top half in laptop posture
-/// (`ToolReadoutPanel`), where the keypad bar carries the figures while the keyboard is up.
-struct ToolVerdictSlab: View {
+/// The headline figure of a result: Funnel Display, tabular, huge, shrinking to fit one line;
+/// its unit small and muted in the system face (units carry symbols Funnel doesn't have).
+struct ToolVerdictFigure: View {
+    let value: String
+    var unit: String?
+    var size: CGFloat
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: max(4, size * 0.06)) {
+            Text(value)
+                .font(LF.Fonts.display(size, relativeTo: .largeTitle).monospacedDigit())
+                .tracking(size * -0.025)
+                .foregroundStyle(LF.Palette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.35)
+            if let unit {
+                Text(unit)
+                    .font(LF.Fonts.system(size * 0.36, relativeTo: .title2))
+                    .foregroundStyle(LF.Palette.muted)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A result in the site's frame: its title and note in the bar, the headline figure huge with
+/// its label, the verdict in words, the summary, and the rest as fact rows.
+struct ToolResultFrame: View {
+    let title: String
+    var note: String?
+    let figure: String
+    var unit: String?
+    var figureLabel: String?
+    var words: String?
+    var summary: String?
+    var facts: [(term: String, value: String)] = []
+    /// A short pane (iPhone Duo bent like a laptop): a smaller figure.
+    var short = false
+    /// The facts beside the figure rather than under it (a short pane wide enough for both).
+    var factsBeside = false
+
+    @Environment(\.pitRegular) private var regular
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(title: String, note: String? = nil, figure: String, unit: String? = nil, figureLabel: String? = nil,
+         words: String? = nil, summary: String? = nil, facts: [(term: String, value: String)] = [], short: Bool = false,
+         factsBeside: Bool = false) {
+        self.title = title
+        self.note = note
+        self.figure = figure
+        self.unit = unit
+        self.figureLabel = figureLabel
+        self.words = words
+        self.summary = summary
+        self.facts = facts
+        self.short = short
+        self.factsBeside = factsBeside
+    }
+
+    /// A verdict's frame ("Verdict", its kicker as the note).
+    init(verdict: ToolVerdict, short: Bool = false, factsBeside: Bool = false) {
+        let first = verdict.figures.first
+        self.init(title: "Verdict", note: verdict.note, figure: first?.value ?? "", unit: verdict.unit,
+                  figureLabel: first.map { ToolCopy.sentence($0.label) }, words: verdict.line,
+                  summary: verdict.message, facts: verdict.factRows, short: short, factsBeside: factsBeside)
+    }
+
+    private var figureSize: CGFloat { short ? 44 : (regular ? 84 : 56) }
+
+    private var headline: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ToolVerdictFigure(value: figure, unit: unit, size: figureSize)
+            if let figureLabel {
+                LabelText(figureLabel)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+            }
+            if let words {
+                Text(words)
+                    .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                    .lineHeight(.multiple(factor: 1.4))
+                    .foregroundStyle(LF.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 18)
+            }
+            if let summary {
+                Text(summary)
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, words == nil ? 14 : 6)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    var body: some View {
+        PitFrame(title: title, note: note) {
+            if factsBeside && !facts.isEmpty && !dynamicTypeSize.isAccessibilitySize {
+                ToolGridRow(spans: [1, 1], spacing: 24) {
+                    headline
+                    ToolTerms(rows: facts)
+                }
+            } else {
+                stacked
+            }
+        }
+    }
+
+    private var stacked: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            headline
+            if !facts.isEmpty {
+                ToolTerms(rows: facts)
+                    .padding(.top, 18)
+            }
+        }
+    }
+}
+
+/// The verdict's frame where the page shows it: beside the inputs, or above them on a narrow
+/// column. It steps aside while the verdict has a place of its own: iPhone Duo's other page,
+/// or the top half in laptop posture (`ToolReadoutPanel`).
+struct ToolVerdictFrame: View {
     let verdict: ToolVerdict
     let layout: LearnLayout
-    var topPadding: CGFloat = 36
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.fold) private var fold
 
-    init(_ verdict: ToolVerdict, layout: LearnLayout, topPadding: CGFloat = 36) {
+    init(_ verdict: ToolVerdict, layout: LearnLayout) {
         self.verdict = verdict
         self.layout = layout
-        self.topPadding = topPadding
     }
 
     var body: some View {
         if layout.role == .page && !fold.isLaptop {
-            slab
-                .padding(.top, topPadding)
-        }
-    }
-
-    private var slab: some View {
-        SlabView {
-            let words = ToolVerdictWords(verdict: verdict)
-            let stamps = ForEach(verdict.figures.indices, id: \.self) { index in
-                ToolStampFigure(value: verdict.figures[index].value, label: verdict.figures[index].label)
-            }
-            Group {
-                if layout.isWide {
-                    HStack(alignment: .bottom, spacing: 32) {
-                        words.frame(maxWidth: .infinity, alignment: .leading)
-                        HStack(alignment: .bottom, spacing: 28) { stamps }
-                            .frame(maxWidth: .infinity)
-                    }
-                } else if layout.isRegular && !dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 26) {
-                        words
-                        HStack(alignment: .bottom, spacing: 28) { stamps }
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 22) {
-                        words
-                        stamps
-                    }
-                }
-            }
-            .frame(maxWidth: LF.Metrics.maxContentWidth, alignment: .leading)
-            .padding(layout.bandInsets)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, layout.isRegular ? 28 : 20)
-        }
-        .learnBand()
-        .accessibilityElement(children: .contain)
-        .toolHeadline()
-    }
-}
-
-/// The verdict's words on the band: the kicker, the sentence, what it means.
-private struct ToolVerdictWords: View {
-    let verdict: ToolVerdict
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verdict.kicker)
-                .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-            Text(verdict.line)
-                .font(LF.Fonts.display(28, relativeTo: .title))
-                .tracking(-0.7)
-                .foregroundStyle(LF.Palette.onBlue)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-                .accessibilityAddTraits(.isHeader)
-            Text(verdict.message)
-                .font(LF.Fonts.body(15.5))
-                .lineHeight(.multiple(factor: 1.45))
-                .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 420, alignment: .leading)
-                .padding(.top, 10)
+            ToolResultFrame(verdict: verdict)
+                .toolHeadline()
         }
     }
 }
@@ -874,13 +1135,11 @@ private struct ToolVerdictWords: View {
 /// The calculator's answer on a part of the screen of its own, on iPhone Duo: the page beside
 /// the inputs with the inner screen held upright, or the top half above them bent like a
 /// laptop. It never scrolls away, so the answer stays in sight while the numbers change. A
-/// calculator with a verdict gets it on the blue band; the others get their readout figures.
+/// calculator with a verdict shows its result frame; the others show their readout figures.
 struct ToolReadoutPanel: View {
     let verdict: ToolVerdict?
     let readout: [ToolReadout]
     let layout: LearnLayout
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     /// The laptop's top half: wide and short.
     private var isHalf: Bool { layout.role.isHalf }
@@ -888,188 +1147,155 @@ struct ToolReadoutPanel: View {
     var body: some View {
         Group {
             if let verdict {
-                verdictBand(verdict)
+                // Side by side when the half is wide enough for both (iPhone Duo's is 615pt).
+                ToolResultFrame(verdict: verdict, short: isHalf, factsBeside: isHalf && layout.contentWidth >= 520)
             } else {
-                figuresCard
-                    .learnColumn(layout)
+                figuresFrame
             }
         }
+        .learnColumn(layout)
+        .pitWidth(layout.contentWidth)
         .padding(.top, isHalf ? 14 : 20)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Result")
     }
 
-    private func verdictBand(_ verdict: ToolVerdict) -> some View {
-        SlabView {
-            let words = ToolVerdictWords(verdict: verdict)
-            let stamps = HStack(alignment: .bottom, spacing: 20) {
-                ForEach(verdict.figures.indices, id: \.self) { index in
-                    ToolStampFigure(value: verdict.figures[index].value, label: verdict.figures[index].label, size: 34)
-                }
-            }
-            // A page is narrow for three figures across, so stacked they're a size smaller.
-            let stacked = VStack(alignment: .leading, spacing: 16) {
-                ForEach(verdict.figures.indices, id: \.self) { index in
-                    ToolStampFigure(value: verdict.figures[index].value, label: verdict.figures[index].label, size: 34)
-                }
-            }
-            // Wide and short: the words, with the figures in a column beside them at one size.
-            let column = VStack(alignment: .leading, spacing: 10) {
-                ForEach(verdict.figures.indices, id: \.self) { index in
-                    ToolStampFigure(value: verdict.figures[index].value, label: verdict.figures[index].label, size: 26)
-                }
-            }
-            Group {
-                if isHalf && !dynamicTypeSize.isAccessibilitySize {
-                    // Side by side when the half is wide enough for both (iPhone Duo's is 615pt).
-                    if layout.contentWidth >= 520 {
-                        HStack(alignment: .top, spacing: 28) {
-                            words.frame(maxWidth: .infinity, alignment: .leading)
-                            column.frame(width: 240)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 18) {
-                            words
-                            column
-                        }
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 22) {
-                        words
-                        if dynamicTypeSize.isAccessibilitySize {
-                            stacked
-                        } else {
-                            ViewThatFits(in: .horizontal) {
-                                stamps
-                                stacked
-                            }
-                        }
-                    }
-                }
-            }
-            .padding(layout.bandInsets)
-            .padding(.vertical, isHalf ? 16 : 22)
-        }
-        .learnBand()
-    }
-
-    private var figuresCard: some View {
-        NotebookCard(padding: isHalf ? 16 : LF.Metrics.cardPadding) {
+    private var figuresFrame: some View {
+        PitFrame(title: "Result") {
             if let first = readout.first {
                 ToolBigFigure(value: first.value, unit: first.unit, size: isHalf ? 36 : 40)
             }
             if readout.count > 1 {
-                DashedRule()
-                    .padding(.top, 12)
+                Rule()
+                    .padding(.top, 14)
                 ToolFlowLayout(spacing: 20, lineSpacing: 8) {
                     ForEach(readout.indices.dropFirst(), id: \.self) { index in
                         CountText(readout[index].value, unit: readout[index].unit, size: 20)
                     }
                 }
-                .padding(.top, 12)
+                .padding(.top, 14)
             }
         }
     }
 }
 
-/// The figures the floating readout shows while the verdict is scrolled away.
+/// The figures the floating readout shows while the result frame is scrolled away.
 struct ToolReadout: Hashable, Sendable {
     let value: String
     let unit: String
 }
 
-/// The strip that floats above the keypad (or the bottom edge) once the verdict band has
-/// scrolled away, so the answer stays in sight while you change the numbers.
+/// The bar that floats above the keypad (or the bottom edge) once the result frame has
+/// scrolled away, so the answer stays in sight while you change the numbers. A floating
+/// surface (`pitFloat`): at most 544pt wide, at the trailing edge, clear of the safe area.
 struct ToolReadoutBar: View {
     let figures: [ToolReadout]
 
     var body: some View {
-        ToolFlowLayout(spacing: 20, lineSpacing: 6) {
-            ForEach(figures.indices, id: \.self) { index in
-                CountText(figures[index].value, unit: figures[index].unit, size: 18)
+        HStack(alignment: .firstTextBaseline, spacing: 14) {
+            LabelText("Result")
+                .fixedSize()
+            ToolFlowLayout(spacing: 18, lineSpacing: 6) {
+                ForEach(figures.indices, id: \.self) { index in
+                    CountText(figures[index].value, unit: figures[index].unit, size: 18)
+                }
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .padding(.horizontal, LF.Metrics.gutter)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            LF.Palette.card
-                .overlay(alignment: .top) { InkRule() }
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 12)
+        .frame(maxWidth: 544, alignment: .leading)
+        .pitFloat()
+        .padding(.horizontal, 16)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, alignment: .trailing)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Result")
         .accessibilityValue(figures.map { "\($0.value) \($0.unit)" }.joined(separator: ", "))
     }
 }
 
-/// A ruled two-column list (`dl` of `nb-slug` terms and ink values), stacked at the
-/// accessibility sizes.
+/// Fact rows (the site's `Fact`): a quiet term and a 15pt value, a rule between rows. The
+/// value sits at the end of the term's line while both fit, under it when they don't (long
+/// values, and every row at the accessibility sizes).
 struct ToolTerms: View {
     let rows: [(term: String, value: String)]
-    var onBlue = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        let termColor = onBlue ? LF.Palette.onBlue.opacity(0.85) : LF.Palette.graphite
-        let valueColor = onBlue ? LF.Palette.onBlue : LF.Palette.ink
-        Group {
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(rows.indices, id: \.self) { index in
-                        VStack(alignment: .leading, spacing: 2) {
-                            SlugText(rows[index].term, color: termColor)
-                            SlugText(rows[index].value, color: valueColor)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(rows.indices, id: \.self) { index in
+                if index > 0 { Rule() }
+                row(rows[index])
+                    .padding(.vertical, 10)
+                    .accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    private func termText(_ term: String) -> some View {
+        Text(term)
+            .lfText(.small)
+    }
+
+    private func valueText(_ value: String) -> some View {
+        Text(value)
+            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+            .monospacedDigit()
+            .foregroundStyle(LF.Palette.ink)
+    }
+
+    @ViewBuilder
+    private func row(_ row: (term: String, value: String)) -> some View {
+        let stacked = VStack(alignment: .leading, spacing: 2) {
+            termText(row.term)
+                .fixedSize(horizontal: false, vertical: true)
+            valueText(row.value)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if dynamicTypeSize.isAccessibilitySize {
+            stacked
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
+                    termText(row.term)
+                        .fixedSize()
+                    Spacer(minLength: 8)
+                    valueText(row.value)
+                        .fixedSize()
                 }
-            } else {
-                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 7) {
-                    ForEach(rows.indices, id: \.self) { index in
-                        GridRow {
-                            SlugText(rows[index].term, color: termColor)
-                                .fixedSize()
-                            SlugText(rows[index].value, color: valueColor)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .accessibilityElement(children: .combine)
-                    }
-                }
+                stacked
             }
         }
     }
 }
 
-/// A big blue figure with its unit beside it, wrapping the unit under it when they don't fit.
+/// A figure in ink with its unit beside it, wrapping the unit under it when they don't fit.
 struct ToolBigFigure: View {
     let value: String
     let unit: String
     var size: CGFloat = 34
 
     var body: some View {
-        ToolFlowLayout(spacing: 8, lineSpacing: 2) {
+        ToolFlowLayout(spacing: 6, lineSpacing: 2) {
             Text(value)
-                .font(LF.Fonts.mono(size, weight: .bold, relativeTo: .title))
-                .tracking(-size * 0.03)
-                .monospacedDigit()
-                .foregroundStyle(LF.Palette.blue)
+                .font(LF.Fonts.display(size, relativeTo: .title).monospacedDigit())
+                .tracking(size * -0.025)
+                .foregroundStyle(LF.Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(unit)
-                .font(LF.Fonts.mono(14, relativeTo: .callout))
-                .foregroundStyle(LF.Palette.ink)
+                .lfText(.figureUnit)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(unit)")
     }
 }
 
-/// "Every line, with your numbers in it.": what, the formula, and the formula worked.
+/// "The working": every formula a calculator uses, with the entered numbers substituted in,
+/// as a boxed table (what, formula, with your numbers). On a narrow column each row stacks.
 struct ToolWorking: View {
     let rows: [(title: String, formula: String, worked: String)]
     let layout: LearnLayout
@@ -1078,110 +1304,132 @@ struct ToolWorking: View {
 
     var body: some View {
         let wide = layout.isRegular && !dynamicTypeSize.isAccessibilitySize
-        VStack(alignment: .leading, spacing: 0) {
+        PitCard(padding: 0) {
+            Text("The working")
+                .lfText(.label, color: LF.Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, LF.Metrics.frameBarPadding)
+                .frame(maxWidth: .infinity, minHeight: LF.Metrics.frameBarHeight, alignment: .leading)
+            Rule()
             if wide {
-                HStack(spacing: 20) {
-                    SlugText("what").frame(width: layout.contentWidth * 0.26, alignment: .leading)
-                    SlugText("formula").frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText("with your numbers").frame(maxWidth: .infinity, alignment: .leading)
+                ToolGridRow(spans: [3, 5, 4], spacing: 20) {
+                    LabelText("What")
+                    LabelText("Formula")
+                    LabelText("With your numbers")
                 }
-                .padding(.bottom, 8)
-                .accessibilityHidden(true)
-            }
-            InkRule()
-            ForEach(rows.indices, id: \.self) { index in
-                let row = rows[index]
-                let title = Text(row.title)
-                    .font(LF.Fonts.body(15.5, weight: .semibold))
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                let formula = Text(row.formula)
-                    .font(LF.Fonts.mono(12.5, relativeTo: .footnote))
-                    .foregroundStyle(LF.Palette.blue)
-                    .fixedSize(horizontal: false, vertical: true)
-                let worked = Text(row.worked)
-                    .font(LF.Fonts.mono(12.5, relativeTo: .footnote))
-                    .monospacedDigit()
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Group {
-                    if wide {
-                        HStack(alignment: .firstTextBaseline, spacing: 20) {
-                            title.frame(width: layout.contentWidth * 0.26, alignment: .leading)
-                            formula.frame(maxWidth: .infinity, alignment: .leading)
-                            worked.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    } else {
-                        VStack(alignment: .leading, spacing: 5) {
-                            title
-                            formula
-                            worked
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
                 .padding(.vertical, 12)
-                .overlay(alignment: .bottom) { DashedRule() }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(row.title)
-                .accessibilityValue("\(row.formula). \(row.worked)")
+                .accessibilityHidden(true)
+                Rule(color: LF.Palette.lineStrong)
+            }
+            ForEach(rows.indices, id: \.self) { index in
+                if index > 0 { Rule() }
+                row(rows[index], wide: wide)
             }
         }
     }
+
+    private func row(_ row: (title: String, formula: String, worked: String), wide: Bool) -> some View {
+        let title = Text(row.title)
+            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+            .foregroundStyle(LF.Palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
+        let formula = Text(row.formula)
+            .font(LF.Fonts.code(.footnote))
+            .foregroundStyle(LF.Palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
+        let worked = Text(row.worked)
+            .font(LF.Fonts.code(.footnote))
+            .monospacedDigit()
+            .foregroundStyle(LF.Palette.ink)
+            .fixedSize(horizontal: false, vertical: true)
+        return Group {
+            if wide {
+                ToolGridRow(spans: [3, 5, 4], spacing: 20) {
+                    title.frame(maxWidth: .infinity, alignment: .leading)
+                    formula.frame(maxWidth: .infinity, alignment: .leading)
+                    worked.frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    title
+                    formula
+                    worked
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 12)
+        .padding(.horizontal, 20)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.title)
+        .accessibilityValue("\(row.formula). \(row.worked)")
+    }
 }
 
-/// A callout (`nb-note`) with its mono kicker and a paragraph.
+/// A note in a well: a bold first line and a paragraph. `led` lights the well's LED when the
+/// note is good news (nothing flagged).
 struct ToolNote: View {
     let kicker: String
     let text: String
+    var led: LEDState?
 
     var body: some View {
-        NoteCallout {
-            SlugText(kicker)
+        PitWell(led: led) {
+            Text(kicker)
+                .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .callout))
+                .foregroundStyle(LF.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
             Text(text)
-                .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .learnMeasure(68)
+    }
+}
+
+/// A correction worth seeing before the numbers (`nb-error` on the old sheet): a well with a
+/// stop LED and medium ink text. Static, so it isn't announced like a form error.
+struct ToolMarginWarning: View {
+    let text: String
+
+    var body: some View {
+        PitWell(led: .stop) {
+            Text(text)
+                .font(LF.Fonts.body(15, weight: .medium, relativeTo: .callout))
+                .foregroundStyle(LF.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .learnMeasure(64)
     }
 }
 
-/// A correction stamped in the margin (`nb-error`): bold mono behind a heavy ink bar. Static,
-/// so it isn't announced like a form error.
-struct ToolMarginWarning: View {
-    let text: String
+/// A list of sentences with the site's small dots in front (prose bullets).
+struct ToolBullets: View {
+    let items: [String]
+    var size: CGFloat = 15
+    var color: Color = LF.Palette.muted
+    var dot: Color = LF.Palette.go
 
     var body: some View {
-        Text(text)
-            .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-            .lineHeight(.multiple(factor: 1.45))
-            .foregroundStyle(LF.Palette.ink)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, 9.6)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.heavyStroke)
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(items.indices, id: \.self) { index in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Circle()
+                        .fill(dot)
+                        .frame(width: 7, height: 7)
+                        .alignmentGuide(.firstTextBaseline) { d in d[.bottom] + 1.5 }
+                        .accessibilityHidden(true)
+                    ToolRichText(items[index], size: size, color: color)
+                }
             }
-            .learnMeasure(62)
-    }
-}
-
-/// A small ruled heading inside a card: mono, over a dashed rule.
-struct ToolCardKicker: View {
-    let text: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
-            SlugText(text)
-                .fixedSize(horizontal: false, vertical: true)
-            DashedRule()
         }
     }
 }
 
-// MARK: - The back of the sheet
+// MARK: - Sources and assumptions
 
-/// One column of the notes: a heading on a 2pt ink rule, then bullets. A bullet may carry
-/// Markdown links (`[MatWeb](https://...)`), which open in place when they point at the site.
+/// One column of the notes: a heading over a rule, then bullets. A bullet may carry Markdown
+/// links (`[MatWeb](https://...)`), which open in place when they point at the site.
 struct ToolNoteColumn {
     let heading: String
     /// A paragraph before the bullets.
@@ -1190,7 +1438,7 @@ struct ToolNoteColumn {
     var footnote: String?
 }
 
-/// "the back of the sheet": folded until asked for, then the sources and the limits.
+/// "Sources and assumptions": folded until asked for, then the sources and the limits.
 struct ToolBackOfSheet<Extra: View>: View {
     let title: String
     let columns: [ToolNoteColumn]
@@ -1201,32 +1449,15 @@ struct ToolBackOfSheet<Extra: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button {
-                LF.Motion.perform(LF.Motion.settle) { isOpen.toggle() }
-            } label: {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SectionLabel("the back of the sheet")
-                        Text(title)
-                            .font(LF.Fonts.display(23, relativeTo: .title2))
-                            .tracking(-0.55)
-                            .foregroundStyle(LF.Palette.ink)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(isOpen ? "hide" : "show", color: LF.Palette.ink)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: LF.Metrics.tap)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("The back of the sheet: \(title)")
-            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+            Rule()
+            PitDisclosureRow(title: "Sources and assumptions", isOpen: $isOpen)
+                .accessibilityLabel("Sources and assumptions: \(title)")
 
             if isOpen {
                 VStack(alignment: .leading, spacing: 30) {
+                    Text(title)
+                        .lfText(.h3)
+                        .fixedSize(horizontal: false, vertical: true)
                     if layout.isWide {
                         HStack(alignment: .top, spacing: 32) {
                             ForEach(columns.indices, id: \.self) { index in
@@ -1241,11 +1472,11 @@ struct ToolBackOfSheet<Extra: View>: View {
                     }
                     extra
                 }
-                .padding(.top, 26)
+                .padding(.top, 24)
+                .padding(.bottom, 32)
+                .transition(.opacity)
             }
         }
-        .padding(.top, 26)
-        .overlay(alignment: .top) { InkRule() }
     }
 }
 
@@ -1260,45 +1491,37 @@ private struct ToolNoteColumnView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText(column.heading, color: LF.Palette.ink)
+            Text(column.heading)
+                .lfText(.h4)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.bottom, 8)
-                .overlay(alignment: .bottom) { InkRule() }
+                .padding(.bottom, 12)
+            Rule()
             if let intro = column.intro {
                 ToolRichText(intro, size: 15)
-                    .padding(.top, 14)
+                    .padding(.top, 16)
             }
-            VStack(alignment: .leading, spacing: 10) {
-                ForEach(column.bullets.indices, id: \.self) { index in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(verbatim: "–")
-                            .font(LF.Fonts.mono(13))
-                            .foregroundStyle(LF.Palette.blue)
-                            .accessibilityHidden(true)
-                        ToolRichText(column.bullets[index], size: 15)
-                    }
-                }
-            }
-            .padding(.top, 14)
+            ToolBullets(items: column.bullets)
+                .padding(.top, 16)
             if let footnote = column.footnote {
-                SlugText(footnote)
+                Text(footnote)
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
+                    .padding(.top, 16)
             }
         }
         .learnMeasure(60)
     }
 }
 
-/// Running text that may hold Markdown links (ink, blue rule under them, tappable) and
-/// `**bold**`. Plain text otherwise, so formulas with underscores ("I_limit") are never read
-/// as emphasis.
+/// Running text that may hold Markdown links (goInk, medium, a soft goInk rule under them,
+/// tappable) and `**bold**`. Plain text otherwise, so formulas with underscores ("I_limit")
+/// are never read as emphasis.
 struct ToolRichText: View {
     let text: String
     var size: CGFloat
     var color: Color
 
-    init(_ text: String, size: CGFloat = 16, color: Color = LF.Palette.graphite) {
+    init(_ text: String, size: CGFloat = 16, color: Color = LF.Palette.muted) {
         self.text = text
         self.size = size
         self.color = color
@@ -1309,8 +1532,9 @@ struct ToolRichText: View {
               var parsed = try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
         else { return AttributedString(text) }
         for run in parsed.runs where run.link != nil {
-            parsed[run.range].foregroundColor = LF.Palette.ink
-            parsed[run.range].underlineStyle = Text.LineStyle(pattern: .solid, color: LF.Palette.blue)
+            parsed[run.range].foregroundColor = LF.Palette.goInk
+            parsed[run.range].font = LF.Fonts.body(size, weight: .medium)
+            parsed[run.range].underlineStyle = Text.LineStyle(pattern: .solid, color: LF.Palette.goInk.opacity(0.32))
         }
         return parsed
     }
@@ -1318,64 +1542,61 @@ struct ToolRichText: View {
     var body: some View {
         Text(attributed)
             .lfProse(size, lineHeight: 1.5, color: color)
-            .tint(LF.Palette.ink)
+            .tint(LF.Palette.goInk)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// A − box button, like the site's `nb-box-sm` remove buttons.
+/// A tappable table row (the gauge ladder): under a pointer the row fills with `sunk` at 55%,
+/// more while held; keyboard focus draws the goInk ring. The row draws its own rules.
+struct ToolTableRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ToolTableRow(configuration: configuration)
+    }
+}
+
+private struct ToolTableRow: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovering = false
+
+    private var wash: Double {
+        if configuration.isPressed { return 0.8 }
+        return isHovering ? 0.55 : 0
+    }
+
+    var body: some View {
+        configuration.label
+            .background(LF.Palette.sunk.opacity(wash))
+            .overlay {
+                if isFocused {
+                    Rectangle().strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                }
+            }
+            .contentShape(Rectangle())
+            .onHover { isHovering = $0 }
+            #if os(iOS)
+            .hoverEffectDisabled()
+            #endif
+            .focusEffectDisabled()
+            .animation(reduceMotion ? nil : (isHovering ? LF.Motion.hoverIn : LF.Motion.hoverOut), value: isHovering)
+            .animation(reduceMotion ? nil : LF.Motion.press, value: configuration.isPressed)
+    }
+}
+
+/// A − button that removes a row (a stage, a mechanism, a motor): the 44pt line icon button.
 struct ToolRemoveButton: View {
     let label: String
     let action: () -> Void
 
-    @Environment(\.isEnabled) private var isEnabled
-    @ScaledMetric(relativeTo: .body) private var scaledSide: CGFloat = 44
-    /// Grows with the text, but only to 64pt, so it never squeezes the row beside it.
-    private var side: CGFloat { min(scaledSide, 64) }
-
     var body: some View {
         Button(action: action) {
             Image(systemName: "minus")
-                .font(.body.weight(.bold))
-                .foregroundStyle(isEnabled ? LF.Palette.ink : LF.Palette.graphite)
-                .frame(width: side, height: side)
-                .background {
-                    ZStack {
-                        HandShape(.s).fill(LF.Palette.card)
-                        HandShape(.s).strokeBorder(isEnabled ? LF.Palette.ink : LF.Palette.rule, lineWidth: LF.Metrics.stroke)
-                    }
-                }
-                .contentShape(HandShape(.s))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.iconLine)
         .accessibilityLabel(label)
-    }
-}
-
-/// The site's plain meter (`nb-meter`): an ink trough with a blue fill, always printed next
-/// to the figure it shows. Animates when the value changes on screen, not under Reduce Motion.
-struct ToolMeterBar: View {
-    let fraction: Double
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 12.8
-
-    private var clamped: Double { fraction.isFinite ? min(max(fraction, 0), 1) : 0 }
-
-    var body: some View {
-        GeometryReader { proxy in
-            Rectangle()
-                .fill(LF.Palette.blue)
-                .frame(width: proxy.size.width * clamped)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(reduceMotion ? nil : LF.Motion.draw, value: clamped)
-        }
-        .frame(height: height)
-        .background(LF.Palette.paper)
-        .clipShape(HandShape(.s))
-        .overlay { HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke) }
-        .accessibilityHidden(true)
     }
 }
 
@@ -1383,13 +1604,4 @@ struct ToolMeterBar: View {
 /// focused field only to the top of the keyboard, where iOS's floating keypad bar sits over it.
 enum ToolFocusScroll {
     static func anchor(_ field: String) -> String { "tool-field-" + field }
-}
-
-extension LF.Tilt {
-    /// A card's resting angle on a tool page: the site's preset, laid flat at the
-    /// accessibility sizes, where a card many screens tall turned by a degree swings its
-    /// corners out past the gutter.
-    static func tool(_ index: Int, _ size: DynamicTypeSize) -> LF.Tilt {
-        size.isAccessibilitySize ? .none : .preset(index)
-    }
 }

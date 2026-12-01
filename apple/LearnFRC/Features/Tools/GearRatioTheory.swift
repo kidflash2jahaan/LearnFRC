@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The long-form copy under the gear ratio calculator on learnfrc.com (the page's "the theory
-/// behind the numbers" band and its six questions), word for word. The answers are the reason
+/// The long-form copy under the gear ratio calculator on learnfrc.com (the page's theory
+/// section and its six questions), word for word. The answers are the reason
 /// search sends people to this page, so they're all visible, never folded behind a tap.
 struct GearRatioTheory: View {
     let layout: LearnLayout
@@ -56,71 +56,55 @@ struct GearRatioTheory: View {
         VStack(alignment: .leading, spacing: 0) {
             theory
             questions
-                .padding(.top, 52)
+                .padding(.top, 56)
         }
     }
 
     private var theory: some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            HStack(alignment: .top, spacing: 36) {
-                VStack(alignment: .leading, spacing: 0) {
-                    LearnSectionHeader(kicker: "the theory behind the numbers", title: "How FRC gear ratios actually work")
-                    if !layout.isWide {
-                        MarkerText("the ratio is never the question, what is limiting you is", angle: 1.2)
-                            .padding(.trailing, 4)
-                            .padding(.top, 14)
-                    }
-                    ForEach(Self.sections.indices, id: \.self) { index in
-                        let section = Self.sections[index]
-                        VStack(alignment: .leading, spacing: 14) {
-                            if let title = section.title {
-                                InkRule()
-                                    .padding(.bottom, 10)
-                                Text(title)
-                                    .lfTitle(.h3)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            ForEach(section.paragraphs.indices, id: \.self) { paragraph in
-                                ToolRichText(section.paragraphs[paragraph], size: 17, color: LF.Palette.ink)
-                            }
+            Rule()
+            ToolSectionHead(title: "How FRC gear ratios actually work", layout: layout)
+                .padding(.top, 32)
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Self.sections.indices, id: \.self) { index in
+                    let section = Self.sections[index]
+                    VStack(alignment: .leading, spacing: 14) {
+                        if let title = section.title {
+                            Rule()
+                                .padding(.bottom, 10)
+                            Text(title)
+                                .lfText(.h3)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(.top, section.title == nil ? 22 : 36)
+                        ForEach(section.paragraphs.indices, id: \.self) { paragraph in
+                            ToolRichText(section.paragraphs[paragraph], size: 17, color: LF.Palette.ink)
+                        }
                     }
-                }
-                .learnMeasure(68)
-                if layout.isWide {
-                    MarkerText("the ratio is never the question, what is limiting you is", angle: 1.2)
-                        .padding(.trailing, 4)
-                        .frame(maxWidth: 220, alignment: .leading)
-                        .padding(.top, 96)
+                    .padding(.top, section.title == nil ? 24 : 40)
                 }
             }
-            .padding(.top, 30)
+            .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
         }
     }
 
     private var questions: some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            LearnSectionHeader(kicker: "gear ratios / six questions", title: "The ones people actually ask")
-                .padding(.top, 30)
-            VStack(spacing: 0) {
+            Rule()
+            ToolSectionHead(title: "The ones people actually ask", layout: layout)
+                .padding(.top, 32)
+            PitRows {
                 ForEach(Self.faqs.indices, id: \.self) { index in
                     let faq = Self.faqs[index]
                     let question = Text(faq.question)
-                        .font(LF.Fonts.display(19, relativeTo: .title3))
-                        .tracking(-0.4)
-                        .foregroundStyle(LF.Palette.ink)
+                        .lfText(.h4)
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
                     let answer = Text(faq.answer)
-                        .lfProse(16, lineHeight: 1.55, color: LF.Palette.graphite)
+                        .lfProse(16, lineHeight: 1.55, color: LF.Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     Group {
                         if layout.isRegular {
-                            HStack(alignment: .firstTextBaseline, spacing: 32) {
-                                question.frame(width: min(330, layout.contentWidth * 0.36), alignment: .leading)
+                            ToolGridRow(spans: [5, 7], spacing: 32) {
+                                question.frame(maxWidth: .infinity, alignment: .leading)
                                 answer.learnMeasure(62).frame(maxWidth: .infinity, alignment: .leading)
                             }
                         } else {
@@ -131,11 +115,10 @@ struct GearRatioTheory: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 18)
-                    .overlay(alignment: .bottom) { DashedRule() }
+                    .padding(.vertical, 20)
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 24)
         }
     }
 }
