@@ -12,6 +12,8 @@ import SwiftUI
 enum ClassesCopy {
     /// The site's homepage heading for classes.
     static let heading = "Learn it live, from FRC students."
+    /// The site's /classes heading.
+    static let listHeading = "Free live classes, taught by FRC students"
     /// The site's empty state (homepage and /classes).
     static let empty = "The first classes are being scheduled. Want to teach one?"
     /// What classes are, in the site's words on /classes.
@@ -52,6 +54,11 @@ enum ClassesCopy {
         return "\(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())) at \(time(date))"
     }
 
+    /// "6:00 PM to 6:45 PM", in the device's time zone.
+    static func range(_ start: Date, _ end: Date) -> String {
+        "\(time(start)) to \(time(end))"
+    }
+
     /// "45 min", "1 hr", "1 hr 30 min".
     static func length(_ minutes: Int) -> String {
         guard minutes >= 60 else { return "\(max(minutes, 0)) min" }
@@ -84,25 +91,30 @@ func openClassesPageInSafari(_ url: URL) {
 
 // MARK: - A class row
 
-/// One class in the list: when, what, who teaches, seats, and whether you have one. The whole
-/// row opens the class on learnfrc.com; the trailing menu holds Report and Block (or, for a
-/// guest, Sign in to report or block), as App Review 1.2 asks of anything another member wrote.
+/// One class in the list (the site's `ClassRow`): when and how long, the title, what it's on,
+/// who teaches, the seats, and whether you have one. The whole row opens the class on
+/// learnfrc.com; the trailing menu holds Report and Block (or, for a guest, Sign in to report or
+/// block), as App Review 1.2 asks of anything another member wrote.
 struct ClassRow: View {
     let item: LiveClass
     /// Report and block (nil: nothing to offer, like your own class).
     let safety: ClassRowSafety?
 
+    @Environment(\.pitRegular) private var regular
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
+        HStack(alignment: .top, spacing: 4) {
             Button {
                 openClassesPageInSafari(item.webURL)
             } label: {
                 details
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 14)
+                    .frame(maxWidth: .infinity, minHeight: 88 - 20, alignment: .leading)
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 4)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.inkRow)
+            .buttonStyle(ClassRowButtonStyle())
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text(verbatim: item.title))
             .accessibilityValue(Text(verbatim: spoken))
@@ -111,7 +123,7 @@ struct ClassRow: View {
 
             if let safety {
                 ClassRowMenu(safety: safety)
-                    .padding(.top, 8)
+                    .padding(.top, 16)
             }
         }
         .contextMenu {
@@ -119,54 +131,70 @@ struct ClassRow: View {
         }
     }
 
+    /// The time column beside the rest from 640pt (192pt wide), above it on a phone.
+    @ViewBuilder
     private var details: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                if item.isLive {
-                    TagView("live now", on: true)
-                }
-                SlugText(slug)
-                    .fixedSize(horizontal: false, vertical: true)
+        if regular && !dynamicTypeSize.isAccessibilitySize {
+            HStack(alignment: .top, spacing: 24) {
+                when.frame(width: 192, alignment: .leading)
+                what.frame(maxWidth: .infinity, alignment: .leading)
+                seats.padding(.top, 2)
             }
-            Text(item.title)
-                .font(LF.Fonts.body(17.5, weight: .bold, relativeTo: .headline))
-                .foregroundStyle(LF.Palette.ink)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            if let topic = item.topic {
-                Text(verbatim: "On \(topic.title)")
-                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
+        } else {
+            VStack(alignment: .leading, spacing: 8) {
+                when
+                what
+                seats
             }
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(ClassesCopy.teacher(item))
-                    .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .subheadline))
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                if item.enrolled == true {
-                    TagView("you're in", on: false, systemImage: "checkmark")
-                }
-            }
-            HStack(spacing: 6) {
-                Text(ClassesCopy.seats(item.seats))
-                Image(systemName: "arrow.up.right")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(LF.Palette.blue)
-                    .accessibilityHidden(true)
-                Text("learnfrc.com")
-            }
-            .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-            .foregroundStyle(LF.Palette.graphite)
         }
     }
 
-    /// "6:00 PM / 45 min" (the day is the section heading), or "started 5:48 PM / 60 min" for a
-    /// class that's live.
-    private var slug: String {
-        let when = item.isLive ? "started \(ClassesCopy.time(item.startsAt))" : ClassesCopy.time(item.startsAt)
-        return "\(when) / \(ClassesCopy.length(item.durationMinutes))"
+    /// "6:00 PM to 6:45 PM" (the day is the heading above), or "Started 5:48 PM" for a class
+    /// that's live, over its length.
+    private var when: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(item.isLive ? "Started \(ClassesCopy.time(item.startsAt))" : ClassesCopy.range(item.startsAt, item.endsAt))
+                .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                .foregroundStyle(LF.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            LabelText(ClassesCopy.length(item.durationMinutes))
+        }
+    }
+
+    private var what: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ClassRowTitle(title: item.title)
+            if let topic = item.topic {
+                Text(verbatim: "On \(topic.title)")
+                    .lfText(.small)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(ClassesCopy.teacher(item))
+                .font(LF.Fonts.body(14, relativeTo: .subheadline))
+                .foregroundStyle(LF.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if item.isLive || item.enrolled == true {
+                HStack(spacing: 8) {
+                    if item.isLive {
+                        ClassesLiveChip()
+                    }
+                    if item.enrolled == true {
+                        PitChip("You're in", tone: .go)
+                    }
+                }
+                .padding(.top, 4)
+            }
+        }
+    }
+
+    private var seats: some View {
+        HStack(spacing: 6) {
+            LabelText(ClassesCopy.seats(item.seats))
+            PitArrow(.out, size: 15)
+                .foregroundStyle(LF.Palette.muted)
+        }
+        .fixedSize()
     }
 
     /// What VoiceOver reads after the title.
@@ -179,6 +207,79 @@ struct ClassRow: View {
         parts.append(ClassesCopy.seats(item.seats))
         if item.enrolled == true { parts.append("You have a seat") }
         return parts.joined(separator: ", ")
+    }
+}
+
+/// A class's title as an h4 that underlines under a pointer (the row's `\.pitHovered`).
+private struct ClassRowTitle: View {
+    let title: String
+    @Environment(\.pitHovered) private var hovered
+
+    var body: some View {
+        Text(title)
+            .lfText(.h4)
+            .underline(hovered, color: LF.Palette.ink)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// The go chip for a class that's on now, its LED pulsing (hidden under Reduce Motion).
+struct ClassesLiveChip: View {
+    @ScaledMetric(relativeTo: .footnote) private var height: CGFloat = 28
+
+    var body: some View {
+        HStack(spacing: 6) {
+            LED(true, size: .small, pulse: true)
+            Text("Live now")
+                .lineLimit(1)
+        }
+        .lfText(.chip, color: LF.Palette.ink)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
+        .padding(.horizontal, 10)
+        .frame(minHeight: height)
+        .background(LF.Palette.goSoft, in: Capsule())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A class row as the button: `sunk` at 40% under a pointer (70% while held), the focus ring,
+/// and `\.pitHovered` for the title's underline and the arrow's nudge.
+private struct ClassRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ClassRowButton(configuration: configuration)
+    }
+}
+
+private struct ClassRowButton: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovering = false
+
+    private var wash: Double {
+        if configuration.isPressed { return 0.7 }
+        return isHovering ? 0.4 : 0
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.s, style: .continuous)
+        configuration.label
+            .environment(\.pitHovered, isHovering)
+            .background { shape.fill(LF.Palette.sunk.opacity(wash)) }
+            .overlay {
+                if isFocused {
+                    shape.inset(by: 2).strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                }
+            }
+            .onHover { isHovering = $0 }
+            #if os(macOS)
+            .pointerStyle(.link)
+            #else
+            .hoverEffectDisabled()
+            #endif
+            .focusEffectDisabled()
+            .animation(reduceMotion ? nil : (isHovering ? LF.Motion.hoverIn : LF.Motion.hoverOut), value: isHovering)
     }
 }
 
@@ -234,14 +335,12 @@ private struct ClassRowMenu: View {
         Menu {
             ClassRowMenuItems(safety: safety)
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.title3)
-                .foregroundStyle(LF.Palette.graphite)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(LF.Palette.muted)
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.iconGhost)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(menuLabel)
@@ -291,15 +390,22 @@ struct HomeLiveClassesCard: View {
     private var next: LiveClass? { classes.first { !$0.isLive } }
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true) {
-            SectionLabel(live.isEmpty ? "live classes / free" : "live classes / \(live.count) on now")
-            Text(ClassesCopy.heading)
-                .homeTitle(22, relativeTo: .title2)
+        PitCard {
+            Text("Live classes")
+                .lfText(.h3)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
+            if !live.isEmpty {
+                HStack(spacing: 10) {
+                    LED(true, pulse: true)
+                    LabelText("\(live.count) on now", color: LF.Palette.ink)
+                }
+                .padding(.top, 10)
+                .accessibilityElement(children: .combine)
+            }
             Text(summary)
-                .homeSub(15.5)
-                .padding(.top, 8)
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
             HomeFlowLayout(spacing: 10, lineSpacing: 10) {
                 NavigationLink(value: AppRoute.classes) {
                     Text(classes.isEmpty ? "About classes" : "See all classes")
@@ -307,7 +413,7 @@ struct HomeLiveClassesCard: View {
                 .buttonStyle(.inkSmall)
                 if let teach = feed.teachURL {
                     Button("Teach a class") { openClassesPageInSafari(teach) }
-                        .buttonStyle(.inkGhostSmall)
+                        .buttonStyle(.lineSmall)
                         .accessibilityHint("Opens learnfrc.com in Safari")
                 }
             }
@@ -333,9 +439,13 @@ struct HomeLiveClassesCard: View {
 
 // MARK: - Teach a class
 
-/// Teach a live class, on the Apply screen. Mirrors FULL_SEASON_SENTENCE in
-/// src/lib/classes/teacher-rules.ts. Nothing until the site says classes are open. Applying
-/// happens on learnfrc.com/apply/teach, in Safari.
+/// The full-season rule for teaching (FULL_SEASON_SENTENCE in src/lib/classes/teacher-rules.ts).
+enum ClassesTeachCopy {
+    static let eligibility = "Students who've finished at least one full FRC season (a build season and at least one official event) can teach a free live class on a LearnFRC lesson or module. FTC or FLL alone doesn't count. Every class is recorded on video and reviewed, the first one included. You apply on learnfrc.com, where we ask one quick question about your age first, and it takes about 30 to 45 minutes."
+}
+
+/// Teach a live class, on the Apply screen. Nothing until the site says classes are open.
+/// Applying happens on learnfrc.com/apply/teach, in Safari.
 struct ClassesTeachCard: View {
     var topPadding: CGFloat = 28
 
@@ -347,23 +457,18 @@ struct ClassesTeachCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if store.isVisible, let teach = store.feed?.teachURL {
-                NotebookCard(tilt: .preset(3), padding: 22) {
-                    SlugText("apply / teach")
+                PitCard {
                     Text("Teach a live class")
-                        .font(LF.Fonts.display(22, relativeTo: .title2))
-                        .tracking(22 * -0.025)
-                        .foregroundStyle(LF.Palette.ink)
+                        .lfText(.h3)
                         .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                        .padding(.top, 8)
-                    Text("Students who’ve finished at least one full FRC season (a build season and at least one official event) can teach a free live class on a LearnFRC lesson or module. FTC or FLL alone doesn’t count. Every class is recorded on video and reviewed, the first one included. You apply on learnfrc.com, where we ask one quick question about your age first, and it takes about 30 to 45 minutes.")
-                        .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
+                    Text(ClassesTeachCopy.eligibility)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
+                        .padding(.top, 10)
                     Button("Apply to teach on learnfrc.com") { openClassesPageInSafari(teach) }
                         .buttonStyle(.inkSmall)
                         .accessibilityHint("Opens learnfrc.com in Safari")
-                        .padding(.top, 16)
+                        .padding(.top, 18)
                 }
                 .frame(maxWidth: 640, alignment: .leading)
                 .padding(.top, topPadding)
@@ -413,7 +518,7 @@ extension ClassesFeed {
         HomeLiveClassesCard(feed: feed, classes: feed.classes)
             .padding(LF.Metrics.gutter)
             .frame(maxHeight: .infinity, alignment: .top)
-            .paperBackground()
+            .groundBackground()
     }
     .appEnvironment(.preview)
 }
@@ -422,7 +527,7 @@ extension ClassesFeed {
     ClassesTeachCard(topPadding: 0)
         .padding(LF.Metrics.gutter)
         .frame(maxHeight: .infinity, alignment: .top)
-        .paperBackground()
+        .groundBackground()
         .environment(ClassesStore.preview(.preview(signedIn: true)))
         .appEnvironment(.preview)
 }

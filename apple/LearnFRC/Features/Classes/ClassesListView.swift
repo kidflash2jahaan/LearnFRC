@@ -27,17 +27,19 @@ struct ClassesListView: View {
     @State private var failure: String?
     @State private var authScreen: AuthFlowView.Screen?
 
+    @Environment(\.pitMetrics) private var metrics
+
     private var store: ClassesStore { injected ?? .shared }
     private var safety: SafetyStore { injectedSafety ?? .shared }
 
     var body: some View {
-        LearnScrollPage(title: "Live classes", refresh: { await reload(force: true) }, place: .route(.classes)) { layout, _ in
-            masthead(layout)
+        LearnScrollPage(title: "Live classes", refresh: { await reload(force: true) }, place: .route(.classes)) { layout, proxy in
+            masthead(layout.column, proxy: proxy)
                 .learnColumn(layout)
-                .padding(.top, 20)
+                .padding(.top, metrics.pageTop)
             content(layout)
                 .learnColumn(layout)
-                .padding(.top, 40)
+                .padding(.top, metrics.sectionGap)
         }
         .toolbar { toolbar }
         .learnHandoff(store.isVisible ? ClassesFeed.webURL : nil, place: .route(.classes))
@@ -124,22 +126,86 @@ struct ClassesListView: View {
         #endif
     }
 
-    // MARK: Masthead
+    // MARK: Hero
 
-    private func masthead(_ layout: LearnLayout) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("live classes / taught by FRC students")
-            Text(ClassesCopy.heading)
-                .lfTitle(.h1)
+    /// The words, with the wide dark field at 4:3 on the right five columns from 1024pt (none
+    /// on a narrower page).
+    @ViewBuilder
+    private func masthead(_ layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
+        let words = heroWords(layout, proxy: proxy)
+        if layout.isSplit {
+            let gap = metrics.cardGap
+            HStack(alignment: .center, spacing: gap) {
+                words.frame(width: layout.split(7, gap: gap), alignment: .leading)
+                StillView(.fieldWide, ratio: 4 / 3)
+                    .frame(width: layout.split(5, gap: gap))
+            }
+        } else {
+            words
+        }
+    }
+
+    private func heroWords(_ layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
+        let wide = layout.contentWidth >= LF.Metrics.regularColumn
+        let feed = store.feed
+        let hasUpcoming = store.classes(hiding: safety.blockedHandles).contains { !$0.isLive }
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(ClassesCopy.listHeading)
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 14)
             LearnLede(ClassesCopy.lede)
-                .padding(.top, 16)
-            LearnSub(ClassesCopy.onTheWeb)
+                .padding(.top, metrics.leadBelowH1)
+            Text(ClassesCopy.onTheWeb)
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .learnMeasure(56)
                 .padding(.top, 12)
+
+            if let feed, !feed.visible {
+                // The status note: classes aren't open, with the way to teach once they are.
+                PitWell {
+                    Text(ClassesCopy.hidden)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let teach = feed.teachURL {
+                        Button("Apply to teach") { openClassesPageInSafari(teach) }
+                            .buttonStyle(.inkSmall)
+                            .accessibilityHint("Opens learnfrc.com in Safari")
+                            .padding(.top, 6)
+                    }
+                }
+                .frame(maxWidth: 544, alignment: .leading)
+                .padding(.top, 28)
+            } else if feed != nil {
+                let buttons = Group {
+                    if hasUpcoming {
+                        Button {
+                            LF.Motion.perform(LF.Motion.accordion) {
+                                proxy.scrollTo(ClassesAnchor.upcoming, anchor: .top)
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Text("See upcoming classes")
+                                PitArrow(.forward, size: 18)
+                            }
+                        }
+                        .buttonStyle(PitButtonStyle(.go, fullWidth: !wide))
+                    }
+                    if let teach = feed?.teachURL {
+                        Button("Apply to teach") { openClassesPageInSafari(teach) }
+                            .buttonStyle(PitButtonStyle(.line, fullWidth: !wide))
+                            .accessibilityHint("Opens learnfrc.com in Safari")
+                    }
+                }
+                ViewThatFits(in: .horizontal) {
+                    if wide {
+                        HStack(spacing: 12) { buttons }
+                    }
+                    VStack(alignment: .leading, spacing: 12) { buttons }
+                }
+                .padding(.top, metrics.actionsBelowLead)
+            }
         }
-        .frame(maxWidth: layout.pages?.leading ?? .infinity, alignment: .leading)
     }
 
     // MARK: Content
@@ -147,22 +213,21 @@ struct ClassesListView: View {
     @ViewBuilder
     private func content(_ layout: LearnLayout) -> some View {
         if let feed = store.feed {
-            if !feed.visible {
-                LearnNotice(kicker: "classes / not open yet", message: ClassesCopy.hidden)
-            } else {
+            if feed.visible {
                 list(feed, layout: layout)
             }
         } else if store.isLoading || store.lastError == nil {
             ClassesLoadingBlock()
         } else {
             LearnNotice(
-                kicker: "classes / not loaded",
-                message: "Couldn't load the classes. \(store.lastError?.message ?? "")"
+                title: "Classes didn't load",
+                message: "Couldn't load the classes. \(store.lastError?.message ?? "")",
+                kind: .error
             ) {
                 Button("Try again") {
                     Task { await reload(force: true) }
                 }
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
             }
         }
     }
@@ -174,64 +239,83 @@ struct ClassesListView: View {
         let groups = ClassDay.group(rows.filter { !$0.isLive })
         VStack(alignment: .leading, spacing: 0) {
             if rows.isEmpty {
-                NoteCallout {
-                    SlugText("classes / none yet")
-                    Text(ClassesCopy.empty)
-                        .font(LF.Fonts.body(16))
-                        .foregroundStyle(LF.Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .learnMeasure(60)
+                PitEmptyState(title: "No classes yet", message: ClassesCopy.empty)
+                    .frame(maxWidth: 640, alignment: .leading)
             }
 
             if !live.isEmpty {
-                section(title: "Live now", kicker: "on right now / join on learnfrc.com", rows: live)
-            }
-
-            ForEach(groups) { group in
-                let first = group.id == groups.first?.id
-                section(
-                    title: ClassesCopy.day(group.day),
-                    kicker: first ? "upcoming / in your time zone" : nil,
-                    rows: group.rows
-                )
-                .padding(.top, live.isEmpty && first ? 0 : 36)
-            }
-
-            if let teach = feed.teachURL {
-                teachSlip(teach)
-                    .padding(.top, rows.isEmpty ? 24 : 48)
-            }
-        }
-    }
-
-    private func section(title: String, kicker: String?, rows: [LiveClass]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: kicker, title: title)
-            VStack(alignment: .leading, spacing: 0) {
-                DashedRule()
-                ForEach(rows) { item in
-                    ClassRow(item: item, safety: rowSafety(item))
-                    DashedRule()
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center, spacing: 16) {
+                        LED(true, pulse: true)
+                        Text("Live now")
+                            .lfText(.h2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 12)
+                        LabelText(LearnFormat.plural(live.count, "class", "classes") + " running")
+                            .fixedSize()
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                    rowList(live)
+                        .padding(.top, metrics.headingToContent)
                 }
+                .padding(.bottom, metrics.sectionGap)
             }
-            .padding(.top, 14)
+
+            if !groups.isEmpty {
+                LearnSectionHeader(title: "Upcoming classes",
+                                   lead: "Grouped by day. Every time on this page is in your own time zone.")
+                    .id(ClassesAnchor.upcoming)
+                VStack(alignment: .leading, spacing: 48) {
+                    ForEach(groups) { group in
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(ClassesCopy.day(group.day))
+                                .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                                .foregroundStyle(LF.Palette.ink)
+                                .padding(.bottom, 12)
+                                .accessibilityAddTraits(.isHeader)
+                            rowList(group.rows)
+                        }
+                    }
+                }
+                .padding(.top, metrics.headingToContent)
+            }
+
+            if feed.teachURL != nil {
+                teachCard(feed)
+                    .padding(.top, rows.isEmpty ? 24 : metrics.sectionGap)
+            }
         }
     }
 
-    private func teachSlip(_ url: URL) -> some View {
-        NoteCallout {
-            SlugText("teach / FRC students")
-            Text("Finished a full FRC season and know a lesson well enough to teach it? Apply to teach a live class on learnfrc.com.")
-                .font(LF.Fonts.body(16))
-                .foregroundStyle(LF.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Teach a class") { openClassesPageInSafari(url) }
-                .buttonStyle(.inkSmall)
-                .accessibilityHint("Opens learnfrc.com in Safari")
-                .padding(.top, 6)
+    private func rowList(_ rows: [LiveClass]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule()
+            ForEach(rows) { item in
+                ClassRow(item: item, safety: rowSafety(item))
+                Rule()
+            }
         }
-        .learnMeasure(60)
+    }
+
+    private func teachCard(_ feed: ClassesFeed) -> some View {
+        PitCard {
+            Text("Teach a class")
+                .lfText(.h3)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Finished a full FRC season and know a lesson well enough to teach it? Apply to teach a live class on learnfrc.com.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .learnMeasure(64)
+                .padding(.top, 10)
+            if let teach = feed.teachURL {
+                Button("Teach a class") { openClassesPageInSafari(teach) }
+                    .buttonStyle(.inkSmall)
+                    .accessibilityHint("Opens learnfrc.com in Safari")
+                    .padding(.top, 18)
+            }
+        }
+        .frame(maxWidth: 720, alignment: .leading)
     }
 
     // MARK: Report and block
@@ -283,13 +367,18 @@ struct ClassDay: Identifiable {
     }
 }
 
-/// The list while the first answer is on its way.
+/// In-page jumps on the classes list.
+enum ClassesAnchor: Hashable {
+    case upcoming
+}
+
+/// Skeleton rows while the first answer is on its way.
 private struct ClassesLoadingBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SkeletonBlock(height: 26, width: 180)
+            SkeletonBlock(height: 28, width: 220)
             ForEach(0..<3, id: \.self) { _ in
-                SkeletonBlock(height: 96)
+                SkeletonBlock(height: 88)
                     .padding(.top, 6)
             }
         }
@@ -300,14 +389,14 @@ private struct ClassesLoadingBlock: View {
 
 // MARK: - Previews
 
-#Preview("Classes, signed in", traits: .fixedLayout(width: 393, height: 1600)) {
+#Preview("Classes, signed in", traits: .fixedLayout(width: 393, height: 2000)) {
     NavigationStack { ClassesListView() }
         .environment(ClassesStore.preview(.preview(signedIn: true)))
         .environment(SafetyStore.preview())
         .appEnvironment(.preview)
 }
 
-#Preview("Classes, guest, dark", traits: .fixedLayout(width: 393, height: 1600)) {
+#Preview("Classes, guest, dark", traits: .fixedLayout(width: 393, height: 2000)) {
     NavigationStack { ClassesListView() }
         .environment(ClassesStore.preview(.preview(signedIn: false)))
         .environment(SafetyStore.preview())
@@ -318,6 +407,13 @@ private struct ClassesLoadingBlock: View {
 #Preview("Classes, none yet, iPad", traits: .fixedLayout(width: 1024, height: 900)) {
     NavigationStack { ClassesListView() }
         .environment(ClassesStore.preview(ClassesFeed(visible: true, classes: [], liveNow: 0, teachURL: AppConfig.webBase.appending(path: "apply/teach"), version: "1")))
+        .environment(SafetyStore.preview())
+        .appEnvironment(.preview)
+}
+
+#Preview("Classes, iPad", traits: .fixedLayout(width: 1180, height: 1600)) {
+    NavigationStack { ClassesListView() }
+        .environment(ClassesStore.preview(.preview(signedIn: true)))
         .environment(SafetyStore.preview())
         .appEnvironment(.preview)
 }

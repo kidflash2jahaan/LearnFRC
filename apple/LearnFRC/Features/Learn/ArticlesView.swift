@@ -1,13 +1,14 @@
 import SwiftUI
 
-/// The article library (learnfrc.com/blog): the six to read first, then every article
-/// filed on the desk that owns it, with a search across titles, descriptions and keywords.
+/// The article library (learnfrc.com/blog): the six to read first, then every article on
+/// the desk that owns it, with a search across titles, descriptions and keywords.
 struct ArticlesView: View {
     @Environment(CatalogStore.self) private var catalog
     @Environment(AppModel.self) private var model
     @Environment(WindowNavigation.self) private var navigation: WindowNavigation?
     @Environment(\.navigationTab) private var tab
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.pitMetrics) private var metrics
 
     @State private var query = ""
     @State private var didRestore = false
@@ -36,7 +37,7 @@ struct ArticlesView: View {
             } else {
                 results(ArticleDesks.search(trimmed, in: articles), query: trimmed, layout: layout)
                     .learnColumn(layout, spread: true)
-                    .padding(.top, 20)
+                    .padding(.top, metrics.pageTop)
             }
         }
         .modifier(LearnSearchable(text: $query, prompt: Text("Search \(articles.count) articles")))
@@ -71,197 +72,157 @@ struct ArticlesView: View {
         let minutes = articles.reduce(0) { $0 + $1.readMins }
 
         if let pages = layout.pages, !articles.isEmpty {
-            // iPhone Duo's inner screen held upright: the masthead and the desks to jump to
-            // side by side, the six in two cards, and the desks down both pages.
+            // iPhone Duo's inner screen held upright: the head and the desks to jump to side by
+            // side, the six across both pages, and the desks down both pages.
             LearnSpread(pages: pages) {
                 masthead(count: articles.count, minutes: minutes, layout: .page(pages.leading))
             } trailing: {
-                deskIndex(desks, total: articles.count, layout: .page(pages.trailing), proxy: proxy)
+                deskIndex(desks, total: articles.count, proxy: proxy)
             }
             .learnColumn(layout, spread: true)
-            .padding(.top, 20)
+            .padding(.top, metrics.pageTop)
 
             if !featured.isEmpty {
                 frontDoor(featured, layout: layout)
                     .learnColumn(layout, spread: true)
-                    .padding(.top, 44)
+                    .padding(.top, metrics.sectionGap)
             }
 
-            LearnFoldColumns(pages: pages, fill: .balanced, spacing: 44) {
+            LearnFoldColumns(pages: pages, fill: .balanced, spacing: 48) {
                 ForEach(desks) { desk in
                     deskSection(desk, layout: .page(min(pages.leading, pages.trailing)))
                         .id(LearnAnchor.desk(desk.slug))
                 }
             }
             .learnColumn(layout, spread: true)
-            .padding(.top, 52)
+            .padding(.top, metrics.sectionGap)
         } else {
             masthead(count: articles.count, minutes: minutes, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 20)
+                .padding(.top, metrics.pageTop)
 
             if articles.isEmpty {
                 Group {
                     if !catalog.isLoaded {
                         LearnLoadingBlock(rows: 3)
                     } else {
-                        LearnNotice(kicker: "articles / none yet",
-                                    message: "The articles aren't on this device yet. They download the first time the app has a connection, then work offline.")
+                        PitEmptyState(title: "No articles yet",
+                                      message: "The articles aren't on this device yet. They download the first time the app has a connection, then work offline.")
                     }
                 }
+                .frame(maxWidth: 560, alignment: .leading)
                 .learnColumn(layout)
-                .padding(.top, 28)
+                .padding(.top, 32)
             } else {
                 if !featured.isEmpty {
                     frontDoor(featured, layout: layout)
                         .learnColumn(layout)
-                        .padding(.top, 44)
+                        .padding(.top, metrics.sectionGap)
                 }
 
-                deskIndex(desks, total: articles.count, layout: layout, proxy: proxy)
+                deskIndex(desks, total: articles.count, proxy: proxy)
                     .learnColumn(layout)
-                    .padding(.top, 52)
+                    .padding(.top, metrics.sectionGap)
 
                 ForEach(desks) { desk in
                     deskSection(desk, layout: layout)
                         .learnColumn(layout)
-                        .padding(.top, 44)
+                        .padding(.top, metrics.sectionGap)
                         .id(LearnAnchor.desk(desk.slug))
                 }
             }
         }
     }
 
+    /// Type-led on a phone; from 1024pt the phone-on-the-drivetrain still sits beside the
+    /// words at 4:3.
+    @ViewBuilder
     private func masthead(count: Int, minutes: Int, layout: LearnLayout) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("the loose pages")
-            Text("Every question a team ends up googling.")
-                .lfTitle(.h1)
+        let words = VStack(alignment: .leading, spacing: 0) {
+            Text("Articles on the questions every FRC team ends up googling")
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 14)
-            LearnLede("\(count.formatted()) write-ups of the things that break, the things nobody explains, and the parts of a season you only learn by losing a match.")
-                .padding(.top, 16)
-            DashedRule()
-                .padding(.top, 20)
-            SlugText("\(LearnFormat.plural(count, "article", "articles")) / \(minutes.formatted()) minutes of reading / no account to read any of it")
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            MarkerText("start at the desk your team is worst at")
-                .padding(.top, 16)
+                .frame(maxWidth: 640, alignment: .leading)
+            LearnLede("\(count.formatted()) write-ups of the things that break, the things nobody explains, and the parts of a season you only learn by losing a match. \(minutes.formatted()) minutes of reading, and none of it needs an account.")
+                .padding(.top, metrics.leadBelowH1)
+        }
+        if layout.isSplit {
+            let gap = metrics.cardGap
+            HStack(alignment: .center, spacing: gap) {
+                words.frame(width: layout.split(7, gap: gap), alignment: .leading)
+                StillView(.robotWithPhone, ratio: 4 / 3)
+                    .frame(width: layout.split(5, gap: gap))
+            }
+        } else {
+            words
         }
     }
 
     // MARK: If you only read six
 
+    /// The six to hand a stranger first, as linked cards: one column on a phone, two from
+    /// 640pt, three from 1024pt (on iPhone Duo's two pages, three on each page).
     private func frontDoor(_ featured: [Article], layout: LearnLayout) -> some View {
-        let half = (featured.count + 1) / 2
-        let columns = layout.isRegular ? [Array(featured.prefix(half)), Array(featured.dropFirst(half))] : [featured]
-        return VStack(alignment: .leading, spacing: 0) {
-            if let pages = layout.pages {
-                LearnSpreadRule(pages: pages)
-                LearnSectionHeader(
-                    title: "If you only read \(featured.count)",
-                    sub: "What FRC actually is, how to get a team off the ground, how a competition day runs, and the two topics every team ends up arguing about at 1am."
-                )
-                .frame(width: pages.leading, alignment: .leading)
-                .padding(.top, 28)
-                // One card on each page, read in order down the first and then the second.
-                LearnSpread(pages: pages) {
-                    featuredCard(Array(featured.prefix(half)), firstNumber: 1)
-                } trailing: {
-                    VStack(alignment: .leading, spacing: 10) {
-                        SlugText("read in this order")
-                        featuredCard(Array(featured.dropFirst(half)), firstNumber: half + 1)
-                    }
-                }
-                .padding(.top, 24)
-            } else {
-                frontDoorBody(featured, columns: columns, half: half, layout: layout)
-            }
-        }
-    }
-
-    private func featuredCard(_ articles: [Article], firstNumber: Int) -> some View {
-        NotebookCard(padding: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(articles.enumerated()), id: \.element.id) { index, article in
-                    if index > 0 { DashedRule() }
-                    featuredRow(article, number: firstNumber + index)
-                }
-            }
-            .padding(.horizontal, LF.Metrics.cardPadding)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    @ViewBuilder
-    private func frontDoorBody(_ featured: [Article], columns: [[Article]], half: Int, layout: LearnLayout) -> some View {
-        InkRule()
-        HStack(alignment: .bottom, spacing: 24) {
+        VStack(alignment: .leading, spacing: 0) {
             LearnSectionHeader(
                 title: "If you only read \(featured.count)",
-                sub: "What FRC actually is, how to get a team off the ground, how a competition day runs, and the two topics every team ends up arguing about at 1am."
+                lead: "What FRC actually is, how to get a team off the ground, how a competition day runs, and the two topics every team ends up arguing about at 1am."
             )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if layout.isRegular {
-                SlugText("read in this order").fixedSize()
-            }
-        }
-        .padding(.top, 28)
-
-        NotebookCard(padding: 0) {
-            HStack(alignment: .top, spacing: 0) {
-                ForEach(Array(columns.enumerated()), id: \.offset) { columnIndex, column in
-                    if columnIndex > 0 {
-                        Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.stroke)
-                    }
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(Array(column.enumerated()), id: \.element.id) { index, article in
-                            if index > 0 { DashedRule() }
-                            featuredRow(article, number: columnIndex * half + index + 1)
+            .frame(maxWidth: layout.pages?.leading ?? .infinity, alignment: .leading)
+            Group {
+                if let pages = layout.pages {
+                    let half = (featured.count + 1) / 2
+                    LearnSpread(pages: pages) {
+                        VStack(spacing: metrics.cardGap) {
+                            ForEach(Array(featured.prefix(half).enumerated()), id: \.element.id) { index, article in
+                                featuredCard(article, number: index + 1)
+                            }
+                        }
+                    } trailing: {
+                        VStack(spacing: metrics.cardGap) {
+                            ForEach(Array(featured.dropFirst(half).enumerated()), id: \.element.id) { index, article in
+                                featuredCard(article, number: half + index + 1)
+                            }
                         }
                     }
-                    .padding(.horizontal, LF.Metrics.cardPadding)
-                    .padding(.vertical, 8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    let columns = layout.contentWidth >= 1024 ? 3 : (layout.contentWidth >= LF.Metrics.regularColumn ? 2 : 1)
+                    LearnGridLayout(columns: dynamicTypeSize.isAccessibilitySize ? 1 : columns,
+                                    spacing: metrics.cardGap, rowSpacing: metrics.cardGap) {
+                        ForEach(Array(featured.enumerated()), id: \.element.id) { index, article in
+                            featuredCard(article, number: index + 1)
+                        }
+                    }
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, metrics.headingToContent)
         }
-        .padding(.top, 24)
     }
 
-    private func featuredRow(_ article: Article, number: Int) -> some View {
+    private func featuredCard(_ article: Article, number: Int) -> some View {
         NavigationLink(value: AppRoute.article(article.slug)) {
-            let ordinal = Text(LearnFormat.ordinal(number))
-                .font(LF.Fonts.mono(14.5, weight: .bold, relativeTo: .callout))
-                .monospacedDigit()
-                .foregroundStyle(LF.Palette.blue)
-            let text = VStack(alignment: .leading, spacing: 6) {
-                LearnRowText(title: article.title, summary: article.description)
-                SlugText("\(article.readMins) min")
-            }
-            // The number in the margin, or above the title at the accessibility sizes,
-            // where the margin left the text a column too narrow for its words.
-            Group {
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ordinal
-                        text
+            PitCard(linked: true, arrow: true) {
+                VStack(alignment: .leading, spacing: 0) {
+                    LabelText("\(article.readMins) min read")
+                    LearnWholeWords(text: article.title) { string in
+                        Text(string)
+                            .lfText(.h4)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 14) {
-                        ordinal
-                        text
-                    }
+                    .padding(.top, 8)
+                    .padding(.trailing, 8)
+                    Text(HomeCopy.plain(article.description))
+                        .lfText(.small)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
+                        .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
+                        .padding(.top, 10)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .padding(.vertical, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.inkRow)
+        .buttonStyle(.tile)
         .accessibilityLabel("\(number). \(article.title)")
         .accessibilityValue("\(article.readMins) minute read")
         .accessibilityHint(article.description)
@@ -269,30 +230,32 @@ struct ArticlesView: View {
 
     // MARK: The desks
 
-    private func deskIndex(_ desks: [ArticleDesks.Desk], total: Int, layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
+    /// "All N articles, by desk", its lead, and a filter chip per desk that jumps to it.
+    private func deskIndex(_ desks: [ArticleDesks.Desk], total: Int, proxy: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            SectionLabel("\(LearnFormat.plural(total, "article", "articles")) / \(LearnFormat.plural(desks.count, "desk", "desks"))")
-                .padding(.top, 28)
-            LearnSub("Everything in print, filed where a person would go looking for it. Jump straight to a desk, or read down the page.")
-                .padding(.top, 12)
-            LearnFlowLayout(spacing: 8, lineSpacing: 2) {
+            Rule()
+            Text("All \(LearnFormat.plural(total, "article", "articles")), by desk")
+                .lfText(.h2)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, metrics.sectionGap / 1.4)
+            LearnLede("Everything in print, filed where a person would go looking for it. Jump to a desk, or read down the page.")
+                .padding(.top, metrics.leadBelowH1)
+            LearnFlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(desks) { desk in
                     Button {
-                        LF.Motion.perform(LF.Motion.settle) {
+                        LF.Motion.perform(LF.Motion.accordion) {
                             proxy.scrollTo(LearnAnchor.desk(desk.slug), anchor: .top)
                         }
                     } label: {
-                        LearnFittingTag(text: "\(desk.label)  \(desk.articles.count)")
-                            .frame(minHeight: LF.Metrics.tap)
-                            .contentShape(Rectangle())
+                        Text("\(desk.label)  \(desk.articles.count)")
+                            .multilineTextAlignment(.leading)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.filterChip(isOn: false))
                     .accessibilityLabel("Jump to \(desk.label)")
                     .accessibilityValue(LearnFormat.plural(desk.articles.count, "article", "articles"))
                 }
             }
-            .padding(.top, 16)
+            .padding(.top, 28)
         }
     }
 
@@ -300,49 +263,69 @@ struct ArticlesView: View {
         VStack(alignment: .leading, spacing: 0) {
             // The count beside the desk's name; under it at the accessibility sizes, where
             // beside it left the name a column too narrow for its words.
-            let heading = VStack(alignment: .leading, spacing: 8) {
+            let heading = VStack(alignment: .leading, spacing: 6) {
                 LearnWholeWords(text: desk.label) { string in
                     Text(string)
-                        .lfTitle(.h2)
+                        .lfText(.h3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                LearnSub(desk.blurb)
+                Text(desk.blurb)
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            let count = CountText(desk.articles.count, unit: desk.articles.count == 1 ? "article" : "articles")
+            let count = Text(LearnFormat.plural(desk.articles.count, "article", "articles"))
+                .lfText(.small)
+                .monospacedDigit()
             if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 8) {
                     heading
                     count
                 }
             } else {
-                HStack(alignment: .bottom, spacing: 20) {
+                HStack(alignment: .lastTextBaseline, spacing: 24) {
                     heading
                     count.fixedSize()
                 }
             }
-            VStack(spacing: 0) {
-                InkRule()
+            PitRows {
                 ForEach(desk.articles) { article in
                     articleRow(article, layout: layout)
                 }
             }
-            .padding(.top, 18)
+            .padding(.top, 20)
         }
     }
 
+    /// An article as a row: the title and its description, the minutes and the date (on the
+    /// right on a wide column, under the words on a phone), and the arrow.
     private func articleRow(_ article: Article, layout: LearnLayout) -> some View {
-        NavigationLink(value: AppRoute.article(article.slug)) {
-            LearnLogRow(layout: layout, trailing: "open") {
-                VStack(alignment: .leading, spacing: 3) {
-                    SlugText("\(article.readMins) min read")
-                    SlugText(LearnFormat.articleDate(article.date))
-                }
-            } main: {
-                LearnRowText(title: article.title, summary: article.description)
-            }
+        let wide = layout.isRegular && !dynamicTypeSize.isAccessibilitySize
+        let meta = HStack(spacing: 12) {
+            Text("\(article.readMins) min read")
+            Text(LearnFormat.articleDate(article.date))
         }
-        .buttonStyle(.inkRow)
+        .font(LF.Fonts.body(14, relativeTo: .subheadline))
+        .foregroundStyle(LF.Palette.muted)
+        return NavigationLink(value: AppRoute.article(article.slug)) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    LearnRowText(title: article.title, summary: HomeCopy.plain(article.description))
+                    if !wide { meta }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if wide {
+                    meta.fixedSize()
+                        .padding(.top, 3)
+                }
+                PitArrow(.forward)
+                    .foregroundStyle(LF.Palette.muted)
+                    .padding(.top, 3)
+            }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 4)
+        }
+        .buttonStyle(.row)
         .accessibilityLabel(article.title)
         .accessibilityValue("\(article.readMins) minute read, \(LearnFormat.articleDate(article.date, long: true))")
         .accessibilityHint(article.description)
@@ -352,24 +335,25 @@ struct ArticlesView: View {
 
     private func results(_ matches: [Article], query: String, layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(matches.isEmpty ? "no matches" : LearnFormat.plural(matches.count, "match", "matches"))
             if matches.isEmpty {
-                LearnNotice(kicker: "search / \(query)",
-                            message: "No article mentions \"\(query)\". Try a shorter word, or a part name like PDH or SPARK MAX.")
-                    .frame(maxWidth: layout.pages?.leading ?? .infinity, alignment: .leading)
-                    .padding(.top, 16)
-            } else if let pages = layout.pages {
-                // Down the leading page, then on down the trailing one.
-                let half = (matches.count + 1) / 2
-                LearnSpread(pages: pages) {
-                    resultList(Array(matches.prefix(half)), layout: .page(pages.leading))
-                } trailing: {
-                    resultList(Array(matches.dropFirst(half)), layout: .page(pages.trailing))
-                }
-                .padding(.top, 16)
+                PitEmptyState(title: "Nothing matches \"\(query)\"",
+                              message: "No article mentions it. Try a shorter word, or a part name like PDH or SPARK MAX.")
+                    .frame(maxWidth: min(560, layout.pages?.leading ?? 560), alignment: .leading)
             } else {
-                resultList(matches, layout: layout)
-                    .padding(.top, 16)
+                LabelText(LearnFormat.plural(matches.count, "match", "matches"))
+                if let pages = layout.pages {
+                    // Down the leading page, then on down the trailing one.
+                    let half = (matches.count + 1) / 2
+                    LearnSpread(pages: pages) {
+                        resultList(Array(matches.prefix(half)), layout: .page(pages.leading))
+                    } trailing: {
+                        resultList(Array(matches.dropFirst(half)), layout: .page(pages.trailing))
+                    }
+                    .padding(.top, 12)
+                } else {
+                    resultList(matches, layout: layout)
+                        .padding(.top, 12)
+                }
             }
         }
     }
@@ -377,8 +361,7 @@ struct ArticlesView: View {
     @ViewBuilder
     private func resultList(_ matches: [Article], layout: LearnLayout) -> some View {
         if !matches.isEmpty {
-            VStack(spacing: 0) {
-                InkRule()
+            PitRows {
                 ForEach(matches) { article in
                     articleRow(article, layout: layout)
                 }
@@ -412,8 +395,8 @@ struct LearnSearchable: ViewModifier {
 
 // MARK: - Desks
 
-/// The site's editorial desks (`DESKS` in `src/app/blog/page.tsx`): the shelves the
-/// library is filed on, in reading order. Matched on the slug first, then the keywords.
+/// The site's editorial desks (`DESKS` in `src/app/blog/page.tsx`), labelled in sentence case
+/// as the site does, in reading order. Matched on the slug first, then the keywords.
 nonisolated enum ArticleDesks {
     struct Desk: Identifiable, Hashable, Sendable {
         let label: String
@@ -431,39 +414,39 @@ nonisolated enum ArticleDesks {
     }
 
     private static let rules: [Rule] = [
-        Rule(label: "Start Here", slug: "start-here",
+        Rule(label: "Start here", slug: "start-here",
              blurb: "What FRC is, how a season runs, and how to get on a team.",
              pattern: "^what-is-frc|start-an-frc|joining-your-first|vs-ftc-vs-vex|rookie-mistakes|kickoff|how-frc-competitions-work|game-manual|team-structure|mentor-guide|gracious"),
-        Rule(label: "In the Pit", slug: "in-the-pit",
+        Rule(label: "In the pit", slug: "in-the-pit",
              blurb: "Competition-day failures, and how to diagnose them fast.",
              pattern: "troubleshoot|inspection|pit-checklist|status-lights|no-robot-code|bumpers|robot-rules|battery|first-frc-competition|radio-networking|module-offsets"),
-        Rule(label: "Drivetrain & Mechanisms", slug: "drivetrain-mechanisms",
+        Rule(label: "Drivetrain & mechanisms", slug: "drivetrain-mechanisms",
              blurb: "Swerve, gearing, intakes, elevators, shooters, and how to build them.",
              pattern: "swerve|drivetrain|gear-ratio|wheels|chain-vs-belt|intake|elevator|shooter|manufacturing|pneumatics|robot-design-process"),
         Rule(label: "Programming", slug: "programming",
              blurb: "WPILib, command-based structure, autonomous, and tuning.",
              pattern: "program|wpilib|code|software|pid|simulation|pathplanner|choreo|odometry|dashboards|advantagescope|java-vs"),
-        Rule(label: "Electrical & Power", slug: "electrical-power",
+        Rule(label: "Electrical & power", slug: "electrical-power",
              blurb: "Wiring, the control system, motors, and the vendor ecosystems.",
              pattern: "wire|electrical|can-bus|pdh|roborio|motors|control-system|power|ctre|rev-robotics|phoenix|spark|talon"),
-        Rule(label: "Vision & Sensors", slug: "vision-sensors",
+        Rule(label: "Vision & sensors", slug: "vision-sensors",
              blurb: "AprilTags, Limelight, PhotonVision, encoders and gyros.",
              pattern: "apriltag|limelight|photonvision|vision|sensors"),
-        Rule(label: "CAD & Design", slug: "cad-design",
+        Rule(label: "CAD & design", slug: "cad-design",
              blurb: "Choosing a CAD package, and modelling your first parts.",
              pattern: "cad|onshape|solidworks"),
-        Rule(label: "Scouting & Strategy", slug: "scouting-strategy",
+        Rule(label: "Scouting & strategy", slug: "scouting-strategy",
              blurb: "Match data, picklists, alliance selection, and drive team.",
              pattern: "scout|picklist|opr|epa|statbotics|blue-alliance|alliance-selection|defense|ranking-points|districts|world-championship|drive-team"),
-        Rule(label: "Awards, Money & Outreach", slug: "awards-money-outreach",
+        Rule(label: "Awards, money & outreach", slug: "awards-money-outreach",
              blurb: "Impact Award, sponsorship, grants, budgets and scholarships.",
              pattern: "impact|award|sponsor|grant|scholarship|budget|fund"),
-        Rule(label: "Season & Events", slug: "season-events",
+        Rule(label: "Season & events", slug: "season-events",
              blurb: "Calendars, kickoff, the offseason, and what is coming in 2027.",
              pattern: "2027|calendar|offseason|biocore|systemcore|kit-of-parts|build-season"),
     ]
 
-    private static let fallback = Rule(label: "Field Notes", slug: "field-notes",
+    private static let fallback = Rule(label: "Field notes", slug: "field-notes",
                                        blurb: "Everything else worth writing down.", pattern: "")
 
     /// The six handed to a stranger first, in reading order.
@@ -568,7 +551,7 @@ nonisolated enum ArticleDesks {
 
 // MARK: - Previews
 
-#Preview("Articles, iPhone", traits: .fixedLayout(width: 393, height: 1700)) {
+#Preview("Articles, iPhone", traits: .fixedLayout(width: 393, height: 2400)) {
     NavigationStack { ArticlesView() }
         .appEnvironment(.preview)
 }

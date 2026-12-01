@@ -1,18 +1,18 @@
 import SwiftUI
 
-/// The resources shelf, like learnfrc.com/resources: the pocket at the back of the binder
-/// holding other people's manuals.
+/// The resources page, like learnfrc.com/resources: other people's manuals, software and
+/// vendors.
 ///
 /// Nobody reads this page; they come for a name they half-remember, find it and leave. So
-/// it's drawn for scan-and-go, the way the site draws it: the contents list is the first
-/// thing in the masthead, every link prints the host it goes to (the domain is how you know
-/// a doc you trust), then the toolbox shelf by shelf, then the works cited, department by
-/// department. Everything comes from `GET /api/app/resources` (`ResourcesStore`), kept on
+/// it's drawn for scan-and-go, the way the site draws it: type-led, the contents list is the
+/// first thing beside the hero, every link prints the host it goes to (the domain is how you
+/// know a doc you trust), then the toolbox shelf by shelf, then the works cited, department
+/// by department. Everything comes from `GET /api/app/resources` (`ResourcesStore`), kept on
 /// the device, so it opens offline once it has loaded once. Links open in the in-app
 /// browser, the way a lesson's links do.
 struct ResourcesView: View {
     @Environment(ResourcesStore.self) private var injected: ResourcesStore?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pitMetrics) private var metrics
 
     private var store: ResourcesStore { injected ?? .shared }
 
@@ -28,13 +28,14 @@ struct ResourcesView: View {
                         ResourcesLoadingBlock()
                     } else {
                         LearnNotice(
-                            kicker: "resources / not loaded",
-                            message: "The resources aren't on this device yet. They download the first time the app has a connection, then work offline. \(store.lastError?.message ?? "")"
+                            title: "Resources didn't load",
+                            message: "The resources aren't on this device yet. They download the first time the app has a connection, then work offline. \(store.lastError?.message ?? "")",
+                            kind: .error
                         ) {
                             Button("Try again") {
                                 Task { await store.refresh() }
                             }
-                            .buttonStyle(.inkGhostSmall)
+                            .buttonStyle(.lineSmall)
                         }
                     }
                 }
@@ -78,64 +79,62 @@ struct ResourcesView: View {
         // its columns meeting either side of the crease.
         masthead(page, layout: layout, proxy: proxy)
             .learnColumn(layout, spread: true)
-            .padding(.top, 20)
+            .padding(.top, metrics.pageTop)
             .id(ResourcesAnchor.top)
 
         if !page.shelves.isEmpty {
             toolbox(page, layout: layout)
                 .learnColumn(layout, spread: true)
-                .padding(.top, 52)
+                .padding(.top, metrics.sectionGap)
                 .id(ResourcesAnchor.toolbox)
         }
 
         ResourcesWorksCited(page: page, layout: layout)
             .learnColumn(layout, spread: true)
-            .padding(.top, 52)
+            .padding(.top, metrics.sectionGap)
             .id(ResourcesAnchor.sources)
 
-        suggestionSlip(layout)
-            .learnColumn(layout, spread: true)
-            .padding(.top, 52)
+        suggest(layout)
+            .learnColumn(layout)
+            .padding(.top, metrics.sectionGap)
     }
 
-    // MARK: Masthead
+    // MARK: Hero
 
     private func masthead(_ page: ResourcesPage, layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
+        let wide = layout.contentWidth >= LF.Metrics.regularColumn
         let lead = VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("reference / \(LearnFormat.plural(page.totalLinks, "link", "links")) / \(LearnFormat.plural(page.shelves.count, "shelf", "shelves"))")
-            Text("Everything a build season makes you \(Text("look up").underline(true, color: LF.Palette.blue)).")
-                .lfTitle(.h1)
+            Text("The FRC docs, software and vendors worth bookmarking")
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 14)
-            LearnLede("The official docs, the software your code depends on, the vendors you order from, and the two forums where the answers actually are.")
-                .padding(.top, 16)
+                .frame(maxWidth: 640, alignment: .leading)
+            LearnLede("\(LearnFormat.plural(page.totalLinks, "link", "links")) on \(LearnFormat.plural(page.shelves.count, "shelf", "shelves")): the official docs, the software your code depends on, the vendors you order from, and the two forums where the answers actually are.")
+                .padding(.top, metrics.leadBelowH1)
 
             let buttons = Group {
                 if !page.shelves.isEmpty {
                     Button("Open the toolbox") { jump(to: .toolbox, proxy) }
-                        .buttonStyle(.ink)
+                        .buttonStyle(PitButtonStyle(.line, fullWidth: !wide))
                 }
                 Button("What the lessons cite") { jump(to: .sources, proxy) }
-                    .buttonStyle(.inkGhost)
+                    .buttonStyle(PitButtonStyle(.line, fullWidth: !wide))
             }
             // Side by side when both fit; stacked at large text sizes rather than wrapped.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { buttons }
+                if wide {
+                    HStack(spacing: 12) { buttons }
+                }
                 VStack(alignment: .leading, spacing: 12) { buttons }
             }
-            .padding(.top, 22)
+            .padding(.top, metrics.actionsBelowLead)
         }
 
-        let contents = VStack(alignment: .leading, spacing: 0) {
+        let contents = Group {
             if !page.shelves.isEmpty {
                 ResourcesShelfContents(shelves: page.shelves) { shelf in
                     jump(to: .shelf(shelf.slug), proxy)
                 }
             }
-            MarkerText("the wpilib docs answer most of it", angle: -1.1)
-                .frame(maxWidth: 260, alignment: .leading)
-                .padding(.top, 16)
         }
 
         return Group {
@@ -146,12 +145,12 @@ struct ResourcesView: View {
                     contents
                 }
             } else if layout.isRegular {
-                HStack(alignment: .top, spacing: layout.isWide ? 54 : 32) {
+                HStack(alignment: .top, spacing: layout.isWide ? 56 : 32) {
                     lead.frame(maxWidth: .infinity, alignment: .leading)
                     contents.frame(width: min(400, layout.contentWidth * 0.38), alignment: .leading)
                 }
             } else {
-                VStack(alignment: .leading, spacing: 34) {
+                VStack(alignment: .leading, spacing: 40) {
                     lead
                     contents
                 }
@@ -160,7 +159,7 @@ struct ResourcesView: View {
     }
 
     private func jump(to anchor: ResourcesAnchor, _ proxy: ScrollViewProxy) {
-        LF.Motion.perform(LF.Motion.settle) {
+        LF.Motion.perform(LF.Motion.accordion) {
             proxy.scrollTo(anchor, anchor: .top)
         }
     }
@@ -169,97 +168,51 @@ struct ResourcesView: View {
 
     private func toolbox(_ page: ResourcesPage, layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let pages = layout.pages {
-                LearnSpreadRule(pages: pages)
-            } else {
-                InkRule()
-            }
             LearnSectionHeader(
-                title: "\(LearnFormat.spelledCount(page.shelves.count)) \(page.shelves.count == 1 ? "shelf" : "shelves"), filed the way a pit is.",
-                sub: "Each shelf holds the links for one job, so the one you want is where you would reach for it. \(ResourcesCopy.leavesTheApp)"
+                title: "\(LearnFormat.spelledCount(page.shelves.count)) \(page.shelves.count == 1 ? "shelf" : "shelves"), filed the way a pit is",
+                lead: "Each shelf holds the links for one job, so the one you want is where you would reach for it. \(ResourcesCopy.leavesTheApp)"
             )
             .frame(maxWidth: layout.pages?.leading ?? .infinity, alignment: .leading)
-            .padding(.top, 28)
 
             if let pages = layout.pages {
-                // A bin on each page, each going under whichever page is shorter so the two
+                // A shelf on each page, each going under whichever page is shorter so the two
                 // end together; the gap between them is the crease.
                 let bin = LearnLayout.page(min(pages.leading, pages.trailing))
                 LearnFoldColumns(pages: pages, fill: .balanced, spacing: 24) {
                     ForEach(Array(page.shelves.enumerated()), id: \.element.id) { index, shelf in
                         ResourcesShelfBin(shelf: shelf, index: index, layout: bin)
                             .id(ResourcesAnchor.shelf(shelf.slug))
-                            .learnArrival(reduceMotion, angle: -0.5)
                     }
                 }
-                .padding(.top, 30)
+                .padding(.top, metrics.headingToContent)
             } else {
-                VStack(alignment: .leading, spacing: layout.isRegular ? 28 : 24) {
+                VStack(alignment: .leading, spacing: metrics.cardGap) {
                     ForEach(Array(page.shelves.enumerated()), id: \.element.id) { index, shelf in
                         ResourcesShelfBin(shelf: shelf, index: index, layout: layout)
                             .id(ResourcesAnchor.shelf(shelf.slug))
-                            .learnArrival(reduceMotion, angle: -0.5)
                     }
                 }
                 .frame(maxWidth: 900, alignment: .leading)
-                .padding(.top, 30)
+                .padding(.top, metrics.headingToContent)
             }
         }
     }
 
-    // MARK: The suggestion slip
+    // MARK: Suggest a link
 
-    private func suggestionSlip(_ layout: LearnLayout) -> some View {
-        let slip = NotebookCard(tilt: .degrees(-0.5), tape: true) {
-            SlugText("suggestion slip")
-            Text("Missing something worth linking.")
-                .lfTitle(.h2)
+    /// The only thing on the page that asks the reader for something, so it is last and small.
+    private func suggest(_ layout: LearnLayout) -> some View {
+        PitWell {
+            Text("Missing a link worth having? If a doc, a tool or a forum thread belongs on one of these shelves, say so on learnfrc.com. Naming the shelf is what turns a suggestion into a to-do.")
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-            Text("If a doc, a tool or a forum thread belongs on one of these shelves, say so. Naming the shelf is what turns a suggestion into a to-do.")
-                .lfProse(16, color: LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .learnMeasure(50)
-                .padding(.top, 10)
             Link(destination: Self.webURL.withFragment("suggest")) {
-                Text("Suggest a link on learnfrc.com")
+                Text("Suggest a link")
             }
-            .buttonStyle(.inkGhost)
-            .accessibilityHint("Opens the suggestion slip on learnfrc.com")
-            .padding(.top, 18)
+            .buttonStyle(.inkSmall)
+            .accessibilityHint("Opens the suggestion form on learnfrc.com")
+            .padding(.top, 6)
         }
         .frame(maxWidth: 620, alignment: .leading)
-
-        let note = MarkerText("a link that saved you an hour is worth sending", angle: 1.3)
-            .frame(maxWidth: 240, alignment: .leading)
-
-        return VStack(alignment: .leading, spacing: 0) {
-            if let pages = layout.pages {
-                LearnSpreadRule(pages: pages)
-            } else {
-                InkRule()
-            }
-            Group {
-                if let pages = layout.pages {
-                    LearnSpread(pages: pages) {
-                        slip
-                    } trailing: {
-                        note.padding(.top, 32)
-                    }
-                } else if layout.isRegular {
-                    HStack(alignment: .top, spacing: 40) {
-                        slip
-                        note.padding(.top, 32)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 20) {
-                        slip
-                        note
-                    }
-                }
-            }
-            .padding(.top, 34)
-        }
     }
 }
 
