@@ -2,7 +2,7 @@
 
 Thanks for helping! LearnFRC ([learnfrc.com](https://learnfrc.com)) is a free set of lessons on every job on a *FIRST* Robotics Competition team: mechanical, CAD, programming, electrical, controls, drive team, scouting, strategy, business, media and safety. It's built and run by a high-school student, it's free, and you don't need an account to read it. There's also an [iPhone, iPad and Mac app](https://apps.apple.com/us/app/learnfrc-robotics-lessons/id6838844954) built from the same content.
 
-Come say hi on Discord: DISCORD_INVITE
+Come say hi on Discord: https://discord.gg/kvfDuptnh9
 
 ## Ways to help
 

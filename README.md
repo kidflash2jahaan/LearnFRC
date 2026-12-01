@@ -13,7 +13,7 @@ Want to help? Start with [CONTRIBUTING.md](CONTRIBUTING.md). It covers running t
 
 Spotted a mistake in a lesson? You don't need this repo for that: open the lesson on learnfrc.com and hit **Suggest an edit** at the bottom.
 
-Chat with us on Discord: DISCORD_INVITE
+Chat with us on Discord: https://discord.gg/kvfDuptnh9
 
 ## License
 
