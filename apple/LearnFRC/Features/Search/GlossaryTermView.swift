@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// One glossary entry (learnfrc.com/glossary/{slug}): the index card itself, where you
-/// actually meet the term, the lessons that use it, and the cards filed next to it.
+/// One glossary entry (learnfrc.com/glossary/{slug}): the term and its definition, where you
+/// actually meet it, the lessons that use it, and the related terms.
 ///
-/// The shell routes `AppRoute.glossaryTerm(slug)` here. An empty slug is the catalogue
+/// The shell routes `AppRoute.glossaryTerm(slug)` here. An empty slug is the glossary itself
 /// (`AppRoute.glossaryIndex`), shown as `GlossaryView`.
 struct GlossaryTermView: View {
     let slug: String
@@ -39,11 +39,10 @@ private struct GlossaryEntryPage: View {
 
     private var term: GlossaryTerm? { reference.term(slug: slug) }
 
-    /// Content width (inside the gutters) for side-by-side headings: a 760pt page. Decided
-    /// during layout (`SearchWidthSwitch`), never from a width stored in state.
-    private static let wideContent: CGFloat = 699
-    /// Two neighbouring cards side by side from a 620pt page.
-    private static let relatedColumns = [SearchColumnsLayout.Breakpoint(minWidth: 570, columns: 2)]
+    /// Content width (inside the gutters) for the entry with its related terms beside it: about
+    /// a 960pt page (the site's 1024). Decided during layout (`SearchWidthSwitch`), never from a
+    /// width stored in state.
+    private static let wideContent: CGFloat = 880
 
     /// `wide` when there's room and the text isn't at an accessibility size, else `narrow`.
     @ViewBuilder
@@ -77,7 +76,7 @@ private struct GlossaryEntryPage: View {
             // The Mac rebuilds the tab on every switch; the entry comes back where it was left.
             .remembersScroll(.route(.glossaryTerm(slug)))
         }
-        .paperBackground()
+        .groundBackground()
         .navigationTitle(term?.term ?? "Glossary")
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
@@ -105,131 +104,135 @@ private struct GlossaryEntryPage: View {
 
     // MARK: The entry
 
-    /// - Parameter spread: iPhone Duo held upright (`FoldInfo.searchSpread`): the card and where
-    ///   you meet the term on the left page, the lessons, its neighbours and the footer on the
-    ///   right one.
+    /// - Parameter spread: iPhone Duo held upright (`FoldInfo.searchSpread`): the term and where
+    ///   you meet it on the left page, the lessons, the related terms and the way out on the
+    ///   right one. On a wide page the related terms are a quiet column beside the entry.
     @ViewBuilder
     private func entry(_ term: GlossaryTerm, spread: FoldInfo?) -> some View {
+        let related = GlossaryRules.relatedTerms(for: term, in: reference.glossary)
         if let spread {
             FoldSplitLayout(fold: spread) {
                 VStack(alignment: .leading, spacing: 0) {
-                    entryCard(term)
+                    entryMain(term)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    entryMore(term, firstGap: 0)
+                    lessonsSection(term, firstGap: 0)
+                    if !related.isEmpty {
+                        relatedSection(related)
+                            .padding(.top, 48)
+                    }
+                    footer(term)
+                        .padding(.top, 48)
                 }
             }
+            .searchSpreadWidth(spread)
         } else {
-            VStack(alignment: .leading, spacing: 0) {
-                entryCard(term)
-                entryMore(term, firstGap: 48)
-            }
-        }
-    }
-
-    /// The slug, the card, and where you meet the term.
-    @ViewBuilder
-    private func entryCard(_ term: GlossaryTerm) -> some View {
-        SlugText("glossary / \(term.slug)")
-            .accessibilityLabel("Glossary")
-        card(term)
-            .frame(maxWidth: 760, alignment: .leading)
-            .padding(.top, 22)
-        if let inMatch = term.inMatch, !inMatch.isEmpty {
-            NoteCallout {
-                SlugText("where you actually meet \(GlossaryRules.shortName(term))")
-                    .accessibilityAddTraits(.isHeader)
-                Text(inMatch)
-                    .lfProse(16.5, lineHeight: 1.6)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                    .padding(.top, 4)
-            }
-            // About 80 characters a line, like the lesson and article text.
-            .frame(maxWidth: LF.Metrics.readableWidth, alignment: .leading)
-            .padding(.top, 40)
-        }
-    }
-
-    /// The lessons that use it, its neighbours, and the footer. `firstGap` above the first.
-    @ViewBuilder
-    private func entryMore(_ term: GlossaryTerm, firstGap: CGFloat) -> some View {
-        let shortName = GlossaryRules.shortName(term)
-        let lessons = GlossaryRules.lessons(teaching: term, in: catalog.allLessons)
-        let related = GlossaryRules.relatedTerms(for: term, in: reference.glossary)
-        if !lessons.isEmpty {
-            lessonsSection(lessons, shortName: shortName)
-                .padding(.top, firstGap)
-        }
-        if !related.isEmpty {
-            relatedSection(related)
-                .padding(.top, lessons.isEmpty ? firstGap : 48)
-        }
-        footer(term)
-            .padding(.top, lessons.isEmpty && related.isEmpty ? firstGap : 48)
-    }
-
-    /// The card is the content: drawer, short form, term, definition, other names, and the
-    /// two places to go for more. Taped down at the top and the bottom, like the site.
-    private func card(_ term: GlossaryTerm) -> some View {
-        NotebookCard(tilt: .degrees(SiteTokens.Tilt.presets[2]), tape: true, padding: 24) {
-            // Drawer and short form on one line while both fit whole; otherwise the short form
-            // goes under the drawer, so the drawer's name never breaks mid-word.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    SlugText("drawer / \(term.category.lowercased())")
-                        .fixedSize()
-                    Spacer(minLength: 0)
-                    shortForm(term)
+            adaptive {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: 56) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            entryMain(term)
+                            lessonsSection(term, firstGap: 64)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        if !related.isEmpty {
+                            relatedSection(related)
+                                .frame(width: 280, alignment: .leading)
+                                .padding(.top, 60)
+                        }
+                    }
+                    footer(term)
+                        .padding(.top, 64)
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    SlugText("drawer / \(term.category.lowercased())")
-                        .fixedSize(horizontal: false, vertical: true)
-                    shortForm(term)
+            } narrow: {
+                VStack(alignment: .leading, spacing: 0) {
+                    entryMain(term)
+                    lessonsSection(term, firstGap: 56)
+                    if !related.isEmpty {
+                        relatedSection(related)
+                            .padding(.top, 48)
+                    }
+                    footer(term)
+                        .padding(.top, 48)
                 }
             }
+        }
+    }
+
+    /// The breadcrumb, the term, its chips and definition, the two places to go for more, and
+    /// where you actually meet it.
+    private func entryMain(_ term: GlossaryTerm) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            breadcrumb(term)
             Text(term.term)
-                .lfTitle(.h1)
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            Text(term.definition)
-                .lfProse(18)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-                .padding(.top, 14)
+                .padding(.top, 12)
+            SearchFlowLayout(spacing: 8, lineSpacing: 8) {
+                PitChip(term.category)
+                if let abbr = term.abbr, !abbr.isEmpty, abbr != term.term {
+                    PitChip(abbr, tone: .line)
+                        .accessibilityLabel("Short form \(abbr)")
+                }
+            }
+            .padding(.top, 20)
+            GlossaryDefinitionText(text: term.definition)
+                .padding(.top, 24)
             if !term.alsoCalled.isEmpty {
                 SearchFlowLayout(spacing: 8, lineSpacing: 8) {
-                    SlugText("also called")
+                    LabelText("Also called")
                     ForEach(term.alsoCalled, id: \.self) { name in
-                        TagView(name)
+                        PitChip(name, tone: .line)
                     }
                 }
-                .padding(.top, 18)
+                .padding(.top, 20)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Also called \(term.alsoCalled.joined(separator: ", "))")
             }
             if term.internalLink != nil || term.linkURL != nil {
-                DashedRule()
-                    .padding(.top, 22)
                 ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 14) { actions(term) }
-                    VStack(alignment: .leading, spacing: 14) { actions(term) }
+                    HStack(spacing: 12) { actions(term) }
+                    VStack(alignment: .leading, spacing: 12) { actions(term) }
                 }
-                .padding(.top, 18)
+                .padding(.top, 32)
             }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            TapeStrip(angle: 2.4)
-                .offset(x: -48, y: 12)
+            if let inMatch = term.inMatch, !inMatch.isEmpty {
+                PitWell {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Where you actually meet \(GlossaryRules.shortName(term))")
+                            .lfText(.h4)
+                        Text(inMatch)
+                            .lfProse(16, lineHeight: 1.65)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+                    // The well's own padding plus this: 24 all round, like the site's.
+                    .padding(.vertical, 10)
+                    .padding(.horizontal, 8)
+                }
+                .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
+                .padding(.top, 48)
+            }
         }
     }
 
-    @ViewBuilder
-    private func shortForm(_ term: GlossaryTerm) -> some View {
-        if let abbr = term.abbr, !abbr.isEmpty, abbr != term.term {
-            TagView(abbr)
-                .fixedSize()
-                .accessibilityLabel("Short form \(abbr)")
+    /// "Glossary / Term": back to the glossary, and where this page sits.
+    private func breadcrumb(_ term: GlossaryTerm) -> some View {
+        HStack(spacing: 8) {
+            NavigationLink(value: AppRoute.glossaryIndex) {
+                Text("Glossary")
+                    .lfText(.small)
+                    .frame(minHeight: LF.Metrics.tap)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Text("/")
+                .lfText(.small, color: LF.Palette.lineStrong)
+                .accessibilityHidden(true)
+            Text(term.term)
+                .lfText(.small, color: LF.Palette.ink)
+                .lineLimit(1)
+                .frame(minHeight: LF.Metrics.tap)
         }
     }
 
@@ -238,77 +241,65 @@ private struct GlossaryEntryPage: View {
         if let internalPath = term.internalLink {
             if let route = catalog.route(forPath: internalPath) {
                 NavigationLink(value: route) {
-                    Text("Read the full guide")
+                    readTheGuide
                 }
-                .buttonStyle(.ink)
+                .buttonStyle(.go)
             } else {
-                Button("Read the full guide") {
+                Button {
                     openURL(AppConfig.webBase.appending(path: internalPath))
+                } label: {
+                    readTheGuide
                 }
-                .buttonStyle(.ink)
+                .buttonStyle(.go)
             }
         }
         if let url = term.linkURL {
             Link(destination: url) {
-                HStack(spacing: 6) {
+                HStack(spacing: 10) {
                     Text("Official source")
-                    Image(systemName: "arrow.up.right")
-                        .imageScale(.small)
-                        .accessibilityHidden(true)
+                    PitArrow(.out, size: 18)
                 }
             }
-            .buttonStyle(.inkGhost)
+            .buttonStyle(.line)
             .accessibilityHint("Opens \(url.host() ?? "the source") in your browser")
+        }
+    }
+
+    private var readTheGuide: some View {
+        HStack(spacing: 10) {
+            Text("Read the full guide")
+            PitArrow(.forward, size: 18)
         }
     }
 
     // MARK: Lessons
 
-    private func lessonsSection(_ lessons: [LessonLocation], shortName: String) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            let heading = VStack(alignment: .leading, spacing: 8) {
-                Text("Lessons that use \(shortName)")
-                    .lfTitle(.h2)
+    @ViewBuilder
+    private func lessonsSection(_ term: GlossaryTerm, firstGap: CGFloat) -> some View {
+        let shortName = GlossaryRules.shortName(term)
+        let lessons = GlossaryRules.lessons(teaching: term, in: catalog.allLessons)
+        if !lessons.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(lessons.count == 1 ? "A lesson that uses \(shortName)" : "\(lessons.count) lessons that use \(shortName)")
+                    .lfText(.h3)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Free and structured, and none of them need an account to read.")
-                    .font(LF.Fonts.body(16, relativeTo: .callout))
-                    .foregroundStyle(LF.Palette.graphite)
+                Text("Free to read, and none of them need an account.")
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
-            }
-            let figure = CountText(lessons.count, unit: lessons.count == 1 ? "lesson" : "lessons")
-            adaptive {
-                HStack(alignment: .lastTextBaseline, spacing: 24) {
-                    heading
-                    Spacer(minLength: 0)
-                    figure
+                    .padding(.top, 8)
+                PitRows {
+                    ForEach(lessons) { location in
+                        let done = progress.isCompleted(location.id)
+                        NavigationLink(value: AppRoute.lesson(location.id)) {
+                            GlossaryLessonRow(location: location, isCompleted: done)
+                        }
+                        .buttonStyle(.row)
+                        .accessibilityLabel(lessonLabel(location, done: done))
+                    }
                 }
-            } narrow: {
-                VStack(alignment: .leading, spacing: 12) {
-                    heading
-                    figure
-                }
+                .padding(.top, 20)
             }
-            .padding(.top, 26)
-            SearchList(items: lessons) { location in
-                let done = progress.isCompleted(location.id)
-                NavigationLink(value: AppRoute.lesson(location.id)) {
-                    SearchResultRow(
-                        slug: "lesson / \(location.department.slug)",
-                        title: AttributedString(location.lesson.title),
-                        crumb: location.breadcrumb,
-                        snippet: location.lesson.summary.map { AttributedString($0) },
-                        minutes: location.lesson.estimatedMinutes,
-                        hasVideo: location.lesson.youtubeID != nil,
-                        isCompleted: done
-                    )
-                }
-                .buttonStyle(.searchRow)
-                .accessibilityLabel(lessonLabel(location, done: done))
-            }
-            // Edge to edge under the rule and the count above it, like the site's `nb-list`;
-            // each row keeps its own words to a reading measure (`SearchResultRow`).
-            .padding(.top, 20)
+            .padding(.top, firstGap)
         }
     }
 
@@ -319,43 +310,24 @@ private struct GlossaryEntryPage: View {
         return parts.joined(separator: ". ")
     }
 
-    // MARK: Filed next to it
+    // MARK: Related terms
 
+    /// The site's aside: a label and a row per neighbouring term.
     private func relatedSection(_ related: [GlossaryTerm]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            adaptive {
-                HStack(alignment: .bottom, spacing: 24) {
-                    Text("Filed next to it")
-                        .lfTitle(.h2)
-                    Spacer(minLength: 0)
-                    MarkerText("the jargon travels in packs", size: 22, angle: 1.2)
-                }
-            } narrow: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Filed next to it")
-                        .lfTitle(.h2)
-                    MarkerText("the jargon travels in packs", angle: 1.2)
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Related terms")
+                .lfText(.label)
+                .accessibilityAddTraits(.isHeader)
+            PitRows {
+                ForEach(related) { neighbour in
+                    NavigationLink(value: AppRoute.glossaryTerm(neighbour.slug)) {
+                        GlossaryTermRow(term: neighbour.term, category: neighbour.category, compact: true)
+                    }
+                    .buttonStyle(.row)
+                    .accessibilityLabel("\(neighbour.displayTitle). \(neighbour.category). \(neighbour.definition)")
+                    .accessibilityHint("Opens the entry")
                 }
             }
-            .padding(.top, 26)
-            SearchAdaptiveGrid(items: related, breakpoints: Self.relatedColumns, spacing: 22) { index, neighbour in
-                NavigationLink(value: AppRoute.glossaryTerm(neighbour.slug)) {
-                    GlossaryIndexCard(
-                        slug: neighbour.category.lowercased(),
-                        title: AttributedString(neighbour.term),
-                        definition: AttributedString(neighbour.definition),
-                        badge: neighbour.abbr.flatMap { $0.isEmpty || $0 == neighbour.term ? nil : $0 },
-                        tilt: .preset(index),
-                        tape: true,
-                        definitionLines: nil
-                    )
-                }
-                .buttonStyle(.notebookCard)
-                .accessibilityLabel("\(neighbour.displayTitle). \(neighbour.category). \(neighbour.definition)")
-                .accessibilityHint("Opens the entry")
-            }
-            .padding(.top, 30)
         }
     }
 
@@ -363,43 +335,35 @@ private struct GlossaryEntryPage: View {
 
     private func footer(_ term: GlossaryTerm) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            let note = Text("\(term.term) is one of \(reference.glossary.count.formatted()) entries in the catalogue. The guides are where these words get used in order, instead of one at a time.")
-                .font(LF.Fonts.body(16, relativeTo: .callout))
-                .foregroundStyle(LF.Palette.graphite)
-                .frame(maxWidth: 520, alignment: .leading)
+            Rule()
+            let note = Text("\(term.term) is one of \(reference.glossary.count.formatted()) terms in the glossary. The lessons are where these words get used in order, instead of one at a time.")
+                .lfText(.small)
+                .frame(maxWidth: 420, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-            let buttons = HStack(spacing: 12) {
+            let links = Group {
                 NavigationLink(value: AppRoute.glossaryIndex) {
-                    Text("The catalogue")
+                    Text("Back to the glossary")
                 }
-                .buttonStyle(.inkGhost)
-                Button("Browse the guides", action: browseGuides)
-                .buttonStyle(.inkGhost)
+                .buttonStyle(PitTextLinkStyle(arrow: nil))
+                Button("Browse the lessons", action: browseGuides)
+                    .buttonStyle(.textLink)
             }
             adaptive {
-                HStack(alignment: .center, spacing: 28) {
+                HStack(alignment: .center, spacing: 32) {
                     note
                     Spacer(minLength: 0)
-                    buttons
+                    links
                 }
             } narrow: {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
                     note
                     ViewThatFits(in: .horizontal) {
-                        buttons
-                        VStack(alignment: .leading, spacing: 12) {
-                            NavigationLink(value: AppRoute.glossaryIndex) {
-                                Text("The catalogue")
-                            }
-                            .buttonStyle(.inkGhost)
-                            Button("Browse the guides", action: browseGuides)
-                            .buttonStyle(.inkGhost)
-                        }
+                        HStack(spacing: 24) { links }
+                        VStack(alignment: .leading, spacing: 0) { links }
                     }
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 24)
         }
     }
 
@@ -407,41 +371,99 @@ private struct GlossaryEntryPage: View {
 
     private var loading: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SkeletonBlock(height: 12, width: 160)
-            VStack(alignment: .leading, spacing: 12) {
-                SkeletonBlock(height: 12, width: 120)
-                SkeletonBlock(height: 34, width: 260)
-                SkeletonBlock(height: 15)
-                SkeletonBlock(height: 15, width: 240)
-            }
-            .padding(24)
-            .notebookBox(shadow: .none)
-            .frame(maxWidth: 760)
+            SkeletonBlock(height: 14, width: 160)
+            SkeletonBlock(height: 36, width: 260)
+            SkeletonBlock(height: 18)
+            SkeletonBlock(height: 18, width: 300)
             if !connectivity.isOnline {
-                FieldHint("The glossary hasn't downloaded yet. It needs a connection once.")
+                FieldHint("The glossary hasn\u{2019}t downloaded yet. It needs a connection once.")
+                    .padding(.top, 6)
             }
         }
+        .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(connectivity.isOnline ? "Loading the glossary" : "The glossary hasn\u{2019}t downloaded yet. It needs a connection once.")
     }
 
     private var missing: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            SlugText("glossary / \(slug)")
-            NoteCallout {
-                SlugText("no entry")
-                Text("There's no glossary entry at \u{201C}\(slug)\u{201D}.")
-                    .font(LF.Fonts.body(17, weight: .medium))
-                    .foregroundStyle(LF.Palette.ink)
-                Text("It may have been renamed on the site. The catalogue has every current term.")
-                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: 560, alignment: .leading)
+        PitEmptyState(
+            title: "Term not found",
+            message: "There\u{2019}s no glossary entry at \u{201C}\(slug)\u{201D}. It may have been renamed on the site. The glossary has every current term."
+        ) {
             NavigationLink(value: AppRoute.glossaryIndex) {
-                Text("Open the catalogue")
+                Text("Open the glossary")
             }
-            .buttonStyle(.inkGhost)
         }
+        .frame(maxWidth: 560, alignment: .leading)
+    }
+}
+
+/// The definition, at 19 on a compact column and 22 on a regular one (the site's clamp), line
+/// height 1.55, to the measure. Reads the column it sits in, not the window.
+private struct GlossaryDefinitionText: View {
+    let text: String
+
+    @Environment(\.pitRegular) private var regular
+
+    var body: some View {
+        Text(text)
+            .lfProse(regular ? 22 : 19, lineHeight: 1.55)
+            .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .textSelection(.enabled)
+    }
+}
+
+/// A lesson on a term page: an LED (lit once it's done, with the word), where it sits, the
+/// title (underlined under a pointer), its summary, and the minutes and an arrow at the end.
+private struct GlossaryLessonRow: View {
+    let location: LessonLocation
+    let isCompleted: Bool
+
+    @Environment(\.pitHovered) private var hovered
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            LED(isCompleted)
+                .padding(.top, 4)
+            VStack(alignment: .leading, spacing: 4) {
+                LabelText("\(location.department.name), \(location.module.title)")
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(location.lesson.title)
+                    .underline(hovered, color: LF.Palette.ink)
+                    .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
+                    .foregroundStyle(LF.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let summary = location.lesson.summary {
+                    Text(summary)
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                        .lineHeight(.multiple(factor: 1.5))
+                        .foregroundStyle(LF.Palette.muted)
+                        .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 6) {
+                    if location.lesson.youtubeID != nil {
+                        Image(systemName: "play.rectangle")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(LF.Palette.muted)
+                            .accessibilityHidden(true)
+                    }
+                    LabelText("\(location.lesson.estimatedMinutes) min")
+                }
+                if isCompleted {
+                    LabelText("Done")
+                }
+            }
+            .fixedSize()
+            PitArrow(.forward, size: 16)
+                .foregroundStyle(hovered ? LF.Palette.ink : LF.Palette.muted)
+                .padding(.top, 2)
+        }
+        .padding(.vertical, 6)
     }
 }
 
@@ -454,7 +476,7 @@ private struct GlossaryEntryPage: View {
     .appEnvironment(.preview)
 }
 
-#Preview("Entry, iPhone, Night", traits: .fixedLayout(width: 393, height: 1500)) {
+#Preview("Entry, iPhone, dark", traits: .fixedLayout(width: 393, height: 1500)) {
     NavigationStack {
         GlossaryTermView(slug: "command-based-programming")
     }
@@ -469,7 +491,7 @@ private struct GlossaryEntryPage: View {
     .appEnvironment(.preview)
 }
 
-#Preview("Entry, iPad, Night", traits: .fixedLayout(width: 834, height: 1300)) {
+#Preview("Entry, iPad, dark", traits: .fixedLayout(width: 834, height: 1300)) {
     NavigationStack {
         GlossaryTermView(slug: "roborio")
     }
@@ -482,4 +504,12 @@ private struct GlossaryEntryPage: View {
         GlossaryTermView(slug: "flux-capacitor")
     }
     .appEnvironment(.preview)
+}
+
+#Preview("Entry, iPhone, AX3", traits: .fixedLayout(width: 393, height: 1800)) {
+    NavigationStack {
+        GlossaryTermView(slug: "pid-controller")
+    }
+    .appEnvironment(.preview)
+    .dynamicTypeSize(.accessibility3)
 }

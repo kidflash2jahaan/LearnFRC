@@ -21,12 +21,11 @@ struct ApplyView: View {
         AdminPage(refresh: { await classes.load(userID: account.userID, force: true) }) { layout in
             VStack(alignment: .leading, spacing: 0) {
                 if classes.isVisible {
-                    AccountHeader(
-                        marker: "apply / teach",
-                        title: "Teach a live class.",
+                    AdminMasthead(
+                        title: "Teach a live class",
                         lede: "Experienced FRC students teach short, free live classes on LearnFRC lessons. You apply on learnfrc.com, and it takes about 30 to 45 minutes."
                     )
-                    ClassesTeachCard(topPadding: 20)
+                    ClassesTeachCard(topPadding: 28)
                 } else if classes.feed == nil, classes.lastError == nil {
                     // Asking the site whether classes are open; nothing is said either way yet.
                     AdminLoadingBlock(lines: 3)
@@ -34,7 +33,8 @@ struct ApplyView: View {
                     nothingOpen
                 }
             }
-            .frame(maxWidth: 830, alignment: .leading)
+            // A forms page: one narrow column, like the site's.
+            .frame(maxWidth: 620, alignment: .leading)
             .adminColumn(layout)
             .padding(.top, 12)
         }
@@ -54,21 +54,18 @@ struct ApplyView: View {
     /// The site's closed /apply, word for word apart from the button.
     private var nothingOpen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AccountHeader(marker: "apply", title: "Nothing to apply for right now.")
-            Text("LearnFRC isn’t taking applications at the moment. The lessons are all still yours.")
-                .lfProse(17, lineHeight: 1.5, color: LF.Palette.graphite)
-                .frame(maxWidth: 620, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
+            AdminMasthead(
+                title: "Nothing to apply for right now",
+                lede: "LearnFRC isn’t taking applications at the moment. The lessons are all still yours."
+            )
             Link(destination: AccountLinks.contact) {
-                Text("Questions go to \(Text(AccountLinks.contactEmail).foregroundStyle(LF.Palette.blue).underline()).")
-                    .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                    .foregroundStyle(LF.Palette.graphite)
+                Text("Questions go to \(Text(AccountLinks.contactEmail).font(LF.Fonts.body(14, weight: .medium, relativeTo: .subheadline)).foregroundStyle(LF.Palette.goInk).underline(true, color: LF.Palette.goInk.opacity(0.32))).")
+                    .lfText(.small)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityHint("Writes an email")
-            .padding(.top, 16)
+            .padding(.top, 28)
         }
     }
 }

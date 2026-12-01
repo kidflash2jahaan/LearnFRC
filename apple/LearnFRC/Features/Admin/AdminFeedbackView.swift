@@ -3,10 +3,11 @@ import SwiftUI
 /// The feedback inbox (the Feedback drawer on /admin): what people wrote in, newest first, and
 /// the box to write back from.
 ///
-/// A carbon-copy log: one message per ruled line, whether it can be answered and the page it
-/// came from stamped above it in mono, the message itself at reading size. Every state is a
-/// word ("anonymous", "replied"), never an icon. The sender's address never reaches the app:
-/// the server looks it up again by the message's id when a reply goes out.
+/// One message per ruled row: whether it can be answered (or that it has been), the page it
+/// came from and when, as chips and a quiet line above it, and the message itself at reading
+/// size. Every state is a word ("Anonymous, no reply possible", "Replied"), never an icon. The
+/// sender's address never reaches the app: the server looks it up again by the message's id
+/// when a reply goes out.
 struct AdminFeedbackView: View {
     @Environment(AdminStore.self) private var injected: AdminStore?
     @Environment(AccountStore.self) private var account
@@ -75,17 +76,16 @@ struct AdminFeedbackView: View {
 
     private func header(_ page: AdminFeedbackPage?) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionLabel("drawer / feedback")
             AdminFlowLayout(spacing: 14, lineSpacing: 8) {
                 Text("Feedback")
-                    .lfTitle(.h1)
+                    .lfText(.h1)
                     .fixedSize(horizontal: false, vertical: true)
                 if let page, page.openCount > 0 {
-                    TagView("\(page.openCount) open")
+                    PitChip("\(page.openCount) open")
                 }
             }
             if let page {
-                SlugText("\(page.total.formatted()) received in total")
+                LabelText("\(page.total.formatted()) received in total")
             }
         }
     }
@@ -93,34 +93,32 @@ struct AdminFeedbackView: View {
     @ViewBuilder
     private func inbox(_ page: AdminFeedbackPage, layout: AdminLayout) -> some View {
         if page.items.isEmpty {
-            SlugText("Nothing in the box. Feedback lands here the moment someone sends it.")
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 8)
+            PitEmptyState(title: "Nothing in the inbox", message: "Feedback lands here the moment someone sends it.")
+                .adminLeadingPage(layout)
         } else {
             // One ruled log, newest first. On an open iPhone Duo it reads like a book: down the
             // left page, then on down the right, and no message sits across the fold. The same
             // two halves either way, so unfolding mid-reply keeps what's written.
             let split = (page.items.count + 1) / 2
             FoldPages(layout.pages) {
-                log(Array(page.items.prefix(split)), isWide: layout.isRegular, inkTop: true)
+                log(Array(page.items.prefix(split)), isWide: layout.isRegular)
             } trailing: {
-                log(Array(page.items.dropFirst(split)), isWide: layout.isRegular, inkTop: layout.isFoldSplit)
+                log(Array(page.items.dropFirst(split)), isWide: layout.isRegular)
                 olderLine(page)
             }
         }
     }
 
-    /// Messages, one per ruled line, under an ink rule at the top of a page (a dashed one
-    /// where the log just carries on).
+    /// Messages, one per row, ruled above and between.
     @ViewBuilder
-    private func log(_ items: [AdminFeedbackItem], isWide: Bool, inkTop: Bool) -> some View {
+    private func log(_ items: [AdminFeedbackItem], isWide: Bool) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                if inkTop { InkRule() } else { DashedRule() }
+                Rule()
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    if index > 0 { DashedRule() }
+                    if index > 0 { Rule() }
                     AdminFeedbackRow(item: item, isWide: isWide)
-                        .padding(.vertical, 18)
+                        .padding(.vertical, 20)
                 }
             }
         }
@@ -130,14 +128,15 @@ struct AdminFeedbackView: View {
     private func olderLine(_ page: AdminFeedbackPage) -> some View {
         let older = page.total - page.items.count
         if older > 0 {
-            DashedRule()
-            SlugText("\(older) older \(older == 1 ? "message" : "messages") not shown")
+            Rule()
+            Text("\(older) older \(older == 1 ? "message" : "messages") not shown")
+                .lfText(.small)
                 .padding(.top, 14)
         }
     }
 }
 
-/// One filed message, its stamp line, and (when it can be answered) the reply box.
+/// One message, its line of chips, and (when it can be answered) the reply box.
 struct AdminFeedbackRow: View {
     let item: AdminFeedbackItem
     var isWide: Bool
@@ -165,15 +164,18 @@ struct AdminFeedbackRow: View {
             }
 
             if item.isReplied, let reply = item.replyBody {
-                NoteCallout {
-                    SlugText("what you sent back")
+                PitWell {
+                    Text("What you sent back")
+                        .lfText(.label)
                     Text(reply)
-                        .lfProse(15, lineHeight: 1.45, color: LF.Palette.graphite)
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                        .lineHeight(.multiple(factor: 1.5))
+                        .foregroundStyle(LF.Palette.ink)
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(maxWidth: 640, alignment: .leading)
-                .padding(.top, 12)
+                .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
+                .padding(.top, 14)
                 .accessibilityElement(children: .combine)
             }
 
@@ -182,37 +184,40 @@ struct AdminFeedbackRow: View {
                     isComposing = false
                     sentNow = true
                 }
-                .padding(.top, 14)
+                .padding(.top, 16)
             }
         }
         .animation(nil, value: isComposing)
     }
 
     private var message: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            AdminFlowLayout(spacing: 14, lineSpacing: 4) {
-                if item.hasReplyAddress {
-                    SlugText("from / can be answered", color: LF.Palette.ink)
+        VStack(alignment: .leading, spacing: 10) {
+            AdminFlowLayout(spacing: 12, lineSpacing: 8) {
+                if item.isReplied {
+                    PitChip("Replied", tone: .go)
+                } else if item.hasReplyAddress {
+                    PitChip("Can be answered", tone: .line)
                 } else {
-                    SlugText("from / anonymous, no reply possible")
+                    PitChip("Anonymous, no reply possible")
                 }
                 if let page = item.page {
-                    SlugText("page / \(page)")
+                    Text("From \(page)")
+                        .lfText(.small)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
-                SlugText(AdminText.ago(item.createdAt, ago: true))
-                if item.isReplied {
-                    SlugText("replied", color: LF.Palette.ink, weight: .bold)
-                }
+                Text(AdminText.ago(item.createdAt, ago: true))
+                    .lfText(.small)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(stampSpoken)
 
             Text(item.message)
-                .lfProse(16.5, lineHeight: 1.45)
+                .font(LF.Fonts.body(16, relativeTo: .callout))
+                .lineHeight(.multiple(factor: 1.55))
+                .foregroundStyle(LF.Palette.ink)
                 .textSelection(.enabled)
-                .frame(maxWidth: 640, alignment: .leading)
+                .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -232,7 +237,7 @@ struct AdminFeedbackRow: View {
                 isComposing.toggle()
                 if isComposing { sentNow = false }
             }
-            .buttonStyle(.inkGhostSmall)
+            .buttonStyle(.lineSmall)
             .accessibilityHint(isComposing ? "Closes the reply box" : "Opens a box to write back to the sender")
         }
     }
@@ -257,12 +262,12 @@ struct AdminReplyComposer: View {
     private static let maximum = 4000
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel("Reply to the sender")
             TextField("", text: $text, axis: .vertical)
                 .lineLimit(4...14)
                 .focused($focused)
-                .inkField(focused: focused, invalid: error != nil)
+                .pitField(focused: focused, invalid: error != nil)
                 .disabled(isSending)
                 .accessibilityLabel("Reply to the sender")
                 .accessibilityHint("It goes straight to their inbox from LearnFRC. There’s no thread on the site, so this row is the whole conversation.")
@@ -272,11 +277,11 @@ struct AdminReplyComposer: View {
                 FieldError(error)
             }
             Button(isSending ? "Sending" : "Send reply") { send() }
-                .buttonStyle(.inkSmall)
+                .buttonStyle(.ink)
                 .disabled(isSending)
-                .padding(.top, 6)
+                .padding(.top, 8)
         }
-        .frame(maxWidth: 640, alignment: .leading)
+        .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
         .onAppear { focused = true }
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
     }

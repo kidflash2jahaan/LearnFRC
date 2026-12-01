@@ -2,7 +2,7 @@ import SwiftUI
 
 /// learnfrc.com/admin/team in the app: the admin team. Super admins only.
 ///
-/// What the page is, then the drawers like the site: Old applications (only while one from
+/// What the page is, then the panels like the site: Old applications (only while one from
 /// before /apply closed is waiting; it opens itself, and the only answer is Reject), The admin
 /// team, and Decided. Teacher applications are decided on learnfrc.com/admin/classes/teachers.
 /// No real names and no email addresses anywhere, because the server never sends one. An admin
@@ -21,7 +21,7 @@ struct AdminTeamView: View {
 
     private var admin: AdminStore { injected ?? .shared }
 
-    private static let title = "Who’s on the admin team."
+    private static let title = "Who’s on the admin team"
 
     var body: some View {
         AdminPage(avoidsKeyboard: true, refresh: { await refresh() }) { layout in
@@ -85,7 +85,7 @@ struct AdminTeamView: View {
                 .padding(.top, 24)
         } else {
             VStack(alignment: .leading, spacing: 32) {
-                AdminMasthead(marker: "sheet / team", title: Self.title)
+                AdminMasthead(title: Self.title)
                 AdminLoadingBlock(lines: 6)
             }
             .adminLeadingPage(layout)
@@ -97,35 +97,29 @@ struct AdminTeamView: View {
     @ViewBuilder
     private func desktop(_ desk: AdminTeamDesk, layout: AdminLayout) -> some View {
         AdminMasthead(
-            marker: "sheet / team",
             title: Self.title,
             lede: "The admin team, and any application left from before applying closed. Teacher applications are decided on the teacher desk, on learnfrc.com."
         )
         .adminLeadingPage(layout)
         .adminColumn(layout)
-        .padding(.top, 12)
 
-        VStack(alignment: .leading, spacing: 18) {
-            SectionLabel("drawers / open one to read it")
-            // On an open iPhone Duo: anything waiting and the admin team on the left page; every
-            // decision on the right, each page ruled off on its own. Elsewhere the drawers run
-            // down one column. The same views either way, so unfolding the phone mid-note keeps
-            // what's written.
-            FoldPages(layout.pages) {
+        // On an open iPhone Duo: anything waiting and the admin team on the left page; every
+        // decision on the right. Elsewhere the panels run down one column. The same views
+        // either way, so unfolding the phone mid-note keeps what's written.
+        FoldPages(layout.pages, spacing: 16) {
+            VStack(alignment: .leading, spacing: 16) {
                 if !desk.pending.isEmpty {
                     applications(desk, layout: layout)
                 } else if let applicationStatus {
-                    // The drawer goes once the last one is turned down; the toast stays.
+                    // The panel goes once the last one is turned down; the status stays.
                     AdminStatusLine(applicationStatus)
                 }
                 team(desk, layout: layout)
-                if layout.isFoldSplit { InkRule() }
-            } trailing: {
-                decided(desk)
-                InkRule()
             }
-            .frame(maxWidth: layout.isFoldSplit ? .infinity : 900, alignment: .leading)
+        } trailing: {
+            decided(desk)
         }
+        .frame(maxWidth: layout.isFoldSplit ? .infinity : 900, alignment: .leading)
         .adminColumn(layout)
         .padding(.top, layout.sectionGap)
     }
@@ -144,7 +138,6 @@ struct AdminTeamView: View {
     private func applications(_ desk: AdminTeamDesk, layout: AdminLayout) -> some View {
         AdminDrawer(
             "Old applications",
-            slug: "drawer / old applications",
             badge: "\(desk.pending.count) waiting",
             isOpen: binding("applications")
         ) {
@@ -157,7 +150,7 @@ struct AdminTeamView: View {
                 .padding(.bottom, 12)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(desk.pending.enumerated()), id: \.element.id) { index, application in
-                    if index > 0 { DashedRule() }
+                    if index > 0 { Rule() }
                     AdminApplicationRow(application: application) { status in
                         applicationStatus = status
                     }
@@ -176,7 +169,6 @@ struct AdminTeamView: View {
     private func team(_ desk: AdminTeamDesk, layout: AdminLayout) -> some View {
         AdminDrawer(
             "The admin team",
-            slug: "drawer / the admin team",
             badge: "\(desk.team.count) \(desk.team.count == 1 ? "person" : "people")",
             isOpen: binding("team")
         ) {
@@ -185,13 +177,14 @@ struct AdminTeamView: View {
                     .padding(.bottom, 16)
             }
             if desk.team.isEmpty {
-                SlugText("Nobody has been added yet. Your own access comes from the owner email in the site config rather than from this list, so you won’t see yourself here.")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 8)
+                PitEmptyState(
+                    title: "Nobody has been added yet",
+                    message: "Your own access comes from the owner email in the site config rather than from this list, so you won’t see yourself here."
+                )
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(desk.team.enumerated()), id: \.element.id) { index, member in
-                        if index > 0 { DashedRule() }
+                        if index > 0 { Rule() }
                         // Inside one page of a fold the controls go under the name.
                         AdminMemberRow(member: member, isWide: layout.isWide && !layout.isFoldSplit) { status in
                             teamStatus = status
@@ -206,28 +199,30 @@ struct AdminTeamView: View {
     // MARK: Decided
 
     private func decided(_ desk: AdminTeamDesk) -> some View {
-        AdminDrawer("Decided", slug: "drawer / decided", isOpen: binding("decided")) {
+        AdminDrawer("Decided", isOpen: binding("decided")) {
             if desk.decided.isEmpty {
-                SlugText("Nothing decided yet. Every answer you give lands here afterwards.")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.vertical, 8)
+                PitEmptyState(title: "Nothing decided yet", message: "Every answer you give lands here afterwards.")
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(desk.decided.enumerated()), id: \.element.id) { index, entry in
-                        if index > 0 { DashedRule() }
+                        if index > 0 { Rule() }
                         VStack(alignment: .leading, spacing: 6) {
-                            AdminFlowLayout(spacing: 14, lineSpacing: 4) {
-                                SlugText(AdminText.day(entry.reviewedAt ?? entry.createdAt) ?? "not recorded")
-                                SlugText(entry.username.map { "@\($0)" } ?? "no username yet", color: LF.Palette.ink)
-                                SlugText(entry.statusWord, color: LF.Palette.ink, weight: .bold)
+                            AdminFlowLayout(spacing: 12, lineSpacing: 6) {
+                                Text(entry.username.map { "@\($0)" } ?? "No username yet")
+                                    .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                                    .foregroundStyle(LF.Palette.ink)
+                                PitChip(AdminText.sentence(entry.statusWord))
+                                Text(AdminText.day(entry.reviewedAt ?? entry.createdAt) ?? "Not recorded")
+                                    .lfText(.small)
                             }
                             if let note = entry.reviewNote {
-                                SlugText("note / \(note)")
+                                Text("Note: \(note)")
+                                    .lfText(.small)
                                     .fixedSize(horizontal: false, vertical: true)
                                     .frame(maxWidth: 620, alignment: .leading)
                             }
                         }
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 12)
                         .accessibilityElement(children: .combine)
                     }
                 }
@@ -242,8 +237,8 @@ struct AdminTeamView: View {
 
 // MARK: - One old application
 
-/// One application from before /apply closed, ruled onto the page: who it is and when it
-/// landed, both answers, then the note and the armed Reject. There's no Accept: the role it was
+/// One application from before /apply closed: who it is and when it landed, both answers, then
+/// the note and the armed Reject. There's no Accept: the role it was
 /// for is gone, and the server refuses one.
 struct AdminApplicationRow: View {
     let application: AdminTeamDesk.Application
@@ -261,52 +256,60 @@ struct AdminApplicationRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AdminFlowLayout(spacing: 14, lineSpacing: 4) {
-                SlugText(application.username.map { "@\($0)" } ?? "no username yet", color: LF.Palette.ink, weight: .bold)
-                SlugText("team / \(application.teamNumber.map(String.init) ?? "not given")")
-                SlugText("role / \(application.teamRoleLabel)")
-                SlugText("came in \(AdminText.ago(application.createdAt, ago: true))")
+            VStack(alignment: .leading, spacing: 4) {
+                Text(application.username.map { "@\($0)" } ?? "No username yet")
+                    .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
+                    .foregroundStyle(LF.Palette.ink)
+                AdminFlowLayout(spacing: 16, lineSpacing: 4) {
+                    Text("Team \(application.teamNumber.map(String.init) ?? "not given")")
+                    Text(application.teamRoleLabel)
+                    Text("Came in \(AdminText.ago(application.createdAt, ago: true))")
+                }
+                .lfText(.small)
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(verbatim: "\(application.username.map { "@\($0)" } ?? "No username yet"), team \(application.teamNumber.map(String.init) ?? "not given"), \(application.teamRoleLabel), came in \(AdminText.spokenAgo(application.createdAt))"))
 
             if let availability = application.availability {
-                SlugText("availability / \(availability)")
+                Text("Available: \(availability)")
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 640, alignment: .leading)
-                    .padding(.top, 6)
+                    .padding(.top, 4)
             }
 
-            VStack(alignment: .leading, spacing: 14) {
-                answer("what they’ve done in FRC", application.experience)
-                answer("why they want to help", application.why)
+            VStack(alignment: .leading, spacing: 16) {
+                answer("What they’ve done in FRC", application.experience)
+                answer("Why they want to help", application.why)
             }
-            .padding(.top, 14)
+            .padding(.top, 20)
 
             controls
-                .padding(.top, 18)
+                .padding(.top, 20)
         }
     }
 
     private func answer(_ label: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            SlugText(label)
+            LabelText(label)
             Text(text)
-                .lfProse(16.5, lineHeight: 1.45)
+                .font(LF.Fonts.body(16, relativeTo: .callout))
+                .lineHeight(.multiple(factor: 1.55))
+                .foregroundStyle(LF.Palette.ink)
                 .textSelection(.enabled)
-                .frame(maxWidth: 640, alignment: .leading)
+                .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel("Note to them, optional; it goes in the email")
             TextField("", text: $note, axis: .vertical)
                 .lineLimit(2...8)
                 .focused($noteFocused)
-                .inkField(focused: noteFocused, invalid: error?.field == "note")
+                .pitField(focused: noteFocused, invalid: error?.field == "note")
                 .disabled(isBusy)
                 .accessibilityLabel(Text(verbatim: "Note to them, optional; it goes in the email, to \(application.handle)"))
                 .onChange(of: note) { _, value in
@@ -320,7 +323,7 @@ struct AdminApplicationRow: View {
             AdminFlowLayout(spacing: 12, lineSpacing: 10) {
                 ArmedButton(
                     title: "Reject",
-                    armedTitle: "Yes, reject",
+                    armedTitle: "Tap again to reject",
                     busyTitle: "Rejecting",
                     handle: application.handle,
                     isBusy: choice == .reject,
@@ -365,8 +368,8 @@ struct AdminApplicationRow: View {
 
 // MARK: - One member
 
-/// One person on the team: handle, role word, "you", since when, and (for anyone who isn't an
-/// owner or you) the role picker with Save and the armed Remove.
+/// One person on the team: handle, role, "You", since when, and (for anyone who isn't an owner
+/// or you) the role menu with Save and the armed Remove.
 struct AdminMemberRow: View {
     let member: AdminTeamDesk.Member
     var isWide: Bool
@@ -380,8 +383,9 @@ struct AdminMemberRow: View {
 
     private enum Intent { case role, remove }
 
-    /// Room for "super admin" at the current text size, so the picker doesn't change width.
-    @ScaledMetric(relativeTo: .body) private var pickerTextWidth: CGFloat = 104
+    /// Room for "Super admin" and the chevron at the current text size, so the field doesn't
+    /// change width.
+    @ScaledMetric(relativeTo: .callout) private var menuWidth: CGFloat = 176
 
     private var admin: AdminStore { injected ?? .shared }
     private var isBusy: Bool { intent != nil }
@@ -407,18 +411,20 @@ struct AdminMemberRow: View {
     private var identity: some View {
         VStack(alignment: .leading, spacing: 6) {
             AdminFlowLayout(spacing: 12, lineSpacing: 6) {
-                Text(member.username.map { "@\($0)" } ?? "no username yet")
-                    .font(LF.Fonts.body(16.5, weight: .bold, relativeTo: .body))
+                Text(member.username.map { "@\($0)" } ?? "No username yet")
+                    .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
                     .foregroundStyle(LF.Palette.ink)
-                SlugText(member.roleWord, color: LF.Palette.ink, weight: .bold)
-                if member.isYou { TagView("you") }
+                PitChip(AdminText.sentence(member.roleWord), tone: .line)
+                if member.isYou { PitChip("You", tone: .ink) }
             }
-            AdminFlowLayout(spacing: 14, lineSpacing: 4) {
-                SlugText("team / \(member.teamNumber.map(String.init) ?? "not given")")
-                SlugText("since \(AdminText.day(member.grantedAt) ?? "not recorded")")
+            AdminFlowLayout(spacing: 16, lineSpacing: 4) {
+                Text("Team \(member.teamNumber.map(String.init) ?? "not given")")
+                Text("Since \(AdminText.day(member.grantedAt) ?? "not recorded")")
             }
+            .lfText(.small)
             if let note = member.note {
-                SlugText("note / \(note)")
+                Text("Note: \(note)")
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 620, alignment: .leading)
             }
@@ -431,24 +437,14 @@ struct AdminMemberRow: View {
             FieldLabel("Role")
                 .accessibilityHidden(true)
             AdminFlowLayout(spacing: 12, lineSpacing: 10) {
-                Menu {
+                PitMenuField(role == .superadmin ? "Super admin" : "Admin") {
                     Picker("Role", selection: $role) {
-                        Text("admin").tag(SiteRole.admin)
-                        Text("super admin").tag(SiteRole.superadmin)
+                        Text("Admin").tag(SiteRole.admin)
+                        Text("Super admin").tag(SiteRole.superadmin)
                     }
-                } label: {
-                    // As wide as its longest word, like the site's `w-auto min-w-[10rem]`.
-                    HStack(spacing: 10) {
-                        Text(role == .superadmin ? "super admin" : "admin")
-                            .frame(minWidth: pickerTextWidth, alignment: .leading)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.caption.weight(.semibold))
-                            .accessibilityHidden(true)
-                    }
-                    .fixedSize()
-                    .inkField()
-                    .fixedSize()
                 }
+                // As wide as "Super admin" at the current text size, so it doesn't change width.
+                .frame(width: menuWidth)
                 .disabled(isBusy)
                 .accessibilityLabel(Text(verbatim: "Role for \(member.handle)"))
                 .accessibilityValue(role == .superadmin ? "super admin" : "admin")
@@ -460,7 +456,7 @@ struct AdminMemberRow: View {
 
                 ArmedButton(
                     title: "Remove",
-                    armedTitle: "Yes, remove",
+                    armedTitle: "Tap again to remove",
                     busyTitle: "Removing",
                     handle: member.handle,
                     isBusy: intent == .remove,

@@ -1,74 +1,67 @@
 import SwiftUI
 
-// The top of /admin: the taped card of what wants a person today, the four standing totals
-// on the blue slab, the honesty notes under it, and the tally sheet.
+// The top of /admin: the frame of what's waiting on a person right now, the four standing
+// totals in a frame with the honesty notes under it, and the table of standing totals.
 
-// MARK: - What wants a person today
+// MARK: - Right now
 
-/// The taped card at the top of /admin: a figure and what it wants, one line each. The
-/// messages and applications rows open the screens that answer them.
+/// The frame at the top of /admin: a figure and what it wants, one row each, and the links into
+/// the inbox and the admin team at its foot.
 struct AdminNowCard: View {
     let now: AdminDashboard.Now
     let isSuperAdmin: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            NotebookCard(tilt: .preset(1), tape: true, padding: 22) {
-                AccountSheetSlug("what wants a person today")
-                VStack(alignment: .leading, spacing: 0) {
-                    AdminNowRow(value: now.onlineNow, label: "people on the site right now", hint: "active in the last few minutes")
-                    rule
-                    AdminLink(to: .feedback) {
-                        AdminNowRow(
-                            value: now.openFeedback,
-                            label: "messages waiting for a reply",
-                            hint: "\(now.feedbackTotal.formatted()) received in total",
-                            isLink: true
-                        )
-                    }
-                    .buttonStyle(.inkRow)
-                    .accessibilityHint("Opens the feedback inbox")
-                    // Super admins only: applications are the one thing nobody else can answer.
-                    if isSuperAdmin {
-                        rule
-                        let waiting = now.pendingApplications ?? 0
-                        AdminLink(to: .team) {
-                            AdminNowRow(
-                                value: waiting,
-                                label: waiting == 1 ? "application waiting on you" : "applications waiting on you",
-                                hint: "only a super admin can answer these",
-                                isLink: true
-                            )
-                        }
-                        .buttonStyle(.inkRow)
-                        .accessibilityHint("Opens the admin team desk")
-                    }
-                    rule
-                    AdminNowRow(value: now.pendingEdits, label: "content edits to review")
-                    rule
-                    AdminNowRow(value: now.pendingSubmissions, label: "lesson submissions to review")
+        PitFrame(title: "Right now", note: "Start here") {
+            VStack(alignment: .leading, spacing: 0) {
+                AdminNowRow(value: now.onlineNow, label: "People on the site right now", hint: "Active in the last few minutes", isLive: true)
+                Rule()
+                AdminNowRow(
+                    value: now.openFeedback,
+                    label: "Messages waiting for a reply",
+                    hint: "\(now.feedbackTotal.formatted()) received in total"
+                )
+                // Super admins only: applications are the one thing nobody else can answer.
+                if isSuperAdmin {
+                    let waiting = now.pendingApplications ?? 0
+                    Rule()
+                    AdminNowRow(
+                        value: waiting,
+                        label: waiting == 1 ? "Application waiting on you" : "Applications waiting on you",
+                        hint: "Only a super admin can answer these"
+                    )
                 }
-                .padding(.top, 4)
+                Rule()
+                AdminNowRow(value: now.pendingEdits, label: "Content edits to review")
+                Rule()
+                AdminNowRow(value: now.pendingSubmissions, label: "Lesson submissions to review")
             }
-            MarkerText("this card first, the rest after")
-                .padding(.top, 16)
-                .padding(.leading, 6)
-                .padding(.trailing, 8)
+        } footer: {
+            AdminFlowLayout(spacing: 24, lineSpacing: 0) {
+                AdminLink(to: .feedback) {
+                    Text("Open the feedback inbox")
+                }
+                .buttonStyle(.textLink)
+                .accessibilityHint("Opens the feedback inbox")
+                if isSuperAdmin {
+                    AdminLink(to: .team) {
+                        Text("Open the admin team")
+                    }
+                    .buttonStyle(.textLink)
+                    .accessibilityHint("Opens the admin team desk")
+                }
+            }
         }
-    }
-
-    private var rule: some View {
-        Rectangle().fill(LF.Palette.ink.opacity(0.13)).frame(height: 1).accessibilityHidden(true)
     }
 }
 
-/// One line of the card: the figure, then what it wants. A row that opens a screen takes a
-/// standing 2pt underline on its label, so it's findable without a pointer.
+/// One row of the frame: the figure, then what it wants and a quiet line under it. The live
+/// reading (people online) has an LED that breathes while it's above zero.
 struct AdminNowRow: View {
     let value: Int
     let label: String
     var hint: String?
-    var isLink = false
+    var isLive = false
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -80,22 +73,16 @@ struct AdminNowRow: View {
                     words
                 }
             } else {
-                HStack(alignment: .firstTextBaseline, spacing: 14) {
+                HStack(alignment: .firstTextBaseline, spacing: 16) {
                     figure
                         .frame(minWidth: 44, alignment: .leading)
                     words
                     Spacer(minLength: 0)
-                    if isLink {
-                        Image(systemName: "arrow.right")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(LF.Palette.blue)
-                            .accessibilityHidden(true)
-                    }
                 }
             }
         }
-        .padding(.vertical, 11)
-        .frame(maxWidth: .infinity, minHeight: LF.Metrics.tap, alignment: .leading)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: LF.Metrics.rowMinHeight, alignment: .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(value.formatted()) \(label)"))
@@ -104,23 +91,28 @@ struct AdminNowRow: View {
 
     private var figure: some View {
         Text(value.formatted())
-            .font(LF.Fonts.mono(28, weight: .bold, relativeTo: .title))
-            .monospacedDigit()
-            .foregroundStyle(LF.Palette.blue)
+            .font(LF.Fonts.display(28, relativeTo: .title).monospacedDigit())
+            .tracking(28 * -0.025)
+            .foregroundStyle(LF.Palette.ink)
             .lineLimit(1)
             .fixedSize()
     }
 
     private var words: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(label)
-                .font(LF.Fonts.body(16, weight: isLink ? .bold : .regular, relativeTo: .body))
-                .foregroundStyle(isLink ? LF.Palette.blue : LF.Palette.ink)
-                .underline(isLink, color: LF.Palette.blue)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .center, spacing: 8) {
+                if isLive {
+                    LED(value > 0, size: .small, pulse: true)
+                }
+                Text(label)
+                    .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                    .foregroundStyle(LF.Palette.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if let hint {
-                SlugText(hint)
+                Text(hint)
+                    .lfText(.small)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -128,120 +120,69 @@ struct AdminNowRow: View {
     }
 }
 
-// MARK: - The slab
+// MARK: - How far it has got
 
-/// "How far it has got.": the four totals stamped on the one inverted surface.
-struct AdminStampsBand: View {
+/// "How far it has got": the four totals over the whole history of the site, as a figure strip
+/// in a frame (four across on a regular column, two by two on a compact one, one column at the
+/// accessibility sizes). Written once, never counted up.
+struct AdminTotalsFrame: View {
     let stamps: [AdminDashboard.Stamp]
     let layout: AdminLayout
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("How far it has got.")
-                    .lfTitle(.h2, color: LF.Palette.onBlue)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Totals over the whole history of the site, not a window. The note under this band says how far back each of them can actually see.")
-                    .lfProse(16, lineHeight: 1.5, color: LF.Palette.onBlue.opacity(0.88))
-                    .frame(maxWidth: 520, alignment: .leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
-            }
-            .adminLeadingPage(layout)
-            AdminColumnsLayout(columns: layout.stampColumns, spacing: 32, rowSpacing: 30, crease: layout.columnCrease) {
-                ForEach(stamps, id: \.key) { stamp in
-                    AdminSlabFigure(figure: stamp.value.formatted(), caption: stamp.label, size: layout.stampColumns == 4 ? 46 : 34)
-                }
-            }
-            .padding(.top, 30)
-        }
-        .adminColumn(layout)
-        .padding(.vertical, layout.isWide ? 52 : 38)
-        .adminBand()
+    private var figures: [FigureStrip.Item] {
+        stamps.map { FigureStrip.Item(value: $0.value.formatted(), label: AdminText.sentence($0.label)) }
     }
-}
-
-/// A big figure on the slab (`nb-stamp`): oversized mono over a caption under a thin rule. They
-/// land once, like a total being stamped; flat under Reduce Motion.
-struct AdminSlabFigure: View {
-    let figure: String
-    let caption: String
-    var size: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var landed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(figure)
-                .font(LF.Fonts.mono(size, weight: .bold, relativeTo: .largeTitle))
-                .tracking(size * -0.04)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.45)
-                .scaleEffect(landed || reduceMotion ? 1 : SiteTokens.Movement.inkScale, anchor: .bottomLeading)
-                .offset(y: landed || reduceMotion ? 0 : SiteTokens.Movement.inkDrop)
-            Text(caption)
-                .font(LF.Fonts.mono(12.8, relativeTo: .caption))
-                .opacity(0.88)
-                .padding(.top, 7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) {
-                    Rectangle().fill(LF.Palette.onBlue.opacity(0.4)).frame(height: 1)
-                }
+        PitFrame(title: "How far it has got", note: "All time") {
+            FigureStrip(figures: figures, size: layout.textColumn >= LF.Metrics.regularColumn ? .xl : .l)
+        } footer: {
+            Text("Totals over the whole history of the site, not a window. The notes under them say how far back each one can actually see.")
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(LF.Palette.onBlue)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(figure) \(caption)"))
-        .onAppear {
-            guard !landed else { return }
-            if reduceMotion { landed = true } else { withAnimation(LF.Motion.stamp) { landed = true } }
+                .padding(.vertical, 10)
         }
     }
 }
 
-// MARK: - Tally sheet
+// MARK: - Standing totals
 
-/// "Everything else, ruled off.": one hand-drawn box divided into columns, one line per
-/// reading. Three across on wide windows (the site turns over at 861pt), stacked on a phone,
-/// two on an open foldable with the dividing rule on the fold.
+/// "Standing totals": one card divided into columns, one ruled line per reading. Three across on
+/// wide windows (the site turns over at 861pt), stacked on a phone, two on an open foldable with
+/// the dividing rule on the fold.
 struct AdminTallySheet: View {
     let columns: [AdminDashboard.TallyColumn]
     let layout: AdminLayout
 
+    @Environment(\.pitMetrics) private var metrics
+
     var body: some View {
         let count = min(max(layout.tallyColumns, 1), max(columns.count, 1))
-        Group {
+        PitCard(padding: 0) {
             if count == 1 {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
-                        if index > 0 { InkRule() }
+                        if index > 0 { Rule() }
                         AdminTallyColumn(column: column)
-                            .padding(LF.Metrics.cardPadding)
+                            .padding(metrics.cardPadding)
                     }
                 }
             } else {
                 AdminColumnsLayout(columns: count, spacing: 0, crease: count == 2 ? sheetCrease : nil, stretchesRows: true) {
                     ForEach(Array(columns.enumerated()), id: \.offset) { index, column in
                         AdminTallyColumn(column: column)
-                            .padding(LF.Metrics.cardPadding)
+                            .padding(metrics.cardPadding)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                             .overlay(alignment: .leading) {
-                                if index % count != 0 {
-                                    Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.stroke)
-                                        .accessibilityHidden(true)
-                                }
+                                if index % count != 0 { Rule(.vertical) }
                             }
                             .overlay(alignment: .top) {
-                                if index >= count { InkRule() }
+                                if index >= count { Rule() }
                             }
                     }
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookBox(shadow: .none)
     }
 
     /// The fold, narrowed to a hairline: the column rule sits on it with no gap either side.
@@ -252,51 +193,51 @@ struct AdminTallySheet: View {
     }
 }
 
-/// One panel of the sheet, headed by its slug.
+/// One column of the card, headed by its name.
 private struct AdminTallyColumn: View {
     let column: AdminDashboard.TallyColumn
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText(column.slug)
-                .accessibilityAddTraits(.isHeader)
+            Text(AdminText.sentence(column.slug))
+                .lfText(.h4)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(column.rows.enumerated()), id: \.offset) { index, row in
-                    if index > 0 { DashedRule() }
+                    if index > 0 { Rule() }
                     AdminTallyRow(row: row)
-                        .padding(.top, index == 0 ? 0 : 10)
-                        .padding(.bottom, 10)
+                        .padding(.top, index == 0 ? 0 : 12)
+                        .padding(.bottom, 12)
                 }
             }
-            .padding(.top, 12)
+            .padding(.top, 16)
         }
         .accessibilityElement(children: .contain)
     }
 }
 
-/// One reading: the label and its qualifier on the left, the figure on the right.
+/// One reading: the label and what it covers on the left, the figure on the right.
 private struct AdminTallyRow: View {
     let row: AdminDashboard.TallyColumn.Row
 
     private var printed: String { "\(row.value.formatted())\(row.suffix ?? "")" }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 16) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(row.label)
-                    .font(LF.Fonts.body(15.5, relativeTo: .body))
+                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
                     .foregroundStyle(LF.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let hint = row.hint {
-                    SlugText(hint)
+                    Text(hint)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Text(printed)
-                .font(LF.Fonts.mono(19, weight: .bold, relativeTo: .title3))
-                .monospacedDigit()
-                .foregroundStyle(LF.Palette.blue)
+                .lfText(.figure)
                 .fixedSize()
         }
         .accessibilityElement(children: .ignore)
@@ -313,17 +254,16 @@ struct AdminActivityLists: View {
     let isLargeText: Bool
 
     var body: some View {
-        AdminColumnsLayout(isLargeText ? .fixed(1) : .adaptive(minColumnWidth: 240), spacing: 32, rowSpacing: 24) {
-            VStack(alignment: .leading, spacing: 10) {
-                AdminSubhead("newest members")
+        AdminColumnsLayout(isLargeText ? .fixed(1) : .adaptive(minColumnWidth: 240), spacing: 32, rowSpacing: 28) {
+            VStack(alignment: .leading, spacing: 12) {
+                AdminSubhead("Newest members")
                 if activity.newestMembers.isEmpty {
-                    SlugText("No signups yet.").padding(.vertical, 6)
+                    Text("No signups yet.").lfText(.small).padding(.vertical, 4)
                 } else {
                     rows(activity.newestMembers.prefix(8).map { member in
                         (
                             primary: member.username.map { "@\($0)" } ?? "New member",
-                            secondary: member.teamNumber.map { "#\($0)" },
-                            secondaryIsSlug: true,
+                            secondary: member.teamNumber.map { "Team \($0)" },
                             date: member.createdAt
                         )
                     })
@@ -332,13 +272,13 @@ struct AdminActivityLists: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Newest members")
 
-            VStack(alignment: .leading, spacing: 10) {
-                AdminSubhead("recent completions")
+            VStack(alignment: .leading, spacing: 12) {
+                AdminSubhead("Recent completions")
                 if activity.recentCompletions.isEmpty {
-                    SlugText("No completions yet.").padding(.vertical, 6)
+                    Text("No completions yet.").lfText(.small).padding(.vertical, 4)
                 } else {
                     rows(activity.recentCompletions.prefix(8).map { completion in
-                        (primary: completion.user, secondary: completion.lesson, secondaryIsSlug: false, date: completion.at)
+                        (primary: completion.user, secondary: completion.lesson, date: completion.at)
                     })
                 }
             }
@@ -347,31 +287,28 @@ struct AdminActivityLists: View {
         }
     }
 
-    private func rows(_ items: [(primary: String, secondary: String?, secondaryIsSlug: Bool, date: Date?)]) -> some View {
+    private func rows(_ items: [(primary: String, secondary: String?, date: Date?)]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(items.enumerated()), id: \.offset) { index, item in
-                if index > 0 { DashedRule() }
+                if index > 0 { Rule() }
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
                     Group {
-                        if let secondary = item.secondary {
-                            if item.secondaryIsSlug {
-                                Text("\(Text(item.primary))  \(Text(secondary).font(LF.Fonts.mono(12.5, relativeTo: .caption)).foregroundStyle(LF.Palette.graphite))")
-                            } else {
-                                Text("\(Text(item.primary)) \(Text(secondary).foregroundStyle(LF.Palette.graphite))")
-                            }
+                        if let secondary = item.secondary, !secondary.isEmpty {
+                            Text("\(Text(item.primary)) \(Text(secondary).foregroundStyle(LF.Palette.muted))")
                         } else {
                             Text(item.primary)
                         }
                     }
-                    .font(LF.Fonts.body(15.5, relativeTo: .body))
+                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
                     .foregroundStyle(LF.Palette.ink)
                     .lineLimit(3)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(AdminText.ago(item.date, ago: false))
+                    LabelText(AdminText.ago(item.date, ago: false))
+                        .monospacedDigit()
                         .fixedSize()
                 }
-                .padding(.top, index == 0 ? 0 : 9)
-                .padding(.bottom, 9)
+                .padding(.top, index == 0 ? 0 : 10)
+                .padding(.bottom, 10)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(Text(verbatim: [item.primary, item.secondary].compactMap { $0 }.joined(separator: ", ")))
                 .accessibilityValue(AdminText.spokenAgo(item.date))

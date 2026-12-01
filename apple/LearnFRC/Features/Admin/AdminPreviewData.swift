@@ -49,7 +49,7 @@ enum AdminPreviewData {
                     .init(label: "Power users", value: 96, hint: "active on 5+ days; median 6 lessons across all activated"),
                     .init(label: "Achievements earned", value: 4_410, hint: "312,400 XP awarded"),
                 ]),
-                .init(slug: "tally / the binder", rows: [
+                .init(slug: "tally / the guides", rows: [
                     .init(label: "Lessons published", value: 394, hint: "across 9 departments"),
                     .init(label: "Bookmarks kept", value: 1_022, hint: "lessons saved to read later"),
                     .init(label: "Email queue", value: 640, hint: "880 subscribers, 120 opted out"),

@@ -3,9 +3,10 @@ import SwiftUI
 /// "Where they come from": signed-up users or measured visitors, over the last seven days or
 /// everything on record, as a donut and a legend.
 ///
-/// One accent, so sources are told apart the way the site's band does it: a different pen hatch
-/// per source, in rank order, with the same hatch beside its name in the legend. The donut is
-/// decoration for the legend (hidden from VoiceOver); every figure a reader needs is printed.
+/// One accent, so sources are told apart by pattern, not colour: a different hatch per source,
+/// in rank order, drawn in ink on surface, with the same hatch beside its name in the legend.
+/// The donut is decoration for the legend (hidden from VoiceOver); every figure a reader needs
+/// is printed.
 ///
 /// The visitor total is the server's measured headcount for the selected window, never a sum
 /// of the rows: one person who arrives from two sources is counted under each, so the rows can
@@ -39,16 +40,26 @@ struct AdminSourceChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AdminFlowLayout(spacing: 28, lineSpacing: 0) {
-                InkTabStrip(selection: $metric, tabs: [(value: .visitors, title: "Visitors"), (value: .users, title: "Users")])
-                InkTabStrip(selection: $range, tabs: [(value: .week, title: "Last 7 days"), (value: .allTime, title: "All-time")])
+            if isLargeText {
+                VStack(alignment: .leading, spacing: 12) {
+                    metricPicker
+                    rangePicker
+                }
+            } else {
+                AdminFlowLayout(spacing: 16, lineSpacing: 12) {
+                    metricPicker
+                        .fixedSize(horizontal: true, vertical: false)
+                    rangePicker
+                        .fixedSize(horizontal: true, vertical: false)
+                }
             }
 
             let rowSum = data.reduce(0) { $0 + $1.count }
             if rowSum == 0 {
-                SlugText(range == .week
-                         ? "Nothing recorded in the last 7 days. No \(noun) attributed yet in that window."
-                         : "No \(noun) attributed to a source yet.")
+                Text(range == .week
+                     ? "Nothing recorded in the last 7 days. No \(noun) attributed yet in that window."
+                     : "No \(noun) attributed to a source yet.")
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.vertical, 22)
             } else {
@@ -60,6 +71,24 @@ struct AdminSourceChart: View {
                 AdminFootnote(footnote)
             }
         }
+    }
+
+    private var metricPicker: some View {
+        PitSegmented(
+            selection: $metric,
+            options: [(value: .visitors, title: "Visitors"), (value: .users, title: "Users")],
+            mode: .radio,
+            label: "Count"
+        )
+    }
+
+    private var rangePicker: some View {
+        PitSegmented(
+            selection: $range,
+            options: [(value: .week, title: "Last 7 days"), (value: .allTime, title: "All-time")],
+            mode: .radio,
+            label: "Period"
+        )
     }
 
     private func breakdown(rowSum: Int) -> some View {
@@ -74,15 +103,15 @@ struct AdminSourceChart: View {
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(total.formatted())
-                    .font(LF.Fonts.mono(32, weight: .bold, relativeTo: .title))
-                    .monospacedDigit()
-                    .foregroundStyle(LF.Palette.blue)
-                SlugText("\(noun) attributed")
+                    .font(LF.Fonts.display(32, relativeTo: .title).monospacedDigit())
+                    .tracking(32 * -0.025)
+                    .foregroundStyle(LF.Palette.ink)
+                LabelText("\(noun.prefix(1).uppercased() + noun.dropFirst()) attributed")
             }
             .accessibilityElement(children: .combine)
             if overlaps {
                 Text("Rows below add up to more than this. One person can arrive from two sources in the same period and is counted under each, so the shares are honest but their sum is not a headcount.")
-                    .lfProse(13.5, lineHeight: 1.45, color: LF.Palette.graphite)
+                    .lfText(.small)
                     .frame(maxWidth: 560, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
@@ -101,26 +130,23 @@ struct AdminSourceChart: View {
     private func legend(_ segments: [AdminSourceSegment], hidden: Int, hiddenCount: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
-                if index > 0 { DashedRule() }
+                if index > 0 { Rule() }
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     AdminHatchSwatch(hatch: segment.hatch)
                         .frame(width: 19, height: 12)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                     Text(segment.name)
-                        .font(LF.Fonts.body(15.5, relativeTo: .body))
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline))
                         .foregroundStyle(LF.Palette.ink)
                         .lineLimit(2)
-                    AdminDottedLeader()
+                    AdminLeader()
                         .frame(minWidth: 16)
-                    Text(segment.count.formatted())
-                        .font(LF.Fonts.mono(13, relativeTo: .caption))
+                    LabelText(segment.count.formatted())
                         .monospacedDigit()
-                        .foregroundStyle(LF.Palette.graphite)
                         .fixedSize()
                     Text("\(Int(segment.percent.rounded()))%")
-                        .font(LF.Fonts.mono(15, weight: .bold, relativeTo: .body))
-                        .monospacedDigit()
-                        .foregroundStyle(LF.Palette.blue)
+                        .font(LF.Fonts.display(15, relativeTo: .callout).monospacedDigit())
+                        .foregroundStyle(LF.Palette.ink)
                         .frame(minWidth: 42, alignment: .trailing)
                         .fixedSize()
                 }
@@ -131,7 +157,8 @@ struct AdminSourceChart: View {
                 .accessibilityValue("\(segment.count.formatted()), \(Int(segment.percent.rounded())) percent")
             }
             if hidden > 0 {
-                SlugText("\(hidden) more \(hidden == 1 ? "source" : "sources"), \(hiddenCount.formatted()) between them")
+                Text("\(hidden) more \(hidden == 1 ? "source" : "sources"), \(hiddenCount.formatted()) between them")
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 6)
             }
@@ -139,15 +166,12 @@ struct AdminSourceChart: View {
     }
 }
 
-/// The dotted leader that runs a name across to its figure on a ruled sheet.
-private struct AdminDottedLeader: View {
+/// The hairline that runs a name across to its figure: a 1pt `line` rule on the baseline.
+private struct AdminLeader: View {
     var body: some View {
-        GeometryReader { proxy in
-            Path { p in
-                p.move(to: CGPoint(x: 0, y: proxy.size.height - 1))
-                p.addLine(to: CGPoint(x: proxy.size.width, y: proxy.size.height - 1))
-            }
-            .stroke(LF.Palette.rule, style: StrokeStyle(lineWidth: 1, dash: [1, 3]))
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            Rule()
         }
         .frame(height: 8)
         .accessibilityHidden(true)
@@ -181,11 +205,11 @@ struct AdminSourceSegment: Hashable {
     }
 }
 
-/// The six pen fills, assigned in rank order and cycled, plus the faint remainder hatch. Blue at
-/// full strength in every one: an opacity ramp would read as "more".
+/// The six fills, assigned in rank order and cycled, plus the faint remainder hatch. Ink at full
+/// strength in every one: an opacity ramp would read as "more".
 enum AdminHatch: Hashable, Sendable {
     case solid
-    /// Parallel blue lines at `angle` degrees, `width` thick, every `period` points.
+    /// Parallel ink lines at `angle` degrees, `width` thick, every `period` points.
     case lines(angle: Double, width: CGFloat, period: CGFloat)
 
     static let tail = AdminHatch.lines(angle: 45, width: 1, period: 6)
@@ -202,12 +226,12 @@ enum AdminHatch: Hashable, Sendable {
         return fills[index % fills.count]
     }
 
-    /// Fills `path` (which lies inside `rect`) with card stock and this hatch in blue.
-    func fill(_ path: Path, in rect: CGRect, context: GraphicsContext, blue: Color, card: Color) {
-        context.fill(path, with: .color(card))
+    /// Fills `path` (which lies inside `rect`) with `surface` and this hatch in `ink`.
+    func fill(_ path: Path, in rect: CGRect, context: GraphicsContext, ink: Color, surface: Color) {
+        context.fill(path, with: .color(surface))
         switch self {
         case .solid:
-            context.fill(path, with: .color(blue))
+            context.fill(path, with: .color(ink))
         case .lines(let angle, let width, let period):
             var clipped = context
             clipped.clip(to: path)
@@ -224,7 +248,7 @@ enum AdminHatch: Hashable, Sendable {
                 lines.addLine(to: CGPoint(x: origin.x + direction.x * reach, y: origin.y + direction.y * reach))
                 offset += period
             }
-            clipped.stroke(lines, with: .color(blue), lineWidth: width)
+            clipped.stroke(lines, with: .color(ink), lineWidth: width)
         }
     }
 }
@@ -236,8 +260,8 @@ struct AdminHatchSwatch: View {
     var body: some View {
         Canvas { context, size in
             let rect = CGRect(origin: .zero, size: size)
-            hatch.fill(Path(rect), in: rect, context: context, blue: LF.Palette.blue, card: LF.Palette.card)
-            context.stroke(Path(rect.insetBy(dx: 1, dy: 1)), with: .color(LF.Palette.ink), lineWidth: 2)
+            hatch.fill(Path(rect), in: rect, context: context, ink: LF.Palette.ink, surface: LF.Palette.surface)
+            context.stroke(Path(rect.insetBy(dx: 0.5, dy: 0.5)), with: .color(LF.Palette.ink), lineWidth: 1)
         }
         .accessibilityHidden(true)
     }
@@ -264,7 +288,7 @@ struct AdminSourceDonut: View {
                 slice.addArc(center: center, radius: outer, startAngle: .radians(start), endAngle: .radians(end), clockwise: false)
                 slice.addArc(center: center, radius: inner, startAngle: .radians(end), endAngle: .radians(start), clockwise: true)
                 slice.closeSubpath()
-                segment.hatch.fill(slice, in: rect, context: context, blue: LF.Palette.blue, card: LF.Palette.card)
+                segment.hatch.fill(slice, in: rect, context: context, ink: LF.Palette.ink, surface: LF.Palette.surface)
                 if segments.count > 1 {
                     dividers.move(to: CGPoint(x: center.x + cos(start) * inner, y: center.y + sin(start) * inner))
                     dividers.addLine(to: CGPoint(x: center.x + cos(start) * outer, y: center.y + sin(start) * outer))
@@ -272,9 +296,9 @@ struct AdminSourceDonut: View {
                 start = end
             }
             let ink = GraphicsContext.Shading.color(LF.Palette.ink)
-            context.stroke(dividers, with: ink, lineWidth: 2)
-            context.stroke(Path(ellipseIn: CGRect(x: center.x - outer, y: center.y - outer, width: outer * 2, height: outer * 2)), with: ink, lineWidth: 2)
-            context.stroke(Path(ellipseIn: CGRect(x: center.x - inner, y: center.y - inner, width: inner * 2, height: inner * 2)), with: ink, lineWidth: 2)
+            context.stroke(dividers, with: ink, lineWidth: 1.5)
+            context.stroke(Path(ellipseIn: CGRect(x: center.x - outer, y: center.y - outer, width: outer * 2, height: outer * 2)), with: ink, lineWidth: 1.5)
+            context.stroke(Path(ellipseIn: CGRect(x: center.x - inner, y: center.y - inner, width: inner * 2, height: inner * 2)), with: ink, lineWidth: 1.5)
         }
         .accessibilityHidden(true)
     }
