@@ -271,7 +271,7 @@ struct PitSegmented<Value: Hashable>: View {
         return shape
             .fill(onNight ? LF.Palette.nightLine : LF.Palette.surface)
             .overlay { shape.strokeBorder(onNight ? LF.Palette.nightText.opacity(0.42) : LF.Palette.edge, lineWidth: 1) }
-            .shadow(color: onNight ? .clear : LF.Shadows.segPill.color, radius: LF.Shadows.segPill.radius, y: LF.Shadows.segPill.y)
+            .shadow(color: onNight ? .clear : LF.Elevation.segPill.color, radius: LF.Elevation.segPill.radius, y: LF.Elevation.segPill.y)
     }
 
     /// The fallback when the labels don't fit: one filter chip per option.
@@ -486,7 +486,7 @@ private struct PitSwitch: View {
                     Circle()
                         .fill(LF.Palette.surface)
                         .overlay { Circle().strokeBorder(LF.Palette.line, lineWidth: 1) }
-                        .shadow(color: LF.Shadows.knob.color, radius: LF.Shadows.knob.radius, y: LF.Shadows.knob.y)
+                        .shadow(color: LF.Elevation.knob.color, radius: LF.Elevation.knob.radius, y: LF.Elevation.knob.y)
                         .frame(width: 26, height: 26)
                         .padding(3)
                 }

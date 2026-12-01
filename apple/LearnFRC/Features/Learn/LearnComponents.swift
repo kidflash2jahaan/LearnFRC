@@ -1225,17 +1225,6 @@ extension LearnNotice where Actions == EmptyView {
     }
 }
 
-// MARK: - Motion
-
-extension View {
-    /// 1.0's arrival for a taped card. Pit Lane never moves things because the page
-    /// scrolled, so it does nothing; delete the call.
-    @available(*, deprecated, message: "Pit Lane: nothing moves on scroll; delete the call (spec 2.7)")
-    func learnArrival(_ reduceMotion: Bool, angle: Double = 0) -> some View {
-        self
-    }
-}
-
 // MARK: - Formatting
 
 enum LearnFormat {

@@ -104,11 +104,11 @@ nonisolated enum LF {
         }
     }
 
-    // MARK: Shadows
+    // MARK: Elevation
 
     /// The four shadows Pit Lane allows (spec 2.1). Radii are SwiftUI radii (about half the
     /// CSS blur). None of them sits under anything at rest.
-    enum Shadows {
+    enum Elevation {
         /// A hovered linked card or tile, pointer only. None in dark.
         static let lift = Spec(color: shadowColor(light: 0.07, dark: 0, darkIsBlack: false, name: "lift"), radius: 12, y: 10)
         /// Things that float over content: the lesson bar, the tool readout, tooltips.

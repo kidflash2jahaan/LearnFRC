@@ -464,19 +464,6 @@ struct AccountSubText: View {
     }
 }
 
-/// 1.0's slug line at the top of a sheet. Pit Lane has no slugs: it draws a plain label until
-/// its last caller converts (spec 5.9, 6.2), then cleanup deletes it.
-@available(*, deprecated, message: "Pit Lane: no slug lines; see .claude-scratch/app-redesign/spec.md 5.9")
-struct AccountSheetSlug: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        LabelText(text)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
 /// A status in a well (the site's `.well`): an optional title, one plain sentence, and a lit
 /// LED when it reports something that went right (saved, sent, confirmed). Not an error; an
 /// error is `AccountErrorNotice`.

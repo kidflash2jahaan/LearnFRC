@@ -61,7 +61,7 @@ LF.Palette.ground surface sunk line lineStrong edge ink muted
            onInk inkHover lineHover night night2 nightLine nightMuted nightText
            photoWell tint sidebarTint
 LF.Palette.roles(onNight:) -> Roles        // the colours a primitive uses, re-pointed inside a NightBand
-LF.Shadows.lift / float / segPill / knob   // color, radius, y (the only four shadows)
+LF.Elevation.lift / float / segPill / knob   // color, radius, y (the only four shadows)
 ```
 
 - `line` borders containers and text-labelled controls; `edge` (3:1 or more) is the resting boundary of a control whose edge is all that identifies it (inputs, text editors, menu fields, the stepper box, checkbox, radio, the switch-off ring, quiz options, the segmented pill).
@@ -119,13 +119,10 @@ Components, by file:
 | `Brand.swift` | `Wordmark(height:onNight:label:linked:)`, `DeptPictogram(slug:size:)`, `InitialsAvatar(name:seed:imageURL:size:)`, all drawn from `BrandPaths` |
 | `Icons.swift` | `PitIcon` (the site's small icons as SF Symbols), `PitArrow(_ kind: .forward/.back/.out, size:)` (nudges 3pt under a pointer through `pitHovered`) |
 | `QuizParts.swift` | `QuizOptionStyle(letter:state:)` (`QuizOptionState`: `.idle`, `.picked`, `.right`, `.wrong`, `.dimmed`), `QuizOptionKey`, `QuizMark` |
-| `Compat.swift` | 1.0's notebook names as deprecated shims (below). Deleted at the 1.1 cleanup |
 | `Fold.swift` | iPhone Duo support (below) |
 | `DesignGalleryView.swift` | DEBUG: every primitive on one page, the kit's QA surface. Launch with `-LFDesignGallery all` (or one page: `colour`, `type`, `surfaces`, `bands`, `buttons`, `actions`, `segmented`, `fields`, `toggles`, `meters`, `rings`, `status`, `quiz`, `brand`) and `-LFGalleryAppearance light`, `dark` or `both` |
 
 Interaction states are drawn by the kit, not by features: pointer hover (iPad and Mac; `.hoverEffectDisabled()` on iOS so the system highlight doesn't double it), press (down 1pt and 0.985 for 90ms), a 2pt `goInk` keyboard focus ring (`.focusEffectDisabled()` on the control), disabled, and the matching VoiceOver traits (`.isSelected`, `.isHeader`, switches and toggles through `accessibilityRepresentation`). LEDs are always hidden from VoiceOver; the words beside them carry the state.
-
-Compat (1.1 only). So every feature compiled unchanged when the kit was replaced, `Compat.swift` keeps 1.0's names as `@available(*, deprecated)` shims that draw the Pit Lane piece or nothing: `NotebookCard` (a `PitCard`; tilt and tape ignored), `.notebookCard`, `HandShape` (a continuous rounded rectangle), `TapeStrip`, `TapeShape`, `PaperBackground` and `.paperBackground()` (the ground), `.notebookBox`, `.notebookSurface`, `NotebookBoxBackground`, `NoteCallout` (a `PitWell`), `SlabView` (an interim night box), `InkRule` and `DashedRule` (`Rule()`), `InkButtonStyle` (primary to ink, ghost to line, destructive to danger), `TagView` and `.toggleStyle(.tag)`, `InkTabStrip`, `SlugText`, `SectionLabel`, `MarkerText`, `PenOverhangRenderer`, `LearnFRCWordmark`, `StampView` (`DoneMark`), `PendingStampView` (`PitRing`), `PenCheckShape`, `PenCheckMark` (`CheckGlyph`), `CompletionBurst` (`PitConfetti`), `LF.Tilt` (always flat), `LF.Shadow` (always invisible), `SiteTokens` (neutral values), `LF.Fonts.mono` and `.note`, `LF.Metrics.stroke`, `heavyStroke`, `hairline`, `gridStep`, `readableWidth`, the old `LF.Motion` names, the old `FontFace` cases and the palette aliases (`paper` ground, `card` surface, `graphite` muted, `rule` line, `kraft` sunk, `grid` clear, `blue` goInk, `blueButton` night, `onBlue` nightText, the washes sunk or goSoft). The build's deprecation warnings count what is left; each feature package converts its own files and the cleanup deletes the file.
 
 Page margins and the fold (section 6.11 has the rules):
 

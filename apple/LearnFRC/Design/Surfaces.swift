@@ -80,8 +80,8 @@ struct PitCard<Content: View>: View {
         .background {
             shape
                 .fill(fill)
-                .shadow(color: hovered ? LF.Shadows.lift.color : .clear,
-                        radius: LF.Shadows.lift.radius, y: LF.Shadows.lift.y)
+                .shadow(color: hovered ? LF.Elevation.lift.color : .clear,
+                        radius: LF.Elevation.lift.radius, y: LF.Elevation.lift.y)
         }
         .overlay {
             shape.strokeBorder(border, lineWidth: 1)
@@ -272,7 +272,7 @@ extension View {
         background {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(LF.Palette.surface)
-                .shadow(color: LF.Shadows.float.color, radius: LF.Shadows.float.radius, y: LF.Shadows.float.y)
+                .shadow(color: LF.Elevation.float.color, radius: LF.Elevation.float.radius, y: LF.Elevation.float.y)
                 .overlay {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
                         .strokeBorder(LF.Palette.line, lineWidth: 1)
