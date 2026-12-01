@@ -1,14 +1,14 @@
 import SwiftUI
 
-/// Tip-Over & Stability (learnfrc.com/tools/frc-tipping-calculator). Two failure modes matter
+/// Tip-over and stability (learnfrc.com/tools/frc-tipping-calculator). Two failure modes matter
 /// to a drive team: the robot goes over, or it slips. Both come out of the same few numbers,
-/// so the verdict is stamped first and the rest is the working: the robot on one tag, the
-/// cross-section drawn to scale beside what gives out first, and every formula filled in.
+/// so the verdict sits beside the robot's frame (above it on a narrow column) and the rest is
+/// the working: the cross-section drawn to scale beside what gives out first, and every
+/// formula filled in.
 struct TippingView: View {
     @State private var inputs = TippingMath.Inputs()
     @State private var showAdvanced = false
     @FocusState private var focus: String?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let tool = ToolCatalog.info(slug: ToolCatalog.tipping)!
 
@@ -23,69 +23,46 @@ struct TippingView: View {
     var body: some View {
         let r = TippingMath.compute(inputs)
         let stamps = TippingMath.stamps(r)
-        let verdict = ToolVerdict(kicker: "verdict / \(TippingMath.tippiness(r))", line: TippingMath.verdictLine(r),
-                                  message: TippingMath.verdictBody(r), figures: stamps)
+        let verdict = ToolVerdict(kicker: TippingMath.tippiness(r), line: TippingMath.verdictLine(r),
+                                  message: TippingMath.verdictBody(r), figures: stamps, unit: "g")
         ToolPage(tool: tool, focus: $focus, order: order, readout: [
             ToolReadout(value: stamps[0].value, unit: "g before two wheels lift"),
             ToolReadout(value: stamps[1].value, unit: "stability factor"),
             ToolReadout(value: stamps[2].value, unit: "cross-slope"),
         ], keypadSummary: "\(stamps[0].value) g · \(stamps[2].value)", verdict: verdict) { layout in
-            VStack(alignment: .leading, spacing: 0) {
-                ToolHeader(slug: tool.slug, before: "How hard can you turn before it ", mark: "goes over", after: "?",
-                           lede: "Rigid-body statics for a drivetrain: the sideways acceleration that lifts two wheels, the cross-slope and ramp angles that do the same, whether it slides or tips first, and how hard it can push.",
-                           note: "Geometry and weight defaults track the 2026 REBUILT manual, R103, R104 and R408. Friction figures are community estimates, not vendor specs, and they are yours to overwrite.",
-                           pen: "measure the CoG, don’t guess it", layout: layout)
-                shelf
-                    .padding(.top, 28)
+            ToolHeader(title: "How hard can you turn before it goes over?",
+                       lede: "Rigid-body statics for a drivetrain: the sideways acceleration that lifts two wheels, the cross-slope and ramp angles that do the same, whether it slides or tips first, and how hard it can push.",
+                       note: "Geometry and weight defaults track the 2026 REBUILT manual, R103, R104 and R408. Friction figures are community estimates, not vendor specs, and they are yours to overwrite.",
+                       layout: layout)
+                .learnColumn(layout)
+                .padding(.top, 20)
+
+            ToolInputsAndResult(layout: layout) {
+                robot(r, layout: layout.toolInputs)
+            } result: {
+                ToolVerdictFrame(verdict, layout: layout)
             }
             .learnColumn(layout)
-            .padding(.top, 20)
-
-            ToolVerdictSlab(verdict, layout: layout)
-
-            robot(r, layout: layout)
-                .learnColumn(layout)
-                .padding(.top, 44)
+            .padding(.top, 40)
 
             geometry(r, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
+                .padding(.top, 56)
 
             VStack(alignment: .leading, spacing: 0) {
-                LearnSectionHeader(kicker: "the working / nothing hidden", title: "Every line, with your numbers in it.")
+                ToolSectionHead(title: "Every line, with your numbers in it", layout: layout)
                 ToolWorking(rows: TippingMath.working(r, unit: inputs.lengthUnit), layout: layout)
                     .padding(.top, 24)
-                ToolNote(kicker: "which half of this you can trust",
+                ToolNote(kicker: "Which half of this you can trust",
                          text: "Tip accelerations, angles and the stability factor are exact rigid-body statics, so they are as right as the numbers you fed them. The push figure and the slide-or-tip verdict both hang on a friction coefficient that is empirical and varies with carpet age, wheel wear and dust, so read those as a range.")
-                    .padding(.top, 26)
+                    .padding(.top, 28)
             }
             .learnColumn(layout)
-            .padding(.top, 52)
+            .padding(.top, 56)
 
-            ToolBackOfSheet(title: "Every default, and how much to trust it.", columns: Self.notes, layout: layout)
+            ToolBackOfSheet(title: "Every default, and how much to trust it", columns: Self.notes, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
-        }
-    }
-
-    // MARK: The tread shelf
-
-    private var shelf: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            DashedRule()
-            SlugText("what is on the wheels")
-                .padding(.top, 16)
-            ToolChips(label: "What is on the wheels",
-                      options: TippingMath.muPresets.map { (value: $0.key, title: $0.label) },
-                      selected: inputs.muPresetKey) { key in
-                TippingMath.selectPreset(key, in: &inputs)
-            }
-            .padding(.top, 8)
-            Text(inputs.preset.note)
-                .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .learnMeasure(70)
-                .padding(.top, 10)
+                .padding(.top, 56)
         }
     }
 
@@ -94,51 +71,61 @@ struct TippingView: View {
     private func robot(_ r: TippingMath.Result, layout: LearnLayout) -> some View {
         let lu = inputs.lengthUnit.rawValue
         let mu = Binding(get: { inputs.mu }, set: { TippingMath.editMu($0, in: &inputs) })
-        return VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: "the robot / five numbers decide it", title: "Measure the drivetrain you actually built.")
-            ToolFlowLayout(spacing: 24, lineSpacing: 4) {
-                ToolUnitSwitch(caption: "lengths in", options: TippingMath.LengthUnit.allCases.map { (value: $0, title: $0.rawValue) },
-                               selected: inputs.lengthUnit) { TippingMath.switchLengthUnit($0, in: &inputs) }
-                ToolUnitSwitch(caption: "weight in", options: TippingMath.MassUnit.allCases.map { (value: $0, title: $0.rawValue) },
-                               selected: inputs.massUnit) { TippingMath.switchMassUnit($0, in: &inputs) }
-            }
-            .padding(.top, 16)
-
-            NotebookCard(tape: true) {
-                VStack(alignment: .leading, spacing: 20) {
-                    ToolFieldGrid(layout: layout) {
-                        ToolNumberField(label: "Track width (\(lu))", text: $inputs.track, field: "track", focus: $focus,
-                                        hint: "Side to side, wheel contact patch to wheel contact patch.", next: next(after: "track"))
-                        ToolNumberField(label: "Wheelbase (\(lu))", text: $inputs.wheelbase, field: "wheelbase", focus: $focus,
-                                        hint: "Front to back, wheel contact patch to wheel contact patch.", next: next(after: "wheelbase"))
-                        ToolNumberField(label: "Centre of gravity height (\(lu))", text: $inputs.cog, field: "cog", focus: $focus,
-                                        hint: "The number that dominates every result. Two inches out moves everything by 10 to 20%, so run a balance test.",
-                                        next: next(after: "cog"))
-                        ToolNumberField(label: "Weight on the wheels (\(inputs.massUnit.rawValue))", text: $inputs.weight, field: "weight",
-                                        focus: $focus, hint: "Robot, bumpers and battery. 125 lb is a starting estimate, so weigh yours.",
-                                        next: next(after: "weight"))
-                        ToolNumberField(label: "Wheel on carpet, coefficient", text: mu, field: "mu", focus: $focus,
-                                        hint: TippingMath.muHint(inputs.preset), next: next(after: "mu"))
-                        ToolNumberField(label: "Weight on driven wheels", text: $inputs.drivenFrac, field: "frac", focus: $focus,
-                                        hint: "1.0 for all-wheel drive. Lower it when some wheels are omnis or free casters.",
-                                        next: next(after: "frac"))
-                    }
-                    ToolMarginWarning(text: "CoG height is an estimate, not a rule value. Find yours with a balance-point or tip-angle test before you trust anything on this page.")
-                    ToolDisclosure(label: "advanced / a centre of gravity that is not centred", isOpen: $showAdvanced) {
-                        ToolFieldGrid(layout: layout) {
-                            ToolNumberField(label: "Sideways offset (\(lu))", text: $inputs.yOff, field: "yOff", focus: $focus,
-                                            hint: "How far the CoG sits off the centreline. It always cuts the margin on that side.",
-                                            next: next(after: "yOff"))
-                            ToolNumberField(label: "Fore and aft offset (\(lu))", text: $inputs.xOff, field: "xOff", focus: $focus,
-                                            hint: "How far the CoG sits off centre front to back. It cuts the pitch margin the same way.",
-                                            next: next(after: "xOff"))
-                        }
-                    }
-                    DashedRule()
-                    ToolTerms(rows: TippingMath.leverLines(r, unit: inputs.lengthUnit))
+        return PitFrame(title: "The robot", note: "Five numbers decide it") {
+            VStack(alignment: .leading, spacing: 20) {
+                ToolFlowLayout(spacing: 24, lineSpacing: 12) {
+                    ToolUnitSwitch(caption: "Lengths in", options: TippingMath.LengthUnit.allCases.map { (value: $0, title: $0.rawValue) },
+                                   selected: inputs.lengthUnit) { TippingMath.switchLengthUnit($0, in: &inputs) }
+                    ToolUnitSwitch(caption: "Weight in", options: TippingMath.MassUnit.allCases.map { (value: $0, title: $0.rawValue) },
+                                   selected: inputs.massUnit) { TippingMath.switchMassUnit($0, in: &inputs) }
                 }
+
+                VStack(alignment: .leading, spacing: 0) {
+                    FieldLabel("What is on the wheels")
+                        .accessibilityHidden(true)
+                    ToolChips(label: "What is on the wheels",
+                              options: TippingMath.muPresets.map { (value: $0.key, title: $0.label) },
+                              selected: inputs.muPresetKey) { key in
+                        TippingMath.selectPreset(key, in: &inputs)
+                    }
+                    .padding(.top, 10)
+                    Text(inputs.preset.note)
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .learnMeasure(70)
+                        .padding(.top, 10)
+                }
+
+                ToolFieldGrid(layout: layout) {
+                    ToolNumberField(label: "Track width (\(lu))", text: $inputs.track, field: "track", focus: $focus,
+                                    hint: "Side to side, wheel contact patch to wheel contact patch.", next: next(after: "track"))
+                    ToolNumberField(label: "Wheelbase (\(lu))", text: $inputs.wheelbase, field: "wheelbase", focus: $focus,
+                                    hint: "Front to back, wheel contact patch to wheel contact patch.", next: next(after: "wheelbase"))
+                    ToolNumberField(label: "Centre of gravity height (\(lu))", text: $inputs.cog, field: "cog", focus: $focus,
+                                    hint: "The number that dominates every result. Two inches out moves everything by 10 to 20%, so run a balance test.",
+                                    next: next(after: "cog"))
+                    ToolNumberField(label: "Weight on the wheels (\(inputs.massUnit.rawValue))", text: $inputs.weight, field: "weight",
+                                    focus: $focus, hint: "Robot, bumpers and battery. 125 lb is a starting estimate, so weigh yours.",
+                                    next: next(after: "weight"))
+                    ToolNumberField(label: "Wheel on carpet, coefficient", text: mu, field: "mu", focus: $focus,
+                                    hint: TippingMath.muHint(inputs.preset), next: next(after: "mu"))
+                    ToolNumberField(label: "Weight on driven wheels", text: $inputs.drivenFrac, field: "frac", focus: $focus,
+                                    hint: "1.0 for all-wheel drive. Lower it when some wheels are omnis or free casters.",
+                                    next: next(after: "frac"))
+                }
+                ToolMarginWarning(text: "CoG height is an estimate, not a rule value. Find yours with a balance-point or tip-angle test before you trust anything on this page.")
+                ToolDisclosure(label: "Advanced: a centre of gravity that isn’t centred", isOpen: $showAdvanced) {
+                    ToolFieldGrid(layout: layout) {
+                        ToolNumberField(label: "Sideways offset (\(lu))", text: $inputs.yOff, field: "yOff", focus: $focus,
+                                        hint: "How far the CoG sits off the centreline. It always cuts the margin on that side.",
+                                        next: next(after: "yOff"))
+                        ToolNumberField(label: "Fore and aft offset (\(lu))", text: $inputs.xOff, field: "xOff", focus: $focus,
+                                        hint: "How far the CoG sits off centre front to back. It cuts the pitch margin the same way.",
+                                        next: next(after: "xOff"))
+                    }
+                }
+                ToolTerms(rows: TippingMath.leverLines(r, unit: inputs.lengthUnit).map { (term: ToolCopy.sentence($0.term), value: $0.value) })
             }
-            .padding(.top, 22)
         }
     }
 
@@ -148,44 +135,42 @@ struct TippingView: View {
         let fmt = ToolFormat.fixed
         let lu = inputs.lengthUnit.rawValue
         return VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: "the geometry / drawn from the front", title: "The lever holding it up, and the one tipping it over.")
-            ToolColumns(layout: layout) {
-                NotebookCard(tilt: .tool(1, dynamicTypeSize)) {
-                    ToolCardKicker(text: "front view / to scale with your numbers")
+            ToolSectionHead(title: "The lever holding it up, and the one tipping it over", layout: layout)
+            ToolColumns(layout: layout, spacing: 24) {
+                PitFrame(title: "Front view", note: "To scale with your numbers") {
                     TippingDiagramView(diagram: TippingMath.diagram(r, yOffText: inputs.yOff),
-                                       caption: r.valid ? "track \(fmt(r.t, 1)) \(lu) · CoG \(fmt(r.h, 1)) \(lu) · \(fmt(r.thetaSide, 1))°" : nil)
+                                       caption: r.valid ? "Track \(fmt(r.t, 1)) \(lu) · CoG \(fmt(r.h, 1)) \(lu) · \(fmt(r.thetaSide, 1))°" : nil)
                         .accessibilityLabel("Front view of the robot showing the wheels, the centre of gravity \(fmt(r.h, 1)) \(lu) above the floor, and the tipping edge at the outside of the \(fmt(r.t, 1)) \(lu) track.")
-                        .padding(.top, 16)
                     Text("The dashed line is the restoring lever. Shortening the track or raising the centre of gravity swings it upright, and once it passes vertical the robot is already going over.")
-                        .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 12)
+                        .padding(.top, 14)
                 }
             } trailing: {
-                NotebookCard(tilt: .tool(2, dynamicTypeSize), tape: true) {
-                    ToolCardKicker(text: "what gives out first")
+                PitFrame(title: "What gives out first") {
                     VStack(spacing: 0) {
                         failureRow("On a cross-slope", r: r, slides: r.sideSlides, tan: r.tanSide, angle: r.thetaSide)
+                        Rule()
                         failureRow("Driving up a ramp", r: r, slides: r.pitchSlides, tan: r.tanPitch, angle: r.thetaRamp)
                     }
-                    .padding(.top, 6)
-                    ToolCardKicker(text: "how hard it can push")
-                        .padding(.top, 20)
-                    ToolBigFigure(value: fmt(r.pushLbf, 0), unit: "lbf, \(fmt(r.pushN, 0)) N")
-                        .padding(.top, 12)
-                    SlugText(TippingMath.pushNote(inputs.preset))
-                        .fixedSize(horizontal: false, vertical: true)
+                    Rule()
+                        .padding(.bottom, 20)
+                    ToolBigFigure(value: fmt(r.pushLbf, 0), unit: "lbf, \(fmt(r.pushN, 0)) N", size: 40)
+                    LabelText("How hard it can push")
                         .padding(.top, 10)
+                    Text(TippingMath.pushNote(inputs.preset))
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 12)
                     Button("Back to the defaults") {
                         inputs = TippingMath.Inputs()
                         focus = nil
                     }
-                    .buttonStyle(.inkGhostSmall)
-                    .padding(.top, 18)
+                    .buttonStyle(.lineSmall)
+                    .padding(.top, 20)
                 }
-                .padding(.top, layout.isRegular ? 32 : 0)
             }
-            .padding(.top, 24)
+            .padding(.top, 32)
         }
     }
 
@@ -195,39 +180,41 @@ struct TippingView: View {
         return VStack(alignment: .leading, spacing: 4) {
             ToolFlowLayout(spacing: 12, lineSpacing: 2) {
                 Text(label)
-                    .font(LF.Fonts.body(16, weight: .semibold))
+                    .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                     .foregroundStyle(LF.Palette.ink)
-                SlugText(verdict, color: LF.Palette.ink, weight: .bold)
+                Text(ToolCopy.sentence(verdict))
+                    .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(LF.Palette.ink)
             }
-            SlugText(detail)
+            Text(ToolCopy.sentence(detail))
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 12)
-        .overlay(alignment: .bottom) { DashedRule() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .accessibilityValue("\(verdict). \(detail)")
     }
 
-    // MARK: The back of the sheet
+    // MARK: Sources and assumptions
 
     private static let notes: [ToolNoteColumn] = [
-        ToolNoteColumn(heading: "where it stops being true", bullets: [
+        ToolNoteColumn(heading: "Where it stops being true", bullets: [
             "Tip angles, tip accelerations and the stability factor are exact statics for the geometry you enter, so they are as correct as your inputs. The dominant error is CoG height, so measure it rather than guessing.",
             "Real robots tip a little differently than ideal statics. Wheel scrub, tread squish, a bumper catching the floor, suspension travel and the fact that a real manoeuvre is not steady state all move the threshold.",
             "The push figure and the slide-or-tip verdict depend on the wheel-on-carpet coefficient, which varies with carpet age, wheel wear, dust and downforce. It is shown as a range and never as a certified value.",
             "Friction presets assume the official Shaw Philadelphia Commercial Neyland II 20 competition carpet. Shop floor, tile and other carpet all behave differently.",
             "Weight and size defaults are the 2026 REBUILT limits and they change most seasons, so re-verify against the current manual and enter your own measured numbers either way.",
         ]),
-        ToolNoteColumn(heading: "formulas used", bullets: [
+        ToolNoteColumn(heading: "Formulas used", bullets: [
             "Static Stability Factor = track divided by twice the CoG height. It is NHTSA’s rollover metric, and for a centred CoG it equals the tip threshold in g.",
             "Tip acceleration = g times the restoring lever divided by CoG height, where the lever is half the track or half the wheelbase minus any offset.",
             "Tip angle = arctangent of the lever over the CoG height.",
             "It slides before it tips whenever the friction coefficient is below that same tangent.",
             "Traction-limited push = coefficient times the driven-weight fraction times weight on the wheels.",
         ]),
-        ToolNoteColumn(heading: "sources for every default", bullets: [
+        ToolNoteColumn(heading: "Sources for every default", bullets: [
             "g = 9.80665 m/s², which is 32.17405 ft/s², from the [NIST CODATA standard acceleration of gravity](https://physics.nist.gov/cgi-bin/cuu/Value?gn). Defined, not measured.",
             "Robot weight at or under 115.0 lb (52.16 kg) excluding bumpers and battery, R103, and robot plus bumpers at or under 135.0 lb, R408, from the [2026 REBUILT Game Manual](https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf).",
             "Perimeter at or under 110.0 in and height at or under 30 in, R104, which is what bounds the geometry inputs.",
@@ -250,16 +237,17 @@ private struct TippingDiagramView: View {
             let s = size.width / TippingMath.Diagram.width
             func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * s, y: y * s) }
             let ink = GraphicsContext.Shading.color(LF.Palette.ink)
-            let blue = GraphicsContext.Shading.color(LF.Palette.blue)
+            let lever = GraphicsContext.Shading.color(LF.Palette.goInk)
+            let labelFont = LF.Fonts.body(13 * s, weight: .medium, relativeTo: .footnote)
             let floorY = TippingMath.Diagram.floorY
 
             var floor = Path()
             floor.move(to: p(16, floorY))
             floor.addLine(to: p(TippingMath.Diagram.width - 16, floorY))
-            context.stroke(floor, with: ink, lineWidth: 2.5 * s)
+            context.stroke(floor, with: .color(LF.Palette.line), lineWidth: 2 * s)
 
             guard let d = diagram else {
-                context.draw(Text("enter a track and a CoG height").font(LF.Fonts.mono(12 * s)).foregroundStyle(LF.Palette.graphite),
+                context.draw(Text("Enter a track width and a CoG height").font(labelFont).foregroundStyle(LF.Palette.muted),
                              at: p(TippingMath.Diagram.centerX, floorY - 40), anchor: .center)
                 return
             }
@@ -271,10 +259,10 @@ private struct TippingDiagramView: View {
                 let wheel = Path(ellipseIn: CGRect(x: (x - 7) * s, y: (floorY - 7) * s, width: 14 * s, height: 14 * s))
                 context.stroke(wheel, with: ink, lineWidth: 2 * s)
             }
-            var lever = Path()
-            lever.move(to: p(d.tipX, floorY))
-            lever.addLine(to: p(d.cogX, d.cogY))
-            context.stroke(lever, with: blue, style: StrokeStyle(lineWidth: 2 * s, dash: [5 * s, 4 * s]))
+            var restoring = Path()
+            restoring.move(to: p(d.tipX, floorY))
+            restoring.addLine(to: p(d.cogX, d.cogY))
+            context.stroke(restoring, with: lever, style: StrokeStyle(lineWidth: 2 * s, dash: [5 * s, 4 * s]))
             var weight = Path()
             weight.move(to: p(d.cogX, d.cogY))
             weight.addLine(to: p(d.cogX, floorY + 9 - 4))
@@ -285,11 +273,14 @@ private struct TippingDiagramView: View {
             head.addLine(to: p(d.cogX, floorY + 9))
             head.closeSubpath()
             context.fill(head, with: ink)
-            context.fill(Path(ellipseIn: CGRect(x: (d.cogX - 5) * s, y: (d.cogY - 5) * s, width: 10 * s, height: 10 * s)), with: blue)
-            context.draw(Text("CoG").font(LF.Fonts.mono(11 * s)).foregroundStyle(LF.Palette.ink),
+            // The centre of gravity: a go dot with a goInk ring.
+            let dot = Path(ellipseIn: CGRect(x: (d.cogX - 5) * s, y: (d.cogY - 5) * s, width: 10 * s, height: 10 * s))
+            context.fill(dot, with: .color(LF.Palette.go))
+            context.stroke(dot, with: lever, lineWidth: 1.5 * s)
+            context.draw(Text("CoG").font(labelFont).foregroundStyle(LF.Palette.ink),
                          at: p(d.cogX + 10, d.cogY - 6), anchor: .bottomLeading)
             if let caption {
-                context.draw(Text(caption).font(LF.Fonts.mono(11 * s)).foregroundStyle(LF.Palette.graphite),
+                context.draw(Text(caption).font(labelFont).foregroundStyle(LF.Palette.muted),
                              at: p(cx, floorY + 24), anchor: .center)
             }
         }

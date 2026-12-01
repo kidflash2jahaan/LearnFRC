@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// Structural Deflection (learnfrc.com/tools/frc-deflection-calculator). Someone opens this
+/// Structural deflection (learnfrc.com/tools/frc-deflection-calculator). Someone opens this
 /// holding a length of tube and one worry: will it sag, and will it stay bent. The verdict
-/// answers both first; then the member on one tag, the section beside its dimensions and the
-/// load case drawn, and every formula with the numbers in it.
+/// sits beside the member (above it on a narrow column); then the section beside its
+/// dimensions and the load case drawn, and every formula with the numbers in it.
 struct DeflectionView: View {
     @State private var inputs = DeflectionMath.Inputs()
     @FocusState private var focus: String?
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private let tool = ToolCatalog.info(slug: ToolCatalog.deflection)!
 
@@ -32,67 +31,45 @@ struct DeflectionView: View {
         let r = DeflectionMath.compute(inputs)
         let stamps = DeflectionMath.stamps(r)
         let verdict = ToolVerdict(kicker: DeflectionMath.kicker(inputs), line: DeflectionMath.verdictLine(r),
-                                  message: DeflectionMath.verdictBody(r, yieldText: inputs.yieldMPa), figures: stamps)
+                                  message: DeflectionMath.verdictBody(r, yieldText: inputs.yieldMPa), figures: stamps, unit: "in")
         ToolPage(tool: tool, focus: $focus, order: order, readout: [
             ToolReadout(value: stamps[0].value, unit: "in of sag"),
             ToolReadout(value: stamps[1].value, unit: DeflectionMath.band(r)),
             ToolReadout(value: stamps[2].value, unit: r.hasYield ? "against yield" : "enter a yield"),
         ], keypadSummary: "\(stamps[0].value) in · \(stamps[1].value)", verdict: verdict) { layout in
-            VStack(alignment: .leading, spacing: 0) {
-                ToolHeader(slug: tool.slug, before: "How far does it bend, and does it ", mark: "come back", after: "?",
-                           lede: "Deflection, bending stress and safety factor for an arm tube, an elevator rail or a plate. Pick a support, a load case, a material and a stock section, and every number recomputes as you type.",
-                           note: "Moduli are physical constants from primary datasheets, so they do not change by season. This is an ideal single-piece beam: real parts with bolted joints deflect more.",
-                           pen: "height in the bending direction is cubed", layout: layout)
-                shelf
-                    .padding(.top, 28)
+            ToolHeader(title: "How far does it bend, and does it come back?",
+                       lede: "Deflection, bending stress and safety factor for an arm tube, an elevator rail or a plate. Pick a support, a load case, a material and a stock section, and every number recomputes as you type.",
+                       note: "Moduli are physical constants from primary datasheets, so they do not change by season. This is an ideal single-piece beam: real parts with bolted joints deflect more.",
+                       still: .robotMechanism, stillRatio: 16 / 10, layout: layout)
+                .learnColumn(layout)
+                .padding(.top, 20)
+
+            ToolInputsAndResult(layout: layout) {
+                member(r, layout: layout.toolInputs)
+            } result: {
+                ToolVerdictFrame(verdict, layout: layout)
             }
             .learnColumn(layout)
-            .padding(.top, 20)
-
-            ToolVerdictSlab(verdict, layout: layout)
-
-            member(r, layout: layout)
-                .learnColumn(layout)
-                .padding(.top, 44)
+            .padding(.top, 40)
 
             section(r, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
+                .padding(.top, 56)
 
             VStack(alignment: .leading, spacing: 0) {
-                LearnSectionHeader(kicker: "the working / nothing hidden", title: "Every line, with your numbers in it.")
+                ToolSectionHead(title: "Every line, with your numbers in it", layout: layout)
                 ToolWorking(rows: DeflectionMath.working(r, inputs), layout: layout)
                     .padding(.top, 24)
-                ToolNote(kicker: "what a safety factor of two does not cover",
+                ToolNote(kicker: "What a safety factor of two does not cover",
                          text: "Two against yield is the usual FRC target for a static load. It says nothing about impact, vibration or fatigue, and a lightening hole or a notch concentrates stress well above the plain-section figure, so a drilled tube yields before this number says it should.")
-                    .padding(.top, 26)
+                    .padding(.top, 28)
             }
             .learnColumn(layout)
-            .padding(.top, 52)
+            .padding(.top, 56)
 
-            ToolBackOfSheet(title: "Where every material number came from.", columns: Self.notes, layout: layout)
+            ToolBackOfSheet(title: "Where every material number came from", columns: Self.notes, layout: layout)
                 .learnColumn(layout)
-                .padding(.top, 52)
-        }
-    }
-
-    // MARK: The stock shelf
-
-    private var shelf: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            DashedRule()
-            SlugText("off the shelf")
-                .padding(.top, 16)
-            ToolChips(label: "Stock sections", options: DeflectionMath.sections.map { (value: $0.key, title: $0.label) },
-                      selected: inputs.sectionKey) { key in
-                DeflectionMath.selectSection(key, in: &inputs)
-            }
-            .padding(.top, 8)
-            Text(inputs.section.note)
-                .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .learnMeasure(70)
-                .padding(.top, 10)
+                .padding(.top, 56)
         }
     }
 
@@ -103,59 +80,68 @@ struct DeflectionView: View {
         let lu = inputs.lengthUnit.rawValue
         let position = DeflectionMath.loadPosition(inputs.support)
         let materialBinding = Binding(get: { inputs.materialKey }, set: { DeflectionMath.selectMaterial($0, in: &inputs) })
-        return VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: "the member / what it is and what pushes", title: "Describe the part you are about to load.")
-            ToolFlowLayout(spacing: 24, lineSpacing: 4) {
-                ToolUnitSwitch(caption: "lengths in", options: DeflectionMath.LengthUnit.allCases.map { (value: $0, title: $0.rawValue) },
-                               selected: inputs.lengthUnit) { DeflectionMath.switchLengthUnit($0, in: &inputs) }
-                ToolUnitSwitch(caption: "force in", options: DeflectionMath.ForceUnit.allCases.map { (value: $0, title: $0.rawValue) },
-                               selected: inputs.forceUnit) { DeflectionMath.switchForceUnit($0, in: &inputs) }
-            }
-            .padding(.top, 16)
-
-            NotebookCard(tape: true) {
-                VStack(alignment: .leading, spacing: 20) {
-                    ToolFieldGrid(layout: layout) {
-                        ToolMenuPicker(label: "Material", options: DeflectionMath.materials.map { (value: $0.key, title: $0.label) },
-                                       selection: materialBinding,
-                                       hint: material.custom
-                                        ? "Enter Young's modulus below."
-                                        : "E = \(ToolFormat.fixed(material.eGPa, 1)) GPa (\(material.eKsi)). \(material.note)")
-                        if material.custom {
-                            ToolNumberField(label: "Young’s modulus E (GPa)", text: $inputs.customE, field: "customE", focus: $focus,
-                                            hint: "Straight off your material datasheet.", next: next(after: "customE"))
-                        }
-                        ToolNumberField(label: "Yield strength (MPa)", text: $inputs.yieldMPa, field: "yield", focus: $focus,
-                                        hint: material.yieldNote, prompt: "276", next: next(after: "yield"))
-                        ToolMenuPicker(label: "How it is held",
-                                       options: [(value: DeflectionMath.Support.cantilever, title: "Cantilever, fixed at one end"),
-                                                 (value: .simple, title: "Simply supported at both ends")],
-                                       selection: $inputs.support,
-                                       hint: inputs.support == .cantilever
-                                        ? "An arm bolted to a gearbox plate at one end and free at the other."
-                                        : "A rail resting on a bearing block at each end.")
-                        ToolMenuPicker(label: "How the load arrives",
-                                       options: [(value: DeflectionMath.LoadType.point, title: "One point load \(position)"),
-                                                 (value: .distributed, title: "Spread evenly along the span")],
-                                       selection: $inputs.loadType,
-                                       hint: inputs.loadType == .point
-                                        ? "A single force \(position)."
-                                        : "The TOTAL load spread along the beam, not a per-inch figure.")
-                        ToolNumberField(label: "Span (\(lu))", text: $inputs.length, field: "length", focus: $focus,
-                                        hint: inputs.support == .cantilever
-                                            ? "Free length from the fixed end to the tip."
-                                            : "Clear span between the two supports.",
-                                        next: next(after: "length"))
-                        ToolNumberField(label: "\(DeflectionMath.loadWord(inputs.loadType)) (\(inputs.forceUnit.rawValue))",
-                                        text: $inputs.load, field: "load", focus: $focus,
-                                        hint: "Self weight is not added for you. Include it here if it matters.",
-                                        next: next(after: "load"))
-                    }
-                    DashedRule()
-                    ToolTerms(rows: DeflectionMath.memberLines(r, inputs))
+        return PitFrame(title: "The member", note: "What it is and what pushes") {
+            VStack(alignment: .leading, spacing: 20) {
+                ToolFlowLayout(spacing: 24, lineSpacing: 12) {
+                    ToolUnitSwitch(caption: "Lengths in", options: DeflectionMath.LengthUnit.allCases.map { (value: $0, title: $0.rawValue) },
+                                   selected: inputs.lengthUnit) { DeflectionMath.switchLengthUnit($0, in: &inputs) }
+                    ToolUnitSwitch(caption: "Force in", options: DeflectionMath.ForceUnit.allCases.map { (value: $0, title: $0.rawValue) },
+                                   selected: inputs.forceUnit) { DeflectionMath.switchForceUnit($0, in: &inputs) }
                 }
+
+                VStack(alignment: .leading, spacing: 0) {
+                    FieldLabel("Presets")
+                        .accessibilityHidden(true)
+                    ToolChips(label: "Stock sections", options: DeflectionMath.sections.map { (value: $0.key, title: $0.label) },
+                              selected: inputs.sectionKey) { key in
+                        DeflectionMath.selectSection(key, in: &inputs)
+                    }
+                    .padding(.top, 10)
+                    Text(inputs.section.note)
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .learnMeasure(70)
+                        .padding(.top, 10)
+                }
+
+                ToolFieldGrid(layout: layout) {
+                    ToolMenuPicker(label: "Material", options: DeflectionMath.materials.map { (value: $0.key, title: $0.label) },
+                                   selection: materialBinding,
+                                   hint: material.custom
+                                    ? "Enter Young's modulus below."
+                                    : "E = \(ToolFormat.fixed(material.eGPa, 1)) GPa (\(material.eKsi)). \(material.note)")
+                    if material.custom {
+                        ToolNumberField(label: "Young’s modulus E (GPa)", text: $inputs.customE, field: "customE", focus: $focus,
+                                        hint: "Straight off your material datasheet.", next: next(after: "customE"))
+                    }
+                    ToolNumberField(label: "Yield strength (MPa)", text: $inputs.yieldMPa, field: "yield", focus: $focus,
+                                    hint: material.yieldNote, prompt: "276", next: next(after: "yield"))
+                    ToolMenuPicker(label: "How it is held",
+                                   options: [(value: DeflectionMath.Support.cantilever, title: "Cantilever, fixed at one end"),
+                                             (value: .simple, title: "Simply supported at both ends")],
+                                   selection: $inputs.support,
+                                   hint: inputs.support == .cantilever
+                                    ? "An arm bolted to a gearbox plate at one end and free at the other."
+                                    : "A rail resting on a bearing block at each end.")
+                    ToolMenuPicker(label: "How the load arrives",
+                                   options: [(value: DeflectionMath.LoadType.point, title: "One point load \(position)"),
+                                             (value: .distributed, title: "Spread evenly along the span")],
+                                   selection: $inputs.loadType,
+                                   hint: inputs.loadType == .point
+                                    ? "A single force \(position)."
+                                    : "The TOTAL load spread along the beam, not a per-inch figure.")
+                    ToolNumberField(label: "Span (\(lu))", text: $inputs.length, field: "length", focus: $focus,
+                                    hint: inputs.support == .cantilever
+                                        ? "Free length from the fixed end to the tip."
+                                        : "Clear span between the two supports.",
+                                    next: next(after: "length"))
+                    ToolNumberField(label: "\(DeflectionMath.loadWord(inputs.loadType)) (\(inputs.forceUnit.rawValue))",
+                                    text: $inputs.load, field: "load", focus: $focus,
+                                    hint: "Self weight is not added for you. Include it here if it matters.",
+                                    next: next(after: "load"))
+                }
+                ToolTerms(rows: DeflectionMath.memberLines(r, inputs).map { (term: ToolCopy.sentence($0.term), value: $0.value) })
             }
-            .padding(.top, 22)
         }
     }
 
@@ -163,44 +149,38 @@ struct DeflectionView: View {
 
     private func section(_ r: DeflectionMath.Result, layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            LearnSectionHeader(kicker: "the section / drawn and measured", title: "The shape doing the work, and the load bending it.")
-            ToolColumns(layout: layout) {
-                NotebookCard {
-                    ToolCardKicker(text: "dimensions / \(inputs.section.label)")
+            ToolSectionHead(title: "The shape doing the work, and the load bending it", layout: layout)
+            ToolColumns(layout: layout, spacing: 24) {
+                PitFrame(title: "The section", note: inputs.section.label) {
                     VStack(alignment: .leading, spacing: 20) {
                         dimensionFields
                     }
-                    .padding(.top, 16)
-                    DashedRule()
+                    ToolTerms(rows: DeflectionMath.sectionLines(r, inputs.section.shape).map { (term: ToolCopy.sentence($0.term), value: $0.value) })
                         .padding(.top, 20)
-                    ToolTerms(rows: DeflectionMath.sectionLines(r, inputs.section.shape))
-                        .padding(.top, 14)
-                    SlugText("Computed live from the dimensions above, never read out of a stored table.")
+                    Text("Computed live from the dimensions above, never read out of a stored table.")
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 14)
+                        .padding(.top, 10)
                 }
             } trailing: {
-                NotebookCard(tilt: .tool(2, dynamicTypeSize), tape: true) {
-                    ToolCardKicker(text: "load case / deflection drawn far larger than it is")
+                PitFrame(title: "Load case", note: "Deflection drawn far larger than it is") {
                     BeamDiagramView(support: inputs.support, loadType: inputs.loadType)
                         .accessibilityLabel("\(inputs.support == .cantilever ? "Cantilever" : "Simply supported") beam carrying \(inputs.loadType == .point ? "a single point load" : "a distributed load"), drawn with the deflection exaggerated.")
-                        .padding(.top, 16)
                     Text(inputs.support == .cantilever
                          ? "Fixed at the left, free at the right. The tip carries the whole moment back to the mount, which is why an arm fails where it bolts on."
                          : "Pinned at both ends. The worst moment sits at mid-span, so that is where the holes hurt most.")
-                        .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 12)
+                        .padding(.top, 14)
                     Button("Back to the 1x1 default") {
                         inputs = DeflectionMath.Inputs()
                         focus = nil
                     }
-                    .buttonStyle(.inkGhostSmall)
-                    .padding(.top, 18)
+                    .buttonStyle(.lineSmall)
+                    .padding(.top, 20)
                 }
-                .padding(.top, layout.isRegular ? 32 : 0)
             }
-            .padding(.top, 24)
+            .padding(.top, 32)
         }
     }
 
@@ -232,10 +212,10 @@ struct DeflectionView: View {
         }
     }
 
-    // MARK: The back of the sheet
+    // MARK: Sources and assumptions
 
     private static let notes: [ToolNoteColumn] = [
-        ToolNoteColumn(heading: "formulas used", bullets: [
+        ToolNoteColumn(heading: "Formulas used", bullets: [
             "Cantilever, point at the tip: d = P L³/(3EI), M = P L.",
             "Cantilever, distributed total W: d = W L³/(8EI), M = W L/2.",
             "Simply supported, point at mid-span: d = P L³/(48EI), M = P L/4.",
@@ -244,7 +224,7 @@ struct DeflectionView: View {
             "Bending stress sigma = M c / I with c = h/2, and safety factor = yield / sigma.",
             "Source: Euler-Bernoulli beam theory. Hibbeler, Mechanics of Materials, and Roark’s Formulas for Stress and Strain, Table 8.1.",
         ]),
-        ToolNoteColumn(heading: "where it stops being true", bullets: [
+        ToolNoteColumn(heading: "Where it stops being true", bullets: [
             "This is an idealised straight, uniform, single-piece beam on a perfect fixed or pinned support.",
             "Real FRC structures deflect more than this predicts, because bolted and riveted joints, gussets, bearing mounts and gearbox plates all flex. Joint compliance often dominates the real sag and none of it is modelled here.",
             "Transverse shear deflection is ignored. That is minor for a long slender beam and larger for a short stubby one.",
@@ -252,7 +232,7 @@ struct DeflectionView: View {
             "Polycarbonate modulus varies by grade and temperature, and the material creeps under a sustained load, so treat those results as approximate and design conservatively.",
             "Verify member dimensions and wall thickness against your actual vendor stock. Nominal tube sizes vary by supplier.",
         ]),
-        ToolNoteColumn(heading: "sources for every default", bullets: [
+        ToolNoteColumn(heading: "Sources for every default", bullets: [
             "6061-T6: E = 68.9 GPa (10,000 ksi), yield 276 MPa (40 ksi), from the [MatWeb and ASM 6061-T6 datasheet](https://asm.matweb.com/search/SpecificMaterial.asp?bassnum=ma6061t6).",
             "7075-T6: E = 71.7 GPa (10,400 ksi), MatWeb and ASM. Yield is not in the verified set, so enter your own.",
             "Steel, mild 1018 or 4130: E = 200 GPa, about 29,000 ksi, from ASM material data. 4130 sits nearer 205 GPa.",
@@ -263,8 +243,8 @@ struct DeflectionView: View {
     ]
 }
 
-/// The load case in ink and ballpoint, in the site's 320 x 132 box. Schematic: the sag is
-/// drawn far larger than any real deflection.
+/// The load case in ink with the bent beam in goInk, in the site's 320 x 132 box. Schematic:
+/// the sag is drawn far larger than any real deflection.
 private struct BeamDiagramView: View {
     let support: DeflectionMath.Support
     let loadType: DeflectionMath.LoadType
@@ -275,7 +255,7 @@ private struct BeamDiagramView: View {
             let s = size.width / w
             func p(_ x: Double, _ y: Double) -> CGPoint { CGPoint(x: x * s, y: y * s) }
             let ink = GraphicsContext.Shading.color(LF.Palette.ink)
-            let blue = GraphicsContext.Shading.color(LF.Palette.blue)
+            let bentInk = GraphicsContext.Shading.color(LF.Palette.goInk)
             let cantilever = support == .cantilever
             let mid = (x1 + x2) / 2
 
@@ -287,7 +267,7 @@ private struct BeamDiagramView: View {
                 var line = Path()
                 line.move(to: p(ax, y0 - 32))
                 line.addLine(to: p(ax, y0 - 13))
-                context.stroke(line, with: ink, lineWidth: 1.75 * s)
+                context.stroke(line, with: ink, lineWidth: 1.5 * s)
                 var head = Path()
                 head.move(to: p(ax - 7, y0 - 19.25))
                 head.addLine(to: p(ax + 7, y0 - 19.25))
@@ -314,7 +294,7 @@ private struct BeamDiagramView: View {
             } else {
                 bent.addQuadCurve(to: p(x2, y0), control: p(mid, y0 + sag * 1.6))
             }
-            context.stroke(bent, with: blue, lineWidth: 2.25 * s)
+            context.stroke(bent, with: bentInk, lineWidth: 2.25 * s)
 
             // The supports.
             if cantilever {
@@ -344,8 +324,9 @@ private struct BeamDiagramView: View {
             let cx = cantilever ? x2 : mid
             callout.move(to: p(cx, y0))
             callout.addLine(to: p(cx, y0 + (cantilever ? sag : sag * 1.6)))
-            context.stroke(callout, with: blue, style: StrokeStyle(lineWidth: 1.25 * s, dash: [3 * s, 3 * s]))
-            context.draw(Text("d = max deflection").font(LF.Fonts.mono(11 * s)).foregroundStyle(LF.Palette.graphite),
+            context.stroke(callout, with: bentInk, style: StrokeStyle(lineWidth: 1.25 * s, dash: [3 * s, 3 * s]))
+            context.draw(Text("d = max deflection").font(LF.Fonts.body(13 * s, weight: .medium, relativeTo: .footnote))
+                            .foregroundStyle(LF.Palette.muted),
                          at: p(x2, h - 8), anchor: .bottomTrailing)
         }
         .aspectRatio(320.0 / 132.0, contentMode: .fit)

@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// One calculator's page: the Learn page scaffold (paper, width-aware columns, the inline
+/// One calculator's page: the Learn page scaffold (ground, width-aware columns, the inline
 /// title once the h1 scrolls away), the keypad bar, the readout that floats up once the
-/// verdict scrolls off, Share and Handoff to learnfrc.com, in-app routing for links to the
-/// site, and the foot of the sheet (`ToolCTA`).
+/// result frame scrolls off, Share and Handoff to learnfrc.com, in-app routing for links to
+/// the site, and the foot of the page (`ToolCTA`).
 ///
 /// On iPhone Duo the answer gets a part of the screen of its own (`ToolReadoutPanel`): the
 /// inputs on the leading page and the answer on the trailing page with the inner screen held
@@ -14,12 +14,12 @@ struct ToolPage<Content: View>: View {
     let focus: FocusState<String?>.Binding
     /// The number fields on screen, top to bottom, for the keypad's previous and next.
     var order: [String]
-    /// What the floating readout shows while the verdict band is out of sight.
+    /// What the floating readout shows while the result frame is out of sight.
     var readout: [ToolReadout]
     /// The same figures in a few characters, for the keypad bar.
     var keypadSummary: String
     /// The calculator's verdict, for the readout's own page on iPhone Duo. Calculators
-    /// without a verdict band show `readout` there instead.
+    /// without a verdict show `readout` there instead.
     var verdict: ToolVerdict?
     @ViewBuilder let content: (LearnLayout) -> Content
 
@@ -47,7 +47,7 @@ struct ToolPage<Content: View>: View {
     }
 
     private var webURL: URL { AppConfig.webBase.appending(path: tool.webPath) }
-    /// The floating readout shows while the verdict is out of sight. On iPhone and iPad it
+    /// The floating readout shows while the result is out of sight. On iPhone and iPad it
     /// steps aside while a field is being typed in (the keypad bar carries the result then),
     /// so it never covers the field; on iPhone Duo's split screen the readout has its own pane.
     private var showsReadout: Bool {
@@ -61,28 +61,33 @@ struct ToolPage<Content: View>: View {
     var body: some View {
         LearnScrollPage(title: tool.title, avoidsKeyboard: true, place: .route(.tool(tool.slug)),
                         companionAxes: [.horizontal, .vertical]) { layout, proxy in
-            content(layout)
-            ToolFooter(tool: tool, layout: layout)
-                .learnColumn(layout)
-                .padding(.top, 60)
-                .preference(key: ToolInputsRoleKey.self, value: layout.role)
-                #if DEBUG
-                // App Store screenshots: `-LFShotScroll tool-field-<field>`.
-                .task { await ScreenshotScript.scroll(proxy) }
-                #endif
-                .onChange(of: focus.wrappedValue) { _, field in
-                    #if os(iOS)
-                    guard let field else { return }
-                    Task { @MainActor in
-                        // After the keyboard's own scroll, which stops at the keyboard's top edge.
-                        try? await Task.sleep(for: .milliseconds(380))
-                        guard focus.wrappedValue == field else { return }
-                        LF.Motion.perform(LF.Motion.settle) {
-                            proxy.scrollTo(ToolFocusScroll.anchor(field), anchor: UnitPoint(x: 0.5, y: 0.28))
-                        }
-                    }
+            // Type and spacing go by the column the content actually gets (a Duo page, a
+            // pane beside the readout), not by the window.
+            Group {
+                content(layout)
+                ToolFooter(tool: tool, layout: layout)
+                    .learnColumn(layout)
+                    .padding(.top, 64)
+                    .preference(key: ToolInputsRoleKey.self, value: layout.role)
+                    #if DEBUG
+                    // App Store screenshots: `-LFShotScroll tool-field-<field>`.
+                    .task { await ScreenshotScript.scroll(proxy) }
                     #endif
-                }
+                    .onChange(of: focus.wrappedValue) { _, field in
+                        #if os(iOS)
+                        guard let field else { return }
+                        Task { @MainActor in
+                            // After the keyboard's own scroll, which stops at the keyboard's top edge.
+                            try? await Task.sleep(for: .milliseconds(380))
+                            guard focus.wrappedValue == field else { return }
+                            LF.Motion.perform(LF.Motion.accordion) {
+                                proxy.scrollTo(ToolFocusScroll.anchor(field), anchor: UnitPoint(x: 0.5, y: 0.28))
+                            }
+                        }
+                        #endif
+                    }
+            }
+            .pitWidth(layout.column.contentWidth)
         } companion: { layout in
             ToolReadoutPanel(verdict: verdict, readout: readout, layout: layout)
         }
@@ -93,11 +98,17 @@ struct ToolPage<Content: View>: View {
         .environment(headline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if showsReadout {
+                // A floating surface arriving (`menu`): up 8pt and a touch small, fading in;
+                // opacity only under Reduce Motion.
                 ToolReadoutBar(figures: readout)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    .transition(reduceMotion
+                                ? AnyTransition.opacity
+                                : AnyTransition.opacity
+                                    .combined(with: AnyTransition.offset(y: 8))
+                                    .combined(with: AnyTransition.scale(scale: 0.985, anchor: .bottomTrailing)))
             }
         }
-        .animation(reduceMotion ? nil : LF.Motion.hover, value: showsReadout)
+        .animation(reduceMotion ? LF.Motion.reduced : LF.Motion.menu, value: showsReadout)
         .modifier(ToolKeyboardBar(focus: focus, order: order, summary: keypadSummary))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -169,11 +180,11 @@ enum ToolLinks {
     }
 }
 
-// MARK: - The foot of the sheet
+// MARK: - The foot of the page
 
-/// The site's `ToolCTA`: the account pitch on one side and the "keep reading" links on the
-/// other, under one ink rule. Signed-in readers already have the account, so they only get
-/// the way back to the guides.
+/// The site's `ToolCTA`: "Keep going", the account pitch and the way back to the guides on
+/// one side, the related reading on the other, under one rule. Signed-in readers already have
+/// the account, so they only get the way back to the guides.
 struct ToolFooter: View {
     let tool: ToolInfo
     let layout: LearnLayout
@@ -189,13 +200,13 @@ struct ToolFooter: View {
     private var catalogue: String {
         let lessons = catalog.allLessons.count
         let departments = catalog.departments.count
-        guard lessons > 0, departments > 0 else { return "Every lesson in the binder" }
+        guard lessons > 0, departments > 0 else { return "Every lesson on LearnFRC" }
         return "\(JS.locale(Double(lessons), 0)) lessons across all \(departments) departments"
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
+            Rule()
             Group {
                 if layout.isRegular {
                     HStack(alignment: .top, spacing: 40) {
@@ -203,28 +214,28 @@ struct ToolFooter: View {
                         related.frame(maxWidth: 360, alignment: .leading)
                     }
                 } else {
-                    VStack(alignment: .leading, spacing: 34) {
+                    VStack(alignment: .leading, spacing: 36) {
                         pitch
                         related
                     }
                 }
             }
-            .padding(.top, 30)
+            .padding(.top, 32)
         }
     }
 
     private var pitch: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("free / no account needed to use")
-            LearnWholeWords(text: "Every tool here is free, and so is the rest of the binder.") { string in
-                Text(string)
-                    .lfTitle(.h2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: 520, alignment: .leading)
-            .padding(.top, 12)
-            LearnSub("\(catalogue), plus every calculator on this site. An account is only for saving your work and tracking what you have finished.")
-                .padding(.top, 12)
+            Text("Keep going")
+                .lfText(.h2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(account.isSignedIn
+                 ? "Every tool here is free, and so are the lessons: \(catalogue). Your account keeps track of what you've finished."
+                 : "Every tool here is free, and so are the lessons: \(catalogue). An account is only for saving your work and tracking what you've finished.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .learnMeasure(56)
+                .padding(.top, 14)
             let buttons = Group {
                 if !account.isSignedIn {
                     Button("Create a free account") {
@@ -239,42 +250,40 @@ struct ToolFooter: View {
                 Button("Browse the guides") {
                     model.activeNavigation.show(.learn)
                 }
-                .buttonStyle(.inkGhost)
+                .buttonStyle(.line)
             }
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { buttons }
                 VStack(alignment: .leading, spacing: 12) { buttons }
             }
-            .padding(.top, 22)
+            .padding(.top, 24)
         }
     }
 
     private var related: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText("keep reading", color: LF.Palette.ink)
-                .padding(.bottom, 8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { InkRule() }
-            ForEach(tool.related, id: \.path) { link in
-                Button {
-                    _ = ToolLinks.open(AppConfig.webBase.appending(path: String(link.path.dropFirst())), model: model, tab: tab)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(link.label)
-                            .font(LF.Fonts.body(16, weight: .medium))
-                            .foregroundStyle(LF.Palette.ink)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 8)
-                        Image(systemName: "arrow.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(LF.Palette.blue)
-                            .accessibilityHidden(true)
+            Text("More from the guides")
+                .lfText(.label, color: LF.Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.bottom, 10)
+            PitRows {
+                ForEach(tool.related, id: \.path) { link in
+                    Button {
+                        _ = ToolLinks.open(AppConfig.webBase.appending(path: String(link.path.dropFirst())), model: model, tab: tab)
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(link.label)
+                                .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                                .foregroundStyle(LF.Palette.ink)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 8)
+                            PitArrow(.forward)
+                                .foregroundStyle(LF.Palette.muted)
+                        }
                     }
-                    .padding(.vertical, 12)
-                    .overlay(alignment: .bottom) { DashedRule() }
+                    .buttonStyle(.row)
                 }
-                .buttonStyle(.inkRow)
             }
         }
     }
