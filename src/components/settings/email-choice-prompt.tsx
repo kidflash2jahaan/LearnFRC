@@ -55,6 +55,8 @@ export function EmailChoicePrompt({ show }: { show: boolean }) {
 
   if (!show || hidden || later) return null;
   if (HIDDEN_ON.some((p) => pathname === p || pathname.startsWith(p + "/"))) return null;
+  // A live class room: the card would sit on the chat box and its Send button.
+  if (/^\/classes\/[^/]+\/room\/?$/.test(pathname)) return null;
 
   // The card is about to unmount with focus inside it; hand focus to the page
   // so keyboard and screen-reader users aren't dropped back at <body>.

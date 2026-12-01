@@ -38,8 +38,9 @@ import type { MeetingHandle } from "./_meeting";
  *            with Report someone for anyone who was in it, or, once they've
  *            reported, "You've reported this class."
  *
- * Every browser also sets a timer for the hard end and ends the class then
- * ("Class time is up."); the server's sweep is what guarantees it.
+ * Every browser also sets a timer for the hard end and asks the server to end
+ * the class then ("Class time is up."). The server only agrees once its own
+ * clock has passed the hard end; its sweep is what guarantees it.
  */
 
 const Meeting = dynamic(() => import("./_meeting"), {
@@ -113,6 +114,18 @@ export function Room(view: RoomView) {
   // report goes. The page's copy can be from before the class went live.
   const [live, setLive] = React.useState(view.liveNow);
   const meetingRef = React.useRef<MeetingHandle | null>(null);
+  // The token of the call this browser is in right now, or null once it has
+  // left. A meeting can report leaving more than once (the Leave button, then
+  // leave-on-unmount), and those answers arrive late: without this, a
+  // "you left" from the old call landed after "Join again" and threw the
+  // person back out.
+  const activeToken = React.useRef<string | null>(null);
+
+  /** Leave the room screen for another one, ignoring anything the old call says after. */
+  const exitRoom = React.useCallback((next: Phase) => {
+    activeToken.current = null;
+    setPhase(next);
+  }, []);
 
   const refreshRoster = React.useCallback(() => {
     roomRosterAction(classId)
@@ -132,6 +145,7 @@ export function Room(view: RoomView) {
         // They're a participant now, so they can report from this class.
         setCanReport(true);
         setLive(true);
+        activeToken.current = r.authToken;
         setPhase({ kind: "in", grant: r });
         return;
       }
@@ -204,38 +218,87 @@ export function Room(view: RoomView) {
 
   /** After the meeting ends for this browser, find out why. */
   const onLeft = React.useCallback(
-    (why: string) => {
-      roomStatusAction(classId)
+    (why: string, token: string) => {
+      // A late word from a call this browser already left.
+      if (activeToken.current !== token) return;
+      const settle = (next: Phase) => {
+        if (activeToken.current !== token) return;
+        exitRoom(next);
+      };
+      // "ended" is the kick-all that ends a class for everyone.
+      const fallback: Phase = why === "ended" ? { kind: "ended", reason: null } : { kind: "left", why };
+      // Never wait on a status read that hangs (a captive portal, a dead
+      // network): this runs exactly when the connection is bad.
+      const giveUp = window.setTimeout(() => settle(fallback), 8_000);
+      const read = async () => {
+        let s = await roomStatusAction(classId);
+        // The kick-all lands before the end is written, so a read straight
+        // away can still say the class is on. Ask once more.
+        if (why === "ended" && s.status && OPEN.includes(s.status)) {
+          await new Promise((r) => window.setTimeout(r, 2_000));
+          s = await roomStatusAction(classId);
+        }
+        return s;
+      };
+      read()
         .then((s) => {
+          window.clearTimeout(giveUp);
+          if (activeToken.current !== token) return;
           if (s.status) {
             setCanReport(s.canReport);
             setReported(s.reported);
             setLive(s.status === "live");
           }
-          if (s.removed) setPhase({ kind: "removed" });
-          else if (s.status === "canceled") setPhase({ kind: "ended", reason: null, canceled: true });
-          else if (s.status && !OPEN.includes(s.status)) setPhase({ kind: "ended", reason: s.endReason });
-          else setPhase({ kind: "left", why });
+          if (s.removed) settle({ kind: "removed" });
+          else if (s.status === "canceled") settle({ kind: "ended", reason: null, canceled: true });
+          else if (s.status && !OPEN.includes(s.status)) settle({ kind: "ended", reason: s.endReason });
+          else settle(fallback);
         })
-        .catch(() => setPhase({ kind: "left", why }));
-      refreshRoster();
+        .catch(() => {
+          window.clearTimeout(giveUp);
+          settle(fallback);
+        });
+      // Server actions run one at a time: after a dropped connection, don't
+      // queue a roster read in front of the "Join again" that comes next.
+      if (why !== "disconnected") refreshRoster();
     },
-    [classId, refreshRoster]
+    [classId, refreshRoster, exitRoom]
   );
 
-  // Every browser ends the class at its hard end.
+  // Every browser asks the server to end the class at its hard end. The
+  // server only agrees once the time is really up on its own clock (a fast
+  // clock here can't end it early), and the room closes only then. If it
+  // keeps refusing, the server's sweep ends the class, and its kick-all
+  // closes the room (onLeft), as does the status check below. Server actions
+  // run one at a time, so a hung request here also holds up that check.
   const hardEndAt = phase.kind === "in" ? phase.grant.hardEndAt : null;
   React.useEffect(() => {
     if (!hardEndAt) return;
     const ms = Math.min(Math.max(0, Date.parse(hardEndAt) - Date.now()), 2 ** 31 - 1);
-    const t = window.setTimeout(() => {
-      void endClassAction(classId, "time").finally(() => {
-        void meetingRef.current?.leave().catch(() => {});
-        setPhase({ kind: "ended", reason: "time" });
-      });
-    }, ms);
-    return () => window.clearTimeout(t);
-  }, [hardEndAt, classId]);
+    let stopped = false;
+    let tries = 0;
+    let retry: number | undefined;
+    // A clock a little fast gets "not yet": ask again shortly, a few times.
+    const again = () => {
+      if (!stopped && ++tries < 5) retry = window.setTimeout(ask, 15_000);
+    };
+    const ask = () => {
+      void endClassAction(classId, "time")
+        .then((r) => {
+          if (stopped) return;
+          if (!r.ok) return again();
+          void meetingRef.current?.leave().catch(() => {});
+          exitRoom({ kind: "ended", reason: "time" });
+        })
+        .catch(again);
+    };
+    const t = window.setTimeout(ask, ms);
+    return () => {
+      stopped = true;
+      window.clearTimeout(t);
+      window.clearTimeout(retry);
+    };
+  }, [hardEndAt, classId, exitRoom]);
 
   // Each phase is its own screen, and a new screen opens at its top. "Join
   // class" sits at the bottom of the long pre-join page, and the browser kept
@@ -252,16 +315,41 @@ export function Room(view: RoomView) {
   }, [phase.kind]);
 
   // New people show up in the report panel and the controls as they arrive.
+  // The same check notices a class that ended or a removal the call itself
+  // never reported (a connection that died quietly), and closes the room.
   const inRoom = phase.kind === "in";
   React.useEffect(() => {
     if (!inRoom) return;
+    const checkStatus = () => {
+      const token = activeToken.current;
+      if (!token) return;
+      roomStatusAction(classId)
+        .then((s) => {
+          if (activeToken.current !== token || !s.status) return;
+          let next: Phase | null = null;
+          if (s.removed) next = { kind: "removed" };
+          else if (s.status === "canceled") next = { kind: "ended", reason: null, canceled: true };
+          else if (!OPEN.includes(s.status)) next = { kind: "ended", reason: s.endReason };
+          if (!next) return;
+          setCanReport(s.canReport);
+          setReported(s.reported);
+          setLive(s.status === "live");
+          void meetingRef.current?.leave().catch(() => {});
+          exitRoom(next);
+        })
+        .catch(() => {});
+    };
+    const tick = () => {
+      refreshRoster();
+      checkStatus();
+    };
     const first = window.setTimeout(refreshRoster, 5_000);
-    const every = window.setInterval(refreshRoster, 45_000);
+    const every = window.setInterval(tick, 45_000);
     return () => {
       window.clearTimeout(first);
       window.clearInterval(every);
     };
-  }, [inRoom, refreshRoster]);
+  }, [inRoom, refreshRoster, classId, exitRoom]);
 
   const reportPanel = (surface: "room" | "after" | "removed", liveNow: boolean, label?: string) => (
     <ClassReportPanel
@@ -300,7 +388,9 @@ export function Room(view: RoomView) {
             : endedMessage(phase.reason, phase.canceled)
           : phase.why === "kicked"
             ? "You were disconnected from the class."
-            : "You left the class.";
+            : phase.why === "disconnected"
+              ? "Your connection to the class dropped."
+              : "You left the class.";
     // The words and the report button have to agree: "report it here" only
     // when the button is there, and someone who already reported is told so.
     const sub =
@@ -318,7 +408,9 @@ export function Room(view: RoomView) {
                 : "Thanks for being part of it."
           : phase.why === "kicked"
             ? "That happens when you join from another tab or device. Join again to come back here."
-            : "You can join again while the class is on.";
+            : phase.why === "disconnected"
+              ? "Check your internet, then join again. You can come back while the class is on."
+              : "You can join again while the class is on.";
     return (
       <div className="wrap page">
         <div className="max-w-[720px]">
@@ -376,8 +468,18 @@ export function Room(view: RoomView) {
             className="btn btn--danger btn--sm"
             onClick={() => {
               const h = meetingRef.current;
-              if (h) void h.leave().catch(() => setPhase({ kind: "left", why: "left" }));
-              else setPhase({ kind: "left", why: "left" });
+              const token = activeToken.current;
+              // Normally the call reports leaving and onLeft picks the screen.
+              // If it doesn't (a join that failed and was already closed),
+              // leave anyway.
+              const fallback = () => {
+                if (activeToken.current === token) exitRoom({ kind: "left", why: "left" });
+              };
+              if (!h) return fallback();
+              void h
+                .leave()
+                .catch(() => {})
+                .finally(() => window.setTimeout(fallback, 3_000));
             }}
           >
             Leave
@@ -390,6 +492,7 @@ export function Room(view: RoomView) {
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           <Meeting
+            key={grant.authToken}
             authToken={grant.authToken}
             classId={classId}
             role={grant.role}

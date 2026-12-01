@@ -114,6 +114,7 @@ export const ROOM_SENTENCES = {
   save: CLASS_SENTENCES.save,
   endForbidden: "Only the teacher or LearnFRC staff can end this class.",
   endVideo: "The class is marked over, but the video didn't close. Try again.",
+  timeNotUp: "Class time isn't up yet.",
   removeForbidden: "Only the teacher or LearnFRC staff can remove someone.",
   removeTeacher:
     "The teacher can't be removed from their own class. LearnFRC staff can end the class or pause their teaching instead.",
@@ -929,7 +930,10 @@ export async function endClass(
       if (!pastEnd || !m.participant || m.participant.revoked_at) return fail("forbidden", ROOM_SENTENCES.endForbidden);
       reason = "time";
     }
-    if (reason === "time" && !pastEnd) reason = teacher ? "teacher" : "admin";
+    // "time" only ever comes from a browser's hard-end timer. One whose clock
+    // runs fast must not end the class early for everyone; the sweep ends it
+    // on the server's clock.
+    if (reason === "time" && !pastEnd) return fail("forbidden", ROOM_SENTENCES.timeNotUp);
   }
 
   const out = await endNow(cls, reason, actorId);
