@@ -1,9 +1,9 @@
 import SwiftUI
 
-// Shared pieces for the Learn screens: the page scaffold (paper, width-aware gutter,
-// the inline title that fades in once the h1 scrolls away), the carbon-copy log row,
-// figure cells, the resume bar and the "next unlock" card. Everything here is prefixed
-// `Learn` so it can't collide with another feature's helpers in the same module.
+// Shared pieces for the Learn screens (and the calculators, which use the same scaffold): the
+// page (ground, a width-aware gutter, the inline title that fades in once the h1 scrolls
+// away), section heads, rows, figures, the resume well and the "next unlock" card. Everything
+// here is prefixed `Learn` so it can't collide with another feature's helpers in the module.
 
 // MARK: - Layout
 
@@ -55,10 +55,10 @@ struct LearnLayout: Equatable, Sendable {
         self.role = role
     }
 
-    /// The site's `--gut`, clamped between 16 and 54.
+    /// The page gutter: 4% of the width, between 16 and 64.
     var gutter: CGFloat { LF.Metrics.gutter(for: width) }
 
-    /// The column the content actually gets (`nb-wrap` stops at 1280).
+    /// The column the content actually gets (the site's `.wrap` stops at 1280).
     var contentWidth: CGFloat { max(0, min(width - margins.total, LF.Metrics.maxContentWidth)) }
 
     /// Rows go three-column, figures go four-up, cards go two-up.
@@ -67,8 +67,24 @@ struct LearnLayout: Equatable, Sendable {
     /// Margin notes move beside the main column.
     var isWide: Bool { contentWidth >= 960 }
 
-    /// The site's twelve-column department wall.
+    /// Wide enough for the site's widest grids.
     var isWall: Bool { contentWidth >= 1000 }
+
+    /// The site's grid patterns ("hero split" 7 / 5, "split", "sechead") sit side by side from
+    /// 1024pt of content and stack, words first, below it.
+    var isSplit: Bool { contentWidth >= 1024 }
+
+    /// `columns` of twelve, out of a row split in two with `gap` between the halves: the
+    /// hero split is `split(7, gap:)` beside `split(5, gap:)`.
+    func split(_ columns: CGFloat, gap: CGFloat) -> CGFloat {
+        max(0, (contentWidth - gap) * columns / 12)
+    }
+
+    /// How far a full-bleed band inside `learnColumn(self)` reaches past the column on each
+    /// side to meet the page's edges (`NightBand(bleed:)`; clip it with `learnBand()`).
+    var bleed: CGFloat {
+        max(margins.leading, margins.trailing, (width - contentWidth) / 2)
+    }
 
     /// The two pages of iPhone Duo's inner screen held upright, measured across the content
     /// column: the leading page ends where the fold's band starts, the gap is the band (the
@@ -99,8 +115,8 @@ struct LearnLayout: Equatable, Sendable {
     var leadingPage: LearnLayout? { pages.map { .page($0.leading) } }
     var trailingPage: LearnLayout? { pages.map { .page($0.trailing) } }
 
-    /// Lines a full-bleed band's text up with the page margins (`SlabView` already pads by
-    /// the card padding).
+    /// Lines a full-bleed band's text up with the page margins, for a band that pads its own
+    /// content by the card padding.
     var bandInsets: EdgeInsets {
         EdgeInsets(top: 0, leading: max(0, margins.leading - LF.Metrics.cardPadding),
                    bottom: 0, trailing: max(0, margins.trailing - LF.Metrics.cardPadding))
@@ -108,7 +124,7 @@ struct LearnLayout: Equatable, Sendable {
 }
 
 extension View {
-    /// One section of a Learn page: capped at `nb-wrap`'s 1280, padded by the page margins,
+    /// One section of a Learn page: capped at the site's 1280, padded by the page margins,
     /// centred in wide windows.
     ///
     /// On iPhone Duo's two pages it keeps to the leading page unless `spread` says the section
@@ -123,10 +139,10 @@ extension View {
             .frame(maxWidth: .infinity, alignment: pages == nil ? .center : .leading)
     }
 
-    /// A full-width blue band (`SlabView`) kept to the page's own column. The band's fill
-    /// is a background, and backgrounds reach into the safe area, which on iPad and Mac
-    /// put it under the glass sidebar as a blurred glow with a hard top and bottom.
-    /// Clipped, the band runs edge to edge of the page and stops at the sidebar.
+    /// A full-width band kept to the page's own column. A band's fill is a background, and
+    /// backgrounds reach into the safe area, which on iPad and Mac put it under the glass
+    /// sidebar as a blurred glow with a hard top and bottom. Clipped, the band runs edge to
+    /// edge of the page and stops at the sidebar.
     func learnBand() -> some View {
         clipped()
     }
@@ -143,7 +159,7 @@ private struct LearnMeasure: ViewModifier {
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     func body(content: Content) -> some View {
-        // Bricolage at 17pt runs about 9pt a character.
+        // Kept from 1.0 so every measured block keeps its width: about 9pt a character at 17pt.
         content.frame(maxWidth: characters * 9.2 * scale, alignment: .leading)
     }
 }
@@ -167,15 +183,15 @@ struct LearnSpread<Leading: View, Trailing: View>: View {
     }
 }
 
-/// A section's opening ink rule on iPhone Duo's two pages: one rule on each page, broken
+/// A section's opening rule on iPhone Duo's two pages: one rule on each page, broken
 /// at the band.
 struct LearnSpreadRule: View {
     let pages: FoldColumns
 
     var body: some View {
         HStack(spacing: pages.gap) {
-            InkRule().frame(width: pages.leading)
-            InkRule().frame(width: pages.trailing)
+            Rule().frame(width: pages.leading)
+            Rule().frame(width: pages.trailing)
         }
         .accessibilityHidden(true)
     }
@@ -268,9 +284,10 @@ struct LearnFoldColumns: Layout {
 
 // MARK: - Page scaffold
 
-/// A Learn screen: paper ground that scrolls with the content, the width in hand for
-/// every section, a `ScrollViewProxy` for in-page jumps, pull to refresh, and on iPhone
-/// and iPad an inline title that only appears once the page's own h1 has scrolled off.
+/// A Learn screen: the ground that scrolls with the content, the width in hand for every
+/// section, a `ScrollViewProxy` for in-page jumps, pull to refresh, and on iPhone and iPad an
+/// inline title that only appears once the page's own h1 has scrolled off. The page's column
+/// sets `\.pitRegular`, so its type and spacing take their regular sizes from 640pt of column.
 ///
 /// These are reading pages, so the keyboard doesn't inset them unless the page asks
 /// (`avoidsKeyboard`, for a page with a search field): on iPad a keyboard inset once
@@ -352,9 +369,10 @@ struct LearnScrollPage<Content: View, Companion: View>: View {
                     companionPane(split.companionLayout)
                 }
             }
+            .background(alignment: .topLeading) { spine(split) }
         }
-        // The spine between two pages: plain paper, so the pages read as two sheets.
-        .background { PaperBackground(ruled: false) }
+        // The spine between two pages: the ground, with a rule down the middle of the band.
+        .background { LF.Palette.ground.ignoresSafeArea() }
         .closesShareSheetsOnNavigation()
         #if os(iOS)
         .ignoresSafeArea(avoidsKeyboard ? [] : .keyboard, edges: .bottom)
@@ -375,13 +393,23 @@ struct LearnScrollPage<Content: View, Companion: View>: View {
                     .lineLimit(1)
                     .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                     .opacity(pastHeader ? 1 : 0)
-                    .animation(reduceMotion ? nil : LF.Motion.hover, value: pastHeader)
+                    .animation(reduceMotion ? nil : LF.Motion.hoverIn, value: pastHeader)
                     .accessibilityHidden(!pastHeader)
             }
             .sharedBackgroundVisibility(.hidden)
             .lfAxisBehavior(.horizontalOnly)
         }
         #endif
+    }
+
+    /// A 1pt rule down the middle of the gap between two side-by-side panes.
+    @ViewBuilder
+    private func spine(_ split: LearnPaneSplit) -> some View {
+        if let companion = split.companion, companion.minX > split.main.maxX {
+            Rule(.vertical)
+                .frame(width: 1, height: split.main.height)
+                .offset(x: (split.main.maxX + companion.minX) / 2 - 0.5)
+        }
     }
 
     private func mainPane(_ layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
@@ -391,6 +419,7 @@ struct LearnScrollPage<Content: View, Companion: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, 64)
+            .pitWidth(layout.column.contentWidth)
         }
         .onScrollGeometryChange(for: Bool.self) { scroll in
             scroll.contentOffset.y + scroll.contentInsets.top > 110
@@ -399,7 +428,7 @@ struct LearnScrollPage<Content: View, Companion: View>: View {
         }
         .remembersScroll(place)
         .modifier(LearnRefreshable(refresh: refresh))
-        .paperBackground()
+        .groundBackground()
     }
 
     @ViewBuilder
@@ -411,8 +440,9 @@ struct LearnScrollPage<Content: View, Companion: View>: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, layout.role.isHalf ? 16 : 48)
+                .pitWidth(layout.contentWidth)
             }
-            .paperBackground()
+            .groundBackground()
             .transition(.opacity)
         } else {
             Color.clear
@@ -497,72 +527,132 @@ private struct LearnRefreshable: ViewModifier {
 
 // MARK: - Text
 
-/// `nb-lede`: the graphite paragraph under an h1.
+/// The lead under an h1 (`lead`: Funnel Sans 18 / 20, muted).
 struct LearnLede: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .lfProse(18.5, lineHeight: 1.5, color: LF.Palette.graphite)
+            .lfText(.lead)
             .fixedSize(horizontal: false, vertical: true)
             .learnMeasure(46)
     }
 }
 
-/// `nb-sub`: the supporting paragraph under a section heading.
+/// The supporting line under a section heading (`small`, muted).
 struct LearnSub: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .lfProse(16.5, lineHeight: 1.5, color: LF.Palette.graphite)
+            .lfText(.small)
             .fixedSize(horizontal: false, vertical: true)
             .learnMeasure(56)
     }
 }
 
-/// A section heading with its mono kicker, the way every band on the site opens.
+/// A section heading: an h2 (or the level given), with an optional `sub` line under it.
+/// With a `lead` (`LearnSectionHeader(title:lead:)`) it is the site's sechead: the h2 on seven columns and its
+/// lead on five, bottom aligned, from 1024pt of content; stacked below that. A `kicker` is
+/// 1.0's eyebrow and is no longer drawn.
 struct LearnSectionHeader: View {
     var kicker: String?
     let title: String
     var level: LF.TitleLevel = .h2
     var sub: String?
+    var lead: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let kicker {
-                SectionLabel(kicker).padding(.bottom, 12)
+            if let lead, !lead.isEmpty {
+                LearnSecheadLayout(spacing: 12, gap: 24) {
+                    heading
+                    Text(lead)
+                        .lfText(.lead)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                heading
+                    .frame(maxWidth: 620, alignment: .leading)
             }
-            LearnWholeWords(text: title) { string in
-                Text(string)
-                    .lfTitle(level)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: 620, alignment: .leading)
-            if let sub {
+            if let sub, !sub.isEmpty {
                 LearnSub(sub).padding(.top, 10)
             }
         }
     }
+
+    private var heading: some View {
+        LearnWholeWords(text: title) { string in
+            Text(string)
+                .lfTitle(level)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
 }
 
-/// The breadcrumb as the site prints it: a mono file path, `guides / cad-design`.
-/// The last part is bold ink. It wraps rather than truncating on a phone. Not
+/// The sechead grid: the first view on seven of twelve columns and the second on five,
+/// bottom aligned, from 1024pt; the second under the first below that.
+private struct LearnSecheadLayout: Layout {
+    var spacing: CGFloat
+    var gap: CGFloat
+
+    private func isSplit(_ width: CGFloat?) -> Bool { (width ?? 0) >= 1024 }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count == 2 else {
+            return subviews.first?.sizeThatFits(proposal) ?? .zero
+        }
+        if let width = proposal.width, isSplit(width) {
+            let left = (width - gap) * 7 / 12
+            let right = (width - gap) * 5 / 12
+            let h0 = subviews[0].sizeThatFits(ProposedViewSize(width: left, height: nil)).height
+            let h1 = subviews[1].sizeThatFits(ProposedViewSize(width: right, height: nil)).height
+            return CGSize(width: width, height: max(h0, h1))
+        }
+        let s0 = subviews[0].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        let s1 = subviews[1].sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? max(s0.width, s1.width), height: s0.height + spacing + s1.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 2 else {
+            subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: ProposedViewSize(bounds.size))
+            return
+        }
+        if isSplit(bounds.width) {
+            let left = (bounds.width - gap) * 7 / 12
+            let right = (bounds.width - gap) * 5 / 12
+            subviews[0].place(at: CGPoint(x: bounds.minX, y: bounds.maxY), anchor: .bottomLeading,
+                              proposal: ProposedViewSize(width: left, height: nil))
+            subviews[1].place(at: CGPoint(x: bounds.minX + left + gap, y: bounds.maxY), anchor: .bottomLeading,
+                              proposal: ProposedViewSize(width: right, height: nil))
+        } else {
+            let h0 = subviews[0].sizeThatFits(ProposedViewSize(width: bounds.width, height: nil)).height
+            subviews[0].place(at: bounds.origin, anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: nil))
+            subviews[1].place(at: CGPoint(x: bounds.minX, y: bounds.minY + h0 + spacing), anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: nil))
+        }
+    }
+}
+
+/// The breadcrumb ("Guides / Programming and software"): `small` muted words, "/" between
+/// them in `lineStrong`, the last one in ink. It wraps rather than truncating on a phone. Not
 /// tappable: the back button is the way up.
 struct LearnTrail: View {
     let parts: [String]
 
     var body: some View {
-        let head = parts.dropLast().map { $0 + " / " }.joined()
-        let last = Text(parts.last ?? "")
-            .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-            .foregroundStyle(LF.Palette.ink)
-        Text("\(head)\(last)")
-            .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-            .tracking(0.25)
-            .foregroundStyle(LF.Palette.graphite)
+        let head = parts.dropLast()
+        let last = Text(parts.last ?? "").foregroundStyle(LF.Palette.ink)
+        let slash = Text(" / ").foregroundStyle(LF.Palette.lineStrong)
+        let lead = head.reduce(Text(verbatim: "")) { line, part in
+            Text("\(line)\(Text(part).foregroundStyle(LF.Palette.muted))\(slash)")
+        }
+        Text("\(lead)\(last)")
+            .lfText(.small)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(parts.joined(separator: ", "))
     }
@@ -663,7 +753,7 @@ private struct LearnNaturalIdealWidth: Layout {
     }
 }
 
-/// A jump-to chip (`TagView`) that stays whole. A tag is one line, and at the largest text
+/// A jump-to chip (`PitChip`) that stays whole. A chip is one line, and at the largest text
 /// sizes a long name ("Business, Operations & Fundraising  9") is wider than the screen and
 /// was cut short; this steps the chip's text size down until it fits the line it's given.
 struct LearnFittingTag: View {
@@ -678,34 +768,46 @@ struct LearnFittingTag: View {
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            TagView(text)
+            PitChip(text)
             ForEach(steps, id: \.self) { size in
-                TagView(text).dynamicTypeSize(...size)
+                PitChip(text).dynamicTypeSize(...size)
             }
         }
     }
 }
 
-/// A slug line (the mono `nb-slug`) that wraps between words, or after a hyphen, and never
-/// inside a word (see `LearnWholeWords`). For slugs that print catalogue titles: "dept /
-/// getting-started / Common Mistakes & Troubleshooting".
-struct LearnWholeWordSlug: View {
+/// A small label (`LabelText`: Funnel Sans 500 at 13, muted) that wraps between words, or
+/// after a hyphen, and never inside a word (see `LearnWholeWords`). For labels that print
+/// catalogue titles ("Getting started, Common mistakes and troubleshooting"). Sentence case
+/// is the caller's job.
+struct LearnWholeWordLabel: View {
     let text: String
-    var color: Color = LF.Palette.graphite
-    var weight: Font.Weight = .regular
+    var color: Color? = nil
 
     var body: some View {
         LearnWholeWords(text: text) { string in
-            SlugText(string, color: color, weight: weight)
+            LabelText(string, color: color)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 }
 
+/// 1.0's name for `LearnWholeWordLabel`: it now draws the same label (the weight is
+/// ignored). Write its text in sentence case, without slashes or slugs.
+struct LearnWholeWordSlug: View {
+    let text: String
+    var color: Color = LF.Palette.muted
+    var weight: Font.Weight = .regular
+
+    var body: some View {
+        LearnWholeWordLabel(text: text, color: color)
+    }
+}
+
 // MARK: - Figures
 
-/// One figure with its mono label (`dt.nb-slug` over `dd.nb-count`).
+/// One figure over its label (the site's stat): Funnel Display, tabular, in ink.
 struct LearnFigure: View {
     let label: String
     let value: String
@@ -713,9 +815,10 @@ struct LearnFigure: View {
     var size: CGFloat = 26
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SlugText(label)
+        VStack(alignment: .leading, spacing: 10) {
             CountText(value, unit: unit, size: size)
+            LabelText(label)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(value)\(unit.map { " \($0)" } ?? "")")
@@ -744,101 +847,33 @@ struct LearnLabelledFigure<Label: View, Figure: View>: View {
     }
 }
 
-/// A row of figures ruled off across the page (`nb-rule` + a four-up `dl`). Two-up on
-/// a phone, four-up from regular width. Figures in a row share a baseline even when a
-/// label wraps, because the block's whole job is to print figures on one line.
+/// A row of figures between two rules (`FigureStrip`): side by side on a wide column, two by
+/// two on a phone, one column at the accessibility sizes.
 struct LearnFigureRule: View {
     let figures: [(label: String, value: String, unit: String?)]
     let layout: LearnLayout
+    var size: Figure.Size = .m
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    /// Half as many across at the accessibility sizes: two-up on a phone left each label
-    /// a column narrower than "lessons" and split it mid-word.
-    private var perRow: Int {
-        let large = dynamicTypeSize.isAccessibilitySize
-        return layout.isRegular ? max(1, min(figures.count, large ? 2 : 4)) : (large ? 1 : 2)
-    }
-
-    private var rows: [[Int]] {
-        let perRow = perRow
-        return stride(from: 0, to: figures.count, by: perRow).map { start in
-            Array(start..<min(start + perRow, figures.count))
-        }
-    }
-
-    /// Equal columns, each label wrapping inside its own (a `Grid` sized its columns to the
-    /// labels on one line and ran off the page at the larger text sizes). A short last row
-    /// keeps the same columns.
     var body: some View {
-        let perRow = perRow
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            VStack(alignment: .leading, spacing: 18) {
-                ForEach(rows, id: \.self) { row in
-                    HStack(alignment: .lastTextBaseline, spacing: 20) {
-                        ForEach(row, id: \.self) { index in
-                            let figure = figures[index]
-                            LearnFigure(label: figure.label, value: figure.value, unit: figure.unit)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        ForEach(row.count..<perRow, id: \.self) { _ in
-                            Color.clear
-                                .frame(maxWidth: .infinity, maxHeight: 0)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                }
-            }
-            .padding(.top, 16)
+            Rule()
+            FigureStrip(figures: figures.map { FigureStrip.Item(value: $0.value, unit: $0.unit, label: $0.label) },
+                        size: size)
+            Rule()
         }
     }
 }
 
-/// The oversized figure on the blue slab (`nb-stamp`): it lands once like ink.
-struct LearnSlabFigure: View {
-    let value: String
-    let label: String
+// MARK: - Rows
 
-    @State private var landed = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(value)
-                .font(LF.Fonts.mono(44, weight: .bold, relativeTo: .largeTitle))
-                .tracking(-1.7)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .scaleEffect(landed || reduceMotion ? 1 : SiteTokens.Movement.inkScale, anchor: .bottomLeading)
-                .offset(y: landed || reduceMotion ? 0 : SiteTokens.Movement.inkDrop)
-            Rectangle()
-                .fill(LF.Palette.onBlue.opacity(0.4))
-                .frame(height: 1)
-                .padding(.top, 9)
-            Text(label)
-                .font(LF.Fonts.mono(12.8, relativeTo: .caption))
-                .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                .padding(.top, 8)
-        }
-        .foregroundStyle(LF.Palette.onBlue)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(value) \(label)")
-        .onAppear {
-            guard !landed else { return }
-            if reduceMotion { landed = true } else { withAnimation(LF.Motion.stamp) { landed = true } }
-        }
-    }
-}
-
-// MARK: - The log
-
-/// One line of the carbon-copy log (`nb-row`): identifiers on the left, the title and
-/// what it covers in the middle, the word you'd click on the right. One column on a
-/// phone. Wrap it in a `NavigationLink` with `.buttonStyle(.inkRow)`.
+/// One row of a list (the site's `.rows`): identifiers on the left, the title and what it
+/// covers in the middle, an arrow on the right. One column on a phone. Wrap it in a
+/// `NavigationLink` with `.buttonStyle(.row)`; it draws the rule under itself, so put a
+/// `Rule()` above the first.
 struct LearnLogRow<Meta: View, Main: View>: View {
     let layout: LearnLayout
+    /// When set, the row is a way somewhere and shows the arrow (the words are 1.0's and are
+    /// no longer printed: the row's accessibility label says where it goes).
     var trailing: String?
     @ViewBuilder var meta: Meta
     @ViewBuilder var main: Main
@@ -849,26 +884,35 @@ struct LearnLogRow<Meta: View, Main: View>: View {
                 HStack(alignment: .firstTextBaseline, spacing: 28) {
                     meta.frame(width: min(210, layout.contentWidth * 0.22), alignment: .leading)
                     main.frame(maxWidth: .infinity, alignment: .leading)
-                    if let trailing {
-                        SlugText(trailing, color: LF.Palette.ink)
-                            .fixedSize()
+                    if trailing != nil {
+                        PitArrow(.forward)
+                            .foregroundStyle(LF.Palette.muted)
                     }
                 }
             } else {
-                VStack(alignment: .leading, spacing: 7) {
-                    meta
-                    main
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 7) {
+                        meta
+                        main
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if trailing != nil {
+                        PitArrow(.forward)
+                            .foregroundStyle(LF.Palette.muted)
+                            .padding(.top, 2)
+                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.vertical, layout.isRegular ? 20 : 15)
-        .overlay(alignment: .bottom) { DashedRule() }
+        .padding(.vertical, 20)
+        .padding(.horizontal, 4)
+        .overlay(alignment: .bottom) { Rule() }
         .contentShape(Rectangle())
     }
 }
 
-/// The title and summary in the middle of a log row.
+/// The title and summary in the middle of a row: the title in Funnel Sans 500 at 18, the
+/// summary at 15 in muted.
 struct LearnRowText: View {
     let title: String
     var summary: String?
@@ -878,17 +922,17 @@ struct LearnRowText: View {
         VStack(alignment: .leading, spacing: 6) {
             LearnWholeWords(text: title) { string in
                 Text(string)
-                    .font(LF.Fonts.display(19, relativeTo: .title3))
-                    .tracking(-0.45)
+                    .font(LF.Fonts.body(18, weight: .medium, relativeTo: .body))
+                    .lineHeight(.multiple(factor: 1.3))
                     .foregroundStyle(LF.Palette.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let summary, !summary.isEmpty {
                 Text(summary)
-                    .font(LF.Fonts.body(15.5))
-                    .lineHeight(.multiple(factor: 1.4))
-                    .foregroundStyle(LF.Palette.graphite)
+                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                    .lineHeight(.multiple(factor: 1.45))
+                    .foregroundStyle(LF.Palette.muted)
                     .multilineTextAlignment(.leading)
                     .lineLimit(summaryLines)
                     .fixedSize(horizontal: false, vertical: summaryLines == nil)
@@ -898,148 +942,144 @@ struct LearnRowText: View {
     }
 }
 
-// MARK: - Ticks
-
-/// The tick in the margin of a lesson row: a small hand-ruled box, with a blue pen
-/// check when the lesson is done. Never the only signal (rows also say "done").
-struct LearnTickBox: View {
-    let done: Bool
-    @ScaledMetric(relativeTo: .body) private var size: CGFloat = 19
-
-    var body: some View {
-        ZStack {
-            HandShape(.s).fill(LF.Palette.card)
-            HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-            if done {
-                PenCheckShape()
-                    .stroke(LF.Palette.blue, style: StrokeStyle(lineWidth: 2.3, lineCap: .round, lineJoin: .round))
-                    .frame(width: size * 0.62, height: size * 0.47)
-            }
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
-/// A part number stamped in a box: a module's `01` or `pre`, a department's symbol.
-struct LearnStampedBox<Content: View>: View {
-    var side: CGFloat = 44
-    @ViewBuilder var content: Content
-    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
-
-    var body: some View {
-        content
-            .frame(width: side * scale, height: side * scale)
-            .background {
-                ZStack {
-                    HandShape(.s).fill(LF.Palette.card)
-                    HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-                }
-            }
-    }
-}
-
 // MARK: - Buttons drawn inside a card
 
-/// The face of a small primary button, for inside a card that is itself the button.
+/// The face of a small button, for inside a card or row that is itself the button (it is
+/// drawn, not tappable, and hidden from VoiceOver: the card carries the label). Ink by
+/// default, the line button with `ghost`, the go button with `go`.
 struct LearnButtonFace: View {
     let title: String
     var ghost = false
+    var go = false
+
+    private var fill: Color {
+        if go { return LF.Palette.go }
+        return ghost ? LF.Palette.surface : LF.Palette.ink
+    }
+
+    private var foreground: Color {
+        if go { return LF.Palette.onGo }
+        return ghost ? LF.Palette.ink : LF.Palette.onInk
+    }
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.smallControl, style: .continuous)
         Text(title)
-            .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .footnote))
-            .foregroundStyle(ghost ? LF.Palette.ink : LF.Palette.onBlue)
+            .lfText(.buttonSmall, color: foreground)
             .lineLimit(1)
             .fixedSize()
-            .padding(.vertical, 9)
-            .padding(.horizontal, 14)
-            .background {
-                ZStack {
-                    HandShape(.s).fill(ghost ? Color.clear : LF.Palette.blueButton)
-                    HandShape(.s).strokeBorder(ghost ? LF.Palette.ink : LF.Palette.blueButton, lineWidth: LF.Metrics.stroke)
+            .padding(.horizontal, 16)
+            .frame(minHeight: LF.Metrics.tap)
+            .background(fill, in: shape)
+            .overlay {
+                if ghost && !go {
+                    shape.strokeBorder(LF.Palette.line, lineWidth: 1)
                 }
             }
             .accessibilityHidden(true)
     }
 }
 
-/// An inline text link in the site's `nb-link` style: ink, blue rule under it.
+/// A text action as a label (the `.textLink` look, for a `NavigationLink` or `Link` with
+/// `.buttonStyle(.plain)`): Funnel Sans 500 at 16 in ink, 44pt tall, an underline and a 3pt
+/// arrow nudge under a pointer. `systemImage` "arrow.right" and "arrow.up.right" draw the
+/// nudging arrow; any other symbol is drawn as it is; nil draws none.
 struct LearnLinkLabel: View {
     let title: String
     var systemImage: String?
 
+    @Environment(\.pitOnNight) private var onNight
+    @State private var isHovering = false
+
     var body: some View {
+        let color = LF.Palette.roles(onNight: onNight).ink
         HStack(spacing: 6) {
             Text(title)
-                .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .footnote))
-                .underline(true, color: LF.Palette.blue)
-            if let systemImage {
-                Image(systemName: systemImage)
-                    .font(.caption.weight(.semibold))
+                .underline(isHovering, color: color)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            switch systemImage {
+            case "arrow.right"?:
+                PitArrow(.forward, size: 16)
+            case "arrow.up.right"?:
+                PitArrow(.out, size: 16)
+            case let symbol?:
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .medium))
                     .accessibilityHidden(true)
+            case nil:
+                EmptyView()
             }
         }
-        .foregroundStyle(LF.Palette.ink)
+        .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+        .foregroundStyle(color)
+        .environment(\.pitHovered, isHovering)
         .frame(minHeight: LF.Metrics.tap)
         .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
+        #if os(iOS)
+        .hoverEffectDisabled()
+        #endif
     }
 }
 
 // MARK: - Resume and next unlock
 
-/// "Pick up where you left off": the next lesson, named, with the action on the right
-/// (the site's `ResumeCard`, bar variant). The whole card is the link.
+/// "Pick up at lesson 7: ...": the next lesson, named, in a well with a lit LED and the
+/// `.inkSmall` button that opens it (the site's resume bar).
 struct LearnResumeBar: View {
     let location: LessonLocation
+    /// What the line says when there is no lesson number ("Next on this path").
     var kicker: String
+    /// The button's words ("Continue").
     var action: String
+    /// The lesson's place in its department, 1 up, for "Pick up at lesson 7".
+    var number: Int? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    private var line: String {
+        if let number { return "Pick up at lesson \(number): \(location.lesson.title)" }
+        return "\(LearnFormat.sentence(kicker)): \(location.lesson.title)"
+    }
+
     var body: some View {
-        NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
-            NotebookCard(lift: true, padding: 15) {
-                // Every line whole: the site truncates these to one line each, but at the
-                // larger text sizes that cut the lesson's name off. At the accessibility
-                // sizes the action goes under the text instead of squeezing it.
-                let text = VStack(alignment: .leading, spacing: 4) {
-                    SlugText("\(kicker) / dept / \(location.department.slug)")
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(location.lesson.title)
-                        .font(LF.Fonts.body(17, weight: .bold, relativeTo: .headline))
-                        .foregroundStyle(LF.Palette.ink)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("\(location.department.name), \(location.module.title)")
-                        .font(LF.Fonts.body(14.5))
-                        .foregroundStyle(LF.Palette.graphite)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+        PitWell(led: .on) {
+            let text = VStack(alignment: .leading, spacing: 4) {
+                Text(line)
+                    .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                    .lineHeight(.multiple(factor: 1.35))
+                    .foregroundStyle(LF.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("\(location.department.name), \(location.module.title)")
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            let button = NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
+                Text(action)
+            }
+            .buttonStyle(.inkSmall)
+            .accessibilityLabel("\(action): \(location.lesson.title)")
+            .accessibilityHint("\(location.department.name), \(location.module.title)")
+            // At the accessibility sizes the button goes under the text instead of squeezing it.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 12) {
+                    text
+                    button
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if dynamicTypeSize.isAccessibilitySize {
-                    VStack(alignment: .leading, spacing: 12) {
-                        text
-                        LearnButtonFace(title: action)
-                    }
-                } else {
-                    HStack(alignment: .center, spacing: 14) {
-                        text
-                        LearnButtonFace(title: action)
-                    }
+            } else {
+                HStack(alignment: .center, spacing: 14) {
+                    text
+                    button
                 }
             }
         }
-        .buttonStyle(.notebookCard)
-        .accessibilityLabel("\(action): \(location.lesson.title)")
-        .accessibilityValue("\(location.department.name), \(location.module.title)")
     }
 }
 
-/// The nearest badge and how far off it is (the site's `NextUnlock`). The figure is
-/// always printed beside the bar.
+/// The nearest badge and how far off it is (the site's `NextUnlock`): its name as an h4, what
+/// it takes, and a meter with the figure printed beside it.
 struct LearnNextUnlockCard: View {
     let unlock: NextUnlock
     let layout: LearnLayout
@@ -1052,19 +1092,17 @@ struct LearnNextUnlockCard: View {
     }
 
     var body: some View {
-        NotebookCard(padding: 15) {
-            let text = VStack(alignment: .leading, spacing: 4) {
-                SlugText("next unlock")
+        PitCard(padding: LF.Metrics.cardPadding) {
+            let text = VStack(alignment: .leading, spacing: 6) {
                 Text(unlock.name)
-                    .font(LF.Fonts.body(17, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(LF.Palette.ink)
+                    .lfText(.h4)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text("\(remaining) more \(unit). \(unlock.description)")
-                    .font(LF.Fonts.body(14.5))
-                    .foregroundStyle(LF.Palette.graphite)
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            let meter = MeterView(value: unlock.progress.fraction, label: "progress",
-                                  valueText: "\(unlock.progress.current)/\(unlock.progress.target)")
+            let meter = MeterView(value: unlock.progress.fraction, label: "Next unlock",
+                                  valueText: "\(unlock.progress.current) of \(unlock.progress.target)")
             Group {
                 if layout.isRegular {
                     HStack(alignment: .center, spacing: 22) {
@@ -1091,17 +1129,16 @@ struct LearnWeekMeter: View {
     var onDevice: Bool
 
     var body: some View {
-        NotebookCard(padding: 15) {
+        PitCard(padding: LF.Metrics.cardPadding) {
             VStack(alignment: .leading, spacing: 10) {
                 MeterView(value: rhythm.fraction,
                           label: onDevice ? "\(rhythm.windowLabel), on this device" : rhythm.windowLabel,
-                          valueText: "\(rhythm.windowCount)/\(rhythm.goal)")
+                          valueText: "\(rhythm.windowCount) of \(rhythm.goal)")
                 if let copy, !copy.headline.isEmpty {
-                    // The server's copy uses em dashes; the app writes them as full stops,
-                    // the same rewrite Home's week card uses.
+                    // The server's copy uses em dashes and the odd emoji; the app writes them
+                    // the way Home's week card does.
                     Text(HomeCopy.plain(copy.headline))
-                        .font(LF.Fonts.body(14.5))
-                        .foregroundStyle(LF.Palette.graphite)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -1112,13 +1149,14 @@ struct LearnWeekMeter: View {
 
 // MARK: - States
 
-/// The note shown while the catalogue is still arriving on a first launch.
+/// Skeletons shaped like a Learn page (an h1, its lead, cards) while the catalogue is still
+/// arriving on a first launch.
 struct LearnLoadingBlock: View {
     var rows = 4
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SkeletonBlock(height: 30, width: 240)
+            SkeletonBlock(height: 36, width: 240)
             SkeletonBlock(height: 18)
             SkeletonBlock(height: 18, width: 200)
             ForEach(0..<rows, id: \.self) { _ in
@@ -1131,27 +1169,55 @@ struct LearnLoadingBlock: View {
     }
 }
 
-/// A plain-spoken note for "nothing here" and "couldn't load" states.
+/// What a `LearnNotice` reports.
+enum LearnNoticeKind: Sendable, Hashable {
+    /// Nothing here, or a note: a well.
+    case info
+    /// Something failed: the `stopSoft` box.
+    case error
+    /// No connection: a well with an off LED.
+    case offline
+}
+
+/// A plain-spoken note for "nothing here" and "couldn't load" states (`PitNotice`): a
+/// sentence-case title, the message, and at most a "Try again" or a link.
 struct LearnNotice<Actions: View>: View {
-    let kicker: String
+    typealias Kind = LearnNoticeKind
+
+    let title: String
     let message: String
+    var kind: Kind
     @ViewBuilder var actions: Actions
 
+    init(title: String, message: String, kind: Kind = .info, @ViewBuilder actions: () -> Actions) {
+        self.title = title
+        self.message = message
+        self.kind = kind
+        self.actions = actions()
+    }
+
+    /// 1.0's form: the kicker becomes the title, in sentence case without its slashes.
+    init(kicker: String, message: String, @ViewBuilder actions: () -> Actions) {
+        self.init(title: LearnFormat.noticeTitle(fromKicker: kicker), message: message, kind: .info, actions: actions)
+    }
+
     var body: some View {
-        NoteCallout {
-            SlugText(kicker)
-            Text(message)
-                .font(LF.Fonts.body(16))
-                .foregroundStyle(LF.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-            actions
-                .padding(.top, 6)
+        Group {
+            switch kind {
+            case .info: PitNotice(kind: .info, title: title, message: message) { actions }
+            case .error: PitNotice(kind: .error, title: title, message: message) { actions }
+            case .offline: PitNotice(kind: .offline, title: title, message: message) { actions }
+            }
         }
         .learnMeasure(60)
     }
 }
 
 extension LearnNotice where Actions == EmptyView {
+    init(title: String, message: String, kind: Kind = .info) {
+        self.init(title: title, message: message, kind: kind) { EmptyView() }
+    }
+
     init(kicker: String, message: String) {
         self.init(kicker: kicker, message: message) { EmptyView() }
     }
@@ -1160,15 +1226,11 @@ extension LearnNotice where Actions == EmptyView {
 // MARK: - Motion
 
 extension View {
-    /// The site's arrival for a taped card (`nb-straighten`): it comes in a little crooked
-    /// and low and is pushed square onto its resting angle. Transform only, so nothing is
-    /// ever invisible; nothing at all under Reduce Motion.
-    func learnArrival(_ reduceMotion: Bool, angle: Double = SiteTokens.Movement.straightenAngle) -> some View {
-        scrollTransition(reduceMotion ? .identity : .animated(LF.Motion.arrive)) { content, phase in
-            content
-                .rotationEffect(.degrees(phase.isIdentity ? 0 : angle))
-                .offset(y: phase.isIdentity ? 0 : 8)
-        }
+    /// 1.0's arrival for a taped card. Pit Lane never moves things because the page
+    /// scrolled, so it does nothing; delete the call.
+    @available(*, deprecated, message: "Pit Lane: nothing moves on scroll; delete the call (spec 2.7)")
+    func learnArrival(_ reduceMotion: Bool, angle: Double = 0) -> some View {
+        self
     }
 }
 
@@ -1221,5 +1283,19 @@ enum LearnFormat {
 
     static func hours(fromMinutes minutes: Int) -> Int {
         max(1, Int((Double(minutes) / 60).rounded()))
+    }
+}
+
+extension LearnFormat {
+    /// "next on this route" as "Next on this route".
+    static func sentence(_ text: String) -> String {
+        guard let first = text.first else { return text }
+        return first.uppercased() + text.dropFirst()
+    }
+
+    /// A 1.0 kicker ("guides / not found") as a notice title ("Not found").
+    static func noticeTitle(fromKicker kicker: String) -> String {
+        let last = kicker.components(separatedBy: "/").last?.trimmingCharacters(in: .whitespaces) ?? ""
+        return sentence(last.isEmpty ? kicker : last)
     }
 }
