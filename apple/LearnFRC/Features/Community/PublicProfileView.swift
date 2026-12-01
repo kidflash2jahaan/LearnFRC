@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Somebody's public record (the site's `/u/[username]`): one taped card with the handle,
-/// the rank stamp and the share link; the totals on the blue band; then the badges as a
-/// roster you read down. Identified by username only, never a real name, even your own.
+/// Somebody's public profile (the site's `/u/[username]`): who they are and the share link
+/// beside a frame of their figures (XP, lessons, level and tier), then the badges they've
+/// earned as a list you read down. Identified by username only, never a real name, even your
+/// own.
 struct PublicProfileView: View {
     let username: String
 
@@ -72,7 +73,7 @@ struct PublicProfileView: View {
         .toolbar {
             if case .some(.some(let profile)) = display.value, !isBlockedHere {
                 ToolbarItem(placement: .primaryAction) {
-                    ShareLink(item: profile.webURL, subject: Text("@\(profile.username) on LearnFRC"), message: Text("@\(profile.username)'s record of work on LearnFRC:")) {
+                    ShareLink(item: profile.webURL, subject: Text("@\(profile.username) on LearnFRC"), message: Text("@\(profile.username)'s profile on LearnFRC:")) {
                         Label("Share profile", systemImage: "square.and.arrow.up")
                     }
                     .help("Share this profile")
@@ -151,21 +152,14 @@ struct PublicProfileView: View {
     }
 
     private func notFound(_ layout: CommunityLayout) -> some View {
-        NotebookCard(tilt: .preset(1), tape: true, padding: 24) {
-            SectionLabel("learnfrc / no such record")
-            Text("There's no learner called @\(handle).")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-            CommunityLede("Usernames can change, so an old link can point at nobody. The leaderboard lists everyone who has earned XP.")
-                .padding(.top, 14)
-            // To Community's own leaderboard (its first screen), the way any link to the
-            // leaderboard goes (`open`), never a second copy pushed over it.
-            Button("Open the leaderboard") {
-                if let navigation { navigation.open(.leaderboard) } else { app.open(.leaderboard) }
-            }
-            .buttonStyle(.ink)
-            .padding(.top, 20)
+        // To Community's own leaderboard (its first screen), the way any link to the
+        // leaderboard goes (`open`), never a second copy pushed over it.
+        PitEmptyState(
+            title: "No one by that name",
+            message: "There's no learner called @\(handle). Usernames can change, so an old link can point at nobody. The leaderboard lists everyone who has earned XP.",
+            actionTitle: "Open the leaderboard"
+        ) {
+            if let navigation { navigation.open(.leaderboard) } else { app.open(.leaderboard) }
         }
         .frame(maxWidth: 680, alignment: .leading)
         .foldLeadingPage(layout.pages)
@@ -174,18 +168,24 @@ struct PublicProfileView: View {
     }
 
     private func loading(_ layout: CommunityLayout) -> some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: 24) {
-            SkeletonBlock(height: 12, width: 180)
-            SkeletonBlock(height: 44, width: 240).padding(.top, 20)
-            HStack(spacing: 8) {
-                SkeletonBlock(height: 24, width: 70)
-                SkeletonBlock(height: 24, width: 90)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 16) {
+                SkeletonBlock(height: 64, width: 64)
+                VStack(alignment: .leading, spacing: 10) {
+                    SkeletonBlock(height: 28, width: 200)
+                    SkeletonBlock(height: 14, width: 120)
+                }
             }
-            .padding(.top, 16)
-            SkeletonBlock(height: 16).padding(.top, 16)
+            HStack(spacing: 8) {
+                SkeletonBlock(height: 28, width: 70)
+                SkeletonBlock(height: 28, width: 90)
+                SkeletonBlock(height: 28, width: 110)
+            }
+            .padding(.top, 20)
+            SkeletonBlock(height: 16).padding(.top, 20)
+            SkeletonBlock(height: 140).padding(.top, 28)
         }
-        .frame(maxWidth: 928)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: 680, alignment: .leading)
         .foldLeadingPage(layout.pages)
         .communityColumn(layout)
         .padding(.top, 28)
@@ -237,7 +237,7 @@ struct PublicProfileView: View {
     }
 }
 
-// MARK: - The record sheet
+// MARK: - The profile
 
 struct PublicRecordSheet: View {
     let profile: PublicProfile
@@ -252,20 +252,16 @@ struct PublicRecordSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let pages = layout.pages {
-                // An open iPhone Duo: the record card on the left page, the rank stamp on the
-                // right, the figures two to a page, the badges list on the right page.
+                // An open iPhone Duo: who they are on the left page, their figures on the
+                // right; then the badge heading on the left and the list on the right.
                 FoldPages(pages) {
-                    recordCard(layout.leadingPage, withStamp: false)
+                    identity(layout.leadingPage)
                 } trailing: {
-                    PublicRankStamp(profile: profile)
-                        .padding(.top, 24)
-                        .padding(.leading, 6)
+                    PublicRecordFrame(profile: profile, isMine: isMine)
+                        .padding(.top, 12)
                 }
                 .communityColumn(layout)
-                .padding(.top, 40)
-
-                figuresBand
-                    .padding(.top, layout.sectionGap)
+                .padding(.top, 36)
 
                 FoldPages(pages) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -278,14 +274,24 @@ struct PublicRecordSheet: View {
                 .communityColumn(layout)
                 .padding(.top, layout.sectionGap)
             } else {
-                recordCard(layout, withStamp: true)
-                    .frame(maxWidth: 928)
-                    .frame(maxWidth: .infinity)
-                    .communityColumn(layout)
-                    .padding(.top, layout.isWide ? 40 : 22)
-
-                figuresBand
-                    .padding(.top, layout.sectionGap)
+                Group {
+                    if layout.isWide {
+                        HStack(alignment: .top, spacing: 48) {
+                            identity(layout).frame(maxWidth: .infinity, alignment: .leading)
+                            PublicRecordFrame(profile: profile, isMine: isMine)
+                                .frame(width: min(420, layout.width * 0.4))
+                                .padding(.top, 12)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 36) {
+                            identity(layout)
+                            PublicRecordFrame(profile: profile, isMine: isMine)
+                                .frame(maxWidth: 560, alignment: .leading)
+                        }
+                    }
+                }
+                .communityColumn(layout)
+                .padding(.top, layout.isWide ? 36 : 18)
 
                 badges
                     .communityColumn(layout)
@@ -294,132 +300,84 @@ struct PublicRecordSheet: View {
         }
     }
 
-    // MARK: The card
-
-    private func recordCard(_ layout: CommunityLayout, withStamp: Bool) -> some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: layout.isWide ? 32 : 22) {
-            SlugText("learnfrc / record of work")
-                .padding(.bottom, 10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .bottom) { DashedRule() }
-
-            Group {
-                if !withStamp {
-                    identity(layout)
-                } else if layout.isWide {
-                    HStack(alignment: .top, spacing: 36) {
-                        identity(layout).frame(maxWidth: .infinity, alignment: .leading)
-                        PublicRankStamp(profile: profile)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 26) {
-                        identity(layout)
-                        PublicRankStamp(profile: profile)
-                    }
-                }
-            }
-            .padding(.top, 22)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 14) { shareRow }
-                VStack(alignment: .leading, spacing: 10) { shareRow }
-            }
-            .padding(.top, 18)
-            .overlay(alignment: .top) { DashedRule() }
-            .padding(.top, 24)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            TapeStrip(angle: 2.2).offset(x: -44, y: 12)
-        }
-    }
+    // MARK: Who
 
     private func identity(_ layout: CommunityLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("@\(profile.username)")
-                .font(LF.Fonts.display(layout.isWide ? 52 : 38, relativeTo: .largeTitle))
-                .tracking(-1)
-                .foregroundStyle(LF.Palette.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.6)
-                .accessibilityAddTraits(.isHeader)
-            CommunityFlowLayout(spacing: 8, lineSpacing: 8) {
-                if isMine { TagView("you", on: true) }
-                TagView(profile.roleKind.displayName)
-                if let team = profile.teamNumber { TagView("Team \(team)") }
-                if let joined = profile.createdAt, !typeSize.isAccessibilitySize {
-                    TagView("Joined \(CommunityFormat.monthYear(joined))")
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 18) {
+                    avatar(layout)
+                    names
+                }
+                VStack(alignment: .leading, spacing: 14) {
+                    avatar(layout)
+                    names
                 }
             }
-            .padding(.top, 18)
-            // A tag stays on one line; at the accessibility sizes the date is wider than the
-            // card, so it's printed as a line that can wrap instead.
+            CommunityFlowLayout(spacing: 8, lineSpacing: 8) {
+                if isMine { PitChip("You", tone: .ink) }
+                PitChip(profile.roleKind.displayName)
+                if let team = profile.teamNumber { PitChip("Team \(team)") }
+                if let joined = profile.createdAt, !typeSize.isAccessibilitySize {
+                    PitChip("Joined \(CommunityFormat.monthYear(joined))")
+                }
+            }
+            .padding(.top, 20)
+            // A chip stays on one line; at the accessibility sizes the date is wider than the
+            // column, so it's printed as a line that can wrap instead.
             if let joined = profile.createdAt, typeSize.isAccessibilitySize {
-                SlugText("joined \(CommunityFormat.monthYear(joined))")
+                LabelText("Joined \(CommunityFormat.monthYear(joined))")
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 10)
             }
             if let bio = profile.bio?.trimmingCharacters(in: .whitespacesAndNewlines), !bio.isEmpty {
                 Text(bio)
-                    .lfProse(16, lineHeight: 1.6, color: LF.Palette.graphite)
+                    .lfText(.lead)
                     .frame(maxWidth: 560, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
-                    .padding(.top, 18)
+                    .padding(.top, 20)
             }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 14) { shareRow }
+                VStack(alignment: .leading, spacing: 10) { shareRow }
+            }
+            .padding(.top, 24)
+        }
+    }
+
+    private func avatar(_ layout: CommunityLayout) -> some View {
+        CommunityAvatar(name: profile.username, imageURL: profile.avatarURL, isYou: isMine, size: layout.metrics.regular ? 80 : 64)
+    }
+
+    /// The handle is the name: it's all a public profile carries.
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(profile.username)
+                .lfText(.h2)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            Text("@\(profile.username)")
+                .lfText(.small)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
     }
 
     @ViewBuilder
     private var shareRow: some View {
-        ShareLink(item: profile.webURL, subject: Text("@\(profile.username) on LearnFRC"), message: Text("@\(profile.username)'s record of work on LearnFRC:")) {
+        ShareLink(item: profile.webURL, subject: Text("@\(profile.username) on LearnFRC"), message: Text("@\(profile.username)'s profile on LearnFRC:")) {
             Label(isMine ? "Share my profile" : "Share profile", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.inkGhostSmall)
-        SlugText(CommunityInviteLink.display(profile.webURL))
+        .buttonStyle(.lineSmall)
+        Text(CommunityInviteLink.display(profile.webURL))
+            .lfText(.small)
             .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
         if isMine {
             AccountSettingsLink("Edit profile")
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
         }
-    }
-
-    // MARK: The figures
-
-    private var figuresBand: some View {
-        let items: [(String, String)] = [
-            (profile.xp.formatted(), "xp"),
-            (profile.level.formatted(), "level"),
-            (profile.lessonCount.formatted(), profile.lessonCount == 1 ? "lesson" : "lessons"),
-            (profile.achievements.count.formatted(), profile.achievements.count == 1 ? "badge" : "badges"),
-        ]
-        let columns = layout.isWide && !layout.isSpread
-            ? Array(repeating: GridItem(.flexible(), spacing: 32, alignment: .topLeading), count: 4)
-            : Array(repeating: GridItem(.flexible(), spacing: 24, alignment: .topLeading), count: 2)
-        let size: CGFloat = layout.isWide ? 56 : 42
-        return Group {
-            if let pages = layout.pages {
-                // Two to a page, so no figure sits across the fold.
-                FoldPages(pages) {
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 26) {
-                        ForEach(items.prefix(2), id: \.1) { CommunitySlabFigure($0.0, caption: $0.1, size: size) }
-                    }
-                } trailing: {
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 26) {
-                        ForEach(items.dropFirst(2), id: \.1) { CommunitySlabFigure($0.0, caption: $0.1, size: size) }
-                    }
-                }
-            } else {
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 26) {
-                    ForEach(items, id: \.1) { item in
-                        CommunitySlabFigure(item.0, caption: item.1, size: size)
-                    }
-                }
-            }
-        }
-        .communityColumn(layout)
-        .padding(.vertical, layout.isWide ? 46 : 32)
-        .frame(maxWidth: .infinity)
-        .communityBand()
     }
 
     // MARK: Badges
@@ -427,15 +385,15 @@ struct PublicRecordSheet: View {
     private var badges: some View {
         VStack(alignment: .leading, spacing: 0) {
             badgesHeader
-            badgesList(layout, top: 22)
+            badgesList(layout, top: 24)
             badgesFooter
         }
     }
 
     private var badgesHeader: some View {
-        CommunitySectionHeader("Badges earned", sub: "Each one is signed off by a quiz, not by time spent on the page.") {
+        CommunitySectionHeader("Badges earned", sub: "Each one is earned with a quiz, not by time spent on the page.", level: .h3) {
             if !profile.achievements.isEmpty {
-                CountText(profile.achievements.count, unit: profile.achievements.count == 1 ? "badge" : "badges")
+                CountText(profile.achievements.count, unit: profile.achievements.count == 1 ? "badge" : "badges", size: 30)
             }
         }
     }
@@ -443,35 +401,39 @@ struct PublicRecordSheet: View {
     @ViewBuilder
     private func badgesList(_ layout: CommunityLayout, top: CGFloat) -> some View {
         if profile.achievements.isEmpty {
-            CommunityEmptyNote("nothing signed off yet", isMine
-                ? "Your first badge lands with your first finished lesson. The whole catalogue is open, and it needs no account to read."
-                : "The first badges land after a handful of lessons. The same catalogue is open to you, and it needs no account to read."
+            PitEmptyState(
+                title: "No badges yet",
+                message: isMine
+                    ? "Your first badge lands with your first finished lesson. Every lesson is open, and none needs an account to read."
+                    : "The first badges land after a handful of lessons. The lessons are open to you too, with no account needed to read them.",
+                actionTitle: "Open the guides"
             ) {
-                Button("Open the guides") { app.selectedTab = .learn }
-                    .buttonStyle(.inkGhostSmall)
+                app.selectedTab = .learn
             }
+            .frame(maxWidth: 740, alignment: .leading)
             .padding(.top, top)
         } else {
             VStack(alignment: .leading, spacing: 0) {
+                Rule()
                 ForEach(profile.achievements) { badge in
                     badgeRow(badge, layout: layout)
-                    DashedRule()
+                    Rule()
                 }
             }
-            .padding(.top, max(0, top - 2))
+            .padding(.top, top)
         }
     }
 
     private var badgesFooter: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Everything on this page came out of \(lessonTotal) free lessons. No account is needed to read them.")
-                .lfProse(15.5, color: LF.Palette.graphite)
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 28)
             if !profile.achievements.isEmpty {
                 Button("Open the guides") { app.selectedTab = .learn }
-                    .buttonStyle(.inkGhostSmall)
-                    .padding(.top, 10)
+                    .buttonStyle(.lineSmall)
+                    .padding(.top, 12)
             }
         }
     }
@@ -482,22 +444,22 @@ struct PublicRecordSheet: View {
 
     private func badgeRow(_ badge: PublicAchievement, layout: CommunityLayout) -> some View {
         let description = catalog.achievement(slug: badge.slug)?.description ?? ""
-        return Group {
-            if layout.isRegular {
-                HStack(alignment: .firstTextBaseline, spacing: 28) {
-                    badgeName(badge).frame(width: min(288, layout.width * 0.34), alignment: .leading)
-                    Text(description)
-                        .lfProse(15, lineHeight: 1.45, color: LF.Palette.graphite)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    badgeName(badge)
-                    if !description.isEmpty {
-                        Text(description)
-                            .lfProse(15, lineHeight: 1.45, color: LF.Palette.graphite)
-                            .fixedSize(horizontal: false, vertical: true)
+        return HStack(alignment: .firstTextBaseline, spacing: 16) {
+            LED(true)
+                .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
+            Group {
+                if layout.isRegular && !typeSize.isAccessibilitySize {
+                    HStack(alignment: .firstTextBaseline, spacing: 24) {
+                        badgeName(badge).frame(width: min(288, layout.width * 0.34), alignment: .leading)
+                        badgeDescription(description)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        badgeName(badge)
+                        if !description.isEmpty {
+                            badgeDescription(description)
+                        }
                     }
                 }
             }
@@ -507,66 +469,89 @@ struct PublicRecordSheet: View {
     }
 
     private func badgeName(_ badge: PublicAchievement) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: badge.systemImage)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(LF.Palette.blue)
-                    .accessibilityHidden(true)
-                Text(badge.name)
-                    .font(LF.Fonts.display(18, relativeTo: .headline))
-                    .tracking(-0.4)
-                    .foregroundStyle(LF.Palette.ink)
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(badge.name)
+                .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                .foregroundStyle(LF.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
             if let earned = badge.earnedAt {
-                SlugText("earned \(CommunityFormat.shortDate(earned))")
+                LabelText("Earned \(CommunityFormat.shortDate(earned))")
             }
         }
     }
+
+    private func badgeDescription(_ text: String) -> some View {
+        Text(text)
+            .lfText(.small)
+            .fixedSize(horizontal: false, vertical: true)
+    }
 }
 
-// MARK: - The rank stamp
+// MARK: - The figures
 
-/// The stamp in the corner of the record sheet: the tier in mono under a rule, the level as an
-/// oversized figure, and the distance to the next one written out. No tier colours.
-struct PublicRankStamp: View {
+/// The frame beside a profile: XP, lessons and level as figures, the tier under the level,
+/// and how far there is to the next level. No rank: a public profile doesn't carry one.
+struct PublicRecordFrame: View {
     let profile: PublicProfile
+    var isMine: Bool
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var intoLevel: Int { XPRules.xpIntoLevel(profile.xp) }
     private var toNext: Int { XPRules.xpToNextLevel(profile.xp) }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 14) {
-                CommunityAvatar(name: profile.username, imageURL: profile.avatarURL, size: 56)
-                VStack(alignment: .leading, spacing: 4) {
-                    SlugText("rank")
-                    Text(profile.tier.uppercased())
-                        .font(LF.Fonts.mono(15, weight: .bold, relativeTo: .headline))
-                        .tracking(15 * 0.06)
-                        .foregroundStyle(LF.Palette.ink)
-                }
+        PitFrame(title: isMine ? "Your progress" : "Progress", note: "Level \(profile.level)") {
+            VStack(alignment: .leading, spacing: 0) {
+                figures
+                Rule().padding(.vertical, 18)
+                MeterView(
+                    value: Double(intoLevel) / Double(XPRules.xpPerLevel),
+                    label: "To level \(profile.level + 1)",
+                    valueText: "\(toNext) XP to go"
+                )
             }
-            DashedRule().padding(.top, 16)
-            HStack(alignment: .lastTextBaseline, spacing: 10) {
-                Text(verbatim: "\(profile.level)")
-                    .font(LF.Fonts.mono(52, weight: .bold, relativeTo: .largeTitle))
-                    .monospacedDigit()
-                    .foregroundStyle(LF.Palette.blue)
-                SlugText("level")
-            }
-            .padding(.top, 12)
-            CommunityBar(value: Double(intoLevel) / Double(XPRules.xpPerLevel), height: 12.8)
-                .padding(.top, 10)
-            SlugText("\(intoLevel)% / \(toNext) xp to level \(profile.level + 1)")
-                .padding(.top, 8)
         }
-        .padding(18)
-        .frame(maxWidth: 304, alignment: .leading)
-        .notebookBox(radius: .s, shadow: .card)
-        .communityTilt(0.9)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rank \(profile.tier), level \(profile.level), \(toNext) XP to level \(profile.level + 1)")
+        .accessibilityLabel("\(profile.xp.formatted()) XP, \(CommunityFormat.count(profile.lessonCount, "lesson")), level \(profile.level), \(profile.tier), \(toNext) XP to level \(profile.level + 1)")
+    }
+
+    @ViewBuilder
+    private var figures: some View {
+        if typeSize >= .accessibility1 {
+            VStack(alignment: .leading, spacing: 0) {
+                xpFigure
+                Rule().padding(.vertical, 14)
+                lessonsFigure
+                Rule().padding(.vertical, 14)
+                levelFigure
+            }
+        } else {
+            HStack(alignment: .top, spacing: 0) {
+                xpFigure.frame(maxWidth: .infinity, alignment: .leading)
+                Rule(.vertical).padding(.horizontal, 14)
+                lessonsFigure.frame(maxWidth: .infinity, alignment: .leading)
+                Rule(.vertical).padding(.horizontal, 14)
+                levelFigure.frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var xpFigure: some View {
+        Figure(value: profile.xp.formatted(), label: "XP", size: .l)
+    }
+
+    private var lessonsFigure: some View {
+        Figure(value: profile.lessonCount.formatted(), label: profile.lessonCount == 1 ? "Lesson" : "Lessons", size: .l)
+    }
+
+    private var levelFigure: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Figure(value: "\(profile.level)", label: "Level", size: .l)
+            LabelText(profile.tier, color: LF.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -595,6 +580,12 @@ struct PublicRankStamp: View {
 #Preview("Profile, nobody", traits: .fixedLayout(width: 393, height: 852)) {
     CommunityPreviewHost { PublicProfileView(username: "not_a_person") }
     .environment(\.colorScheme, .light)
+}
+
+#Preview("Profile, iPhone, AX3", traits: .fixedLayout(width: 393, height: 2000)) {
+    CommunityPreviewHost { PublicProfileView(username: "kai_cad") }
+        .environment(\.colorScheme, .light)
+        .environment(\.dynamicTypeSize, .accessibility3)
 }
 
 #Preview("Profile, iPhone Duo open", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 1600)) {

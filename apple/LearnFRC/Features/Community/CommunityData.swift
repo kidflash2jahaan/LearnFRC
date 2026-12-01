@@ -65,8 +65,8 @@ struct BoardLearner: Codable, Hashable, Sendable, Identifiable {
     /// account has a username since 2026-11-11, so there's no stand-in name to print.
     var displayName: String { username ?? "" }
     var avatarURL: URL? { CommunityFormat.safeURL(avatarUrl) }
-    /// "team 9765 / student"
-    var detailSlug: String { CommunityFormat.teamRoleSlug(teamNumber: teamNumber, role: role) }
+    /// "Team 9765, student", or "Mentor" with no team.
+    var memberLine: String { CommunityFormat.memberLine(teamNumber: teamNumber, role: role) }
 }
 
 /// A team on the teams board.
@@ -105,7 +105,7 @@ struct BoardTeam: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// The site-wide figures printed on the leaderboard's blue band.
+/// The site-wide figures printed on the leaderboard's night band.
 struct BoardTotals: Codable, Hashable, Sendable {
     /// Accounts that have earned any XP (not every account).
     let learners: Int
@@ -437,17 +437,17 @@ enum CommunityFormat {
         return url
     }
 
-    /// "team 9765 / student", or just "mentor" with no team.
-    static func teamRoleSlug(teamNumber: Int?, role: String?) -> String {
-        let roleText = ProfileRole(raw: role).displayName.lowercased()
-        if let teamNumber { return "team \(teamNumber) / \(roleText)" }
-        return roleText
+    /// "Team 9765, student", or "Mentor" with no team (the site's `memberLine`).
+    static func memberLine(teamNumber: Int?, role: String?) -> String {
+        let roleName = ProfileRole(raw: role).displayName
+        if let teamNumber { return "Team \(teamNumber), \(roleName.lowercased())" }
+        return roleName
     }
 
-    /// "80 xp / level 5 / 8 lessons", with each fact held together (no-break spaces inside
-    /// it), so a narrow line breaks only at the slashes, never between "level" and "5".
+    /// "80 XP, level 5, 8 lessons", with each fact held together (no-break spaces inside
+    /// it), so a narrow line breaks only between facts, never between "level" and "5".
     static func facts(_ parts: String...) -> String {
-        parts.map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: " / ")
+        parts.map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }.joined(separator: ", ")
     }
 
     /// "1 lesson", "12 lessons"
@@ -491,7 +491,7 @@ enum CommunityFormat {
         date.formatted(.dateTime.month(.abbreviated).year())
     }
 
-    /// "Updated 3:04 PM" or "Updated Oct 3"
+    /// "saved at 3:04 PM" or "saved Oct 3", for the middle of a sentence
     static func updated(_ date: Date, now: Date = .now) -> String {
         if Calendar.current.isDate(date, inSameDayAs: now) {
             return "saved at \(date.formatted(date: .omitted, time: .shortened))"

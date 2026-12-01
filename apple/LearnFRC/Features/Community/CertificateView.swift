@@ -4,9 +4,9 @@ import UniformTypeIdentifiers
 /// A department's certificate (the site's `/certificate/[department]`).
 ///
 /// Not finished yet, it's a different page, not a certificate with the good bits greyed out:
-/// the figure that's missing, the unstamped box, and the next lesson. Finished, it's the
-/// certificate with the signed-in learner's own name, shared as an image or a PDF (drawn with
-/// `ImageRenderer`) or saved as a PDF.
+/// how far is left, the seal's unearned state (a ring filling green), and the next lesson.
+/// Finished, it's the certificate with the signed-in learner's own name, shared as an image or
+/// a PDF (drawn with `ImageRenderer`) or saved as a PDF.
 struct CertificateView: View {
     let departmentID: UUID
 
@@ -65,14 +65,18 @@ struct CertificateView: View {
             Group {
                 if let department {
                     if let me = account.me, me.isProvisional, isComplete(department) {
-                        CommunityEmptyNote("certificate / waiting for your account", "This certificate carries the name on your account, and the app hasn't loaded it yet. Connect to the internet and \(CommunityCopy.refreshHintInSentence).")
-                            .foldLeadingPage(layout.pages)
-                            .padding(.top, 28)
+                        PitEmptyState(
+                            title: "Waiting for your account",
+                            message: "This certificate carries the name on your account, and the app hasn't loaded it yet. Connect to the internet and \(CommunityCopy.refreshHintInSentence)."
+                        )
+                        .frame(maxWidth: 740, alignment: .leading)
+                        .foldLeadingPage(layout.pages)
+                        .padding(.top, 28)
                     } else if let content {
                         if let pages = layout.pages {
                             earnedSpread(content, pages: pages)
                         } else {
-                            earned(content, department: department, layout: layout)
+                            earned(content, layout: layout)
                         }
                     } else if isComplete(department) {
                         finishedAsGuest(department, pages: layout.pages)
@@ -80,16 +84,20 @@ struct CertificateView: View {
                         notYet(department, layout: layout)
                     }
                 } else if catalog.isLoaded {
-                    CommunityEmptyNote("certificate / not found", "That department isn't in the catalogue any more. \(CommunityCopy.refreshHint), or pick another one in the guides.") {
-                        Button("Open the guides") { app.selectedTab = .learn }
-                            .buttonStyle(.inkGhostSmall)
+                    PitEmptyState(
+                        title: "Certificate not found",
+                        message: "That department isn't in the guides any more. \(CommunityCopy.refreshHint), or pick another one in the guides.",
+                        actionTitle: "Open the guides"
+                    ) {
+                        app.selectedTab = .learn
                     }
+                    .frame(maxWidth: 740, alignment: .leading)
                     .foldLeadingPage(layout.pages)
                     .padding(.top, 28)
                 } else {
                     VStack(alignment: .leading, spacing: 16) {
-                        SkeletonBlock(height: 12, width: 140)
                         SkeletonBlock(height: 40, width: 300)
+                        SkeletonBlock(height: 18, width: 240)
                         SkeletonBlock(height: 220).padding(.top, 12)
                     }
                     .foldLeadingPage(layout.pages)
@@ -114,7 +122,7 @@ struct CertificateView: View {
                         Button {
                             isSaving = true
                         } label: {
-                            Label("Save PDF…", systemImage: "square.and.arrow.down")
+                            Label("Save as PDF…", systemImage: "square.and.arrow.down")
                         }
                     } label: {
                         Label("Share certificate", systemImage: "square.and.arrow.up")
@@ -155,29 +163,30 @@ struct CertificateView: View {
     // MARK: Earned
 
     @ViewBuilder
-    private func earned(_ content: CertificateContent, department: Department, layout: CommunityLayout) -> some View {
+    private func earned(_ content: CertificateContent, layout: CommunityLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            actions(content)
-                .padding(.top, layout.isWide ? 28 : 16)
-
-            CertificateArtwork(content: content, mode: .screen(width: min(layout.columnWidth, 896)), stampLands: true)
+            CertificateArtwork(content: content, mode: .screen(width: min(layout.columnWidth, 896)))
                 .frame(maxWidth: 896)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 26)
+                .padding(.top, layout.isWide ? 28 : 16)
+
+            actions(content)
+                .frame(maxWidth: 896, alignment: .leading)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 28)
 
             if let username = account.profile?.username {
                 challenge(content, username: username)
                     .frame(maxWidth: 896)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 36)
+                    .padding(.top, 32)
             }
 
-            Text("share it as an image, or save the PDF to print it")
-                .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                .foregroundStyle(LF.Palette.graphite)
+            Text("Share it as an image, or save the PDF to print it.")
+                .lfText(.small)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                .padding(.top, 24)
+                .padding(.top, 28)
         }
     }
 
@@ -185,13 +194,12 @@ struct CertificateView: View {
     /// challenge on the right.
     private func earnedSpread(_ content: CertificateContent, pages: FoldColumns) -> some View {
         FoldPages(pages) {
-            CertificateArtwork(content: content, mode: .screen(width: pages.leading), stampLands: true)
+            CertificateArtwork(content: content, mode: .screen(width: pages.leading))
         } trailing: {
             VStack(alignment: .leading, spacing: 0) {
                 actions(content)
-                Text("share it as an image, or save the PDF to print it")
-                    .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                    .foregroundStyle(LF.Palette.graphite)
+                Text("Share it as an image, or save the PDF to print it.")
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 14)
                 if let username = account.profile?.username {
@@ -212,13 +220,11 @@ struct CertificateView: View {
             }
             if let savedNote, savedNote.departmentID == departmentID {
                 Text(savedNote.text)
-                    .font(LF.Fonts.mono(12, relativeTo: .caption))
-                    .foregroundStyle(LF.Palette.graphite)
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.updatesFrequently)
             }
         }
-        .frame(maxWidth: 896, alignment: .leading)
-        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder
@@ -241,25 +247,25 @@ struct CertificateView: View {
             ) {
                 Label("Share PDF", systemImage: "doc.richtext")
             }
-            .buttonStyle(.inkGhost)
+            .buttonStyle(.line)
             Button {
                 isSaving = true
             } label: {
-                Label("Save PDF", systemImage: "square.and.arrow.down")
+                Label("Save as PDF", systemImage: "square.and.arrow.down")
             }
-            .buttonStyle(.inkGhost)
+            .buttonStyle(.lineSmall)
             .keyboardShortcut("s", modifiers: .command)
         } else {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                SlugText("getting the files ready")
+                Text("Getting the files ready").lfText(.small)
             }
             .frame(minHeight: LF.Metrics.tap)
         }
     }
 
     private func challenge(_ content: CertificateContent, username: String) -> some View {
-        NoteCallout {
+        PitWell {
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .center, spacing: 20) {
                     challengeText.frame(maxWidth: .infinity, alignment: .leading)
@@ -274,10 +280,11 @@ struct CertificateView: View {
     }
 
     private var challengeText: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            SlugText("note / challenge your team")
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Challenge your team")
+                .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .subheadline))
+                .accessibilityAddTraits(.isHeader)
             Text("They learn free, you both get +25 XP, and one of you gets the bragging rights.")
-                .lfProse(15.5, lineHeight: 1.45)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -290,7 +297,7 @@ struct CertificateView: View {
         ) {
             Label("Send it", systemImage: "paperplane")
         }
-        .buttonStyle(.inkGhostSmall)
+        .buttonStyle(.lineSmall)
     }
 
     private func shareSubject(_ content: CertificateContent) -> String {
@@ -312,143 +319,175 @@ struct CertificateView: View {
         let next = lessons.first { !progress.isCompleted($0.lesson.id) } ?? lessons.first
 
         let intro = VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("dept / \(department.slug)")
-            Text(counts.total == 0
-                 ? "This department has no lessons yet."
-                 : "\(CommunityFormat.count(remaining, "lesson")) left to sign this one off.")
-                .lfTitle(.h1)
+            NavigationLink(value: AppRoute.department(department.id)) {
+                HStack(spacing: 6) {
+                    PitArrow(.back, size: 16)
+                    Text("Back to \(CommunityFormat.subteamLabel(department.name))")
+                }
+            }
+            .buttonStyle(PitTextLinkStyle(tone: .muted, arrow: nil))
+            Text("\(CommunityFormat.subteamLabel(department.name)) certificate")
+                .lfText(.h1)
                 .frame(maxWidth: 620, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            CommunityLede("Finish every lesson in \(department.name) and this page turns into a certificate with your name on it, ready to share or save as a PDF for the pit wall or a college application.")
-                .padding(.top, 18)
+                .padding(.top, 12)
+            CommunityLede(counts.total == 0
+                ? "This department has no lessons yet."
+                : "\(CommunityFormat.count(remaining, "lesson")) left to earn it. Finish every lesson in \(department.name) and this page turns into a certificate with your name on it, ready to share or save as a PDF for the pit wall or a college application. There's one per department, not per lesson.")
+                .padding(.top, layout.metrics.leadBelowH1)
         }
 
         return Group {
             if let pages = layout.pages {
-                // An open iPhone Duo: what's left on the left page, the progress card on the right.
+                // An open iPhone Duo: what's left on the left page, the progress frame on the right.
                 FoldPages(pages) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        intro
-                        notYetMarker
-                    }
+                    intro
                 } trailing: {
                     VStack(alignment: .leading, spacing: 0) {
-                        notYetCard(counts: counts, percent: percent, next: next, department: department, layout: layout.trailingPage)
+                        notYetFrame(counts: counts, percent: percent, next: next, department: department)
                             .padding(.top, 12)
                         guestNote
                     }
                 }
-                .padding(.top, 36)
+                .padding(.top, 28)
+            } else if layout.isWide {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .center, spacing: 48) {
+                        intro.frame(maxWidth: .infinity, alignment: .leading)
+                        notYetFrame(counts: counts, percent: percent, next: next, department: department)
+                            .frame(width: min(440, layout.width * 0.42))
+                    }
+                    .padding(.top, 28)
+                    guestNote
+                }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     intro
-                        .padding(.top, layout.isWide ? 36 : 18)
-                    notYetCard(counts: counts, percent: percent, next: next, department: department, layout: layout)
-                        .padding(.top, 34)
-                    notYetMarker
+                        .padding(.top, 12)
+                    notYetFrame(counts: counts, percent: percent, next: next, department: department)
+                        .frame(maxWidth: 740, alignment: .leading)
+                        .padding(.top, 32)
                     guestNote
                 }
             }
         }
     }
 
-    private func notYetCard(counts: (done: Int, total: Int), percent: Int, next: LessonLocation?, department: Department, layout: CommunityLayout) -> some View {
-        NotebookCard(tilt: .preset(0), tape: true, padding: layout.isRegular ? 28 : 22) {
-            if layout.isRegular {
-                HStack(alignment: .center, spacing: 36) {
-                    PendingStampView(percent: percent)
-                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    progressBlock(counts: counts, percent: percent, next: next, department: department)
-                }
-            } else {
-                // The stamp is a fixed-size graphic (its figure is printed beside it too), so
-                // its type stops growing at xxxLarge and it never pushes the card past the
-                // page's edge at the accessibility sizes.
-                PendingStampView(percent: percent)
-                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                    .frame(maxWidth: .infinity)
+    /// The seal before it's earned (the site's `SealProgress`): a ring that fills green as the
+    /// lessons are finished, the figure beside it, and the way to the next lesson.
+    @ViewBuilder
+    private func notYetFrame(counts: (done: Int, total: Int), percent: Int, next: LessonLocation?, department: Department) -> some View {
+        let note = "\(counts.done) of \(counts.total)"
+        if let next {
+            PitFrame(title: department.name, note: note) {
+                progressFigures(counts: counts, percent: percent)
+            } footer: {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        nextLine(next)
+                        Spacer(minLength: 0)
+                        nextButton(next)
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        nextLine(next)
+                        nextButton(next)
+                    }
                     .padding(.vertical, 6)
-                progressBlock(counts: counts, percent: percent, next: next, department: department)
-                    .padding(.top, 22)
+                }
+            }
+        } else {
+            PitFrame(title: department.name, note: note) {
+                progressFigures(counts: counts, percent: percent)
             }
         }
-        .overlay(alignment: .bottomTrailing) {
-            TapeStrip(angle: 2.8).offset(x: -52, y: 12)
-        }
-        .frame(maxWidth: 740, alignment: .leading)
     }
 
-    private var notYetMarker: some View {
-        MarkerText("one certificate per department, not per lesson")
-            .padding(.top, 24)
-            .padding(.leading, 4)
+    private func progressFigures(counts: (done: Int, total: Int), percent: Int) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: 28) {
+                ring(counts: counts, percent: percent)
+                figure(counts)
+            }
+            VStack(alignment: .leading, spacing: 20) {
+                ring(counts: counts, percent: percent)
+                figure(counts)
+            }
+        }
+    }
+
+    private func ring(counts: (done: Int, total: Int), percent: Int) -> some View {
+        PitRing(
+            value: Double(counts.done),
+            max: Double(max(counts.total, 1)),
+            size: 128,
+            stroke: 8,
+            label: "Not earned yet, \(counts.done) of \(counts.total) lessons finished"
+        ) {
+            HStack(alignment: .firstTextBaseline, spacing: 1) {
+                Text(verbatim: "\(percent)")
+                    .font(LF.Fonts.display(28, relativeTo: .title).monospacedDigit())
+                    .foregroundStyle(LF.Palette.ink)
+                Text(verbatim: "%")
+                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                    .foregroundStyle(LF.Palette.muted)
+            }
+            // The ring is a fixed drawing, so its figure stops growing where it would spill.
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
+    }
+
+    private func figure(_ counts: (done: Int, total: Int)) -> some View {
+        Figure(value: "\(counts.done)", unit: "of \(counts.total)", label: "Lessons finished", size: .xl)
+    }
+
+    private func nextLine(_ next: LessonLocation) -> some View {
+        Text("Next: \(next.lesson.title)")
+            .lfText(.small)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func nextButton(_ next: LessonLocation) -> some View {
+        NavigationLink(value: AppRoute.lesson(next.lesson.id)) {
+            HStack(spacing: 8) {
+                Text("Read the next one")
+                PitArrow(.forward, size: 16)
+            }
+        }
+        .buttonStyle(.goSmall)
+        .accessibilityHint(next.lesson.title)
     }
 
     @ViewBuilder
     private var guestNote: some View {
         if account.isGuest {
-            NoteCallout {
-                SlugText("certificates / need an account")
+            PitWell {
                 Text("A certificate carries your name, so it lives on an account. The lessons you finish on this device move into it when you sign in.")
-                    .lfProse(15.5, lineHeight: 1.45)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Sign in or make an account") { app.selectedTab = .profile }
-                    .buttonStyle(.inkGhostSmall)
+                Button("Sign in or create an account") { app.selectedTab = .profile }
+                    .buttonStyle(.lineSmall)
                     .padding(.top, 6)
             }
             .frame(maxWidth: 740, alignment: .leading)
-            .padding(.top, 30)
+            .padding(.top, 28)
         }
-    }
-
-    private func progressBlock(counts: (done: Int, total: Int), percent: Int, next: LessonLocation?, department: Department) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("lessons finished")
-            CountText("\(counts.done)", unit: "of \(counts.total)", size: 36)
-                .padding(.top, 4)
-            MeterView(value: counts.total > 0 ? Double(counts.done) / Double(counts.total) : 0)
-                .accessibilityLabel("\(counts.done) of \(counts.total) lessons finished")
-                .padding(.top, 12)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { notYetButtons(next: next, department: department) }
-                VStack(alignment: .leading, spacing: 10) { notYetButtons(next: next, department: department) }
-            }
-            .padding(.top, 20)
-        }
-    }
-
-    @ViewBuilder
-    private func notYetButtons(next: LessonLocation?, department: Department) -> some View {
-        if let next {
-            NavigationLink(value: AppRoute.lesson(next.lesson.id)) {
-                Text("Read the next one")
-            }
-            .buttonStyle(.ink)
-            .accessibilityHint(next.lesson.title)
-        }
-        NavigationLink(value: AppRoute.department(department.id)) {
-            Text("Back to \(CommunityFormat.subteamLabel(department.name))")
-        }
-        .buttonStyle(.inkGhost)
     }
 
     // MARK: Finished on this device, no account
 
     private func finishedAsGuest(_ department: Department, pages: FoldColumns?) -> some View {
-        // An open iPhone Duo: the stamp on the left page, the ask on the right.
+        // An open iPhone Duo: the done mark on the left page, the ask on the right.
         FoldPages(pages, spacing: 24) {
-            StampView("Finished", caption: "dept / \(department.slug)", footnote: "on this device")
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .padding(.top, 34)
-                .padding(.leading, 8)
+            VStack(alignment: .leading, spacing: 16) {
+                PitRing(value: 1, max: 1, size: 64, label: "\(department.name), every lesson finished")
+                DoneMark(title: "Department finished", caption: "On this device")
+            }
+            .padding(.top, 28)
         } trailing: {
             CommunitySignInCard(
-                slug: "certificate / sign in",
                 title: "You've finished every lesson in \(department.name).",
-                message: "A certificate carries your name, so it needs an account. Sign in or make one and the lessons you finished here move into it, then this page turns into your certificate."
+                message: "A certificate carries your name, so it needs an account. Sign in or create one and the lessons you finished here move into it, then this page turns into your certificate."
             )
-            .padding(.top, pages == nil ? 0 : 34)
+            .padding(.top, pages == nil ? 0 : 28)
         }
     }
 }
@@ -506,6 +545,13 @@ extension PreviewCommunity {
     .environment(\.colorScheme, .light)
 }
 
+#Preview("Certificate finished, guest", traits: .fixedLayout(width: 393, height: 852)) {
+    CommunityPreviewHost(model: PreviewCommunity.certificateModel(signedIn: false)) {
+        CertificateView(departmentID: PreviewData.businessDepartment.id)
+    }
+    .environment(\.colorScheme, .light)
+}
+
 #Preview("Certificate earned, iPhone Duo open", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 1000)) {
     CommunityPreviewHost(model: PreviewCommunity.certificateModel()) {
         CertificateView(departmentID: PreviewData.businessDepartment.id)
@@ -514,7 +560,7 @@ extension PreviewCommunity {
     .environment(\.colorScheme, .light)
 }
 
-#Preview("Certificate not yet, iPhone Duo open, night", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 900)) {
+#Preview("Certificate not yet, iPhone Duo open, dark", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 900)) {
     CommunityPreviewHost(model: .preview(signedIn: false)) {
         CertificateView(departmentID: PreviewData.department.id)
     }

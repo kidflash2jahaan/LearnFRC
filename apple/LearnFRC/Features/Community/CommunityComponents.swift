@@ -8,16 +8,16 @@ import AppKit
 #endif
 
 // Pieces the five community screens share: the page frame, running text, tables,
-// figures, invite controls and the states a remote value can be in.
+// people, invite controls and the states a remote value can be in.
 
 // MARK: - Page frame
 
 /// How wide the page is, so a screen can choose between its phone and wide layouts.
 struct CommunityLayout: Equatable, Sendable {
     var width: CGFloat
-    /// One of the accessibility text sizes. A side column (the standings card, a profile's
-    /// rank stamp) holds a word or two a line there and shrank handles to half size, so
-    /// mastheads stay in one column however wide the window is.
+    /// One of the accessibility text sizes. A side column (the standings frame, a profile's
+    /// record) holds a word or two a line there, so heroes stay in one column however wide
+    /// the window is.
     var isLargeText = false
     /// The page's own margins (`GeometryProxy.lfPageMargins`): asymmetric beside iPhone Duo's
     /// vertical bar. Nil uses the site's gutter on both sides.
@@ -28,9 +28,9 @@ struct CommunityLayout: Equatable, Sendable {
     /// size: each page is about a phone wide, which every community screen already fits.
     var pages: FoldColumns?
 
-    /// Mastheads split into two columns; podiums stand side by side.
+    /// Heroes split into two columns.
     var isWide: Bool { width >= 760 && !isLargeText }
-    /// Tables show their secondary columns (level, members, xp).
+    /// Tables show their secondary columns (level, members, xp); the podium stands in a row.
     var isRegular: Bool { width >= 540 }
     /// Tables show every column (lessons on the leaderboard).
     var isFull: Bool { width >= 700 }
@@ -39,8 +39,13 @@ struct CommunityLayout: Equatable, Sendable {
     var margins: LF.PageMargins { pageMargins ?? LF.PageMargins(leading: gutter, trailing: gutter) }
     /// The column's width (inside the margins, under the site's 1280pt wrap).
     var columnWidth: CGFloat { max(0, min(width, LF.Metrics.maxContentWidth) - margins.total) }
-    /// Section spacing, a little looser on big windows.
-    var sectionGap: CGFloat { isWide || pages != nil ? 56 : 40 }
+    /// The width type and spacing are chosen by: one page of a spread (each is about a phone
+    /// wide), or the column.
+    var typeColumn: CGFloat { pages.map { min($0.leading, $0.trailing) } ?? columnWidth }
+    /// Spacing for this column (`LF.Metrics`, compact or regular).
+    var metrics: LF.Metrics.Sized { LF.Metrics.sized(regular: typeColumn >= LF.Metrics.regularColumn) }
+    /// Between the page's sections.
+    var sectionGap: CGFloat { metrics.sectionGap }
 
     /// Two pages, one each side of the fold.
     var isSpread: Bool { pages != nil }
@@ -77,21 +82,27 @@ struct CommunityLayout: Equatable, Sendable {
     }
 }
 
-/// The scrolling sheet every community screen sits on: paper ruled with the grid, a
-/// content column capped like the site's `nb-wrap`, pull to refresh on iPhone and iPad.
+/// The scrolling page every community screen sits on: the plain ground, a content column
+/// capped like the site's wrap, pull to refresh on iPhone and iPad. Type and spacing take
+/// their regular sizes when the column (or, on an open iPhone Duo, each page) is 640pt or
+/// wider.
 struct CommunityPage<Content: View>: View {
     var refresh: (@MainActor () async -> Void)?
     /// Which screen this is, so its scroll position comes back when the Mac builds the tab
     /// again (`remembersScroll`). Nil keeps nothing.
     var place: ScreenPlace?
+    /// The page ends on a night band, which runs to the bottom with no ground under it.
+    var endsOnBand: Bool
     @ViewBuilder var content: (CommunityLayout, ScrollViewProxy) -> Content
     @Environment(\.dynamicTypeSize) private var typeSize
 
     init(refresh: (@MainActor () async -> Void)? = nil,
          place: ScreenPlace? = nil,
+         endsOnBand: Bool = false,
          @ViewBuilder content: @escaping (CommunityLayout, ScrollViewProxy) -> Content) {
         self.refresh = refresh
         self.place = place
+        self.endsOnBand = endsOnBand
         self.content = content
     }
 
@@ -99,19 +110,21 @@ struct CommunityPage<Content: View>: View {
         // The width and the fold are read in the same layout pass, so a wide window never
         // flashes the phone layout.
         FoldReader { geometry, fold in
+            let layout = CommunityLayout(geometry, fold: fold, isLargeText: typeSize.isAccessibilitySize)
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        content(CommunityLayout(geometry, fold: fold, isLargeText: typeSize.isAccessibilitySize), proxy)
+                        content(layout, proxy)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.top, 8)
-                    .padding(.bottom, 56)
+                    .padding(.bottom, endsOnBand ? 0 : layout.metrics.pageBottom)
                 }
                 .remembersScroll(place)
                 .refreshable { await refresh?() }
-                .paperBackground()
+                .groundBackground()
             }
+            .pitWidth(layout.typeColumn)
         }
         // Nothing on a community page takes typing, so the keyboard never insets it. On iPad
         // a keyboard inset once outlived its sheet (sign-in) and left a 324pt blank band
@@ -136,61 +149,69 @@ extension View {
             .frame(maxWidth: .infinity)
     }
 
-    /// Washes a row blue and bars it in the margin when it's yours, so it's findable
-    /// without colour too (the site's `isYou` row).
+    /// Your own row in a table (the site's `isYou` row): a `sunk` fill at 55%. The row also
+    /// carries a lit LED and a "You" chip, so it's findable without colour; never a side bar.
     func communityOwnRow(_ isYours: Bool) -> some View {
-        self
-            .padding(.leading, isYours ? 9 : 0)
-            .background(alignment: .leading) {
-                if isYours {
-                    ZStack(alignment: .leading) {
-                        LF.Palette.rowWash
-                        Rectangle().fill(LF.Palette.blue).frame(width: 3)
-                    }
-                }
+        background {
+            if isYours {
+                LF.Palette.sunk.opacity(0.55)
+                    .accessibilityHidden(true)
             }
+        }
+    }
+
+    /// A table row that isn't a link: the row style's height and padding, without the button,
+    /// so it lines up with the linked rows around it.
+    func communityStaticRow() -> some View {
+        self
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: LF.Metrics.rowMinHeight, alignment: .leading)
     }
 }
 
 // MARK: - Running text
 
-/// The large graphite paragraph under a page title (`nb-lede`).
+/// The lead paragraph under a page title (`lead`): 18 or 20pt, muted.
 struct CommunityLede: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .lfProse(17.5, lineHeight: 1.5, color: LF.Palette.graphite)
+            .lfText(.lead)
             .frame(maxWidth: 560, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// The graphite paragraph under a section heading (`nb-sub`).
+/// A muted paragraph inside a card or a section (the site's 15pt body at 1.55).
 struct CommunitySub: View {
     let text: String
     var size: CGFloat
-    init(_ text: String, size: CGFloat = 16) {
+    init(_ text: String, size: CGFloat = 15) {
         self.text = text
         self.size = size
     }
 
     var body: some View {
         Text(text)
-            .lfProse(size, lineHeight: 1.5, color: LF.Palette.graphite)
+            .font(LF.Fonts.body(size, relativeTo: .callout))
+            .lineHeight(.multiple(factor: 1.55))
+            .foregroundStyle(LF.Palette.muted)
             .frame(maxWidth: 620, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A section heading with the graphite line under it and an optional figure or slug
-/// on the right (wraps under on narrow widths).
+/// A section heading with a short line under it and an optional figure on the right
+/// (wraps under on narrow widths). An h1 gets a lead; the rest a `small` line.
 struct CommunitySectionHeader<Trailing: View>: View {
     let title: String
     var sub: String?
     var level: LF.TitleLevel
     @ViewBuilder var trailing: Trailing
+
+    @Environment(\.pitMetrics) private var metrics
 
     init(_ title: String, sub: String? = nil, level: LF.TitleLevel = .h2, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         self.title = title
@@ -206,7 +227,7 @@ struct CommunitySectionHeader<Trailing: View>: View {
                 Spacer(minLength: 0)
                 trailing
             }
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 heading
                 trailing
             }
@@ -214,11 +235,15 @@ struct CommunitySectionHeader<Trailing: View>: View {
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: level == .h1 ? metrics.leadBelowH1 : 10) {
             Text(title)
                 .lfTitle(level)
                 .fixedSize(horizontal: false, vertical: true)
-            if let sub { CommunitySub(sub) }
+            if let sub {
+                Text(sub)
+                    .lfText(level == .h1 ? .lead : .small)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: 640, alignment: .leading)
     }
@@ -226,39 +251,73 @@ struct CommunitySectionHeader<Trailing: View>: View {
 
 // MARK: - Tables
 
-/// When a ruled table gives up its columns and prints each row as a short stack of lines:
-/// at the accessibility sizes everywhere, and from xxxLarge on a phone-width column, where
-/// the fixed figure columns would leave the name a few characters.
+/// When a table gives up its columns and prints each row as a short stack of lines: at the
+/// accessibility sizes everywhere, and from xxxLarge on a phone-width column, where the fixed
+/// figure columns would leave the name a few characters.
 enum CommunityTableStyle {
     static func stacks(_ size: DynamicTypeSize, _ layout: CommunityLayout) -> Bool {
         size.isAccessibilitySize || (size >= .xxxLarge && !layout.isRegular)
     }
+
+    /// The side padding of a boxed table's cells.
+    static let inset: CGFloat = 20
 }
 
-/// The header of a ruled table (`nb-table th`): mono caps-free labels over a 2pt ink rule.
+/// A boxed table (`.card--flush` with `.table--boxed`): a surface card with no padding, its
+/// caption printed over the head row. Rows inside take `CommunityTableStyle.inset` at the
+/// sides and a `Rule()` between them; the box's own edge closes the last one.
+struct CommunityTableBox<Content: View>: View {
+    let caption: String
+    @ViewBuilder var content: Content
+
+    init(caption: String, @ViewBuilder content: () -> Content) {
+        self.caption = caption
+        self.content = content()
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous)
+        VStack(alignment: .leading, spacing: 0) {
+            LabelText(caption)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, CommunityTableStyle.inset)
+                .padding(.top, 16)
+                .padding(.bottom, 12)
+                .accessibilityAddTraits(.isHeader)
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(LF.Palette.surface)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(LF.Palette.line, lineWidth: 1).accessibilityHidden(true) }
+    }
+}
+
+/// The head row of a table: `label` words in sentence case over a 1pt `lineStrong` rule.
 struct CommunityTableHeader<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        HStack(alignment: .lastTextBaseline, spacing: 12) { content }
-            .font(LF.Fonts.mono(12.2, weight: .bold, relativeTo: .caption))
-            .tracking(12.2 * 0.05)
-            // A column heading is one word: it shrinks a little before it would break mid-word.
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .foregroundStyle(LF.Palette.graphite)
-            .padding(.bottom, 8)
-            .overlay(alignment: .bottom) { InkRule() }
-            .accessibilityHidden(true)
+        VStack(spacing: 0) {
+            HStack(alignment: .lastTextBaseline, spacing: 12) { content }
+                .lfText(.label)
+                // A column heading is one word: it shrinks a little before it would break mid-word.
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, CommunityTableStyle.inset)
+                .padding(.bottom, 10)
+            Rule(color: LF.Palette.lineStrong)
+        }
+        .accessibilityHidden(true)
     }
 }
 
-/// A right-aligned figure cell in a table: bold mono ink.
+/// A right-aligned figure cell in a table: 15pt tabular, ink.
 struct CommunityFigureCell: View {
     let text: String
     var width: CGFloat
     var bold: Bool
-    @ScaledMetric(relativeTo: .caption) private var scale: CGFloat = 1
+    @ScaledMetric(relativeTo: .subheadline) private var scale: CGFloat = 1
 
     init(_ text: String, width: CGFloat, bold: Bool = false) {
         self.text = text
@@ -268,8 +327,7 @@ struct CommunityFigureCell: View {
 
     var body: some View {
         Text(text)
-            .font(LF.Fonts.mono(13, weight: bold ? .bold : .regular, relativeTo: .caption))
-            .monospacedDigit()
+            .font(LF.Fonts.body(15, weight: bold ? .medium : .regular, relativeTo: .subheadline).monospacedDigit())
             .foregroundStyle(LF.Palette.ink)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
@@ -277,18 +335,28 @@ struct CommunityFigureCell: View {
     }
 }
 
-/// The caption printed over a table (`nb-table caption`).
-struct CommunityTableCaption: View {
-    let text: String
-    init(_ text: String) { self.text = text }
+/// The name in a table row, with the lit LED and the "You" chip on your own.
+struct CommunityRowName: View {
+    let name: String
+    var isYou: Bool
+    var chip: String = "You"
+
     var body: some View {
-        SlugText(text).padding(.bottom, 10)
+        HStack(spacing: 8) {
+            if isYou { LED(true, size: .small) }
+            Text(name)
+                .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                .foregroundStyle(LF.Palette.ink)
+                .lineLimit(1)
+            if isYou { PitChip(chip, tone: .ink) }
+        }
     }
 }
 
 // MARK: - People
 
-/// A person's avatar with your own one ringed in blue, so you can find yourself in a stack.
+/// A person's avatar, with your own ringed in `goInk` (2pt, 2pt outside) so you can find
+/// yourself in a stack.
 struct CommunityAvatar: View {
     let name: String
     var imageURL: URL?
@@ -299,7 +367,10 @@ struct CommunityAvatar: View {
         InitialsAvatar(name: name, seed: name, imageURL: imageURL, size: size)
             .overlay {
                 if isYou {
-                    Circle().strokeBorder(LF.Palette.blue, lineWidth: LF.Metrics.stroke)
+                    Circle()
+                        .strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                        .padding(-4)
+                        .accessibilityHidden(true)
                 }
             }
     }
@@ -329,173 +400,38 @@ struct CommunityAvatarStack: View {
     var body: some View {
         let shown = Array(people.prefix(limit))
         let overflow = max(0, total - shown.count)
-        HStack(spacing: -size * 0.24) {
+        HStack(spacing: -size * 0.22) {
             ForEach(Array(shown.enumerated()), id: \.offset) { index, person in
                 CommunityAvatar(name: person.name, imageURL: person.imageURL, isYou: person.isYou, size: size)
+                    .overlay { separator }
                     .zIndex(Double(shown.count - index))
             }
             if overflow > 0 {
-                Text("+\(overflow)")
-                    .font(LF.Fonts.mono(size * 0.28, weight: .bold, relativeTo: .caption))
+                Text(verbatim: "+\(overflow)")
+                    .font(LF.Fonts.body(max(12, size * 0.3), weight: .semibold, relativeTo: .caption).monospacedDigit())
                     .foregroundStyle(LF.Palette.ink)
                     .frame(width: size, height: size)
-                    .background(Circle().fill(LF.Palette.card))
-                    .overlay(Circle().strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke))
+                    .background(Circle().fill(LF.Palette.sunk))
+                    .overlay(Circle().strokeBorder(LF.Palette.line, lineWidth: 1))
+                    .overlay { separator }
             }
         }
-        // The "+3" chip sits in the same fixed circle as the initials.
+        // The "+3" sits in the same fixed circle as the initials.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, 4)
         .accessibilityHidden(true)
     }
-}
 
-// MARK: - Figures
-
-/// A row of figures ruled across the page (the team tally): two columns on a phone,
-/// all of them across on wider windows, dashed rules between.
-struct CommunityTally: View {
-    struct Item: Hashable {
-        let figure: String
-        let label: String
-    }
-
-    let items: [Item]
-    var layout: CommunityLayout
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// At the accessibility sizes a phone gets one figure per row (two on wider windows),
-    /// so a caption like "subteams claimed" never breaks mid-word.
-    private var columns: Int {
-        if typeSize.isAccessibilitySize { return layout.isRegular ? 2 : 1 }
-        return layout.isRegular ? items.count : 2
-    }
-
-    var body: some View {
-        let columns = columns
-        Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 22) {
-            ForEach(Array(stride(from: 0, to: items.count, by: columns)), id: \.self) { start in
-                GridRow {
-                    ForEach(start..<min(start + columns, items.count), id: \.self) { index in
-                        cell(items[index], leadingRule: index % columns != 0)
-                    }
-                }
-            }
-        }
-        .padding(.top, 18)
-        .overlay(alignment: .top) { InkRule() }
-    }
-
-    private func cell(_ item: Item, leadingRule: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(item.figure)
-                .font(LF.Fonts.mono(layout.isWide ? 34 : 28, weight: .bold, relativeTo: .title))
-                .monospacedDigit()
-                .foregroundStyle(LF.Palette.blue)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            SlugText(item.label)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, leadingRule ? (layout.isWide ? 24 : 16) : 0)
-        .padding(.trailing, 8)
-        .overlay(alignment: .leading) {
-            if leadingRule {
-                CommunityDashedVRule().frame(width: 1)
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// A 1pt dashed vertical hairline.
-struct CommunityDashedVRule: View {
-    var body: some View {
-        GeometryReader { proxy in
-            Path { p in
-                p.move(to: CGPoint(x: 0.5, y: 0))
-                p.addLine(to: CGPoint(x: 0.5, y: proxy.size.height))
-            }
-            .stroke(LF.Palette.rule, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// The big figures on the blue band (`nb-stamp`): an oversized mono figure over a caption
-/// under a thin rule. They land once, together, like a total being stamped.
-struct CommunitySlabFigure: View {
-    let figure: String
-    let caption: String
-    var size: CGFloat
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var landed = false
-
-    init(_ figure: String, caption: String, size: CGFloat = 44) {
-        self.figure = figure
-        self.caption = caption
-        self.size = size
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(figure)
-                .font(LF.Fonts.mono(size, weight: .bold, relativeTo: .largeTitle))
-                .tracking(size * -0.04)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-                .scaleEffect(landed || reduceMotion ? 1 : SiteTokens.Movement.inkScale, anchor: .bottomLeading)
-                .offset(y: landed || reduceMotion ? 0 : SiteTokens.Movement.inkDrop)
-            Text(caption)
-                .font(LF.Fonts.mono(12.8, relativeTo: .caption))
-                .opacity(0.85)
-                .padding(.top, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) {
-                    Rectangle().fill(LF.Palette.onBlue.opacity(0.4)).frame(height: 1)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(LF.Palette.onBlue)
-        .accessibilityElement(children: .combine)
-        .onAppear {
-            guard !landed else { return }
-            if reduceMotion { landed = true } else { withAnimation(LF.Motion.stamp) { landed = true } }
-        }
+    /// A 2pt surface ring around each circle, so the overlaps read as separate people.
+    private var separator: some View {
+        Circle().strokeBorder(LF.Palette.surface, lineWidth: 2).padding(-2)
     }
 }
 
 // MARK: - States
 
-/// A note in the margin for "nothing here yet" (`nb-note` with a slug).
-struct CommunityEmptyNote<Footer: View>: View {
-    let slug: String
-    let text: String
-    @ViewBuilder var footer: Footer
-
-    init(_ slug: String, _ text: String, @ViewBuilder footer: () -> Footer = { EmptyView() }) {
-        self.slug = slug
-        self.text = text
-        self.footer = footer()
-    }
-
-    var body: some View {
-        NoteCallout {
-            SlugText(slug)
-            Text(text)
-                .lfProse(16, lineHeight: 1.45)
-                .fixedSize(horizontal: false, vertical: true)
-            footer.padding(.top, 6)
-        }
-        .frame(maxWidth: 740, alignment: .leading)
-    }
-}
-
 /// What to say when a fetch fails: the site's sentence, plus a way to try again. With a
-/// saved copy on screen it's one quiet line; with nothing to show it's a note.
+/// saved copy on screen it's one quiet line; with nothing to show it's a notice.
 struct CommunityLoadNote<Value: Sendable>: View {
     let state: CommunityLoad<Value>
     var retry: () -> Void
@@ -503,31 +439,45 @@ struct CommunityLoadNote<Value: Sendable>: View {
     var body: some View {
         if let error = state.error {
             if state.hasValue {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Image(systemName: "wifi.slash")
-                        .font(.footnote)
-                        .foregroundStyle(LF.Palette.graphite)
-                        .accessibilityHidden(true)
-                    Text(staleLine(error))
-                        .font(LF.Fonts.mono(12, relativeTo: .caption))
-                        .foregroundStyle(LF.Palette.graphite)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Button("Try again", action: retry)
-                        .buttonStyle(.inkGhostSmall)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 12) {
+                        staleText(error)
+                        Spacer(minLength: 0)
+                        retryButton
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        staleText(error)
+                        retryButton
+                    }
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
             } else {
-                NoteCallout {
-                    SlugText("couldn't load")
-                    Text(error.message)
-                        .lfProse(16, lineHeight: 1.45)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Button("Try again", action: retry)
-                        .buttonStyle(.inkGhostSmall)
-                        .padding(.top, 6)
-                }
-                .frame(maxWidth: 740, alignment: .leading)
+                notice(error)
+                    .frame(maxWidth: 740, alignment: .leading)
+            }
+        }
+    }
+
+    private func staleText(_ error: APIError) -> some View {
+        Text(staleLine(error))
+            .lfText(.small)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var retryButton: some View {
+        Button("Try again", action: retry)
+            .buttonStyle(.lineSmall)
+    }
+
+    @ViewBuilder
+    private func notice(_ error: APIError) -> some View {
+        if error == .network {
+            PitNotice(kind: .offline, title: "You're offline", message: error.message) {
+                Button("Try again", action: retry)
+            }
+        } else {
+            PitNotice(kind: .error, title: "Couldn't load this", message: error.message) {
+                Button("Try again", action: retry)
             }
         }
     }
@@ -541,36 +491,43 @@ struct CommunityLoadNote<Value: Sendable>: View {
     }
 }
 
-/// A taped card that asks a guest to sign in, for screens that only make sense with an account.
+/// A card that asks a guest to sign in, for screens that only make sense with an account.
+/// Both actions open the You tab, where signing in and signing up live.
 struct CommunitySignInCard: View {
-    let slug: String
     let title: String
     let message: String
-    var buttonTitle = "Sign in or make an account"
 
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        NotebookCard(tilt: .preset(1), tape: true, padding: 24) {
-            SlugText(slug)
+        PitCard {
             Text(title)
-                .lfTitle(.h2)
+                .lfText(.h3)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            CommunityLede(message)
-                .padding(.top, 14)
-            Button(buttonTitle) { app.selectedTab = .profile }
-                .buttonStyle(.ink)
-                .padding(.top, 22)
+            CommunitySub(message, size: 16)
+                .padding(.top, 10)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { buttons }
+                VStack(alignment: .leading, spacing: 12) { buttons }
+            }
+            .padding(.top, 22)
         }
         .frame(maxWidth: 700, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        Button("Sign in") { app.selectedTab = .profile }
+            .buttonStyle(.go)
+        Button("Create a free account") { app.selectedTab = .profile }
+            .buttonStyle(.line)
     }
 }
 
 // MARK: - Invite controls
 
-/// The invite link written out in mono, with a copy button. Shown in full so it can be read
-/// off a screen and typed onto a whiteboard.
+/// The invite link written out in full in a sunk well, with a Copy button beside it. Shown
+/// whole so it can be read off a screen and typed onto a whiteboard.
 struct CommunityCopyLink: View {
     let url: URL
     var label: String = "Invite link"
@@ -581,17 +538,21 @@ struct CommunityCopyLink: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            FieldLabel(label.lowercased())
+            FieldLabel(label)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     linkText
                     copyButton
                 }
-                VStack(alignment: .leading, spacing: 10) {
+                .padding(6)
+                .padding(.leading, 10)
+                VStack(alignment: .leading, spacing: 8) {
                     linkText
                     copyButton
                 }
+                .padding(10)
             }
+            .background(LF.Palette.sunk, in: RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous))
         }
         .sensoryFeedback(.success, trigger: copied) { _, new in new }
         // "Copied" is about this link; a reused view showing another one starts fresh.
@@ -603,7 +564,7 @@ struct CommunityCopyLink: View {
 
     private var linkText: some View {
         Text(CommunityInviteLink.display(url))
-            .font(LF.Fonts.mono(13, relativeTo: .footnote))
+            .font(LF.Fonts.code())
             .foregroundStyle(LF.Palette.ink)
             .textSelection(.enabled)
             // Two lines, cut in the middle, at the standard sizes; the whole link at the
@@ -611,15 +572,7 @@ struct CommunityCopyLink: View {
             .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             .truncationMode(.middle)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.vertical, 10)
-            .padding(.horizontal, 13.6)
             .frame(maxWidth: .infinity, minHeight: LF.Metrics.tap, alignment: .leading)
-            .background {
-                ZStack {
-                    HandShape(.s).fill(LF.Palette.paper)
-                    HandShape(.s).strokeBorder(LF.Palette.rule, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                }
-            }
             .accessibilityLabel("\(label): \(CommunityInviteLink.display(url))")
     }
 
@@ -627,10 +580,10 @@ struct CommunityCopyLink: View {
         Button {
             copy()
         } label: {
-            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
-                .frame(minWidth: 84)
+            Text(copied ? "Copied" : "Copy")
+                .frame(minWidth: 56)
         }
-        .buttonStyle(.inkGhostSmall)
+        .buttonStyle(.lineSmall)
         .accessibilityLabel(copied ? "Copied" : "Copy \(label.lowercased())")
     }
 
@@ -651,8 +604,8 @@ struct CommunityCopyLink: View {
     }
 }
 
-/// A QR code for the invite link, black on a white plate (what a scanner needs), taped to
-/// the card. The notebook treatment is the tape and the frame, never the code.
+/// A QR code for the invite link, black on a pure white plate in every appearance (the plate
+/// is the scanner's quiet zone, not decoration): 1pt line, radius 14, padding 12.
 struct CommunityQRCode: View {
     let url: URL
     var size: CGFloat = 168
@@ -660,7 +613,7 @@ struct CommunityQRCode: View {
     @State private var image: CGImage?
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             ZStack {
                 Color.white
                 if let image {
@@ -668,20 +621,20 @@ struct CommunityQRCode: View {
                         .interpolation(.none)
                         .resizable()
                         .scaledToFit()
-                        .padding(10)
                 }
             }
             .frame(width: size, height: size)
-            .clipShape(HandShape(.s))
-            .overlay { HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke) }
-            .background {
-                HandShape(.s).fill(LF.Shadow.card.color).offset(x: LF.Shadow.card.x, y: LF.Shadow.card.y)
+            .padding(12)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous)
+                    .strokeBorder(LF.Palette.line, lineWidth: 1)
             }
-            .overlay(alignment: .top) {
-                TapeStrip(angle: 3.4, width: 64, height: 18).offset(x: -24, y: -10)
-            }
-            .communityTilt(1.1)
-            SlugText("scan to join")
+            Text("The same link as a code. Put it on the projector at a meeting.")
+                .lfText(.small)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: size + 24)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("QR code for \(CommunityInviteLink.display(url))")
@@ -712,32 +665,10 @@ extension View {
     }
 
     /// On the Mac (no pull to refresh there): a refresh toolbar button, and View > Refresh
-    /// (⌘R, which belongs to the menu) reloads this screen too while it's on screen.
+    /// (Command-R, which belongs to the menu) reloads this screen too while it's on screen.
     /// Nothing extra on iPhone and iPad, where the page pulls to refresh.
     func communityRefreshButton(isLoading: Bool, action: @escaping () -> Void) -> some View {
         modifier(CommunityRefreshControl(isLoading: isLoading, action: action))
-    }
-
-    /// The one inverted surface on a page (the site's blue band): `blueButton` from edge to
-    /// edge of the page, ruled in ink top and bottom. Kept to the page's own column, like the
-    /// Learn wall's band (`learnBand`): a colour background reaches into the safe area, which
-    /// on iPad and Mac put the band under the glass sidebar as a blurred glow with a hard top
-    /// and bottom. Clipped, it runs edge to edge of the page and stops at the sidebar.
-    func communityBand() -> some View {
-        self
-            .background {
-                VStack(spacing: 0) {
-                    InkRule()
-                    LF.Palette.blueButton
-                    InkRule()
-                }
-            }
-            .clipped()
-    }
-
-    /// A resting tilt on a small piece of paper, flat under Reduce Motion (like `NotebookCard`).
-    func communityTilt(_ degrees: Double) -> some View {
-        modifier(CommunityTilt(degrees: degrees))
     }
 }
 
@@ -770,15 +701,6 @@ private struct CommunityRefreshControl: ViewModifier {
         #else
         content
         #endif
-    }
-}
-
-private struct CommunityTilt: ViewModifier {
-    let degrees: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content.rotationEffect(.degrees(reduceMotion ? 0 : degrees))
     }
 }
 

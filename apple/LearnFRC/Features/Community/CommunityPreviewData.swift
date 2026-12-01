@@ -175,7 +175,7 @@ struct CommunityPreviewHost<Content: View>: View {
         }
         .appEnvironment(model)
         .environment(\.communityClient, client)
-        .tint(LF.Palette.blue)
+        .tint(LF.Palette.tint)
     }
 }
 
@@ -192,9 +192,9 @@ struct CommunityPreviewDestination: View {
         case .certificate(let id): CertificateView(departmentID: id)
         default:
             Text("Another feature's screen")
-                .font(LF.Fonts.mono(13))
+                .lfText(.small)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .paperBackground()
+                .groundBackground()
         }
     }
 }

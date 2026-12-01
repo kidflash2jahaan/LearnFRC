@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The pit sheet (the site's `/teams`): everyone who signed up with my team number, which
+/// Your team (the site's `/teams`): everyone who signed up with my team number, which
 /// subteams nobody has picked up, each person's progress department by department, and the
-/// invite. Teams are implicit: same team number, same sheet. Usernames only.
+/// invite. Teams are implicit: same team number, same page. Usernames only.
 struct TeamView: View {
     @Environment(\.communityClient) private var client
     @Environment(AccountStore.self) private var account
@@ -11,7 +11,7 @@ struct TeamView: View {
     @Environment(SafetyStore.self) private var injectedSafety: SafetyStore?
 
     @State private var state = CommunityLoad<TeamPayload>()
-    /// Whose team `state` holds, so a different account never sees the last one's sheet.
+    /// Whose team `state` holds, so a different account never sees the last one's page.
     @State private var stateUserID: UUID?
 
     private struct LoadKey: Hashable {
@@ -22,7 +22,7 @@ struct TeamView: View {
     private var loadKey: LoadKey { LoadKey(userID: account.userID, teamNumber: account.profile?.teamNumber) }
     private var team: Team? { display.value?.team }
 
-    /// The sheet as it stands for this account, falling back to what this session already
+    /// The team as it stands for this account, falling back to what this session already
     /// fetched, so reopening the page draws the team on the first frame.
     private var display: CommunityLoad<TeamPayload> {
         var shown = stateUserID == account.userID ? state : CommunityLoad()
@@ -58,9 +58,9 @@ struct TeamView: View {
                        title: "My team on LearnFRC", when: account.isSignedIn)
         .task(id: loadKey) { await load() }
         // A completion, un-completion or a sign-in's guest lessons changed the totals the
-        // sheet prints on the server: fetch it again rather than wait out the 30 seconds.
+        // page prints on the server: fetch it again rather than wait out the 30 seconds.
         .onChange(of: progress.progressRevision) { Task { await load(force: true) } }
-        // The server leaves blocked teammates off the sheet, so a block or an unblock made
+        // The server leaves blocked teammates off the page, so a block or an unblock made
         // anywhere in the app fetches it again.
         .onChange(of: (injectedSafety ?? .shared).revision) { Task { await load(force: true) } }
     }
@@ -73,9 +73,8 @@ struct TeamView: View {
             loadingSheet(layout)
         case .guest:
             CommunitySignInCard(
-                slug: "team / sign in",
-                title: "Your team's sheet lives in your account.",
-                message: "Sign in and add your team number. Everyone who signs up with the same number lands on one sheet: who's on what, how far each of them has got, and which subteams nobody has picked up yet."
+                title: "Your team's page lives in your account.",
+                message: "Sign in and add your team number. Everyone who signs up with the same number lands on one page: who's on what, how far each of them has got, and which subteams nobody has picked up yet."
             )
             .foldLeadingPage(layout.pages)
             .communityColumn(layout)
@@ -120,11 +119,10 @@ struct TeamView: View {
 
     private func loadingSheet(_ layout: CommunityLayout) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            SkeletonBlock(height: 12, width: 120)
-            SkeletonBlock(height: 40, width: 280)
             SkeletonBlock(height: 40, width: 220)
             SkeletonBlock(height: 18)
             SkeletonBlock(height: 18, width: 240)
+            SkeletonBlock(height: 52, width: 180).padding(.top, 12)
             SkeletonBlock(height: 160).padding(.top, 20)
         }
         .foldLeadingPage(layout.pages)
@@ -165,7 +163,7 @@ struct TeamView: View {
     }
 }
 
-// MARK: - The figures the sheet prints
+// MARK: - The figures the page prints
 
 /// One subteam (department) line: who from the team is on it and how far the team has got.
 struct TeamSubteamLine: Identifiable, Hashable {
@@ -198,7 +196,7 @@ struct TeamSubteamLine: Identifiable, Hashable {
     }
 }
 
-/// Everything the sheet shows, computed once from the route's team (the same sums as the
+/// Everything the page shows, computed once from the route's team (the same sums as the
 /// site's `loadTeamSheet`).
 struct CommunityTeamSheet: Hashable {
     let team: Team
@@ -258,7 +256,7 @@ struct CommunityTeamSheet: Hashable {
     }
 }
 
-// MARK: - The sheet
+// MARK: - The page
 
 struct TeamSheetContent: View {
     let sheet: CommunityTeamSheet
@@ -274,7 +272,7 @@ struct TeamSheetContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            masthead
+            hero
                 .communityColumn(layout)
                 .padding(.top, layout.isWide || layout.isSpread ? 36 : 18)
 
@@ -340,29 +338,35 @@ struct TeamSheetContent: View {
         }
     }
 
-    /// The four figures; on an open iPhone Duo, two on each page.
+    /// The four figures in a frame; on an open iPhone Duo, two in a frame on each page.
     @ViewBuilder
     private var tallyRow: some View {
         if let pages = layout.pages {
             FoldPages(pages) {
-                CommunityTally(items: Array(tally.prefix(2)), layout: layout.leadingPage)
+                PitFrame(title: "Team \(number) so far") {
+                    FigureStrip(figures: Array(tally.prefix(2)))
+                }
             } trailing: {
-                CommunityTally(items: Array(tally.dropFirst(2)), layout: layout.trailingPage)
+                PitFrame(title: "Lessons so far") {
+                    FigureStrip(figures: Array(tally.dropFirst(2)))
+                }
             }
         } else {
-            CommunityTally(items: tally, layout: layout)
+            PitFrame(title: "Team \(number) so far") {
+                FigureStrip(figures: tally)
+            }
         }
     }
 
-    /// Each person's progress shows once there's anyone on the roster.
+    /// Each person's progress shows once there's anyone on the list.
     private var hasProgress: Bool { !sheet.team.members.isEmpty }
-    /// The invite at the foot of the sheet (a solo sheet has it at the top instead).
+    /// The invite at the foot of the page (a team of one has it at the top instead).
     private var hasClosingInvite: Bool { !sheet.isSolo || username == nil }
 
     /// Each person's progress, department by department.
     private func progressSection(_ layout: CommunityLayout) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
-            CommunitySectionHeader("Each person's progress", sub: "How far everyone is in every department. Each little bar is one department; open a name to see where they are and what's next.")
+        VStack(alignment: .leading, spacing: 24) {
+            CommunitySectionHeader("Each person's progress", sub: "Each little bar is one department. Open a name to see where they are and what's next.")
             MemberProgressList(members: sheet.team.members, layout: layout)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -377,70 +381,74 @@ struct TeamSheetContent: View {
         }
     }
 
-    // MARK: Masthead
+    // MARK: Hero
 
     @ViewBuilder
-    private var masthead: some View {
+    private var hero: some View {
         if let pages = layout.pages {
-            // An open iPhone Duo: the masthead on the left page, the pit card on the right.
+            // An open iPhone Duo: the words on the left page, the crew card on the right.
             FoldPages(pages) {
-                mastheadText
+                heroText
             } trailing: {
                 TeamCrewPanel(sheet: sheet).padding(.top, 12)
             }
         } else if layout.isWide {
             HStack(alignment: .top, spacing: 48) {
-                mastheadText.frame(maxWidth: .infinity, alignment: .leading)
+                heroText.frame(maxWidth: .infinity, alignment: .leading)
                 TeamCrewPanel(sheet: sheet).frame(width: min(400, layout.width * 0.38)).padding(.top, 12)
             }
         } else {
             VStack(alignment: .leading, spacing: 40) {
-                mastheadText
+                heroText
                 TeamCrewPanel(sheet: sheet)
             }
         }
     }
 
-    private var mastheadText: some View {
+    private var heroText: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("the pit sheet")
-            Text(verbatim: "Team \(number), and who is on what.")
-                .lfTitle(.h1)
-                .frame(maxWidth: 540, alignment: .leading)
+            Text(verbatim: "Team \(number)")
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
             CommunityLede(sheet.isSolo
-                ? "You're the only one from \(number) here so far. Every subteam is ruled out below: what you've covered, and what's still wide open."
-                : "Everyone who signed up with team \(number) is on this sheet, with all \(sheet.subteams.count) subteams ruled out so you can see who's covering what and what nobody has picked up.")
-                .padding(.top, 18)
+                ? "You're the only one from \(number) here so far. All \(sheet.subteams.count) subteams are below: what you've covered, and what's still open."
+                : "Everyone who signed up with team \(number) is on this page, with all \(sheet.subteams.count) subteams below, so you can see who's on what and what nobody has picked up.")
+                .padding(.top, layout.metrics.leadBelowH1)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { mastheadButtons }
-                VStack(alignment: .leading, spacing: 12) { mastheadButtons }
+                HStack(spacing: 12) { heroButtons }
+                VStack(alignment: .leading, spacing: 12) { heroButtons }
             }
-            .padding(.top, 24)
+            .padding(.top, layout.metrics.actionsBelowLead)
         }
     }
 
     @ViewBuilder
-    private var mastheadButtons: some View {
-        Button("Open the guides") { app.selectedTab = .learn }
-            .buttonStyle(.ink)
-        Button(sheet.gaps.isEmpty ? "See who is on what" : "See what is open") {
+    private var heroButtons: some View {
+        Button {
+            app.selectedTab = .learn
+        } label: {
+            HStack(spacing: 10) {
+                Text("Open the guides")
+                PitArrow(.forward, size: 18)
+            }
+        }
+        .buttonStyle(.go)
+        Button(sheet.gaps.isEmpty ? "See who's on what" : "See what's open") {
             if reduceMotion {
                 proxy.scrollTo("subteams", anchor: .top)
             } else {
-                withAnimation(LF.Motion.settle) { proxy.scrollTo("subteams", anchor: .top) }
+                withAnimation(LF.Motion.accordion) { proxy.scrollTo("subteams", anchor: .top) }
             }
         }
-        .buttonStyle(.inkGhost)
+        .buttonStyle(.line)
     }
 
-    private var tally: [CommunityTally.Item] {
+    private var tally: [FigureStrip.Item] {
         [
-            .init(figure: sheet.memberCount.formatted(), label: sheet.memberCount == 1 ? "member" : "members"),
-            .init(figure: "\(sheet.claimed)/\(sheet.subteams.count)", label: "subteams claimed"),
-            .init(figure: sheet.totalCompleted.formatted(), label: "lessons finished, counting everyone"),
-            .init(figure: "\(sheet.avgPct)%", label: "average through the catalogue"),
+            FigureStrip.Item(value: sheet.memberCount.formatted(), label: sheet.memberCount == 1 ? "Member" : "Members"),
+            FigureStrip.Item(value: "\(sheet.claimed) of \(sheet.subteams.count)", label: "Subteams claimed"),
+            FigureStrip.Item(value: sheet.totalCompleted.formatted(), label: "Lessons finished, counting everyone"),
+            FigureStrip.Item(value: "\(sheet.avgPct)%", label: "Average across every lesson"),
         ]
     }
 
@@ -450,33 +458,36 @@ struct TeamSheetContent: View {
         VStack(alignment: .leading, spacing: 0) {
             CommunitySectionHeader(
                 "Subteam coverage",
-                sub: "\(sheet.claimed) of \(sheet.subteams.count) subteams have somebody from \(number) on them" + (sheet.gaps.isEmpty ? ", which is the whole robot covered." : ". The dashed lines are the ones nobody has picked up.")
+                sub: "\(sheet.claimed) of \(sheet.subteams.count) subteams have somebody from \(number) on them" + (sheet.gaps.isEmpty ? ", which is the whole robot covered." : ". The ones with the light off are open.")
             ) {
-                SlugText("covers \(sheet.lessonsCovered.formatted()) of \(sheet.totalLessons.formatted()) lessons")
+                LabelText("Covers \(sheet.lessonsCovered.formatted()) of \(sheet.totalLessons.formatted()) lessons")
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            TeamSubteamTicks(lines: sheet.subteams)
-                .padding(.top, 22)
             TeamGapCard(sheet: sheet, username: username, layout: layout)
-                .padding(.top, 30)
+                .padding(.top, 28)
             TeamSubteamBoard(lines: sheet.subteams, layout: layout)
-                .padding(.top, 34)
+                .padding(.top, 32)
         }
     }
 
     // MARK: Roster
 
     private func roster(_ layout: CommunityLayout) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 24) {
             CommunitySectionHeader(
-                sheet.isSolo ? "Where you are at" : "Who is furthest along",
+                sheet.isSolo ? "Where you're at" : "Who is furthest along",
                 sub: sheet.isSolo
-                    ? "One row, for now. Anyone who signs up with \(number) lands on this sheet automatically, ranked by lessons finished."
-                    : "Your own row is washed blue and barred in the margin, so you can find yourself on it at a glance."
+                    ? "One row, for now. Anyone who signs up with \(number) lands here on their own, ranked by lessons finished."
+                    : "Ranked by lessons finished. Your own row has the green light."
             ) {
-                SlugText(CommunityFormat.count(sheet.memberCount, "member"))
+                LabelText(CommunityFormat.count(sheet.memberCount, "member"))
             }
             if sheet.team.members.isEmpty {
-                CommunityEmptyNote("roster / empty", "You're the first one here. Tell your teammates to sign up with team \(number) and they appear on this sheet on their own.")
+                PitEmptyState(
+                    title: "You're the first one here",
+                    message: "Tell your teammates to sign up with team \(number) and they appear on this page on their own."
+                )
+                .frame(maxWidth: 740, alignment: .leading)
             } else {
                 TeamRosterTable(members: sheet.team.members, totalLessons: sheet.totalLessons, layout: layout)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -485,87 +496,54 @@ struct TeamSheetContent: View {
     }
 }
 
-// MARK: - The pit card
+// MARK: - The crew card
 
-/// The index card taped above a pit bench: the crew's initials and how far through they are.
+/// The card beside the hero: who else from the team is here, and how far through they are
+/// between them. The avatars are a picture of a group; the same people are listed by name in
+/// the table further down.
 struct TeamCrewPanel: View {
     let sheet: CommunityTeamSheet
 
+    private var memberTotal: Int { max(sheet.team.memberCount, sheet.team.members.count) }
+
     var body: some View {
-        NotebookCard(tilt: .preset(0), tape: true, padding: 22) {
-            SlugText("the pit / team \(sheet.team.number)")
+        PitCard {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text(verbatim: "Team \(sheet.team.number)")
+                    .lfText(.label, color: LF.Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                LabelText(CommunityFormat.count(memberTotal, "member"))
+            }
             if sheet.team.members.isEmpty {
-                SlugText("nobody signed in yet").padding(.top, 12)
+                Text("Nobody has signed in yet.")
+                    .lfText(.small)
+                    .padding(.top, 16)
             } else {
                 CommunityAvatarStack(
                     sheet.team.members.map { .init(name: $0.username, imageURL: $0.avatarURL, isYou: $0.isYou) },
-                    total: max(sheet.team.memberCount, sheet.team.members.count)
+                    total: memberTotal,
+                    size: 48
                 )
-                .padding(.top, 14)
-                SlugText("\(CommunityFormat.count(max(sheet.team.memberCount, sheet.team.members.count), "member")), one pit")
-                    .padding(.top, 10)
+                .padding(.top, 18)
             }
-            DashedRule().padding(.top, 18)
-            SlugText("how far the crew has got").padding(.top, 16)
-            CountText("\(sheet.avgPct)%", unit: "done", size: 38)
-                .padding(.top, 6)
-            CommunityBar(value: Double(sheet.avgPct) / 100, height: 12.8)
-                .padding(.top, 10)
-            SlugText("\(sheet.totalCompleted.formatted()) of \(sheet.totalNeeded.formatted()) lessons finished between you")
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            TapeStrip(angle: 2.4).offset(x: -36, y: 12)
+            Rule().padding(.top, 24)
+            LabelText("How far the crew has got")
+                .padding(.top, 20)
+            CountText("\(sheet.avgPct)%", unit: "done", size: 36)
+                .padding(.top, 8)
+            MeterView(
+                value: Double(sheet.avgPct) / 100,
+                label: "Finished between you",
+                valueText: "\(sheet.totalCompleted.formatted()) of \(sheet.totalNeeded.formatted()) lessons"
+            )
+            .padding(.top, 16)
         }
         .accessibilityElement(children: .combine)
     }
 }
 
 // MARK: - Coverage pieces
-
-/// The whole team's shape in one line: a box per subteam, inked when somebody is on it,
-/// dashed when nobody is. Decorative; the figures beside it say the same thing.
-struct TeamSubteamTicks: View {
-    let lines: [TeamSubteamLine]
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(lines) { line in
-                Group {
-                    if line.isGap {
-                        HandShape(.s).strokeBorder(LF.Palette.ink, style: StrokeStyle(lineWidth: LF.Metrics.stroke, dash: [4, 3]))
-                    } else {
-                        HandShape(.s).fill(LF.Palette.blue)
-                            .overlay { HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke) }
-                    }
-                }
-                .frame(height: 14)
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// A chip for something missing: dashed edge, graphite type.
-struct CommunityDashedTag: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-
-    var body: some View {
-        Text(text)
-            .font(LF.Fonts.mono(12, relativeTo: .caption))
-            .tracking(0.36)
-            .foregroundStyle(LF.Palette.graphite)
-            .lineLimit(1)
-            .padding(.vertical, 4.5)
-            .padding(.horizontal, 9.6)
-            .background {
-                HandShape(.s).strokeBorder(LF.Palette.ink, style: StrokeStyle(lineWidth: LF.Metrics.stroke, dash: [4, 3]))
-            }
-    }
-}
 
 /// "Nobody's on Electrical": the ask, made specific, in four states, because the same
 /// sentence is wrong in three of them.
@@ -588,14 +566,6 @@ struct TeamGapCard: View {
     private var gapLabels: [String] { sheet.gaps.map(\.label) }
     private var list: String { CommunityFormat.list(gapLabels) }
     private var link: URL { CommunityInviteLink.signup(ref: username, via: nil) }
-
-    private var marker: String {
-        switch mood {
-        case .covered: "coverage / complete"
-        case .fresh: "coverage / nothing started"
-        case .solo, .gaps: "coverage / \(gapLabels.count) open"
-        }
-    }
 
     private var heading: String {
         switch mood {
@@ -629,7 +599,7 @@ struct TeamGapCard: View {
     }
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: 22) {
+        PitWell(led: mood == .covered ? .on : .off) {
             if layout.isWide {
                 HStack(alignment: .center, spacing: 32) {
                     text.frame(maxWidth: .infinity, alignment: .leading)
@@ -637,7 +607,7 @@ struct TeamGapCard: View {
                 }
             } else {
                 text
-                actions.padding(.top, 18)
+                actions.padding(.top, 12)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -645,18 +615,21 @@ struct TeamGapCard: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(marker)
             Text(heading)
-                .lfTitle(.h3)
+                .lfText(.h4)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            CommunitySub(message, size: 15.5)
+            Text(message)
+                .font(LF.Fonts.body(15, relativeTo: .callout))
+                .lineHeight(.multiple(factor: 1.55))
+                .foregroundStyle(LF.Palette.muted)
+                .frame(maxWidth: 620, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
             if !gapLabels.isEmpty {
-                CommunityFlowLayout(spacing: 6, lineSpacing: 6) {
-                    ForEach(gapLabels, id: \.self) { CommunityDashedTag($0) }
+                CommunityFlowLayout(spacing: 8, lineSpacing: 8) {
+                    ForEach(gapLabels, id: \.self) { PitChip($0, tone: .line, led: false) }
                 }
-                .padding(.top, 14)
+                .padding(.top, 16)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Open subteams: \(gapLabels.joined(separator: ", "))")
             }
@@ -667,18 +640,18 @@ struct TeamGapCard: View {
         HStack(spacing: 10) {
             if mood == .fresh {
                 Button("Pick a subteam") { app.selectedTab = .learn }
-                    .buttonStyle(.inkGhostSmall)
+                    .buttonStyle(.lineSmall)
             }
             ShareLink(item: link, subject: Text(verbatim: "LearnFRC, for team \(number)"), message: Text(shareText)) {
                 Label(mood == .solo || mood == .gaps ? "Ask them" : "Invite the crew", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(.ink)
+            .buttonStyle(.inkSmall)
         }
     }
 }
 
-/// Every subteam as a ruled line: who signed it and how far the team has got. The empty
-/// lines fall out of the page in one pass, which is the whole job.
+/// Every subteam as a row: its light on when somebody from the team is on it, who is, and how
+/// far the team has got. The open rows fall out of the page in one pass, which is the job.
 struct TeamSubteamBoard: View {
     let lines: [TeamSubteamLine]
     let layout: CommunityLayout
@@ -688,16 +661,17 @@ struct TeamSubteamBoard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
+            Rule()
             ForEach(lines) { line in
                 if let department = catalog.department(slug: line.slug) {
-                    NavigationLink(value: AppRoute.department(department.id)) { row(line) }
-                        .buttonStyle(.inkRow)
+                    NavigationLink(value: AppRoute.department(department.id)) { row(line, linked: true) }
+                        .buttonStyle(.row)
                         .accessibilityHint("Opens the department")
                 } else {
-                    row(line)
+                    row(line, linked: false)
+                        .communityStaticRow()
                 }
-                DashedRule()
+                Rule()
             }
         }
         .accessibilityElement(children: .contain)
@@ -705,32 +679,42 @@ struct TeamSubteamBoard: View {
     }
 
     @ViewBuilder
-    private func row(_ line: TeamSubteamLine) -> some View {
+    private func row(_ line: TeamSubteamLine, linked: Bool) -> some View {
         Group {
             if layout.isRegular && !dynamicTypeSize.isAccessibilitySize {
                 HStack(alignment: .center, spacing: 20) {
+                    LED(!line.isGap)
                     title(line).frame(maxWidth: .infinity, alignment: .leading)
                     crew(line).frame(width: 150, alignment: .leading)
                     meter(line).frame(width: 160)
+                    if linked { arrow }
                 }
             } else if dynamicTypeSize.isAccessibilitySize {
                 // The name gets the whole line, so "Mechanical" never breaks mid-word.
                 VStack(alignment: .leading, spacing: 10) {
-                    title(line)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        LED(!line.isGap)
+                        title(line)
+                    }
                     crew(line)
                     meter(line)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .center, spacing: 12) {
+                    HStack(alignment: .center, spacing: 14) {
+                        LED(!line.isGap)
                         title(line).frame(maxWidth: .infinity, alignment: .leading)
-                        crew(line)
+                        if linked { arrow }
                     }
-                    meter(line)
+                    HStack(alignment: .center, spacing: 14) {
+                        crew(line)
+                        meter(line)
+                    }
+                    .padding(.leading, 26)
                 }
             }
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(line.isGap
             ? "\(line.label), nobody on your team has started it, 0 of \(line.lessonCount) lessons"
@@ -738,23 +722,21 @@ struct TeamSubteamBoard: View {
     }
 
     private func title(_ line: TeamSubteamLine) -> some View {
-        let ax = dynamicTypeSize.isAccessibilitySize
-        return VStack(alignment: .leading, spacing: 4) {
-            // One line at the standard sizes; from xxxLarge the longest slugs wrap whole.
-            SlugText("sub / \(line.slug)")
-                .lineLimit(dynamicTypeSize >= .xxxLarge ? nil : 1)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(line.label)
-                .lfTitle(.h3)
-                .lineLimit(ax ? nil : 2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        Text(line.label)
+            .lfText(.h4)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var arrow: some View {
+        PitArrow(.forward)
+            .foregroundStyle(LF.Palette.muted)
     }
 
     @ViewBuilder
     private func crew(_ line: TeamSubteamLine) -> some View {
         if line.isGap {
-            CommunityDashedTag("nobody yet")
+            Text("Nobody yet").lfText(.small)
         } else {
             CommunityAvatarStack(
                 line.visibleCrew.map { .init(name: $0.username, imageURL: $0.avatarURL, isYou: $0.isYou) },
@@ -768,44 +750,44 @@ struct TeamSubteamBoard: View {
     private func meter(_ line: TeamSubteamLine) -> some View {
         MeterView(
             value: Double(line.percent) / 100,
-            label: line.isDone ? "all done" : "lessons",
-            valueText: "\(line.teamCompleted)/\(line.lessonCount)",
+            label: line.isDone ? "All done" : "Lessons",
+            valueText: "\(line.teamCompleted) of \(line.lessonCount)",
             style: .slim
         )
     }
 }
 
-// MARK: - Roster
+// MARK: - The team table
 
-/// The roster as a ruled table: names down one side, figures across. Nobody gets a crown;
-/// rank one is labelled "lead" in the same mono as everything else.
+/// Everyone on the team as a boxed table: names down one side, progress across. Nobody gets a
+/// crown; rank one carries a "Lead" chip.
 struct TeamRosterTable: View {
     let members: [TeamMember]
     let totalLessons: Int
     let layout: CommunityLayout
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
+    @ScaledMetric(relativeTo: .subheadline) private var unit: CGFloat = 1
 
     var body: some View {
         let ax = CommunityTableStyle.stacks(dynamicTypeSize, layout)
-        VStack(alignment: .leading, spacing: 0) {
-            CommunityTableCaption("ranked by lessons finished")
+        CommunityTableBox(caption: "Ranked by lessons finished") {
             if ax {
-                InkRule()
+                Rule(color: LF.Palette.lineStrong)
             } else {
                 CommunityTableHeader {
-                    Text("no.").frame(width: 34 * unit, alignment: .leading)
-                    Text("member").frame(maxWidth: .infinity, alignment: .leading)
-                    Text("lessons").frame(width: lessonsWidth, alignment: .leading)
-                    if layout.isRegular { Text("xp").frame(width: 64 * unit, alignment: .trailing) }
+                    Text("No.").frame(width: 34 * unit, alignment: .leading)
+                    Text("Member").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Lessons").frame(width: lessonsWidth, alignment: .leading)
+                    if layout.isRegular { Text("XP").frame(width: 64 * unit, alignment: .trailing) }
                 }
             }
             ForEach(Array(members.enumerated()), id: \.element.id) { index, member in
+                if index > 0 { Rule() }
                 CommunityProfileLink(username: member.username, style: .row, surface: .team) {
                     row(member, index: index, ax: ax)
                 }
-                DashedRule()
+                .communityOwnRow(member.isYou)
             }
         }
     }
@@ -818,42 +800,46 @@ struct TeamRosterTable: View {
         return Group {
             if ax {
                 VStack(alignment: .leading, spacing: 8) {
-                    // Number and name over two lines at most: a username too long for a
-                    // line shrinks to fit instead of breaking mid-word.
-                    Text(verbatim: "\(index + 1). \(member.username)")
-                        .font(LF.Fonts.body(16, weight: .bold, relativeTo: .body))
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.5)
-                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if member.isYou { LED(true, size: .small) }
+                        // Number and name over two lines at most: a username too long for a
+                        // line shrinks to fit instead of breaking mid-word.
+                        Text(verbatim: "\(index + 1). \(member.username)")
+                            .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.5)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     tags(member, lead: lead)
-                    MeterView(value: fraction, label: "done", valueText: "\(member.completed)/\(totalLessons)", style: .slim)
-                    SlugText("\(member.xp.formatted()) xp", color: LF.Palette.ink, weight: .bold)
+                    MeterView(value: fraction, label: "Done", valueText: "\(member.completed) of \(totalLessons)", style: .slim)
+                    Text("\(member.xp.formatted()) XP")
+                        .lfText(.label, color: LF.Palette.ink)
                 }
-                .padding(.vertical, 12)
+                .padding(.vertical, 2)
             } else {
                 HStack(spacing: 12) {
                     Text(verbatim: "\(index + 1)")
-                        .font(LF.Fonts.mono(13, relativeTo: .caption))
-                        .monospacedDigit()
-                        .frame(width: 34 * unit - (member.isYou ? 9 : 0), alignment: .leading)
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline).monospacedDigit())
+                        .frame(width: 34 * unit, alignment: .leading)
                     CommunityAvatar(name: member.username, imageURL: member.avatarURL, isYou: member.isYou, size: 36)
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(member.username)
-                            .font(LF.Fonts.body(16, weight: .bold, relativeTo: .body))
-                            .underline(color: LF.Palette.rule)
-                            .lineLimit(1)
+                        HStack(spacing: 8) {
+                            if member.isYou { LED(true, size: .small) }
+                            Text(member.username)
+                                .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                                .lineLimit(1)
+                        }
                         tags(member, lead: lead)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    MeterView(value: fraction, label: "done", valueText: "\(member.completed)/\(totalLessons)", style: .slim)
+                    MeterView(value: fraction, label: "Done", valueText: "\(member.completed) of \(totalLessons)", style: .slim)
                         .frame(width: lessonsWidth)
                     if layout.isRegular { CommunityFigureCell(member.xp.formatted(), width: 64, bold: true) }
                 }
-                .padding(.vertical, 10)
             }
         }
         .foregroundStyle(LF.Palette.ink)
-        .communityOwnRow(member.isYou)
+        .padding(.horizontal, CommunityTableStyle.inset)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Number \(index + 1), \(member.username)\(member.isYou ? ", you" : "")\(lead ? ", lead" : ""), \(member.completed) of \(totalLessons) lessons, \(member.xp.formatted()) XP")
     }
@@ -862,8 +848,8 @@ struct TeamRosterTable: View {
     private func tags(_ member: TeamMember, lead: Bool) -> some View {
         if member.isYou || lead {
             HStack(spacing: 6) {
-                if member.isYou { TagView("you", on: true) }
-                if lead { TagView("lead") }
+                if member.isYou { PitChip("You", tone: .ink) }
+                if lead { PitChip("Lead", tone: .line) }
             }
         }
     }
@@ -871,44 +857,38 @@ struct TeamRosterTable: View {
 
 // MARK: - No team number yet
 
-/// One card and one thing to fill in. Nothing is faked: no empty roster, no zeroed figures.
+/// One empty state and one thing to fill in. Nothing is faked: no empty table, no zeroed
+/// figures.
 struct TeamNumberMissingCard: View {
     var subteamCount: Int
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: 26) {
-            SectionLabel("team / not set")
-            Text("Put your team number on your profile.")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-            CommunityLede("It's the one you already use at every event, and it's the only setup this page has. Everyone who signs up with the same number lands on the same sheet: no codes, no invites to accept, no admin.")
-                .padding(.top, 16)
-            DashedRule().padding(.top, 20)
-            VStack(alignment: .leading, spacing: 8) {
-                bullet("who on your team is here, and how far each of them has got")
-                bullet(subteamCount > 0 ? "which of the \(subteamCount) subteams nobody has picked up yet" : "which subteams nobody has picked up yet")
-                bullet("one link and one QR code for pulling the rest of them in")
+        VStack(alignment: .leading, spacing: 0) {
+            PitEmptyState(
+                title: "Put your team number on your profile",
+                message: "It's the number you already use at every event. Everyone who signs up with it lands on the same team page: no codes, no invites to accept, no admin."
+            ) {
+                AccountSettingsLink("Add your team number")
+                    .buttonStyle(.inkSmall)
             }
-            .padding(.top, 18)
-            AccountSettingsLink("Add your team number")
-                .buttonStyle(.ink)
-                .padding(.top, 24)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            TapeStrip(angle: 2.8).offset(x: -48, y: 12)
+            VStack(alignment: .leading, spacing: 12) {
+                point("Who on your team is here, and how far each of them has got")
+                point(subteamCount > 0 ? "Which of the \(subteamCount) subteams nobody has picked up yet" : "Which subteams nobody has picked up yet")
+                point("One link and one QR code for pulling the rest of them in")
+            }
+            .padding(.top, 24)
+            .padding(.horizontal, 4)
         }
         .frame(maxWidth: 700, alignment: .leading)
     }
 
-    private func bullet(_ text: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text("-")
-                .font(LF.Fonts.body(16, weight: .bold))
-                .foregroundStyle(LF.Palette.blue)
+    private func point(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            PitIcon.checkCircle.image(size: 17)
                 .accessibilityHidden(true)
             Text(text)
-                .lfProse(15.5, lineHeight: 1.45, color: LF.Palette.graphite)
+                .font(LF.Fonts.body(16, relativeTo: .callout))
+                .foregroundStyle(LF.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -929,37 +909,39 @@ struct TeamInvitePanel: View {
     private var link: URL { inviteURL ?? CommunityInviteLink.signup(ref: username, via: "team-invite") }
 
     var body: some View {
-        NotebookCard(padding: 24) {
+        PitCard {
             if layout.isRegular {
-                HStack(alignment: .top, spacing: 36) {
+                HStack(alignment: .center, spacing: 40) {
                     text.frame(maxWidth: .infinity, alignment: .leading)
-                    CommunityQRCode(url: link).padding(.top, 10)
+                    CommunityQRCode(url: link)
                 }
             } else {
                 text
                 CommunityQRCode(url: link)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 26)
+                    .padding(.top, 28)
             }
         }
     }
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                SectionLabel(solo ? "invite / one link, one code" : "invite / free for your team")
-                if referralCount > 0 {
-                    SlugText("\(referralCount) joined so far", color: LF.Palette.ink)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 24) {
+                    heading
+                    Spacer(minLength: 0)
+                    joined
+                }
+                VStack(alignment: .leading, spacing: 10) {
+                    heading
+                    joined
                 }
             }
-            Text(verbatim: solo ? "Bring the rest of #\(teamNumber) in" : "Invite the rest of the crew")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            CommunitySub(message, size: 16)
-                .padding(.top, 10)
+            CommunitySub(message)
+                .padding(.top, 12)
             CommunityCopyLink(url: link)
-                .padding(.top, 18)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.top, 20)
             ShareLink(
                 item: link,
                 subject: Text(verbatim: "Join team \(teamNumber) on LearnFRC"),
@@ -968,7 +950,22 @@ struct TeamInvitePanel: View {
                 Label(solo ? "Send the link" : "Share invite", systemImage: "square.and.arrow.up")
             }
             .buttonStyle(.ink)
-            .padding(.top, 14)
+            .padding(.top, 16)
+        }
+    }
+
+    private var heading: some View {
+        Text(verbatim: solo ? "Bring the rest of #\(teamNumber) in" : "Invite the rest of the crew")
+            .lfText(.h3)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The crew message already says how many joined through you.
+    @ViewBuilder
+    private var joined: some View {
+        if solo && referralCount > 0 {
+            CountText(referralCount, unit: "joined so far", size: 24)
+                .accessibilityLabel("\(referralCount) joined through your link so far")
         }
     }
 
@@ -979,7 +976,7 @@ struct TeamInvitePanel: View {
         let joined = referralCount > 0
             ? " \(referralCount) \(referralCount == 1 ? "teammate has" : "teammates have") joined through you."
             : ""
-        return "Send this to someone on #\(teamNumber). They get every lesson on LearnFRC, free, and land on the roster automatically.\(joined) You both get +25 XP once they confirm their email."
+        return "Send this to someone on #\(teamNumber). They get every lesson on LearnFRC, free, and show up on this page on their own.\(joined) You both get +25 XP once they confirm their email."
     }
 }
 
@@ -988,26 +985,30 @@ struct TeamUnattributedInvite: View {
     let teamNumber: Int
 
     var body: some View {
-        NotebookCard(padding: 24) {
-            SectionLabel("invite / free for your team")
+        PitCard {
             Text("Grow the crew")
-                .lfTitle(.h2)
-                .padding(.top, 10)
-            CommunitySub("Anyone who signs up with team \(teamNumber) joins this sheet on their own: no codes, no setup. Pick a username and the link starts crediting you the +25 XP too.", size: 16)
-                .padding(.top, 10)
-            HStack(spacing: 10) {
-                ShareLink(
-                    item: CommunityInviteLink.signup(ref: nil, via: nil),
-                    message: Text(verbatim: "Join our FRC team on LearnFRC. Sign up with team \(teamNumber) and we can track each other's progress and learn together:")
-                ) {
-                    Label("Share invite", systemImage: "square.and.arrow.up")
-                }
-                .buttonStyle(.ink)
-                AccountSettingsLink("Pick a username")
-                    .buttonStyle(.inkGhost)
+                .lfText(.h3)
+            CommunitySub("Anyone who signs up with team \(teamNumber) joins this page on their own: no codes, no setup. Pick a username and the link starts crediting you the +25 XP too.")
+                .padding(.top, 12)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { buttons }
+                VStack(alignment: .leading, spacing: 12) { buttons }
             }
-            .padding(.top, 18)
+            .padding(.top, 20)
         }
+    }
+
+    @ViewBuilder
+    private var buttons: some View {
+        ShareLink(
+            item: CommunityInviteLink.signup(ref: nil, via: nil),
+            message: Text(verbatim: "Join our FRC team on LearnFRC. Sign up with team \(teamNumber) and we can track each other's progress and learn together:")
+        ) {
+            Label("Share invite", systemImage: "square.and.arrow.up")
+        }
+        .buttonStyle(.ink)
+        AccountSettingsLink("Pick a username")
+            .buttonStyle(.line)
     }
 }
 
@@ -1070,6 +1071,12 @@ struct CommunityFlowLayout: Layout {
         .environment(\.colorScheme, .dark)
 }
 
+#Preview("Team, iPhone, AX3", traits: .fixedLayout(width: 393, height: 2400)) {
+    CommunityPreviewHost { TeamView() }
+        .environment(\.colorScheme, .light)
+        .environment(\.dynamicTypeSize, .accessibility3)
+}
+
 #Preview("Team, iPad", traits: .fixedLayout(width: 1180, height: 1500)) {
     CommunityPreviewHost { TeamView() }
     .environment(\.colorScheme, .light)
@@ -1096,7 +1103,7 @@ struct CommunityFlowLayout: Layout {
         .environment(\.colorScheme, .light)
 }
 
-#Preview("Team, iPhone Duo open, solo, night", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 2200)) {
+#Preview("Team, iPhone Duo open, solo, dark", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 2200)) {
     CommunityPreviewHost(client: .previewing(team: PreviewCommunity.soloTeam)) { TeamView() }
         .previewFold(.previewFlat)
         .environment(\.colorScheme, .dark)

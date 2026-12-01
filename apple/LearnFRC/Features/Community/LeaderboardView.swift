@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The standings (the site's `/leaderboard`): the all-time top three taped up beside the
-/// masthead, the site totals on the blue band, then the full board three ways (the last seven
-/// days, all time, by team). Usernames only; your own row is washed blue and barred.
+/// The standings (the site's `/leaderboard`): the all-time top three in a frame beside the
+/// hero, then the full board three ways (the last seven days, all time, by team), and the site
+/// totals on a night band at the foot. Usernames only; your own row has the green light.
 struct LeaderboardView: View {
     /// The three ways to read the board.
     enum Board: String, Hashable, CaseIterable, Sendable {
@@ -18,9 +18,9 @@ struct LeaderboardView: View {
 
         var title: String {
             switch self {
-            case .week: "this week"
-            case .allTime: "all time"
-            case .teams: "by team"
+            case .week: "This week"
+            case .allTime: "All time"
+            case .teams: "Teams"
             }
         }
     }
@@ -99,15 +99,10 @@ struct LeaderboardView: View {
     private var isLoading: Bool { sheets.values.contains(where: \.isLoading) }
 
     var body: some View {
-        CommunityPage(refresh: { await reload() }, place: .route(.leaderboard)) { layout, _ in
-            masthead(layout)
+        CommunityPage(refresh: { await reload() }, place: .route(.leaderboard), endsOnBand: totals != nil) { layout, _ in
+            hero(layout)
                 .communityColumn(layout)
                 .padding(.top, layout.isWide || layout.isSpread ? 36 : 18)
-
-            if let totals {
-                LeaderboardTotalsBand(totals: totals, layout: layout)
-                    .padding(.top, layout.sectionGap)
-            }
 
             Group {
                 if let pages = layout.pages {
@@ -122,7 +117,7 @@ struct LeaderboardView: View {
                             if let invite = inviteCard {
                                 invite
                             } else {
-                                xpNote(ruled: false)
+                                xpNote
                             }
                         }
                         FoldPages(pages) {
@@ -132,14 +127,14 @@ struct LeaderboardView: View {
                             // of the right page, so the left page isn't left empty beside a
                             // long table.
                             if inviteCard != nil {
-                                xpNote(ruled: true)
+                                xpNote
                                     .padding(.top, layout.sectionGap)
                             }
                         } trailing: {
                             boardBody(layout.trailingPage, part: .table)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(.top, 30)
+                        .padding(.top, 32)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
@@ -149,18 +144,23 @@ struct LeaderboardView: View {
                         }
                         boardTitle
 
-                        // Full column width, so its right edge lines up with the cards and rules around it.
+                        // Full column width, so its right edge lines up with the cards around it.
                         boardBody(layout, part: .all)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 22)
+                            .padding(.top, 24)
 
-                        xpNote(ruled: true)
-                            .padding(.top, layout.sectionGap)
+                        xpNote
+                            .padding(.top, 40)
                     }
                 }
             }
             .communityColumn(layout)
             .padding(.top, layout.sectionGap)
+
+            if let totals {
+                LeaderboardTotalsBand(totals: totals, layout: layout)
+                    .padding(.top, layout.sectionGap)
+            }
         }
         .communityNavigationTitle("Leaderboard")
         // Handoff only while this is the screen on show (ARCHITECTURE 6.6): Community's
@@ -187,34 +187,33 @@ struct LeaderboardView: View {
     private var boardTitle: some View {
         CommunitySectionHeader(
             "The full board",
-            sub: "Three ways to read it: the last seven days, everything ever earned, and the team standing. Your own row is washed blue and barred in the margin wherever you land."
-        ) {
-            MarkerText("the weekly one is the winnable one", angle: 1.4)
-                .frame(maxWidth: 220, alignment: .leading)
-        }
+            sub: "The week that's running now, everything ever earned, or the team standing. Your own row has the green light."
+        )
 
-        // A group named once; each tab keeps its own name and selected state.
-        InkTabStrip(selection: boardSelection, tabs: Board.allCases.map { (value: $0, title: $0.title) })
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Leaderboard views")
-            .padding(.top, 22)
+        PitSegmented(
+            selection: boardSelection,
+            options: Board.allCases.map { (value: $0, title: $0.title) },
+            mode: .tabs,
+            label: "Leaderboard views"
+        )
+        .padding(.top, 24)
     }
 
-    // MARK: Masthead
+    // MARK: Hero
 
     @ViewBuilder
-    private func masthead(_ layout: CommunityLayout) -> some View {
+    private func hero(_ layout: CommunityLayout) -> some View {
         if let pages = layout.pages {
-            // An open iPhone Duo: the masthead on the left page, the standings card on the
-            // right, split exactly on the fold.
+            // An open iPhone Duo: the words on the left page, the standings on the right,
+            // split exactly on the fold.
             FoldPages(pages) {
-                mastheadText
+                heroText(layout)
             } trailing: {
                 standing.padding(.top, 12)
             }
         } else if layout.isWide {
             HStack(alignment: .top, spacing: 48) {
-                mastheadText
+                heroText(layout)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 standing
                     .frame(width: min(432, layout.width * 0.4))
@@ -222,37 +221,42 @@ struct LeaderboardView: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 40) {
-                mastheadText
+                heroText(layout)
                 standing
             }
         }
     }
 
-    private var mastheadText: some View {
+    private func heroText(_ layout: CommunityLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("the standings")
             Text("Every lesson you finish moves you up this page.")
-                .lfTitle(.h1)
+                .lfText(.h1)
                 .frame(maxWidth: 560, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            CommunityLede("One hundred XP a level, a race over the last seven days, and a team board so the whole pit can climb together. Reading is free and always was; the ranking is just the part that makes people finish.")
-                .padding(.top, 18)
+            CommunityLede("Every 100 XP is a level. There's a board for the last 7 days, one for all time, and one for teams. Reading stays free either way.")
+                .padding(.top, layout.metrics.leadBelowH1)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { mastheadButtons }
-                VStack(alignment: .leading, spacing: 12) { mastheadButtons }
+                HStack(spacing: 12) { heroButtons }
+                VStack(alignment: .leading, spacing: 12) { heroButtons }
             }
-            .padding(.top, 24)
+            .padding(.top, layout.metrics.actionsBelowLead)
         }
     }
 
     @ViewBuilder
-    private var mastheadButtons: some View {
-        Button("Open the guides") { app.selectedTab = .learn }
-            .buttonStyle(.ink)
+    private var heroButtons: some View {
+        Button {
+            app.selectedTab = .learn
+        } label: {
+            HStack(spacing: 10) {
+                Text("Open the guides")
+                PitArrow(.forward, size: 18)
+            }
+        }
+        .buttonStyle(.go)
         if account.isGuest {
-            Button("Make a free account") { app.selectedTab = .profile }
-                .buttonStyle(.inkGhost)
+            Button("Create a free account") { app.selectedTab = .profile }
+                .buttonStyle(.line)
         }
     }
 
@@ -260,16 +264,12 @@ struct LeaderboardView: View {
     private var standing: some View {
         if let sheet = allTime.value {
             if sheet.learners.isEmpty {
-                NotebookCard(tilt: .preset(0), tape: true, padding: 22) {
-                    SectionLabel("standings / empty")
-                    Text("Nobody is on the board yet")
-                        .lfTitle(.h3)
-                        .padding(.top, 10)
-                    CommunitySub("Finish one lesson and the top of this page has your name on it, which is a sentence that stops being true fairly quickly.", size: 15)
-                        .padding(.top, 8)
-                    Button("Read lesson one") { app.selectedTab = .learn }
-                        .buttonStyle(.ink)
-                        .padding(.top, 16)
+                PitEmptyState(
+                    title: "Nobody is on the board yet",
+                    message: "Finish one lesson and pass its quiz, and your name goes at the top.",
+                    actionTitle: "Read lesson one"
+                ) {
+                    app.selectedTab = .learn
                 }
             } else {
                 LeaderboardChampionPanel(top: Array(sheet.learners.prefix(3)), myUsername: myUsername)
@@ -277,12 +277,11 @@ struct LeaderboardView: View {
         } else if allTime.error != nil {
             CommunityLoadNote(state: allTime) { Task { await load(.alltime, force: true) } }
         } else {
-            NotebookCard(tilt: .preset(1), tape: true, padding: 22) {
-                SectionLabel("standings / all time")
+            PitFrame(title: "All time", note: "Top three") {
                 VStack(alignment: .leading, spacing: 18) {
                     ForEach(0..<3, id: \.self) { _ in
                         HStack(spacing: 12) {
-                            SkeletonBlock(height: 40, width: 40)
+                            SkeletonBlock(height: 44, width: 44)
                             VStack(alignment: .leading, spacing: 6) {
                                 SkeletonBlock(height: 16, width: 140)
                                 SkeletonBlock(height: 10, width: 90)
@@ -290,8 +289,8 @@ struct LeaderboardView: View {
                         }
                     }
                 }
-                .padding(.top, 6)
             }
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("Loading the standings")
         }
     }
@@ -330,22 +329,19 @@ struct LeaderboardView: View {
         }
     }
 
-    /// How XP works, ruled off from the board above it (or not, at the top of a page).
-    private func xpNote(ruled: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if ruled { InkRule() }
-            NoteCallout {
-                SlugText("how xp works")
-                Text("Finish a lesson and pass its quiz to earn XP, plus 25 for each teammate who joins through your link. Nothing on this board is for sale. Pick a department and start with whichever one your team is worst at.")
-                    .lfProse(16, lineHeight: 1.45)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Pick a department") { app.selectedTab = .learn }
-                    .buttonStyle(.inkGhostSmall)
-                    .padding(.top, 6)
-            }
-            .frame(maxWidth: 740, alignment: .leading)
-            .padding(.top, ruled ? 28 : 0)
+    /// How XP works, in a well under the board.
+    private var xpNote: some View {
+        PitWell {
+            Text("How XP works")
+                .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .subheadline))
+                .accessibilityAddTraits(.isHeader)
+            Text("Finish a lesson and pass its quiz to earn XP, plus 25 for each teammate who joins through your link. Nothing on this board is for sale. Start with whichever department your team is worst at.")
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Pick a department") { app.selectedTab = .learn }
+                .buttonStyle(.lineSmall)
+                .padding(.top, 6)
         }
+        .frame(maxWidth: 740, alignment: .leading)
     }
 
     // MARK: Loading
@@ -386,39 +382,35 @@ struct LeaderboardView: View {
     }
 }
 
-// MARK: - The all-time top three, taped up
+// MARK: - The all-time top three
 
-/// The slip of paper a scorekeeper pins to the wall: three ruled lines, each bar measured
-/// against first place so the gap reads at a glance, and each with its own figure.
+/// The all-time top three beside the hero (the site's champion panel): three rows, each bar
+/// measured against first place so the gap reads at a glance, each with its own figure.
 struct LeaderboardChampionPanel: View {
     let top: [BoardLearner]
     var myUsername: String?
 
     var body: some View {
         let leader = max(1, top.first?.xp ?? 1)
-        NotebookCard(tilt: .preset(1), tape: true, padding: 22) {
-            SectionLabel("standings / all time")
+        PitFrame(title: "All time", note: "Top three") {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(top.enumerated()), id: \.element.id) { index, entry in
-                    if index > 0 { DashedRule().padding(.vertical, 14) }
+                    if index > 0 { Rule().padding(.vertical, 16) }
                     CommunityProfileLink(username: entry.username) {
-                        row(entry, first: index == 0, fraction: Double(entry.xp) / Double(leader))
+                        row(entry, fraction: Double(entry.xp) / Double(leader))
                     }
                 }
             }
-            .padding(.top, 4)
-            DashedRule().padding(.top, 16)
-            SlugText("bars are measured against first place")
-                .padding(.top, 12)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            TapeStrip(angle: 2.6).offset(x: -40, y: 12)
+        } footer: {
+            Text("Bars are measured against first place.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func row(_ entry: BoardLearner, first: Bool, fraction: Double) -> some View {
+    private func row(_ entry: BoardLearner, fraction: Double) -> some View {
         let isYou = entry.username?.lowercased() == myUsername && myUsername != nil
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(alignment: .leading, spacing: 12) {
             // The whole name and team line, always: beside the figure when they fit, with
             // the figure moved under them when they don't (a phone, a long handle), and at
             // the largest text sizes under the rank and avatar, so the name gets the full
@@ -426,87 +418,64 @@ struct LeaderboardChampionPanel: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     rank(entry)
-                    CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: isYou, size: first ? 48 : 36)
-                    nameBlock(entry, first: first, isYou: isYou)
+                    CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: isYou, size: 44)
+                    nameBlock(entry, isYou: isYou)
                         .fixedSize()
                     Spacer(minLength: 10)
-                    CountText(entry.xp, unit: "xp", size: first ? 24 : 17)
+                    CountText(entry.xp, unit: "XP")
                         .fixedSize()
                 }
                 HStack(alignment: .top, spacing: 12) {
                     rank(entry)
-                        .padding(.top, first ? 16 : 10)
-                    CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: isYou, size: first ? 48 : 36)
+                        .padding(.top, 10)
+                    CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: isYou, size: 44)
                     VStack(alignment: .leading, spacing: 6) {
-                        nameBlock(entry, first: first, isYou: isYou)
+                        nameBlock(entry, isYou: isYou)
                             .fixedSize()
-                        CountText(entry.xp, unit: "xp", size: first ? 24 : 17)
+                        CountText(entry.xp, unit: "XP")
                             .fixedSize()
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 12) {
                         rank(entry)
-                        CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: isYou, size: first ? 48 : 36)
+                        CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: isYou, size: 44)
                     }
-                    nameBlock(entry, first: first, isYou: isYou)
-                    CountText(entry.xp, unit: "xp", size: first ? 24 : 17)
+                    nameBlock(entry, isYou: isYou)
+                    CountText(entry.xp, unit: "XP")
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            CommunityBar(value: fraction)
+            MeterBar(fraction: fraction, style: .slim)
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Rank \(entry.rank), \(entry.displayName)\(isYou ? ", you" : ""), \(entry.detailSlug), \(entry.xp.formatted()) XP")
+        .accessibilityLabel("Rank \(entry.rank), \(entry.displayName)\(isYou ? ", you" : ""), \(entry.memberLine), \(entry.xp.formatted()) XP")
     }
 
     private func rank(_ entry: BoardLearner) -> some View {
-        Text(String(format: "%02d", entry.rank))
-            .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-            .foregroundStyle(LF.Palette.ink)
+        Text(verbatim: "\(entry.rank)")
+            .lfText(.figure, color: LF.Palette.muted)
+            .frame(minWidth: 16, alignment: .leading)
     }
 
-    private func nameBlock(_ entry: BoardLearner, first: Bool, isYou: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 6) {
+    private func nameBlock(_ entry: BoardLearner, isYou: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
                 Text(entry.displayName)
-                    .font(LF.Fonts.body(first ? 19 : 16, weight: first ? .heavy : .bold, relativeTo: .headline))
-                    .tracking(-0.3)
+                    .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
                     .foregroundStyle(LF.Palette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                if isYou { TagView("you", on: true) }
+                if isYou { PitChip("You", tone: .ink) }
             }
-            SlugText(entry.detailSlug)
+            Text(entry.memberLine)
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-}
-
-/// A trough and its blue bar, no figure (the figure is printed next to it by the caller).
-struct CommunityBar: View {
-    let value: Double
-    var height: CGFloat = 8.8
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        let fraction = value.isFinite ? min(max(value, 0), 1) : 0
-        GeometryReader { proxy in
-            Rectangle()
-                .fill(LF.Palette.blue)
-                .frame(width: proxy.size.width * fraction)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .animation(reduceMotion ? nil : LF.Motion.draw, value: fraction)
-        }
-        .frame(height: height)
-        .background(LF.Palette.paper)
-        .clipShape(HandShape(.s))
-        .overlay { HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke) }
-        .accessibilityHidden(true)
     }
 }
 
@@ -519,7 +488,7 @@ struct CommunityProfileLink<Label: View>: View {
     var surface: ReportSurface = .leaderboard
     @ViewBuilder var label: Label
 
-    enum Style { case plain, row, card }
+    enum Style { case plain, row }
 
     init(username: String?, style: Style = .plain, surface: ReportSurface = .leaderboard, @ViewBuilder label: () -> Label) {
         self.username = username
@@ -543,13 +512,11 @@ struct CommunityProfileLink<Label: View>: View {
                     .accessibilityHint("Opens their profile")
             case .row:
                 NavigationLink(value: AppRoute.profile(username)) { label }
-                    .buttonStyle(.inkRow)
-                    .accessibilityHint("Opens their profile")
-            case .card:
-                NavigationLink(value: AppRoute.profile(username)) { label }
-                    .buttonStyle(.notebookCard)
+                    .buttonStyle(.row)
                     .accessibilityHint("Opens their profile")
             }
+        } else if style == .row {
+            label.communityStaticRow()
         } else {
             label
         }
@@ -558,61 +525,62 @@ struct CommunityProfileLink<Label: View>: View {
 
 // MARK: - The totals band
 
-/// The one inverted surface on the page: the site's totals, big enough to read across the shop.
+/// The page's one night band, last on the page: the site's totals, big enough to read
+/// across the shop.
 struct LeaderboardTotalsBand: View {
     let totals: BoardTotals
     let layout: CommunityLayout
 
     var body: some View {
-        Group {
-            if let pages = layout.pages {
-                // An open iPhone Duo: the words on the left page, the figures on the right.
-                FoldPages(pages) {
-                    heading
-                } trailing: {
-                    figures
-                }
-            } else if layout.isWide {
-                HStack(alignment: .bottom, spacing: 40) {
-                    heading.frame(maxWidth: .infinity, alignment: .leading)
-                    figures.frame(maxWidth: 480)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 28) {
-                    heading
-                    figures
+        NightBand {
+            Group {
+                if let pages = layout.pages {
+                    // An open iPhone Duo: the words on the left page, the figures on the right.
+                    FoldPages(pages) {
+                        heading
+                    } trailing: {
+                        figures
+                    }
+                } else if layout.isWide {
+                    HStack(alignment: .bottom, spacing: 48) {
+                        heading.frame(maxWidth: .infinity, alignment: .leading)
+                        figures.frame(maxWidth: 480)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 32) {
+                        heading
+                        figures
+                    }
                 }
             }
+            .communityColumn(layout)
         }
-        .communityColumn(layout)
-        .padding(.vertical, layout.isWide || layout.isSpread ? 48 : 34)
-        .frame(maxWidth: .infinity)
-        .communityBand()
+        .clipped()
     }
 
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Nobody was paid to be here.")
-                .lfTitle(.h2, color: LF.Palette.onBlue)
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Nobody was paid to be here")
+                .lfText(.h2)
                 .fixedSize(horizontal: false, vertical: true)
             Text("No marketing budget and no sales calls. Every account on this board found the site, then dragged their team onto it.")
-                .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.onBlue.opacity(0.85))
-                .frame(maxWidth: 420, alignment: .leading)
+                .lfText(.lead)
+                .frame(maxWidth: 480, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var figures: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .top, spacing: 28) { figureCells }
-            VStack(alignment: .leading, spacing: 22) { figureCells }
+        VStack(alignment: .leading, spacing: 0) {
+            Rule()
+            FigureStrip(figures: [
+                FigureStrip.Item(value: totals.learners.formatted(),
+                                 label: totals.learners == 1 ? "Learner who has earned XP" : "Learners who have earned XP"),
+                FigureStrip.Item(value: totals.totalXp.formatted(), label: "XP earned"),
+            ], size: .xl)
+            // The first figure lines up with the heading above it.
+            .padding(.horizontal, -16)
         }
-    }
-
-    @ViewBuilder
-    private var figureCells: some View {
-        CommunitySlabFigure(totals.learners.formatted(), caption: totals.learners == 1 ? "learner who has earned xp" : "learners who have earned xp", size: layout.isWide ? 52 : 42)
-        CommunitySlabFigure(totals.totalXp.formatted(), caption: "xp earned", size: layout.isWide ? 52 : 42)
     }
 }
 
@@ -626,22 +594,23 @@ struct LeaderboardInviteCard: View {
     private var link: URL { CommunityInviteLink.signup(ref: username, via: "leaderboard") }
 
     var body: some View {
-        NotebookCard(padding: 22) {
+        PitCard {
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .bottom, spacing: 24) {
-                    titleBlock
+                HStack(alignment: .top, spacing: 24) {
+                    title
                     Spacer(minLength: 0)
                     joined
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    titleBlock
+                VStack(alignment: .leading, spacing: 14) {
+                    title
                     joined
                 }
             }
-            CommunitySub("Send this to someone on your team. They get every lesson on LearnFRC, free, and you both get +25 XP once they confirm their email.", size: 15.5)
-                .padding(.top, 10)
+            CommunitySub("Send this to someone on your team. They get every lesson on LearnFRC, free, and you both get +25 XP once they confirm their email.")
+                .padding(.top, 12)
             CommunityCopyLink(url: link, label: "Referral link")
-                .padding(.top, 16)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.top, 20)
             ShareLink(
                 item: link,
                 subject: Text("Join me on LearnFRC"),
@@ -649,24 +618,21 @@ struct LeaderboardInviteCard: View {
             ) {
                 Label("Share it", systemImage: "square.and.arrow.up")
             }
-            .buttonStyle(.ink)
+            .buttonStyle(.lineSmall)
             .padding(.top, 14)
         }
     }
 
-    private var titleBlock: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionLabel("invite / free for your team")
-            Text("A board is better with your team on it")
-                .lfTitle(.h3)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+    private var title: some View {
+        Text("A board is better with your team on it")
+            .lfText(.h3)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder
     private var joined: some View {
         if referralCount > 0 {
-            CountText(referralCount, unit: "joined", size: 22)
+            Figure(value: referralCount.formatted(), label: "Joined through your link")
                 .accessibilityLabel("\(referralCount) joined through your link")
         }
     }
@@ -680,11 +646,12 @@ enum LeaderboardBoardPart: Hashable, Sendable {
     case all
     /// What comes before the table: the podium, or the team ranking's controls and line.
     case lead
-    /// The ruled table alone.
+    /// The table alone.
     case table
 }
 
-/// The weekly or all-time board: three plinths, then ranks four and down as a ruled table.
+/// The weekly or all-time board: the top three in one frame, then ranks four and down as a
+/// boxed table.
 struct LeaderboardLearnerBoard: View {
     let sheet: BoardSheet
     let isWeekly: Bool
@@ -694,7 +661,8 @@ struct LeaderboardLearnerBoard: View {
 
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
+    @Environment(\.pitMetrics) private var metrics
+    @ScaledMetric(relativeTo: .subheadline) private var unit: CGFloat = 1
 
     private func isYou(_ entry: BoardLearner) -> Bool {
         guard let myUsername, let name = entry.username?.lowercased() else { return false }
@@ -705,28 +673,31 @@ struct LeaderboardLearnerBoard: View {
         VStack(alignment: .leading, spacing: 0) {
             if sheet.learners.isEmpty {
                 if part != .table {
-                    CommunityEmptyNote(
-                        "board / empty",
-                        isWeekly
-                            ? "Nobody has earned XP in the last seven days yet. Finish one lesson and the top of this board is yours."
-                            : "No learners on the board yet."
+                    PitEmptyState(
+                        title: isWeekly ? "Nobody has earned XP this week yet" : "No learners on the board yet",
+                        message: isWeekly
+                            ? "Finish one lesson and the top of this board is yours."
+                            : "Finish a lesson to be the first.",
+                        actionTitle: "Read lesson one"
                     ) {
-                        Button("Read lesson one") { app.selectedTab = .learn }
-                            .buttonStyle(.inkGhostSmall)
+                        app.selectedTab = .learn
                     }
+                    .frame(maxWidth: 740, alignment: .leading)
                 }
             } else {
                 if part != .table {
-                    CommunitySub(isWeekly
-                        ? "Ranked by XP earned in the last seven days, so a week of work beats a year of it."
+                    Text(isWeekly
+                        ? "Ranked by XP earned in the last 7 days, so a week of work beats a year of it."
                         : "Ranked by every point of XP earned since the account was made.")
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
                     podium
-                        .padding(.top, layout.isRegular ? 48 : 28)
+                        .padding(.top, 20)
                 }
                 let rest = Array(sheet.learners.dropFirst(3))
                 if !rest.isEmpty, part != .lead {
                     table(rest)
-                        .padding(.top, part == .table ? 0 : 36)
+                        .padding(.top, part == .table ? 0 : 32)
                 }
             }
         }
@@ -734,89 +705,158 @@ struct LeaderboardLearnerBoard: View {
 
     // MARK: Podium
 
-    @ViewBuilder
+    /// The top three in one frame, in rank order left to right: nobody stands higher, and
+    /// VoiceOver reads them in the order they sit. On a phone (and at the largest text sizes)
+    /// they stack as single rows.
     private var podium: some View {
         let top = Array(sheet.learners.prefix(3))
-        if layout.isRegular && !dynamicTypeSize.isAccessibilitySize {
-            // Rank one stands in the middle, higher. VoiceOver still reads them in rank order.
-            let order = [1, 0, 2].filter { $0 < top.count }
-            HStack(alignment: .bottom, spacing: 16) {
-                ForEach(order, id: \.self) { index in
-                    plinth(top[index], index: index)
-                        .padding(.bottom, index == 0 ? 28 : 0)
-                        .accessibilitySortPriority(Double(3 - index))
+        let side = layout.isRegular && !dynamicTypeSize.isAccessibilitySize
+        return PitFrame(title: "Top three", note: isWeekly ? "This week" : "All time") {
+            Group {
+                if side {
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(Array(top.enumerated()), id: \.element.id) { index, entry in
+                            if index > 0 { Rule(.vertical) }
+                            podiumCell(entry)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(top.enumerated()), id: \.element.id) { index, entry in
+                            if index > 0 { Rule() }
+                            podiumRow(entry)
+                        }
+                    }
                 }
             }
-            .accessibilityElement(children: .contain)
-            .frame(maxWidth: .infinity)
-        } else {
-            VStack(spacing: 26) {
-                ForEach(Array(top.enumerated()), id: \.element.id) { index, entry in
-                    plinth(entry, index: index)
-                }
-            }
+            // The cells run to the frame's edges, so the rules between them meet its bar.
+            .padding(-metrics.frameBody)
         }
     }
 
-    private func plinth(_ entry: BoardLearner, index: Int) -> some View {
-        let first = entry.rank == 1
+    private func podiumCell(_ entry: BoardLearner) -> some View {
         let you = isYou(entry)
-        let tilts: [Double] = [-0.45, -1.1, 0.9]
-        return CommunityProfileLink(username: entry.username, style: .card) {
-            NotebookCard(tilt: .degrees(tilts[index % 3]), tape: true, lift: true, padding: 18, alignment: .center) {
-                SlugText("rank \(String(format: "%02d", entry.rank))\(first ? " / leader" : "")")
-                CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: you, size: first ? 72 : 64)
-                    .padding(.top, 12)
-                // A username is one word: it shrinks to fit the card rather than breaking.
+        return CommunityProfileLink(username: entry.username) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "\(entry.rank)")
+                        .lfText(.figureL, color: LF.Palette.muted)
+                    Spacer(minLength: 0)
+                    if you { PitChip("You", tone: .ink) }
+                }
+                HStack(spacing: 12) {
+                    CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: you, size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        // A username is one word: it shrinks to fit rather than breaking.
+                        Text(entry.displayName)
+                            .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
+                            .foregroundStyle(LF.Palette.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                        Text(entry.memberLine)
+                            .lfText(.small)
+                            .lineLimit(1)
+                    }
+                }
+                .padding(.top, 20)
+                CountText(entry.xp, unit: "XP", size: 30)
+                    .padding(.top, 24)
+                Text(statsLine(entry))
+                    .lfText(.label)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
+            .padding(metrics.cardPadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText(entry, you: you, leader: entry.rank == 1))
+        }
+    }
+
+    private func podiumRow(_ entry: BoardLearner) -> some View {
+        let you = isYou(entry)
+        return CommunityProfileLink(username: entry.username) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) {
+                    podiumRank(entry)
+                    CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: you, size: 40)
+                    podiumName(entry, you: you)
+                        .fixedSize()
+                    Spacer(minLength: 8)
+                    CountText(entry.xp, unit: "XP")
+                        .fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        podiumRank(entry)
+                        CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: you, size: 40)
+                    }
+                    podiumName(entry, you: you)
+                    CountText(entry.xp, unit: "XP")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(accessibilityText(entry, you: you, leader: entry.rank == 1))
+        }
+    }
+
+    private func podiumRank(_ entry: BoardLearner) -> some View {
+        Text(verbatim: "\(entry.rank)")
+            .lfText(.figure, color: LF.Palette.muted)
+            .frame(minWidth: 16, alignment: .leading)
+    }
+
+    private func podiumName(_ entry: BoardLearner, you: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 8) {
                 Text(entry.displayName)
-                    .font(LF.Fonts.body(first ? 20 : 18, weight: .heavy, relativeTo: .title3))
-                    .tracking(-0.4)
-                    .underline(entry.username != nil, color: LF.Palette.rule)
+                    .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
                     .foregroundStyle(LF.Palette.ink)
-                    .multilineTextAlignment(.center)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
-                    .padding(.top, 12)
-                SlugText(entry.detailSlug)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
-                if you {
-                    TagView("you", on: true).padding(.top, 8)
-                }
-                CountText(entry.xp, unit: "xp", size: first ? 38 : 31)
-                    .padding(.top, 14)
-                DashedRule().padding(.top, 14)
-                SlugText(CommunityFormat.facts("level \(entry.level)", CommunityFormat.count(entry.lessons, "lesson")))
-                    .padding(.top, 10)
+                if you { PitChip("You", tone: .ink) }
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(accessibilityText(entry, you: you, leader: first))
+            Text(entry.memberLine)
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private func statsLine(_ entry: BoardLearner) -> String {
+        "Level \(entry.level), \(CommunityFormat.count(entry.lessons, "lesson"))"
     }
 
     // MARK: Table
 
     private func table(_ rows: [BoardLearner]) -> some View {
         let ax = CommunityTableStyle.stacks(dynamicTypeSize, layout)
-        return VStack(alignment: .leading, spacing: 0) {
-            CommunityTableCaption(isWeekly ? "ranks 4 and down, this week" : "ranks 4 and down, all time")
-            if !ax {
-                CommunityTableHeader {
-                    Text("rank").frame(width: 34 * unit, alignment: .leading)
-                    Text("learner").frame(maxWidth: .infinity, alignment: .leading)
-                    if layout.isRegular { Text("level").frame(width: 48 * unit, alignment: .trailing) }
-                    if layout.isFull { Text("lessons").frame(width: 64 * unit, alignment: .trailing) }
-                    Text("xp").frame(width: 64 * unit, alignment: .trailing)
-                }
+        return CommunityTableBox(caption: isWeekly ? "Ranks 4 and down, this week" : "Ranks 4 and down, all time") {
+            if ax {
+                Rule(color: LF.Palette.lineStrong)
             } else {
-                InkRule()
+                CommunityTableHeader {
+                    Text("Rank").frame(width: 34 * unit, alignment: .leading)
+                    Text("Learner").frame(maxWidth: .infinity, alignment: .leading)
+                    if layout.isRegular { Text("Level").frame(width: 48 * unit, alignment: .trailing) }
+                    if layout.isFull { Text("Lessons").frame(width: 64 * unit, alignment: .trailing) }
+                    Text("XP").frame(width: 64 * unit, alignment: .trailing)
+                }
             }
-            ForEach(rows) { entry in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 { Rule() }
                 CommunityProfileLink(username: entry.username, style: .row) {
                     if ax { stackedRow(entry) } else { tableRow(entry) }
                 }
-                DashedRule()
+                .communityOwnRow(isYou(entry))
             }
         }
     }
@@ -825,29 +865,22 @@ struct LeaderboardLearnerBoard: View {
         let you = isYou(entry)
         return HStack(spacing: 12) {
             Text(verbatim: "\(entry.rank)")
-                .font(LF.Fonts.mono(13, relativeTo: .caption))
-                .monospacedDigit()
+                .font(LF.Fonts.body(15, relativeTo: .subheadline).monospacedDigit())
                 .foregroundStyle(LF.Palette.ink)
-                .frame(width: 34 * unit - (you ? 9 : 0), alignment: .leading)
+                .frame(width: 34 * unit, alignment: .leading)
             CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: you, size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 8) {
-                    Text(entry.displayName)
-                        .font(LF.Fonts.body(16, weight: .bold, relativeTo: .body))
-                        .underline(entry.username != nil, color: LF.Palette.rule)
-                        .foregroundStyle(LF.Palette.ink)
-                        .lineLimit(1)
-                    if you { TagView("you", on: true) }
-                }
-                SlugText(entry.detailSlug).lineLimit(1)
+                CommunityRowName(name: entry.displayName, isYou: you)
+                Text(entry.memberLine)
+                    .lfText(.small)
+                    .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if layout.isRegular { CommunityFigureCell("\(entry.level)", width: 48) }
             if layout.isFull { CommunityFigureCell("\(entry.lessons)", width: 64) }
             CommunityFigureCell(entry.xp.formatted(), width: 64, bold: true)
         }
-        .padding(.vertical, 10)
-        .communityOwnRow(you)
+        .padding(.horizontal, CommunityTableStyle.inset)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(entry, you: you, leader: false))
     }
@@ -855,19 +888,26 @@ struct LeaderboardLearnerBoard: View {
     private func stackedRow(_ entry: BoardLearner) -> some View {
         let you = isYou(entry)
         return VStack(alignment: .leading, spacing: 6) {
-            // Two lines at most: a username too long for a line shrinks instead of breaking.
-            Text(verbatim: "\(entry.rank). \(entry.displayName)")
-                .font(LF.Fonts.body(16, weight: .bold, relativeTo: .body))
-                .foregroundStyle(LF.Palette.ink)
-                .lineLimit(2)
-                .minimumScaleFactor(0.5)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if you { LED(true, size: .small) }
+                // Two lines at most: a username too long for a line shrinks instead of breaking.
+                Text(verbatim: "\(entry.rank). \(entry.displayName)")
+                    .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                    .foregroundStyle(LF.Palette.ink)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.5)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if you { PitChip("You", tone: .ink) }
+            Text(entry.memberLine)
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
-            if you { TagView("you", on: true) }
-            SlugText(entry.detailSlug)
-            SlugText(CommunityFormat.facts("\(entry.xp.formatted()) xp", "level \(entry.level)", CommunityFormat.count(entry.lessons, "lesson")), color: LF.Palette.ink, weight: .bold)
+            Text(CommunityFormat.facts("\(entry.xp.formatted()) XP", "level \(entry.level)", CommunityFormat.count(entry.lessons, "lesson")))
+                .lfText(.label, color: LF.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.vertical, 12)
-        .communityOwnRow(you)
+        .padding(.horizontal, CommunityTableStyle.inset)
+        .padding(.vertical, 2)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText(entry, you: you, leader: false))
     }
@@ -875,7 +915,7 @@ struct LeaderboardLearnerBoard: View {
     private func accessibilityText(_ entry: BoardLearner, you: Bool, leader: Bool) -> String {
         var parts = ["Rank \(entry.rank)\(leader ? ", leader" : "")", entry.displayName]
         if you { parts.append("you") }
-        parts.append(entry.detailSlug)
+        parts.append(entry.memberLine)
         parts.append("\(entry.xp.formatted()) XP")
         parts.append("level \(entry.level)")
         parts.append(CommunityFormat.count(entry.lessons, "lesson"))
@@ -895,39 +935,51 @@ struct LeaderboardTeamBoard: View {
     var part: LeaderboardBoardPart = .all
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .caption) private var unit: CGFloat = 1
+    @ScaledMetric(relativeTo: .subheadline) private var unit: CGFloat = 1
 
     private var perMember: Bool { ranking == .perMember }
 
     var body: some View {
         if sheet.teams.isEmpty {
             if part != .table {
-                CommunityEmptyNote("board / empty", "No teams on the board yet. Put your team number in settings and yours is the first.") {
+                PitEmptyState(
+                    title: "No teams on the board yet",
+                    message: "Put your team number in settings and yours is the first."
+                ) {
                     if isSignedIn {
                         AccountSettingsLink("Add your team number")
-                            .buttonStyle(.inkGhostSmall)
                     }
                 }
+                .frame(maxWidth: 740, alignment: .leading)
             }
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 if part != .table {
-                    InkTabStrip(selection: $ranking, tabs: [(.total, "total xp"), (.perMember, "xp per member")])
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Team ranking method")
-                    CommunitySub(perMember
+                    PitSegmented(
+                        selection: $ranking,
+                        options: [(value: .total, title: "Total"), (value: .perMember, title: "Per member")],
+                        mode: .radio,
+                        label: "Team ranking method"
+                    )
+                    Text(perMember
                         ? "Ranked by XP per member, so a team of 10 can beat a team of 100. Teams under \(sheet.minMembers) members are left off: below that, one person's score is the whole ranking."
                         : "Ranked by the combined XP of everyone signed up with that team number.")
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 16)
                 }
                 if part != .lead {
                     let rows = perMember ? sheet.teamsPerMember : sheet.teams
                     if rows.isEmpty {
-                        CommunityEmptyNote("board / empty", "No team has \(sheet.minMembers) or more members signed up yet, so there is nothing to rank. Get your teammates to add your team number in settings and yours shows up here.")
-                            .padding(.top, part == .table ? 0 : 22)
+                        PitEmptyState(
+                            title: "Nothing to rank yet",
+                            message: "No team has \(sheet.minMembers) or more members signed up yet. Get your teammates to add your team number in settings and yours shows up here."
+                        )
+                        .frame(maxWidth: 740, alignment: .leading)
+                        .padding(.top, part == .table ? 0 : 22)
                     } else {
                         table(rows)
-                            .padding(.top, part == .table ? 0 : 26)
+                            .padding(.top, part == .table ? 0 : 24)
                     }
                 }
             }
@@ -936,30 +988,31 @@ struct LeaderboardTeamBoard: View {
 
     private func table(_ rows: [BoardTeam]) -> some View {
         let ax = CommunityTableStyle.stacks(dynamicTypeSize, layout)
-        return VStack(alignment: .leading, spacing: 0) {
-            CommunityTableCaption(perMember ? "teams by xp per member" : "teams by total xp")
+        return CommunityTableBox(caption: perMember ? "Teams by XP per member" : "Teams by total XP") {
             if ax {
-                InkRule()
+                Rule(color: LF.Palette.lineStrong)
             } else {
                 CommunityTableHeader {
-                    Text("rank").frame(width: 34 * unit, alignment: .leading)
-                    Text("team").frame(maxWidth: .infinity, alignment: .leading)
-                    if layout.isRegular { Text("members").frame(width: 72 * unit, alignment: .trailing) }
-                    Text(perMember ? "xp / member" : "total xp").frame(width: 92 * unit, alignment: .trailing)
+                    Text("Rank").frame(width: 34 * unit, alignment: .leading)
+                    Text("Team").frame(maxWidth: .infinity, alignment: .leading)
+                    if layout.isRegular { Text("Members").frame(width: 72 * unit, alignment: .trailing) }
+                    Text(perMember ? "XP per member" : "Total XP").frame(width: 104 * unit, alignment: .trailing)
                 }
             }
-            ForEach(rows) { team in
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, team in
                 let mine = team.teamNumber == myTeam
+                if index > 0 { Rule() }
                 Group {
                     if mine {
                         NavigationLink(value: AppRoute.team) { row(team, mine: true, ax: ax) }
-                            .buttonStyle(.inkRow)
+                            .buttonStyle(.row)
                             .accessibilityHint("Opens your team")
                     } else {
                         row(team, mine: false, ax: ax)
+                            .communityStaticRow()
                     }
                 }
-                DashedRule()
+                .communityOwnRow(mine)
             }
         }
     }
@@ -967,44 +1020,45 @@ struct LeaderboardTeamBoard: View {
     @ViewBuilder
     private func row(_ team: BoardTeam, mine: Bool, ax: Bool) -> some View {
         let figure = perMember ? team.avgXp : team.xp
-        let other = perMember ? "\(team.xp.formatted()) xp total" : "\(team.avgXp.formatted()) xp per member"
+        let other = perMember ? "\(team.xp.formatted()) XP total" : "\(team.avgXp.formatted()) XP per member"
         Group {
             if ax {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(verbatim: "\(team.rank). Team \(team.teamNumber)")
-                        .font(LF.Fonts.body(16, weight: .bold, relativeTo: .body))
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        if mine { LED(true, size: .small) }
+                        Text(verbatim: "\(team.rank). Team \(team.teamNumber)")
+                            .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if mine { PitChip("Yours", tone: .ink) }
+                    Text(CommunityFormat.facts("\(figure.formatted()) \(perMember ? "XP per member" : "XP total")", CommunityFormat.count(team.members, "member")))
+                        .lfText(.label, color: LF.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    if mine { TagView("yours", on: true) }
-                    SlugText(CommunityFormat.facts("\(figure.formatted()) \(perMember ? "xp per member" : "xp total")", CommunityFormat.count(team.members, "member")), color: LF.Palette.ink, weight: .bold)
-                        .fixedSize(horizontal: false, vertical: true)
-                    SlugText(other)
+                    Text(other)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(.vertical, 12)
+                .padding(.vertical, 2)
             } else {
                 HStack(spacing: 12) {
                     Text(verbatim: "\(team.rank)")
-                        .font(LF.Fonts.mono(13, relativeTo: .caption))
-                        .monospacedDigit()
-                        .frame(width: 34 * unit - (mine ? 9 : 0), alignment: .leading)
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline).monospacedDigit())
+                        .frame(width: 34 * unit, alignment: .leading)
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 8) {
-                            Text(verbatim: "Team \(team.teamNumber)")
-                                .font(LF.Fonts.body(16, weight: .bold, relativeTo: .body))
-                            if mine { TagView("yours", on: true) }
-                        }
-                        SlugText(other).lineLimit(1)
+                        CommunityRowName(name: "Team \(team.teamNumber)", isYou: mine, chip: "Yours")
+                        Text(other)
+                            .lfText(.small)
+                            .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     if layout.isRegular { CommunityFigureCell("\(team.members)", width: 72) }
-                    CommunityFigureCell(figure.formatted(), width: 92, bold: true)
+                    CommunityFigureCell(figure.formatted(), width: 104, bold: true)
                 }
-                .padding(.vertical, 10)
             }
         }
         .foregroundStyle(LF.Palette.ink)
+        .padding(.horizontal, CommunityTableStyle.inset)
         .frame(minHeight: LF.Metrics.tap)
-        .communityOwnRow(mine)
         .accessibilityElement(children: .ignore)
         // Verbatim: a team number is a name, so it's "Team 7002", never "Team 7,002".
         .accessibilityLabel(Text(verbatim: "Rank \(team.rank), Team \(team.teamNumber)\(mine ? ", yours" : ""), \(figure.formatted()) \(perMember ? "XP per member" : "XP total"), \(CommunityFormat.count(team.members, "member"))"))
@@ -1021,6 +1075,12 @@ struct LeaderboardTeamBoard: View {
 #Preview("Leaderboard, iPhone, dark", traits: .fixedLayout(width: 393, height: 852)) {
     CommunityPreviewHost { LeaderboardView(board: .teams) }
         .environment(\.colorScheme, .dark)
+}
+
+#Preview("Leaderboard, iPhone, AX3", traits: .fixedLayout(width: 393, height: 1800)) {
+    CommunityPreviewHost { LeaderboardView() }
+        .environment(\.colorScheme, .light)
+        .environment(\.dynamicTypeSize, .accessibility3)
 }
 
 #Preview("Leaderboard, iPad", traits: .fixedLayout(width: 1180, height: 1500)) {
@@ -1051,7 +1111,7 @@ struct LeaderboardTeamBoard: View {
         .environment(\.colorScheme, .light)
 }
 
-#Preview("Leaderboard, iPhone Duo open, teams, night", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 1800)) {
+#Preview("Leaderboard, iPhone Duo open, teams, dark", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 1800)) {
     CommunityPreviewHost { LeaderboardView(board: .teams) }
         .previewFold(.previewFlat)
         .environment(\.colorScheme, .dark)

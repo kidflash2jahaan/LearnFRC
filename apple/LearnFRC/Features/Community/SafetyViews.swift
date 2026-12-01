@@ -45,12 +45,14 @@ struct ReportSheet: View {
                     }
                 }
                 .frame(maxWidth: 560, alignment: .leading)
+                // A 560pt column at most: compact type, whatever the window.
+                .pitWidth(560)
                 .padding(.horizontal, LF.Metrics.gutter)
                 .padding(.vertical, 24)
                 .frame(maxWidth: .infinity)
             }
             .scrollDismissesKeyboard(.interactively)
-            .paperBackground()
+            .groundBackground()
             .navigationTitle(reportedClass == nil ? "Report @\(username)" : "Report this class")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -62,7 +64,8 @@ struct ReportSheet: View {
                 }
             }
         }
-        .tint(LF.Palette.blue)
+        .tint(LF.Palette.tint)
+        .presentationBackground(LF.Palette.ground)
         .task { await safety.loadReasons() }
         #if os(macOS)
         .frame(minWidth: 480, idealWidth: 560, minHeight: 520, idealHeight: 640)
@@ -73,34 +76,32 @@ struct ReportSheet: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText(reportedClass == nil ? "report / this profile" : "report / this class")
             Text(reportedClass.map { "What's wrong with \u{201C}\($0.title)\u{201D}?" } ?? "What's wrong with @\(username)'s profile?")
-                .lfTitle(.h2)
+                .lfText(.h2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
 
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(safety.reasons) { option in
                     reasonRow(option)
-                    DashedRule()
+                    Rule()
                 }
             }
             .padding(.top, 20)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Reason")
 
-            VStack(alignment: .leading, spacing: 6.4) {
-                FieldLabel(reason?.needsDetails == true ? "tell us what's wrong" : "anything to add, optional")
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel(reason?.needsDetails == true ? "Tell us what's wrong" : "Anything to add, optional")
                 TextField("", text: $details, axis: .vertical)
-                    .lineLimit(3...8)
+                    .lineLimit(4...8)
                     .focused($detailsFocused)
-                    .inkField(focused: detailsFocused, invalid: false)
+                    .pitField(focused: detailsFocused, invalid: false)
                     .onChange(of: details) { _, new in
                         if new.count > detailsMax { details = String(new.prefix(detailsMax)) }
                     }
                 FieldHint("It goes to the LearnFRC team, who read every report within \(safety.answerWithinHours) hours. @\(username) isn't told who sent it.")
             }
-            .padding(.top, 22)
+            .padding(.top, 24)
 
             if let error {
                 FieldError(error).padding(.top, 14)
@@ -109,49 +110,47 @@ struct ReportSheet: View {
             Button {
                 Task { await send() }
             } label: {
-                Text(isSending ? "Sending" : "Send report")
-                    .frame(maxWidth: .infinity)
+                HStack(spacing: 10) {
+                    if isSending {
+                        ProgressView()
+                            .controlSize(.small)
+                            .tint(LF.Palette.onInk)
+                    }
+                    Text(isSending ? "Sending\u{2026}" : "Send report")
+                }
             }
-            .buttonStyle(.ink)
+            .buttonStyle(.inkFull)
             .disabled(reason == nil || isSending)
-            .padding(.top, 22)
+            .padding(.top, 24)
         }
     }
 
+    /// One reason, as a radio row: choosing it picks it (choosing again doesn't un-pick it).
     private func reasonRow(_ option: ReportReason) -> some View {
-        let picked = reason?.id == option.id
-        return Button {
-            reason = option
-            error = nil
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: picked ? "largecircle.fill.circle" : "circle")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(picked ? LF.Palette.blue : LF.Palette.graphite)
-                    .accessibilityHidden(true)
-                Text(option.label)
-                    .font(LF.Fonts.body(17, weight: picked ? .semibold : .regular))
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
+        Toggle(isOn: Binding(
+            get: { reason?.id == option.id },
+            set: { picked in
+                guard picked else { return }
+                reason = option
+                error = nil
             }
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
+        )) {
+            Text(option.label)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(picked ? .isSelected : [])
+        .toggleStyle(.pitRadio)
+        .padding(.vertical, 4)
     }
 
     private func thanks(_ message: String) -> some View {
-        NotebookCard(tilt: .preset(1), tape: true, padding: 22) {
-            SlugText("report / sent")
-            Text(message)
-                .lfProse(17, lineHeight: 1.5)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
+        VStack(alignment: .leading, spacing: 0) {
+            PitWell(led: .on) {
+                Text(message)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button("Done") { dismiss() }
                 .buttonStyle(.ink)
-                .padding(.top, 18)
+                .padding(.top, 20)
         }
         .accessibilityElement(children: .contain)
         .onAppear { accountAnnounce(message) }
@@ -176,7 +175,7 @@ struct ReportSheet: View {
                 message = try await safety.report(username: username, reason: reason, details: trimmed, surface: surface)
             }
             error = nil
-            withAnimation(LF.Motion.arrive) { sent = message }
+            LF.Motion.perform(LF.Motion.reveal) { sent = message }
             Haptics.success()
         } catch {
             self.error = APIError.from(error).message
@@ -231,8 +230,8 @@ extension View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(hidesClasses
-                ? "You won't see their live classes, their profile, their rows on the leaderboards or their row on your team sheet. They aren't told. You can undo it in Settings."
-                : "You won't see their profile, their rows on the leaderboards or their row on your team sheet. They aren't told. You can undo it in Settings.")
+                ? "You won't see their live classes, their profile, their rows on the leaderboards or their row on your team page. They aren't told. You can undo it in Settings."
+                : "You won't see their profile, their rows on the leaderboards or their row on your team page. They aren't told. You can undo it in Settings.")
         }
     }
 }
@@ -433,48 +432,38 @@ struct BlockedProfileCard: View {
     private var safety: SafetyStore { injected ?? .shared }
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: 24) {
-            SlugText("learnfrc / blocked")
-            Text("You blocked @\(username).")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-            CommunityLede("Their profile, their rows on the leaderboards and their row on your team sheet are hidden from you. They aren't told.")
-                .padding(.top, 14)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { buttons }
-                VStack(alignment: .leading, spacing: 12) { buttons }
+        VStack(alignment: .leading, spacing: 0) {
+            PitEmptyState(
+                title: "You blocked @\(username)",
+                message: "Their profile, their rows on the leaderboards and their row on your team page are hidden from you. They aren't told."
+            ) {
+                Button(safety.isChanging(username) ? "Unblocking\u{2026}" : "Unblock") {
+                    Task {
+                        do {
+                            try await safety.unblock(username)
+                            failure = nil
+                        } catch {
+                            failure = APIError.from(error).message
+                        }
+                    }
+                }
+                .disabled(safety.isChanging(username))
+                .accessibilityLabel("Unblock @\(username)")
             }
-            .padding(.top, 20)
             if let failure {
                 FieldError(failure).padding(.top, 12)
             }
+            Button("Report @\(username)") { reporting = true }
+                .buttonStyle(PitTextLinkStyle(tone: .muted, small: true, arrow: nil))
+                .padding(.top, 12)
             FieldHint("Everyone you've blocked is listed in Settings.")
-                .padding(.top, 16)
+                .padding(.top, 4)
         }
         .frame(maxWidth: 680, alignment: .leading)
         .sheet(isPresented: $reporting) {
             ReportSheet(username: username, surface: .profile)
         }
         .closesOnNavigation($reporting)
-    }
-
-    @ViewBuilder
-    private var buttons: some View {
-        Button(safety.isChanging(username) ? "Unblocking" : "Unblock @\(username)") {
-            Task {
-                do {
-                    try await safety.unblock(username)
-                    failure = nil
-                } catch {
-                    failure = APIError.from(error).message
-                }
-            }
-        }
-        .buttonStyle(.ink)
-        .disabled(safety.isChanging(username))
-        Button("Report @\(username)") { reporting = true }
-            .buttonStyle(.inkGhost)
     }
 }
 
@@ -490,7 +479,7 @@ struct BlockedProfileCard: View {
     BlockedProfileCard(username: "kai_cad")
         .padding(LF.Metrics.gutter)
         .frame(maxHeight: .infinity, alignment: .top)
-        .paperBackground()
+        .groundBackground()
         .environment(SafetyStore.preview(blocked: ["kai_cad"]))
         .appEnvironment(.preview)
 }
