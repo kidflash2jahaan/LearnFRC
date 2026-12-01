@@ -40,49 +40,47 @@ struct HomeEmailChoiceCard: View {
     private let session = HomeEmailPromptSession.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        PitCard {
             if case .answered(let optIn) = phase {
                 confirmationView(optIn: optIn)
             } else {
                 question
             }
         }
-        .padding(LF.Metrics.cardPadding + 2)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookBox(radius: .a, shadow: .card)
-        .accessibilityElement(children: .contain)
         .environment(\.openURL, OpenURLAction { url in
             guard url == AppRoute.settings.deepLinkURL else { return .systemAction }
-            #if os(macOS)
-            // The Mac has one Settings, in its own window (what `SettingsLink` opens).
-            // Pushing the screen into the main window made a second copy.
-            openSettings()
-            #else
-            // Onto Home's own stack, where the card is.
-            if let navigation, let tab { navigation.push(.settings, in: tab) } else { model.push(.settings) }
-            #endif
+            showSettings()
             return .handled
         })
+    }
+
+    /// Settings, from the paragraph's link or the confirmation's.
+    private func showSettings() {
+        #if os(macOS)
+        // The Mac has one Settings, in its own window (what `SettingsLink` opens).
+        // Pushing the screen into the main window made a second copy.
+        openSettings()
+        #else
+        // Onto Home's own stack, where the card is.
+        if let navigation, let tab { navigation.push(.settings, in: tab) } else { model.push(.settings) }
+        #endif
     }
 
     // MARK: The question
 
     private var question: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText("email / your call")
             Text("Want reminder emails?")
-                .homeTitle(21, relativeTo: .title3)
-                .padding(.top, 8)
+                .lfText(.h3)
+                .fixedSize(horizontal: false, vertical: true)
             Text(explanation)
-                .font(LF.Fonts.body(15.5))
-                .lineHeight(.multiple(factor: 1.45))
-                .foregroundStyle(LF.Palette.graphite)
-                .tint(LF.Palette.blue)
+                .lfText(.body, color: LF.Palette.muted)
+                .tint(LF.Palette.goInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
 
             buttons
-                .padding(.top, 16)
+                .padding(.top, 18)
                 .disabled(phase == .saving)
 
             if let errorText {
@@ -126,38 +124,48 @@ struct HomeEmailChoiceCard: View {
         Button("Yes, email me") { answer(true) }
             .buttonStyle(.inkSmall)
         Button("No thanks") { answer(false) }
-            .buttonStyle(.inkGhostSmall)
+            .buttonStyle(.lineSmall)
     }
 
     private var laterButton: some View {
         Button("Ask me later") {
             Haptics.select()
-            LF.Motion.perform(LF.Motion.settle) { session.askLater = true }
+            LF.Motion.perform(LF.Motion.accordion) { session.askLater = true }
         }
-        .buttonStyle(.homeText)
+        .buttonStyle(PitTextLinkStyle(tone: .muted, small: true, arrow: nil))
         .accessibilityHint("Hides this until you next open the app")
     }
 
     // MARK: The answer
 
     private func confirmationView(optIn: Bool) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            PenCheckMark(size: 17)
-                .padding(.top, 4)
-            VStack(alignment: .leading, spacing: 4) {
-                SlugText("email / saved")
-                Text(Self.confirmationText(optIn: optIn))
-                    .font(LF.Fonts.body(15.5, weight: .medium))
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                LED(true)
+                    .padding(.top, 5)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Saved")
+                        .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                        .foregroundStyle(LF.Palette.ink)
+                    Text(Self.confirmationText(optIn: optIn))
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Button("Done") {
-                LF.Motion.perform(LF.Motion.settle) { phase = .asking }
+            .accessibilityElement(children: .combine)
+            HomeFlowLayout(spacing: 16, lineSpacing: 0) {
+                Button("Settings", action: showSettings)
+                    .buttonStyle(.textLinkMuted)
+                    .accessibilityHint("Opens Settings")
+                Button("Done") {
+                    LF.Motion.perform(LF.Motion.accordion) { phase = .asking }
+                }
+                .buttonStyle(.ghostSmall)
             }
-            .buttonStyle(.homeText)
+            .padding(.leading, 26)
+            .padding(.top, 6)
         }
-        .accessibilityElement(children: .combine)
     }
 
     static func confirmationText(optIn: Bool) -> String {
@@ -174,12 +182,12 @@ struct HomeEmailChoiceCard: View {
             do {
                 try await account.setEmailOptIn(optIn)
                 Haptics.success()
-                LF.Motion.perform(LF.Motion.settle) { phase = .answered(optIn: optIn) }
+                LF.Motion.perform(LF.Motion.accordion) { phase = .answered(optIn: optIn) }
                 AccessibilityNotification.Announcement(Self.confirmationText(optIn: optIn)).post()
                 // Like the site's toast, the confirmation clears itself after a while.
                 try? await Task.sleep(for: .seconds(8))
                 if phase == .answered(optIn: optIn) {
-                    LF.Motion.perform(LF.Motion.settle) { phase = .asking }
+                    LF.Motion.perform(LF.Motion.accordion) { phase = .asking }
                 }
             } catch {
                 phase = .asking
@@ -198,30 +206,30 @@ private struct HomeEmailChoicePreview: View {
     @State var phase = HomeEmailCardPhase.asking
     var body: some View {
         ScrollView {
-            VStack(spacing: 30) {
+            VStack(spacing: 24) {
                 HomeEmailChoiceCard(phase: $phase)
                 HomeEmailChoiceCard(phase: .constant(.answered(optIn: true)))
             }
             .padding(LF.Metrics.gutter)
-            .padding(.top, 14)
+            .padding(.top, 16)
         }
-        .paperBackground()
+        .groundBackground()
     }
 }
 
-#Preview("Email question, iPhone", traits: .fixedLayout(width: 393, height: 560)) {
+#Preview("Email question, iPhone", traits: .fixedLayout(width: 393, height: 620)) {
     HomeEmailChoicePreview()
         .appEnvironment(.preview(me: PreviewData.meWithEmailPrompt))
         .environment(\.colorScheme, .light)
 }
 
-#Preview("Email question, iPhone, dark", traits: .fixedLayout(width: 393, height: 560)) {
+#Preview("Email question, iPhone, dark", traits: .fixedLayout(width: 393, height: 620)) {
     HomeEmailChoicePreview()
         .appEnvironment(.preview(me: PreviewData.meWithEmailPrompt))
         .environment(\.colorScheme, .dark)
 }
 
-#Preview("Email question, iPad", traits: .fixedLayout(width: 560, height: 480)) {
+#Preview("Email question, iPad", traits: .fixedLayout(width: 560, height: 520)) {
     HomeEmailChoicePreview()
         .appEnvironment(.preview(me: PreviewData.meWithEmailPrompt))
         .environment(\.colorScheme, .light)

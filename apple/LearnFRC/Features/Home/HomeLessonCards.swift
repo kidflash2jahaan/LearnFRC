@@ -2,8 +2,8 @@ import SwiftUI
 
 // MARK: - Continue
 
-/// The one lesson to open next (`resume-card.tsx`, the taped tile). The whole card is the
-/// link. It straightens and lifts under a pointer and presses into its drop on touch.
+/// The one lesson to open next (`resume-card.tsx`): a linked card, the whole card is the link.
+/// It rises under a pointer and presses on touch. Its "Continue" face is the screen's one go.
 struct HomeContinueCard: View {
     let location: LessonLocation
     /// Lessons finished in this lesson's department, for the meter.
@@ -14,76 +14,58 @@ struct HomeContinueCard: View {
     var large = false
 
     private var lesson: LessonSummary { location.lesson }
-    private var percent: Int {
-        departmentTotal > 0 ? Int((Double(departmentDone) / Double(departmentTotal) * 100).rounded()) : 0
+    private var fraction: Double {
+        departmentTotal > 0 ? Double(departmentDone) / Double(departmentTotal) : 0
     }
-    private var action: String { fresh ? "Begin" : "Resume" }
+    private var percent: Int { Int((fraction * 100).rounded()) }
+    private var action: String { fresh ? "Start" : "Continue" }
 
     var body: some View {
         NavigationLink(value: AppRoute.lesson(lesson.id)) {
-            NotebookCard(tilt: .preset(2), tape: true, lift: true, padding: large ? 24 : LF.Metrics.cardPadding, tapeAngle: -3.4) {
-                SlugText(fresh ? "start here" : "pick up where you left off")
+            PitCard(linked: true) {
+                LabelText(fresh ? "Start here" : "Next up")
 
                 LearnWholeWords(text: lesson.title) { string in
                     Text(string)
-                        .homeTitle(large ? 30 : 25)
+                        .lfText(.h3)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.top, 10)
 
-                // The whole filing line, wrapped as far as it needs (two lines cut the
-                // module's name off at the largest sizes), and never inside a word.
-                LearnWholeWordSlug(text: "dept / \(location.department.slug) / \(location.module.title)")
-                    .padding(.top, 8)
-
-                if let summary = lesson.summary, !summary.isEmpty {
-                    // Whole, wrapped as far as it needs (see `HomeCopy.teaser`): a line
-                    // limit cut it off mid-word at the larger text sizes.
-                    Text(HomeCopy.teaser(summary))
-                        .homeSub(15.5)
+                // Where it lives, wrapped as far as it needs and never inside a word. The meter
+                // below names the department when it shows, so then this is the module alone.
+                LearnWholeWords(text: percent > 0
+                                ? location.module.title
+                                : "\(location.department.name), \(location.module.title)") { string in
+                    Text(string)
+                        .lfText(.small)
                         .multilineTextAlignment(.leading)
-                        .frame(maxWidth: 560, alignment: .leading)
-                        .padding(.top, 12)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                .padding(.top, 6)
 
                 if percent > 0 {
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            SlugText(location.department.name)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 8)
-                            Text("\(percent)%")
-                                .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-                                .monospacedDigit()
-                                .foregroundStyle(LF.Palette.ink)
-                                .fixedSize()
-                        }
-                        HomeTrough(fraction: Double(percent) / 100, slim: true)
-                    }
-                    .frame(maxWidth: 380, alignment: .leading)
-                    .padding(.top, 18)
+                    MeterView(value: fraction, label: location.department.name, style: .slim)
+                        .frame(maxWidth: 380, alignment: .leading)
+                        .padding(.top, 18)
                 }
-
-                DashedRule()
-                    .padding(.top, 20)
 
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .center, spacing: 12) {
                         HomeLessonFacts(lesson: lesson)
                         Spacer(minLength: 8)
-                        HomeButtonFace(title: action, systemImage: "arrow.right")
+                        HomeGoFace(title: action)
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         HomeLessonFacts(lesson: lesson)
-                        HomeButtonFace(title: action, systemImage: "arrow.right")
+                        HomeGoFace(title: action)
                     }
                 }
-                .padding(.top, 14)
+                .padding(.top, 20)
             }
         }
-        .buttonStyle(.notebookCard)
+        .buttonStyle(.tile)
         .accessibilityLabel(accessibilityText)
         .accessibilityHint("Opens the lesson")
     }
@@ -96,30 +78,29 @@ struct HomeContinueCard: View {
     }
 }
 
-/// "25 min / video": the plain facts about a lesson, in the slug style. The two wrap onto
-/// separate lines when the text is too large for one, rather than cutting each short.
+/// "25 min, Video": the plain facts about a lesson, as labels. The two wrap onto separate
+/// lines when the text is too large for one, rather than cutting each short.
 struct HomeLessonFacts: View {
     let lesson: LessonSummary
 
     var body: some View {
-        HomeFlowLayout(spacing: 12, lineSpacing: 6) {
+        HomeFlowLayout(spacing: 14, lineSpacing: 6) {
             if let minutes = HomeCopy.minutes(lesson.estimatedMinutes) {
                 Label {
-                    SlugText(minutes)
+                    LabelText(minutes)
                 } icon: {
-                    Image(systemName: "clock")
-                        .imageScale(.small)
-                        .foregroundStyle(LF.Palette.graphite)
+                    PitIcon.clock.image(size: 14)
+                        .foregroundStyle(LF.Palette.muted)
                 }
                 .labelStyle(HomeCompactLabelStyle())
             }
             if lesson.youtubeID != nil {
                 Label {
-                    SlugText("video")
+                    LabelText("Video")
                 } icon: {
                     Image(systemName: "play.rectangle")
-                        .imageScale(.small)
-                        .foregroundStyle(LF.Palette.graphite)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(LF.Palette.muted)
                 }
                 .labelStyle(HomeCompactLabelStyle())
             }
@@ -132,6 +113,7 @@ private struct HomeCompactLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 5) {
             configuration.icon
+                .accessibilityHidden(true)
             configuration.title
         }
     }
@@ -140,125 +122,161 @@ private struct HomeCompactLabelStyle: LabelStyle {
 // MARK: - First run
 
 /// The only thing a learner with nothing finished meets first (`first-run-guide.tsx`): one
-/// lesson to open and the three-step loop, instead of a wall of zeros and a choice.
+/// lesson to open and the three-step loop as a lane, instead of a wall of zeros and a choice.
 struct HomeFirstRunCard: View {
     let location: LessonLocation?
     let isGuest: Bool
     var wide = false
 
-    private struct Step: Identifiable {
-        let id: String
+    private struct Step {
         let title: String
         let body: String
     }
 
     private var steps: [Step] {
         [
-            Step(id: "step one", title: "Finish one lesson",
+            Step(title: "Finish one lesson",
                  body: "One topic, about five minutes. Nothing is gated, so you can read it on the shop floor."),
-            Step(id: "step two", title: "Pass the quiz",
-                 body: "It checks the thing that actually breaks robots, not the vocabulary word you skimmed. Retakes are unlimited."),
-            isGuest
-                ? Step(id: "step three", title: "Come back tomorrow",
-                       body: "This device keeps your place, and a free account carries it to every device you use.")
-                : Step(id: "step three", title: "Come back tomorrow",
-                       body: "One a day builds a streak, and a streak multiplies the XP every lesson pays out."),
+            Step(title: "Pass the quiz",
+                 body: "It checks the thing that actually breaks robots, not the word you skimmed. Retakes are unlimited."),
+            Step(title: "Come back tomorrow",
+                 body: isGuest
+                    ? "This device keeps your place, and a free account carries it to every device you use."
+                    : "One a day builds a streak, and a streak multiplies the XP every lesson pays out."),
         ]
     }
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: wide ? 26 : 20, tapeAngle: -3.2) {
-            SectionLabel("new here")
-
-            Text("The whole loop takes five minutes.")
-                .homeTitle(wide ? 32 : 26)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 520, alignment: .leading)
-                .padding(.top, 12)
-
-            Text("You don't have to pick a department to start. Read one lesson, answer the quiz at the end of it, and \(isGuest ? "this device" : "your account") starts keeping score.")
-                .homeSub()
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 10)
-
-            Group {
-                if wide {
-                    HStack(alignment: .top, spacing: 22) {
-                        ForEach(steps) { stepView($0) }
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 18) {
-                        ForEach(steps) { stepView($0) }
-                    }
+        PitFrame(title: "Your first five minutes", note: "3 steps") {
+            if wide {
+                HStack(alignment: .top, spacing: 32) {
+                    words
+                    lane
                 }
-            }
-            .padding(.top, 22)
-
-            if let location {
-                DashedRule()
-                    .padding(.top, 22)
-                NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
-                    Label("Start with this one", systemImage: "arrow.right")
-                        .labelStyle(HomeTrailingIconLabelStyle())
+            } else {
+                VStack(alignment: .leading, spacing: 24) {
+                    words
+                    lane
                 }
-                .buttonStyle(.ink)
-                .padding(.top, 18)
-                .accessibilityHint("Opens \(location.lesson.title)")
-                LearnWholeWordSlug(text: "\(location.lesson.title) / \(location.department.name)")
-                    .padding(.top, 12)
             }
         }
     }
 
-    private func stepView(_ step: Step) -> some View {
+    private var words: some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            SlugText(step.id)
-                .padding(.top, 10)
-            Text(step.title)
-                .homeTitle(17.5, relativeTo: .headline)
-                .padding(.top, 6)
-            Text(step.body)
-                .homeSub(15)
-                .padding(.top, 6)
+            Text("Read one lesson, pass its quiz, and \(isGuest ? "this device" : "your account") starts keeping score")
+                .lfText(.h3)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 440, alignment: .leading)
+            Text("You don't have to pick a department to start. This one is a good first read.")
+                .lfText(.body, color: LF.Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 440, alignment: .leading)
+                .padding(.top, 12)
+
+            if let location {
+                NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
+                    HStack(spacing: 10) {
+                        Text("Start with this one")
+                        PitArrow(.forward, size: 18)
+                    }
+                }
+                .buttonStyle(.ink)
+                .padding(.top, 24)
+                .accessibilityHint("Opens \(location.lesson.title)")
+                LearnWholeWords(text: "\(location.lesson.title), \(location.department.name)") { string in
+                    Text(string)
+                        .lfText(.small)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 12)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
+    }
+
+    /// The loop is a real sequence, so it's a lane: one LED per step, the first lit because
+    /// it's where you start.
+    private var lane: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                HomeLaneRow(lit: index == 0, last: index == steps.count - 1) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(step.title)
+                            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                            .foregroundStyle(LF.Palette.ink)
+                        Text(step.body)
+                            .lfText(.small)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("How it works")
     }
 }
 
-/// Title then icon, for "Start with this one ->".
-struct HomeTrailingIconLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 7) {
-            configuration.title
-            configuration.icon
-                .imageScale(.small)
-                .fontWeight(.bold)
+/// One step of a lane drawn by Home (`.lane li`, spec 4.13): a 12pt LED column joined to the
+/// next step by a 2pt line, and the step beside it. Home draws its own lane where a step is
+/// also a link (the plan's lessons) or arrives on its own (the plan card's entrance), which
+/// `PitLane` can't do; the anatomy is the same.
+struct HomeLaneRow<Content: View>: View {
+    var lit: Bool
+    /// The last step has no line to the next.
+    var last: Bool
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            LED(lit)
+                .padding(.top, 4)
+            content
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(minHeight: 40, alignment: .top)
+        .overlay(alignment: .topLeading) {
+            if !last {
+                RoundedRectangle(cornerRadius: LF.Radius.bar, style: .continuous)
+                    .fill(LF.Palette.line)
+                    .frame(width: 2)
+                    .frame(maxHeight: .infinity)
+                    .padding(.top, 20)
+                    .padding(.bottom, -6)
+                    .offset(x: 5)
+                    .accessibilityHidden(true)
+            }
         }
     }
 }
 
 // MARK: - Everything done
 
-/// For the rare learner with every lesson ticked off.
+/// For the rare learner with every lesson done.
 struct HomeAllDoneCard: View {
     let lessonCount: Int
     let departmentCount: Int
 
     var body: some View {
-        NotebookCard(tilt: .preset(1), tape: true) {
-            SectionLabel("the whole binder")
-            Text("Every lesson is ticked off.")
-                .homeTitle(26)
-                .padding(.top, 12)
-            Text("All \(HomeCopy.count(lessonCount, "lesson")) across \(HomeCopy.count(departmentCount, "department")). New ones land here first, and your certificates are ready to share.")
-                .homeSub()
-                .padding(.top, 10)
-            NavigationLink(value: AppRoute.achievements) {
-                Text("See your badges")
+        PitCard {
+            HStack(alignment: .center, spacing: 18) {
+                PitRing(value: 1, max: 1, size: 64, label: "Lessons done")
+                Text("Every lesson done")
+                    .lfText(.h3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .buttonStyle(.inkGhost)
+            Text("All \(HomeCopy.count(lessonCount, "lesson")) across \(HomeCopy.count(departmentCount, "department")). New ones land here first, and your certificates are ready to share.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 14)
+            // The articles library (`AppRoute.articlesIndex`: an article route with no slug).
+            NavigationLink(value: AppRoute.article("")) {
+                Text("Read the articles")
+            }
+            .buttonStyle(.lineSmall)
             .padding(.top, 18)
         }
     }
@@ -280,35 +298,33 @@ struct HomeNextUnlockCard: View {
 
     var body: some View {
         NavigationLink(value: AppRoute.achievements) {
-            NotebookCard(tilt: .preset(1), lift: true) {
-                SlugText("next badge")
-                HStack(alignment: .top, spacing: 14) {
-                    HomeIconBox(systemImage: unlock.systemImage)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(unlock.name)
-                            .homeTitle(19, relativeTo: .title3)
-                        if !unlock.description.isEmpty {
-                            Text(unlock.description)
-                                .homeSub(15)
-                                .multilineTextAlignment(.leading)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            PitCard(linked: true, arrow: true) {
+                Text(unlock.name)
+                    .lfText(.h4)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, 32)   // clear of the arrow
+                if !unlock.description.isEmpty {
+                    Text(unlock.description)
+                        .lfText(.small)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
                 }
-                .padding(.top, 12)
                 MeterView(
                     value: unlock.progress.fraction,
-                    valueText: "\(unlock.progress.current)/\(unlock.progress.target)",
-                    style: .slim
+                    label: "Next badge",
+                    valueText: "\(unlock.progress.current) of \(unlock.progress.target)"
                 )
                 .padding(.top, 16)
                 Text(nudge)
-                    .font(LF.Fonts.body(15, weight: .semibold))
+                    .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
                     .foregroundStyle(LF.Palette.ink)
-                    .padding(.top, 8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
             }
         }
-        .buttonStyle(.notebookCard)
+        .buttonStyle(.tile)
         .accessibilityLabel("Next badge: \(unlock.name). \(unlock.description) \(unlock.progress.current) of \(unlock.progress.target) \(unlock.progress.unit). \(nudge)")
         .accessibilityHint("Opens your badges")
     }
@@ -316,7 +332,8 @@ struct HomeNextUnlockCard: View {
 
 // MARK: - The tally
 
-/// Level, XP and the counts that can only go up, ruled into one block (`_instrument-panel.tsx`).
+/// Level, XP and the counts that can only go up, as one frame of ruled figures
+/// (`_instrument-panel.tsx`).
 struct HomeTally: View {
     let xp: Int
     let level: Int
@@ -328,18 +345,22 @@ struct HomeTally: View {
     let badgesTotal: Int
     /// Guest lessons from this device still being moved into the account just after sign-in
     /// (`ProgressStore.movingGuestLessonIDs`). Until the server answers, `lessons` can be
-    /// these alone and XP is behind, so the lessons figure waits and XP says it's catching up
-    /// instead of either reading as final.
+    /// these alone and XP is behind, so those two figures wait as skeletons instead of either
+    /// reading as final.
     var movingGuestLessons = 0
-    /// Three readings across when there's room. Fewer when a label's longest word wouldn't
-    /// fit a column at this width and text size (see `HomeTallyGrid`).
+    /// Three figures across when there's room. Fewer when a figure or a label's longest word
+    /// wouldn't fit a column at this width and text size (see `HomeTallyGrid`), and one at the
+    /// accessibility sizes.
     var columns = 3
+
+    @Environment(\.pitMetrics) private var metrics
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private struct Reading: Identifiable {
         let value: Int
         let label: String
         var note: String?
-        /// Not known yet: shown as an ellipsis, never as a number smaller than the real one.
+        /// Not known yet: a skeleton, never a number smaller than the real one.
         var isPending = false
         var id: String { label }
     }
@@ -348,91 +369,114 @@ struct HomeTally: View {
         [
             // While guest lessons move in, the count can be the incoming lessons alone (the
             // account's own aren't read yet), so it waits for the refresh.
-            Reading(value: lessons, label: "lessons cleared", note: movingGuestLessons > 0 ? "\(movingGuestLessons) moving in" : nil,
+            Reading(value: lessons, label: "Lessons done", note: movingGuestLessons > 0 ? "\(movingGuestLessons) moving in" : nil,
                     isPending: movingGuestLessons > 0),
-            Reading(value: departmentsOpen, label: departmentsOpen == 1 ? "department open" : "departments open"),
-            Reading(value: departmentsDone, label: "departments signed off"),
-            Reading(value: badgesEarned, label: "badges earned", note: badgesTotal > 0 ? "of \(badgesTotal)" : nil),
+            Reading(value: departmentsOpen, label: departmentsOpen == 1 ? "Department open" : "Departments open"),
+            Reading(value: departmentsDone, label: departmentsDone == 1 ? "Department finished" : "Departments finished"),
+            Reading(value: badgesEarned, label: "Badges earned", note: badgesTotal > 0 ? "of \(badgesTotal)" : nil),
             // The multiplier is the only reason the streak is worth printing, so it's printed with it.
-            Reading(value: streak, label: streak == 1 ? "day running" : "days running",
-                    note: streak > 1 ? "\(HomeCopy.xpMultiplier(streak: streak))x xp" : nil),
-            Reading(value: xp, label: "xp banked", note: movingGuestLessons > 0 ? "catching up" : nil),
+            Reading(value: streak, label: streak == 1 ? "Day running" : "Days running",
+                    note: streak > 1 ? "\(HomeCopy.xpMultiplier(streak: streak))x XP" : nil),
+            Reading(value: xp, label: "XP banked", note: movingGuestLessons > 0 ? "Catching up" : nil,
+                    isPending: movingGuestLessons > 0),
         ]
     }
 
-    /// The longest word in any label or note ("departments"). The slug face is monospaced,
-    /// so the most letters is also the widest.
+    /// The longest word in any label or note ("Departments").
     private var longestWord: String {
         let text = readings.map { "\($0.label) \($0.note ?? "")" }.joined(separator: " ")
         let words = text.split(separator: " ")
         return words.max { $0.count < $1.count }.map(String.init) ?? ""
     }
 
+    /// The widest figure, by digits (Funnel's figures are tabular).
+    private var widestFigure: String {
+        readings.map { $0.value.formatted() }.max { $0.count < $1.count } ?? "0"
+    }
+
     private var xpInto: Int { XPRules.xpIntoLevel(xp) }
-    private var xpToNext: Int { XPRules.xpToNextLevel(xp) }
+
+    private var cellPadding: CGFloat { metrics.regular ? 20 : 16 }
 
     var body: some View {
-        NotebookCard {
-            SlugText("level")
-                .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .center, spacing: 18) {
-                Text("\(level)")
-                    .font(LF.Fonts.mono(46, weight: .bold, relativeTo: .largeTitle))
-                    .monospacedDigit()
-                    .foregroundStyle(LF.Palette.blue)
-                    .lineLimit(1)
-                    .fixedSize()
-                VStack(alignment: .leading, spacing: 7) {
-                    HomeTrough(fraction: Double(xpInto) / Double(XPRules.xpPerLevel))
-                    SlugText("\(xpInto) / \(XPRules.xpPerLevel) xp")
-                }
-            }
-            .padding(.top, 4)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Level \(level), \(xpInto) of \(XPRules.xpPerLevel) XP into it")
+        PitFrame(title: "Your progress") {
+            levelLine
+                .padding(.bottom, metrics.frameBody)
 
-            Text("\(Text("\(xpToNext) XP").font(LF.Fonts.body(15, weight: .bold)).foregroundStyle(LF.Palette.ink)) to level \(level + 1).")
-                .font(LF.Fonts.body(15))
-                .foregroundStyle(LF.Palette.graphite)
-                .padding(.top, 8)
+            Rule()
+                .padding(.horizontal, -metrics.frameBody)
 
-            DashedRule()
-                .padding(.top, 16)
-
-            SlugText("the tally")
-                .padding(.top, 12)
-                .accessibilityAddTraits(.isHeader)
-
-            HomeTallyGrid(maxColumns: columns, spacing: 16) {
+            HomeTallyGrid(maxColumns: dynamicTypeSize >= .accessibility1 ? 1 : columns) {
                 // What the grid measures to decide how many columns fit.
-                SlugText(longestWord)
-                    .fixedSize()
-                    .hidden()
-                    .accessibilityHidden(true)
+                ZStack(alignment: .leading) {
+                    Text(longestWord).lfText(.label)
+                    Text(widestFigure).lfText(.figureXL)
+                }
+                .fixedSize()
+                .padding(.horizontal, cellPadding)
+                .hidden()
+                .accessibilityHidden(true)
+                .homeTallyPart(.probe)
+
                 ForEach(readings) { reading in
-                    VStack(alignment: .leading, spacing: 0) {
-                        InkRule()
-                        Text(reading.isPending ? "\u{2026}" : reading.value.formatted())
-                            .font(LF.Fonts.mono(21, weight: .bold, relativeTo: .title3))
-                            .monospacedDigit()
-                            .foregroundStyle(reading.isPending ? LF.Palette.graphite : LF.Palette.blue)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .padding(.top, 8)
-                            .accessibilityLabel(reading.isPending ? "catching up" : reading.value.formatted())
-                        SlugText(reading.label)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 3)
-                        if let note = reading.note {
-                            SlugText(note)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .combine)
+                    cell(reading)
+                        .homeTallyPart(.cell)
+                }
+                ForEach(0..<readings.count, id: \.self) { _ in
+                    Rule(.vertical).homeTallyPart(.columnRule)
+                }
+                ForEach(0..<readings.count, id: \.self) { _ in
+                    Rule().homeTallyPart(.rowRule)
                 }
             }
-            .padding(.top, 10)
+            .padding(.horizontal, -metrics.frameBody)
+            .padding(.bottom, -metrics.frameBody)
         }
+    }
+
+    /// The level, and the meter toward the next one.
+    private var levelLine: some View {
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: 20))
+        return layout {
+            Figure(value: level.formatted(), label: "Level", size: .l)
+            MeterView(
+                value: Double(xpInto) / Double(XPRules.xpPerLevel),
+                label: "To level \(level + 1)",
+                valueText: "\(xpInto) of \(XPRules.xpPerLevel) XP"
+            )
+            .frame(maxWidth: .infinity)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Level \(level), \(xpInto) of \(XPRules.xpPerLevel) XP into it")
+    }
+
+    private func cell(_ reading: Reading) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if reading.isPending {
+                SkeletonBlock(height: 34, width: 72)
+                    .accessibilityLabel("Catching up")
+            } else {
+                Text(reading.value.formatted())
+                    .lfText(.figureXL)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                LabelText(reading.label)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let note = reading.note {
+                    LabelText(note, color: LF.Palette.goInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, cellPadding)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -441,18 +485,20 @@ struct HomeTally: View {
 #Preview("Lesson cards, iPhone", traits: .fixedLayout(width: 393, height: 2400)) {
     NavigationStack {
         ScrollView {
-            VStack(spacing: 34) {
+            VStack(spacing: 24) {
                 HomeContinueCard(location: PreviewData.lessonLocation, departmentDone: 7, departmentTotal: 40, fresh: false)
                 HomeFirstRunCard(location: PreviewData.lessonLocation, isGuest: true)
                 if let unlock = PreviewData.nextUnlock(lessonsDone: 3) {
                     HomeNextUnlockCard(unlock: unlock)
                 }
                 HomeTally(xp: 245, level: 3, streak: 3, lessons: 10, departmentsOpen: 2, departmentsDone: 0, badgesEarned: 3, badgesTotal: 11)
+                HomeTally(xp: 245, level: 3, streak: 3, lessons: 10, departmentsOpen: 2, departmentsDone: 0, badgesEarned: 3, badgesTotal: 11,
+                          movingGuestLessons: 2)
             }
             .padding(LF.Metrics.gutter)
-            .padding(.top, 14)
+            .padding(.top, 16)
         }
-        .paperBackground()
+        .groundBackground()
     }
     .environment(\.colorScheme, .light)
 }
@@ -460,14 +506,24 @@ struct HomeTally: View {
 #Preview("Lesson cards, iPad, dark", traits: .fixedLayout(width: 820, height: 1300)) {
     NavigationStack {
         ScrollView {
-            VStack(spacing: 34) {
+            VStack(spacing: 24) {
                 HomeContinueCard(location: PreviewData.lessonLocation, departmentDone: 0, departmentTotal: 40, fresh: true, large: true)
                 HomeFirstRunCard(location: PreviewData.lessonLocation, isGuest: false, wide: true)
                 HomeAllDoneCard(lessonCount: 394, departmentCount: 11)
             }
             .padding(28)
+            .pitWidth(764)
         }
-        .paperBackground()
+        .groundBackground()
     }
     .environment(\.colorScheme, .dark)
+}
+
+#Preview("Tally, AX3", traits: .fixedLayout(width: 393, height: 1800)) {
+    ScrollView {
+        HomeTally(xp: 1245, level: 13, streak: 4, lessons: 120, departmentsOpen: 3, departmentsDone: 1, badgesEarned: 5, badgesTotal: 11)
+            .padding(LF.Metrics.gutter)
+    }
+    .groundBackground()
+    .dynamicTypeSize(.accessibility3)
 }

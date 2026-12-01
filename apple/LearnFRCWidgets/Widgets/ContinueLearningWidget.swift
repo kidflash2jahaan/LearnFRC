@@ -1,14 +1,14 @@
 import SwiftUI
 import WidgetKit
 
-/// "Continue Learning": the next lesson, one tap from the Home Screen, Lock Screen or Mac
+/// "Continue learning": the next lesson, one tap from the Home Screen, Lock Screen or Mac
 /// desktop. Tapping opens `learnfrc://lesson/<id>`.
 struct ContinueLearningWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: LearnFRCWidgetKind.continueLearning, provider: SnapshotProvider()) { entry in
             ContinueLearningEntryView(entry: entry)
         }
-        .configurationDisplayName("Continue Learning")
+        .configurationDisplayName("Continue learning")
         .description("The lesson you're on, ready to pick up.")
         .supportedFamilies(Self.families)
         .contentMarginsDisabled()
@@ -30,10 +30,10 @@ struct ContinueLearningEntryView: View {
 
     var body: some View {
         ContinueLearningContent(entry: entry, family: family)
-            .notebookStyled()
+            .pitStyled()
             .widgetURL(entry.upNext.url)
             .containerBackground(for: .widget) {
-                if family.isAccessory { Color.clear } else { PaperGround() }
+                if family.isAccessory { Color.clear } else { WidgetPit.Palette.ground }
             }
     }
 }
@@ -60,7 +60,7 @@ struct ContinueLearningContent: View {
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
         default:
             ContinueMedium(upNext: entry.upNext, week: entry.week)
-                .padding(margins.scaled(0.62, min: 9))
+                .padding(margins.scaled(0.9, min: 12))
                 .dynamicTypeSize(...DynamicTypeSize.xLarge)
         }
     }
@@ -68,127 +68,106 @@ struct ContinueLearningContent: View {
 
 // MARK: - Small
 
-/// The small one: no card, written straight onto the graph paper.
+/// The small one, straight on the ground: a lit LED and the department, the lesson's title,
+/// and how long it takes.
 struct ContinueSmall: View {
     let upNext: UpNext
 
-    @Environment(\.notebookStyle) private var style
+    @Environment(\.pitStyle) private var style
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            MarkerLabel(upNext.kicker)
-                .padding(.trailing, 30)   // clear of the tape on the corner
-            ViewThatFits(in: .vertical) {
-                titleBlock(lines: 3, crumb: true)
-                titleBlock(lines: 3, crumb: false)
-                titleBlock(lines: 2, crumb: false)
-            }
-            .padding(.top, 7)
+            ContinueHead(upNext: upNext)
+            Text(upNext.title)
+                .widgetTitle(17)
+                .foregroundStyle(style.ink)
+                .lineLimit(3)
+                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
             Spacer(minLength: 6)
-            HStack(alignment: .bottom, spacing: 6) {
-                if let minutes = upNext.minutesText {
-                    SlugLabel(minutes, size: 11, bold: true, color: style.ink)
-                        .padding(.bottom, 5)
-                }
-                Spacer(minLength: 0)
-                InkButtonFace(title: nil, size: 13)
+            if let minutes = upNext.minutesText {
+                WidgetLabel(minutes)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(alignment: .topTrailing) {
-            // Tape over the widget's corner, as if the note were taped to the screen.
-            TapePiece(angle: 38, width: 54, height: 16)
-                .offset(x: 26, y: -6)
-        }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(upNext.spokenSummary)
         .accessibilityAddTraits(.isLink)
     }
+}
 
-    private func titleBlock(lines: Int, crumb: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(upNext.title)
-                .widgetTitle(17)
-                .foregroundStyle(style.ink)
-                .lineLimit(lines)
-                .minimumScaleFactor(0.8)
-                .fixedSize(horizontal: false, vertical: true)
-            if crumb, !upNext.department.isEmpty {
-                SlugLabel(upNext.department, size: 10)
-                    .lineLimit(1)
-            }
+/// The line above the title: a lit LED (this is where you are) and the department, or
+/// "LearnFRC" before a lesson is chosen.
+struct ContinueHead: View {
+    let upNext: UpNext
+
+    var body: some View {
+        HStack(spacing: 8) {
+            WidgetLED(on: !upNext.isPlaceholder)
+            WidgetLabel(upNext.department.isEmpty ? upNext.kicker : upNext.department)
+                .lineLimit(1)
         }
     }
 }
 
 // MARK: - Medium
 
-/// The medium one: a taped index card on the graph paper, with the week's count in the corner.
+/// The medium one: the small one's words on the left, the go button's face on the right, and
+/// the week's count under the title.
 struct ContinueMedium: View {
     let upNext: UpNext
     let week: WeekStatus
 
-    @Environment(\.notebookStyle) private var style
+    @Environment(\.pitStyle) private var style
 
     var body: some View {
-        NotebookCardBox {
+        HStack(alignment: .bottom, spacing: 14) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    MarkerLabel(upNext.kicker)
-                    Spacer(minLength: 8)
-                    if let minutes = upNext.minutesText {
-                        SlugLabel(minutes, size: 11, bold: true, color: style.ink)
-                    }
-                }
+                ContinueHead(upNext: upNext)
                 ViewThatFits(in: .vertical) {
-                    titleBlock(lines: 2, crumb: true)
-                    titleBlock(lines: 2, crumb: false)
-                    titleBlock(lines: 2, crumb: false, size: 16)
-                    titleBlock(lines: 1, crumb: false)
+                    titleBlock(lines: 2, module: true)
+                    titleBlock(lines: 2, module: false)
+                    titleBlock(lines: 2, module: false, size: 17)
+                    titleBlock(lines: 1, module: false)
                 }
-                .padding(.top, 6)
+                .padding(.top, 8)
                 Spacer(minLength: 6)
-                HStack(alignment: .center, spacing: 8) {
-                    weekNote
-                    Spacer(minLength: 4)
-                    InkButtonFace(title: upNext.action, size: 12)
-                }
+                weekNote
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            GoButtonFace(title: upNext.action, size: 15)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(upNext.spokenSummary) \(week.spokenSummary).")
         .accessibilityAddTraits(.isLink)
     }
 
-    private func titleBlock(lines: Int, crumb: Bool, size: CGFloat = 18.5) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+    private func titleBlock(lines: Int, module: Bool, size: CGFloat = 19) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(upNext.title)
                 .widgetTitle(size)
                 .foregroundStyle(style.ink)
                 .lineLimit(lines)
                 .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
-            if crumb, !upNext.crumb.isEmpty {
-                SlugLabel(upNext.crumb, size: 10)
+            if module, !upNext.module.isEmpty {
+                WidgetLabel(upNext.module, size: 12)
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
         }
     }
 
-    /// "3/5 this week": the count, never a countdown.
+    /// "3 of 5 this week": the count, never a countdown.
     private var weekNote: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
-            HStack(alignment: .firstTextBaseline, spacing: 0) {
-                Text("\(week.filled)")
-                    .foregroundStyle(style.blue)
-                    .widgetAccentable()
-                Text("/\(week.goal)")
-                    .foregroundStyle(style.graphite)
-            }
-            .font(WidgetFonts.mono(13, bold: true, relativeTo: .footnote))
-            .monospacedDigit()
-            SlugLabel(week.label, size: 10)
+            Text(week.figure)
+                .font(WidgetFonts.label(13))
+                .monospacedDigit()
+                .foregroundStyle(style.ink)
+                .widgetAccentable()
+            WidgetLabel(week.label)
                 .lineLimit(1)
                 .layoutPriority(-1)
         }
@@ -198,17 +177,22 @@ struct ContinueMedium: View {
 // MARK: - Lock Screen
 
 #if os(iOS)
-/// Lock Screen, rectangular: the kicker and the lesson title.
+/// Lock Screen, rectangular: "Next lesson" (and its length) over the lesson title.
 struct ContinueRectangular: View {
     let upNext: UpNext
+
+    private var head: String {
+        if upNext.isPlaceholder { return upNext.kicker }
+        return upNext.isFirst ? "Start here" : "Next lesson"
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 4) {
                 Image(systemName: "book.pages")
                     .font(.system(size: 11, weight: .semibold))
-                Text([upNext.kicker, upNext.minutesText].compactMap { $0 }.joined(separator: " · "))
-                    .font(WidgetFonts.mono(11, bold: true, relativeTo: .caption2))
+                Text([head, upNext.minutesText].compactMap { $0 }.joined(separator: " · "))
+                    .font(WidgetFonts.label(12, relativeTo: .caption2))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
@@ -253,7 +237,7 @@ extension WidgetFamily {
 }
 
 extension EdgeInsets {
-    /// The system's widget margins, tightened for notebook layouts that draw their own frame.
+    /// The system's widget margins, tightened a little for layouts that sit on the ground.
     func scaled(_ factor: CGFloat, min minimum: CGFloat) -> EdgeInsets {
         func s(_ v: CGFloat) -> CGFloat { Swift.max(minimum, (v * factor).rounded()) }
         return EdgeInsets(top: s(top), leading: s(leading), bottom: s(bottom), trailing: s(trailing))

@@ -1,16 +1,17 @@
 import SwiftUI
 import WidgetKit
 
-/// "Up Next & This Week": the next lesson and the week on one page, for the bigger sizes
+/// "Up next and this week": the next lesson and the week on one page, for the bigger sizes
 /// (iPhone and iPad large, iPad and Mac extra large and, from iOS and macOS 27, extra large
-/// portrait). The card opens the lesson; the week opens the app's home screen.
+/// portrait). Two sections split by a 1pt rule: "Up next" opens the lesson, "This week" opens
+/// the app's home screen.
 struct OverviewWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: LearnFRCWidgetKind.overview, provider: SnapshotProvider()) { entry in
             OverviewEntryView(entry: entry)
         }
-        .configurationDisplayName("Up Next & This Week")
-        .description("Your next lesson and this week's lessons on one page.")
+        .configurationDisplayName("Up next and this week")
+        .description("Your next lesson and this week's lessons in one place.")
         .supportedFamilies(Self.families)
         .contentMarginsDisabled()
     }
@@ -31,15 +32,15 @@ struct OverviewEntryView: View {
 
     var body: some View {
         OverviewContent(entry: entry, family: family)
-            .notebookStyled()
+            .pitStyled()
             .widgetURL(WidgetSnapshot.homeURL)
-            .containerBackground(for: .widget) { PaperGround() }
+            .containerBackground(for: .widget) { WidgetPit.Palette.ground }
     }
 }
 
 struct OverviewContent: View {
-    /// How the page is laid out: large is one page, extra large a spread of two cards side by
-    /// side, extra large portrait the two cards stacked.
+    /// How the page is laid out: large is one page, extra large the two sections side by
+    /// side, extra large portrait the two stacked.
     enum Layout: Sendable, Hashable {
         case page, spread, stack
 
@@ -67,7 +68,7 @@ struct OverviewContent: View {
     }
 
     @Environment(\.widgetContentMargins) private var margins
-    @Environment(\.notebookStyle) private var style
+    @Environment(\.pitStyle) private var style
 
     private var upNext: UpNext { entry.upNext }
     private var snapshot: WidgetSnapshot { entry.snapshot }
@@ -76,195 +77,164 @@ struct OverviewContent: View {
         Group {
             switch layout {
             case .spread:
-                // A notebook spread: the lesson card and the week card side by side.
-                VStack(alignment: .leading, spacing: 16) {
-                    header
-                    HStack(alignment: .top, spacing: 28) {
-                        lessonCard(titleSize: 26, lines: 3, roomy: true)
-                        weekCard
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: 24) {
+                        upNextSection(titleSize: 26, lines: 3, roomy: true)
+                        WidgetRule(axis: .vertical)
+                        weekSection(figureSize: 52, cellHeight: 34, roomy: true)
                     }
+                    // The rule runs as tall as the taller section, not the whole widget.
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 12)
+                    footer(wordmark: true)
                 }
             case .stack:
-                // The same two cards, one above the other.
-                VStack(alignment: .leading, spacing: 18) {
-                    header
-                    lessonCard(titleSize: 26, lines: 3, roomy: true)
-                    weekCard
+                VStack(alignment: .leading, spacing: 0) {
+                    upNextSection(titleSize: 26, lines: 3, roomy: true)
+                    WidgetRule()
+                        .padding(.vertical, 18)
+                    weekSection(figureSize: 52, cellHeight: 34, roomy: true)
+                    Spacer(minLength: 12)
+                    footer(wordmark: false)
                 }
             case .page:
-                // The records line goes first if a long title and a full week need the room.
+                // The foot goes first if a long title and a full week need the room.
                 ViewThatFits(in: .vertical) {
                     largePage(showsFooter: true)
                     largePage(showsFooter: false)
                 }
             }
         }
-        .padding(margins.scaled(layout == .page ? 0.8 : 0.85, min: 12))
+        .padding(margins.scaled(0.9, min: 14))
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     private func largePage(showsFooter: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            lessonCard(titleSize: 20, lines: 2, roomy: false)
+            upNextSection(titleSize: 20, lines: 2, roomy: false)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
-            Spacer(minLength: 15)
-            weekBlock(figureSize: 34, cellHeight: 24, noteSize: 18)
-            Spacer(minLength: 6)
-            if showsFooter {
-                footer
-            }
-        }
-    }
-
-    private var header: some View {
-        HStack(alignment: .center) {
-            WidgetWordmark(size: 16)
+            WidgetRule()
+                .padding(.vertical, 14)
+            weekSection(figureSize: 40, cellHeight: 24, roomy: false)
             Spacer(minLength: 8)
-            if snapshot.signedIn {
-                SlugLabel("level \(snapshot.level) / \(snapshot.xp) xp", size: 10.5)
-                    .lineLimit(1)
-                    .accessibilityLabel("Level \(snapshot.level), \(snapshot.xp) XP")
+            if showsFooter {
+                footer(wordmark: true)
             }
         }
     }
 
-    private func lessonCard(titleSize: CGFloat, lines: Int, roomy: Bool) -> some View {
+    // MARK: Up next
+
+    private func upNextSection(titleSize: CGFloat, lines: Int, roomy: Bool) -> some View {
         WidgetLink(destination: upNext.url) {
-            NotebookCardBox(padding: roomy
-                            ? EdgeInsets(top: 18, leading: 20, bottom: 16, trailing: 20)
-                            : EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline) {
-                        MarkerLabel(upNext.kicker, size: roomy ? 12 : 11)
-                        Spacer(minLength: 8)
-                        if !roomy, let minutes = upNext.minutesText {
-                            SlugLabel(minutes, size: 11, bold: true, color: style.ink)
-                        }
-                    }
-                    Text(upNext.title)
-                        .widgetTitle(titleSize, relativeTo: .title3)
-                        .foregroundStyle(style.ink)
-                        .lineLimit(lines)
-                        .minimumScaleFactor(0.8)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, roomy ? 12 : 7)
-                    if roomy {
-                        VStack(alignment: .leading, spacing: 3) {
-                            if !upNext.department.isEmpty { SlugLabel(upNext.department, size: 11) }
-                            if !upNext.module.isEmpty { SlugLabel(upNext.module, size: 11) }
-                        }
-                        .lineLimit(1)
-                        .padding(.top, 10)
-                        Spacer(minLength: 8)
-                        HStack(alignment: .center) {
-                            if let minutes = upNext.minutesText {
-                                SlugLabel(minutes, size: 12, bold: true, color: style.ink)
-                            }
-                            Spacer(minLength: 0)
-                            InkButtonFace(title: upNext.action, size: 13.5)
-                        }
-                    } else {
-                        Spacer(minLength: 6)
-                        HStack(alignment: .center, spacing: 10) {
-                            SlugLabel(upNext.crumb, size: 10)
-                                .lineLimit(2)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            InkButtonFace(title: upNext.action, size: 12.5)
-                        }
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    WidgetLabel(upNext.isPlaceholder ? upNext.kicker : (upNext.isFirst ? "Start here" : "Up next"),
+                                color: style.ink)
+                    Spacer(minLength: 8)
+                    if let minutes = upNext.minutesText {
+                        WidgetLabel(minutes)
                     }
                 }
+                Text(upNext.title)
+                    .widgetTitle(titleSize, relativeTo: .title3)
+                    .foregroundStyle(style.ink)
+                    .lineLimit(lines)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, roomy ? 10 : 6)
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        if !upNext.department.isEmpty {
+                            HStack(spacing: 7) {
+                                WidgetLED(on: true, size: 8)
+                                WidgetLabel(upNext.department)
+                                    .lineLimit(1)
+                            }
+                        }
+                        if roomy, !upNext.module.isEmpty {
+                            WidgetLabel(upNext.module, size: 12)
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    GoButtonFace(title: upNext.action, size: roomy ? 16 : 15)
+                }
+                .padding(.top, roomy ? 16 : 10)
             }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(upNext.spokenSummary)
         .accessibilityAddTraits(.isLink)
     }
 
-    /// Extra large: the week on its own card, tilted the other way.
-    private var weekCard: some View {
-        let week = entry.week
-        return WidgetLink(destination: WidgetSnapshot.homeURL) {
-            NotebookCardBox(tilt: 0.45, padding: EdgeInsets(top: 18, leading: 20, bottom: 14, trailing: 20)) {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .center) {
-                        MarkerLabel(week.label, size: 12)
-                        Spacer(minLength: 8)
-                        if week.isCleared {
-                            InkTag("week cleared", on: true)
-                        }
-                    }
-                    HStack(alignment: .bottom, spacing: 18) {
-                        WeekFigure(status: week, size: 50)
-                        WeekMeter(fraction: week.fraction, height: 12)
-                            .padding(.bottom, 4)
-                    }
-                    .padding(.top, 14)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(week.spokenSummary)
-                    DayStripView(days: week.days, cellHeight: 34, spacing: 7)
-                        .padding(.top, 14)
-                    PenNote(week.note, size: 21)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .padding(.top, 10)
-                    Spacer(minLength: 6)
-                    if !records.isEmpty {
-                        SlugLabel(records, size: 10.5)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                }
-            }
-        }
-    }
+    // MARK: This week
 
-    private func weekBlock(figureSize: CGFloat, cellHeight: CGFloat, noteSize: CGFloat) -> some View {
+    private func weekSection(figureSize: CGFloat, cellHeight: CGFloat, roomy: Bool) -> some View {
         let week = entry.week
         return WidgetLink(destination: WidgetSnapshot.homeURL) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .center) {
-                    WeekLabel(week.label)
+                    WidgetLabel(week.windowTitle, color: style.ink)
                     Spacer(minLength: 8)
                     if week.isCleared {
-                        InkTag("week cleared", on: true)
+                        WidgetChip("Goal met")
                     }
                 }
-                HStack(alignment: .bottom, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        WeekFigure(status: week, size: figureSize)
-                        WeekMeter(fraction: week.fraction, height: 11)
-                            .padding(.top, 9)
+                HStack(alignment: .bottom, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        WidgetFigure(value: week.filled, goal: week.goal, size: figureSize)
+                        WidgetLabel(week.lessonsLabel)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .frame(width: figureSize * 2.5, alignment: .leading)
+                    .fixedSize()
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(week.spokenSummary)
-                    DayStripView(days: week.days, cellHeight: cellHeight, spacing: 5)
+                    WeekPips(days: week.days, cellHeight: cellHeight, spacing: roomy ? 7 : 5, showsLetters: true)
                 }
-                .padding(.top, 8)
-                PenNote(week.note, size: noteSize)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .padding(.top, 8)
+                .padding(.top, roomy ? 14 : 8)
+                Text(week.note)
+                    .font(WidgetFonts.body(roomy ? 16 : 14, relativeTo: .subheadline))
+                    .foregroundStyle(style.muted)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, roomy ? 14 : 10)
+                if roomy, !records.isEmpty {
+                    WidgetLabel(records)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.top, 8)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }
 
-    @ViewBuilder
-    private var footer: some View {
-        // Records only once they exist: a new account never reads a row of zeros.
-        if !records.isEmpty {
-            VStack(alignment: .leading, spacing: 5) {
-                DashedRule()
-                    .stroke(style.rule, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                    .frame(height: 1)
-                    .accessibilityHidden(true)
-                SlugLabel(records, size: 10.5)
+    // MARK: Foot
+
+    /// The small wordmark (large and extra large), the account's level, and the records.
+    private func footer(wordmark: Bool) -> some View {
+        HStack(alignment: .center, spacing: 10) {
+            if wordmark {
+                WidgetWordmark(height: 14)
+            }
+            Spacer(minLength: 8)
+            if let line = footLine {
+                WidgetLabel(line)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
         }
+    }
+
+    /// "Level 3, 245 XP" when signed in; otherwise the records, once they exist (a new
+    /// account never reads a row of zeros).
+    private var footLine: String? {
+        if snapshot.signedIn { return "Level \(snapshot.level), \(snapshot.xp) XP" }
+        return records.isEmpty ? nil : records
     }
 
     private var records: String {
@@ -272,7 +242,8 @@ struct OverviewContent: View {
         let total = snapshot.completedTotal
         if total > 0 { parts.append("\(total) \(total == 1 ? "lesson" : "lessons") all time") }
         if entry.week.onDevice { parts.append("counted on this device") }
-        return parts.joined(separator: "  /  ")
+        let line = parts.joined(separator: ", ")
+        return line.prefix(1).uppercased() + line.dropFirst()
     }
 }
 

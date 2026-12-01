@@ -5,9 +5,11 @@ import WidgetKit
 ///
 /// Every widget reads the `WidgetSnapshot` the app writes to the App Group (`Shared/`) after
 /// each change; the extension never signs in or touches the network. Widgets:
-/// - Continue Learning: small, medium, Lock Screen rectangular and inline. Opens the lesson.
-/// - Weekly Goal: small, medium, Lock Screen circular, rectangular and inline. Opens home.
-/// - Up Next & This Week: large and extra large (iPhone, iPad, Mac desktop).
+/// - Continue learning: small, medium, Lock Screen rectangular and inline. Opens the lesson.
+/// - Weekly goal: small, medium, Lock Screen circular, rectangular and inline. Opens home.
+/// - Up next and this week: large and extra large (iPhone, iPad, Mac desktop).
+///
+/// They're drawn in Pit Lane from `Kit/` (`WidgetPit`, `WidgetComponents`).
 @main
 struct LearnFRCWidgetsBundle: WidgetBundle {
     init() {
