@@ -809,7 +809,7 @@ export const GLOSSARY: GlossaryTerm[] = [
       "The Impact Award is judged on evidence, not enthusiasm. Concretely that means a documented multi-year record of starting teams, running events, and measurable community reach, plus an executive summary, a documentation form, and a presentation your students deliver without notes. It is also the only award that advances a team to Championship on merit rather than on robot performance.",
     alsoCalled: ["Chairman's Award"],
     lessonCues: ["Impact Award", "Chairman's Award"],
-    related: ["Dean's List Award", "Gracious Professionalism", "FIRST Championship"],
+    related: ["FIRST Leadership Award", "Gracious Professionalism", "FIRST Championship"],
   },
   {
     term: "Woodie Flowers Award",
@@ -822,17 +822,18 @@ export const GLOSSARY: GlossaryTerm[] = [
       "WFFA is nominated by students, in an essay, about one specific mentor — and the essays that win are full of concrete moments rather than adjectives. Practically, that means somebody on your team has to start noticing in October what a mentor actually does, because a good nomination cannot be reconstructed from memory in the week it is due.",
     alsoCalled: ["Woodie Flowers Finalist Award", "WFFA"],
     lessonCues: ["Woodie Flowers", "mentor award", "mentors"],
-    related: ["Dean's List Award", "Impact Award", "Gracious Professionalism"],
+    related: ["FIRST Leadership Award", "Impact Award", "Gracious Professionalism"],
   },
   {
-    term: "Dean's List Award",
+    term: "FIRST Leadership Award",
     category: "Awards",
     definition:
-      "Honors exceptional student leaders for their contributions and leadership within their team and community.",
-    link: "https://www.firstinspires.org/robotics/frc/awards",
+      "Honors exceptional student leaders for their contributions and leadership within their team and community. It was called the Dean's List Award from 2010 to 2025 and was renamed for the 2026 season.",
+    link: "https://www.firstinspires.org/resources/library/frc/deans-list-winners",
     inMatch:
-      "Dean's List is a nomination your mentors submit for up to two sophomores or juniors, with a deadline weeks before your first event. Students who win it are usually the ones who took over something outright — a subsystem, the scouting system, the safety program — and can talk about it in a judged interview without a mentor in the room.",
-    lessonCues: ["Dean's List", "Deans List", "student leadership"],
+      "The Leadership Award is a nomination your mentors submit for up to two sophomores or juniors, with a deadline weeks before your first event. Students who win it are usually the ones who took over something outright (a subsystem, the scouting system, the safety program) and can talk about it in a judged interview without a mentor in the room.",
+    alsoCalled: ["Dean's List Award", "Dean's List"],
+    lessonCues: ["FIRST Leadership Award", "Leadership Award", "Dean's List", "Deans List", "student leadership"],
     related: ["Woodie Flowers Award", "Impact Award", "Rookie All-Star Award"],
   },
   {
@@ -844,7 +845,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     inMatch:
       "Rookie All-Star is the highest award a first-year team can win, and it advances the team — so it is worth understanding in September rather than March. Judges look for a rookie that already behaves like a programme: outreach started, sponsors thanked properly, safety taken seriously, and a robot the students can clearly explain because they built it themselves.",
     lessonCues: ["Rookie All-Star", "Rookie All Star"],
-    related: ["Rookie Team", "Impact Award", "Dean's List Award"],
+    related: ["Rookie Team", "Impact Award", "FIRST Leadership Award"],
   },
 
   // ---- Data & Scouting ----

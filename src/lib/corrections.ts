@@ -79,6 +79,36 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "deans-list-renamed",
+    date: "2026-11-30",
+    status: "corrected",
+    summary: "The glossary and a few pages still called the FIRST Leadership Award the Dean's List",
+    affects: [
+      { title: "Glossary: FIRST Leadership Award", path: "/glossary/first-leadership-award" },
+      {
+        title: "FIRST Core Values: Gracious Professionalism and Coopertition",
+        path: "/guides/getting-started/culture-teams-and-roles/core-values-gp-and-coopertition",
+      },
+      {
+        title: "Student Leadership and Mentors",
+        path: "/guides/business-operations/team-structure-and-leadership/student-leadership-and-mentors",
+      },
+      { title: "FRC Awards Explained: Every FIRST Robotics Competition Award", path: "/blog/frc-awards-explained" },
+      { title: "The FRC World Championship: Divisions, Einstein & How Teams Qualify", path: "/blog/frc-world-championship-explained" },
+      { title: "FRC Scholarships: How FIRST Can Help Pay for College", path: "/blog/frc-scholarships" },
+    ],
+    raised:
+      "A reader reported that the glossary still called the student leadership award the Dean's List Award. FIRST renamed it the FIRST Leadership Award for the 2026 season. One lesson and two articles also used the old name as if it were current, and a few pages gave the year of the change as the 2025-26 season.",
+    outcome:
+      "Fixed on 2026-11-30. The glossary entry is now FIRST Leadership Award, noting it was the Dean's List Award from 2010 to 2025, and its old address redirects to the new one. The lesson, its key takeaway and the articles use the new name, mention the old one once so it's recognizable, and all say the change came with the 2026 season.",
+    sources: [
+      {
+        title: "FIRST: FIRST Leadership Award winners (formerly Dean's List)",
+        url: "https://www.firstinspires.org/resources/library/frc/deans-list-winners",
+      },
+    ],
+  },
+  {
     id: "student-led-opinion",
     date: "2026-10-12",
     status: "corrected",

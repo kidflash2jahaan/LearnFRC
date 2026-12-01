@@ -29,6 +29,13 @@ const nextConfig: NextConfig = {
         destination: "/guides/programming-software/:path*",
         permanent: true,
       },
+      // FIRST renamed the Dean's List Award to the FIRST Leadership Award for
+      // the 2026 season, and the glossary term (and so its slug) followed.
+      {
+        source: "/glossary/deans-list-award",
+        destination: "/glossary/first-leadership-award",
+        permanent: true,
+      },
       // Truncated external link (the trailing "first" was lost when the URL
       // was shared). It is not generated anywhere in this repo or in the
       // content database, so a redirect is the only place it can be fixed.
