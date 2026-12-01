@@ -10,7 +10,7 @@ Come say hi on Discord: https://discord.gg/kvfDuptnh9
 
 **Report a bug or pitch an idea.** Open an issue with the bug report or feature idea form. For a missing topic or a problem across many lessons, use the lesson content form.
 
-**Write code.** Bug fixes, new tools, accessibility, performance, tests, the app. Pick an open issue or open one first, and for anything big, talk it through on Discord before you build it so nobody wastes a weekend.
+**Write code.** Work on whatever you think would make LearnFRC better: bug fixes, new tools, accessibility, performance, tests, the app. Small fixes can go straight to a pull request. For anything big, open an issue or talk it through on Discord first so nobody wastes a weekend.
 
 **Found a security or privacy problem?** Please don't post it publicly. Email 29pardhananij@sagehillschool.org instead. [SECURITY.md](SECURITY.md) has the details.
 
