@@ -89,7 +89,6 @@ targets:
         LF_APPLE_SIGN_IN: "YES"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: LearnFRC
-        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         # Upside down too, for iPhones that turn that way (Touch ID ones, like iPhone Duo; Face
@@ -126,6 +125,10 @@ targets:
         # Local network only; every real request goes to https://learnfrc.com.
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # The launch screen is the ground colour alone, light or dark (no logo), so launching
+        # into Home, which sits on the same ground, is seamless.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
   LearnFRCWidgets:
     type: app-extension
     supportedDestinations: [iOS, macOS]
@@ -161,11 +164,7 @@ targets:
         # The widget registers the app's bundled fonts this way (an extension can't run the
         # app's FontRegistry). Keep in step with LearnFRCWidgets/Fonts.
         UIAppFonts:
-          - LFBricolageDisplay-S.ttf
-          - LFBricolageDisplay-M.ttf
-          - LFBricolage-Regular.ttf
-          - LFBricolage-SemiBold.ttf
-          - LFSpaceMono-Regular.ttf
-          - LFSpaceMono-Bold.ttf
-          - LFCaveat-SemiBold.ttf
+          - LFFunnelDisplay-Medium.ttf
+          - LFFunnelSans-Regular.ttf
+          - LFFunnelSans-Medium.ttf
         ATSApplicationFontsPath: "."

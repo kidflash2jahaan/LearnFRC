@@ -193,7 +193,7 @@ struct SearchLearnFRCIntent: ShowInAppSearchResultsIntent {
 
 /// The phrases Siri, Spotlight and the Shortcuts app offer with no setup.
 struct LearnFRCShortcuts: AppShortcutsProvider {
-    static let shortcutTileColor: ShortcutTileColor = .navy
+    static let shortcutTileColor: ShortcutTileColor = .lime
 
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -204,7 +204,7 @@ struct LearnFRCShortcuts: AppShortcutsProvider {
                 "Pick up where I left off in \(.applicationName)",
                 "Open my next \(.applicationName) lesson",
             ],
-            shortTitle: "Continue Lesson",
+            shortTitle: "Continue lesson",
             systemImageName: "book"
         )
         AppShortcut(
@@ -214,7 +214,7 @@ struct LearnFRCShortcuts: AppShortcutsProvider {
                 "Open a lesson in \(.applicationName)",
                 "Show a \(.applicationName) lesson",
             ],
-            shortTitle: "Open a Lesson",
+            shortTitle: "Open a lesson",
             systemImageName: "book.pages"
         )
         AppShortcut(
@@ -225,7 +225,7 @@ struct LearnFRCShortcuts: AppShortcutsProvider {
                 "How's my week in \(.applicationName)",
                 "Show my \(.applicationName) week",
             ],
-            shortTitle: "Lessons This Week",
+            shortTitle: "Lessons this week",
             systemImageName: "calendar"
         )
         AppShortcut(
@@ -235,7 +235,7 @@ struct LearnFRCShortcuts: AppShortcutsProvider {
                 "What does \(\.$term) mean in \(.applicationName)",
                 "Look up a term in \(.applicationName)",
             ],
-            shortTitle: "Define a Term",
+            shortTitle: "Define a term",
             systemImageName: "character.book.closed"
         )
         AppShortcut(

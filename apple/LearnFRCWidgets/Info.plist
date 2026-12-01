@@ -27,13 +27,9 @@
 	</dict>
 	<key>UIAppFonts</key>
 	<array>
-		<string>LFBricolageDisplay-S.ttf</string>
-		<string>LFBricolageDisplay-M.ttf</string>
-		<string>LFBricolage-Regular.ttf</string>
-		<string>LFBricolage-SemiBold.ttf</string>
-		<string>LFSpaceMono-Regular.ttf</string>
-		<string>LFSpaceMono-Bold.ttf</string>
-		<string>LFCaveat-SemiBold.ttf</string>
+		<string>LFFunnelDisplay-Medium.ttf</string>
+		<string>LFFunnelSans-Regular.ttf</string>
+		<string>LFFunnelSans-Medium.ttf</string>
 	</array>
 </dict>
 </plist>

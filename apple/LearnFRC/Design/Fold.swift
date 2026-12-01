@@ -630,9 +630,9 @@ private struct FoldPreviewPage: View {
                     Text(fold.isBook ? "book" : fold.isLaptop ? "laptop" : fold.isFlat ? "open flat" : "no fold")
                         .lfTitle(.h2)
                     FoldSplit {
-                        NotebookCard { Text("The leading page. Everything on it stays clear of the crease.").lfProse() }
+                        PitCard { Text("The leading page. Everything on it stays clear of the crease.").lfProse() }
                     } trailing: {
-                        NotebookCard(tilt: .right) { Text("The trailing page starts where the band ends.").lfProse() }
+                        PitCard { Text("The trailing page starts where the band ends.").lfProse() }
                     }
                 }
                 .padding(.leading, margins.leading)
@@ -641,13 +641,13 @@ private struct FoldPreviewPage: View {
             }
             .overlay(alignment: .topLeading) {
                 if let band = fold.band {
-                    Rectangle().fill(LF.Palette.blue.opacity(0.12))
+                    Rectangle().fill(LF.Palette.goInk.opacity(0.12))
                         .frame(width: band.width, height: band.height)
                         .offset(x: band.minX, y: band.minY)
                         .allowsHitTesting(false)
                 }
             }
-            .paperBackground()
+            .groundBackground()
         }
     }
 }

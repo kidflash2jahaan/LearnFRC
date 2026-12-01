@@ -1,96 +1,108 @@
 import Accessibility
 import SwiftUI
 
-/// A text input in the site's style (`nb-input`): card stock, 2pt ink at the small hand radius,
-/// the border turns blue while focused (so focus isn't shown by the ring alone), 3pt ink when
-/// invalid, rule-coloured when disabled. Keeps the 44pt minimum height.
+/// A text input in the site's style (`.input`), spec 4.9: surface, radius 14, a 1pt `edge`
+/// border (3.7:1, so the box itself shows where to type), `muted` under a pointer, `goInk` with
+/// a 3pt `goSoft` halo while focused, `stop` when invalid (with a `stopSoft` halo while
+/// focused), `sunk` and `line` when disabled. At least 48pt tall.
 ///
-///     TextField("", text: $email)
-///         .inkField(focused: focus == .email, invalid: emailError != nil)
+///     TextField("Email", text: $email)
+///         .pitField(focused: focus == .email, invalid: emailError != nil)
 ///
-/// Put a `FieldLabel` above (never a placeholder standing in for a label) and a `FieldHint`
-/// or `FieldError` below. `InkField` does the whole stack for you.
+/// Put a `FieldLabel` above (a placeholder is never the label) and a `FieldHint` or
+/// `FieldError` below. `PitTextField` does the whole stack.
 extension View {
+    func pitField(focused: Bool = false, invalid: Bool = false) -> some View {
+        modifier(PitFieldModifier(focused: focused, invalid: invalid))
+    }
+
+    /// 1.0's name for `pitField(focused:invalid:)`.
     func inkField(focused: Bool = false, invalid: Bool = false) -> some View {
-        modifier(InkFieldModifier(focused: focused, invalid: invalid))
+        pitField(focused: focused, invalid: invalid)
     }
 }
 
-private struct InkFieldModifier: ViewModifier {
+private struct PitFieldModifier: ViewModifier {
     let focused: Bool
     let invalid: Bool
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .body) private var vertical: CGFloat = 10
-    @ScaledMetric(relativeTo: .body) private var horizontal: CGFloat = 13.6
+    @State private var isHovering = false
+    @ScaledMetric(relativeTo: .callout) private var vertical: CGFloat = 11
+    @ScaledMetric(relativeTo: .callout) private var horizontal: CGFloat = 14
 
     private var border: Color {
-        if !isEnabled { return LF.Palette.rule }
-        if invalid { return LF.Palette.ink }
-        return focused ? LF.Palette.blue : LF.Palette.ink
+        if !isEnabled { return LF.Palette.line }
+        if invalid { return LF.Palette.stop }
+        if focused { return LF.Palette.goInk }
+        return isHovering ? LF.Palette.muted : LF.Palette.edge
+    }
+
+    private var halo: Color? {
+        guard isEnabled, focused else { return nil }
+        return invalid ? LF.Palette.stopSoft : LF.Palette.goSoft
     }
 
     func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous)
         content
             .textFieldStyle(.plain)
-            .font(LF.Fonts.body(17))
-            .foregroundStyle(isEnabled ? LF.Palette.ink : LF.Palette.graphite)
-            .tint(LF.Palette.blue)
+            .font(LF.Fonts.body(16, relativeTo: .callout))
+            .foregroundStyle(isEnabled ? LF.Palette.ink : LF.Palette.muted)
+            .tint(LF.Palette.goInk)
             .padding(.vertical, vertical)
             .padding(.horizontal, horizontal)
-            .frame(minHeight: LF.Metrics.tap)
-            .background {
-                ZStack {
-                    HandShape(.s).fill(isEnabled ? LF.Palette.card : LF.Palette.paper)
-                    HandShape(.s).strokeBorder(border, lineWidth: invalid ? LF.Metrics.heavyStroke : LF.Metrics.stroke)
+            .frame(minHeight: 48)
+            .background { shape.fill(isEnabled ? LF.Palette.surface : LF.Palette.sunk) }
+            .overlay { shape.strokeBorder(border, lineWidth: 1) }
+            .overlay {
+                if let halo {
+                    RoundedRectangle(cornerRadius: LF.Radius.m + 3, style: .continuous)
+                        .strokeBorder(halo, lineWidth: 3)
+                        .padding(-3)
+                        .allowsHitTesting(false)
                 }
             }
-            .animation(reduceMotion ? nil : LF.Motion.hover, value: focused)
+            .onHover { isHovering = $0 }
+            .animation(reduceMotion ? nil : LF.Motion.hoverOut, value: focused)
+            .animation(reduceMotion ? nil : LF.Motion.hoverOut, value: invalid)
     }
 }
 
-/// The mono caption above a control (`nb-label`).
+/// The label above a control (`.label`): Funnel Sans 500 at 14, ink.
 struct FieldLabel: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        Text(text)
-            .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-            .tracking(12.5 * 0.04)
-            .foregroundStyle(LF.Palette.ink)
+        Text(text).lfText(.fieldLabel)
     }
 }
 
-/// The quiet mono line under a control that says what's expected (`nb-hint`).
+/// The quiet line under a control that says what's expected: `small`, muted.
 struct FieldHint: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .font(LF.Fonts.mono(12, relativeTo: .caption))
-            .foregroundStyle(LF.Palette.graphite)
+            .lfText(.small)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A correction stamped in the margin (`nb-error`): bold ink behind a heavy ink bar, so it reads
-/// as wrong without a colour the palette doesn't own. Announced to VoiceOver when it appears.
+/// What's wrong with a field: 14pt medium in `stop`, no bar. Announced to VoiceOver when it
+/// appears.
 struct FieldError: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-            .foregroundStyle(LF.Palette.ink)
+            .font(LF.Fonts.body(14, weight: .medium, relativeTo: .subheadline))
+            .foregroundStyle(LF.Palette.stop)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, 9.6)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.heavyStroke)
-            }
             .accessibilityLabel("Error: \(text)")
             .onAppear {
                 AccessibilityNotification.Announcement(text).post()
@@ -98,60 +110,83 @@ struct FieldError: View {
     }
 }
 
-/// Label, field, then hint or error, stacked like the site's `nb-field`.
+/// Label, field, then hint or error, stacked like the site's field (label 6 above, hint or
+/// error 6 below). A secure field gets a show and hide button; `limit` adds a "12 of 20"
+/// counter under the field.
 ///
-///     InkField("email", text: $email, hint: "We'll send a confirmation link.", error: emailError)
+///     PitTextField("Email", text: $email, hint: "We'll send a confirmation link.", error: emailError)
 ///         .textContentType(.emailAddress)
-struct InkField: View {
+struct PitTextField: View {
     let label: String
     @Binding var text: String
     var prompt: String?
     var hint: String?
     var error: String?
     var secure: Bool
+    var limit: Int?
 
     @FocusState private var focused: Bool
-    /// The box's vertical padding (`InkFieldModifier`), which the tap bands cover.
-    @ScaledMetric(relativeTo: .body) private var boxPadding: CGFloat = 10
+    @State private var reveals = false
+    /// The box's vertical padding, which the tap bands cover.
+    @ScaledMetric(relativeTo: .callout) private var boxPadding: CGFloat = 11
 
-    init(_ label: String, text: Binding<String>, prompt: String? = nil, hint: String? = nil, error: String? = nil, secure: Bool = false) {
+    init(_ label: String, text: Binding<String>, prompt: String? = nil, hint: String? = nil,
+         error: String? = nil, secure: Bool = false, limit: Int? = nil) {
         self.label = label
         self._text = text
         self.prompt = prompt
         self.hint = hint
         self.error = error
         self.secure = secure
+        self.limit = limit
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel(label)
-            Group {
+            HStack(spacing: 4) {
+                Group {
+                    if secure && !reveals {
+                        SecureField(label, text: $text, prompt: prompt.map { Text($0).foregroundStyle(LF.Palette.muted) })
+                    } else {
+                        TextField(label, text: $text, prompt: prompt.map { Text($0).foregroundStyle(LF.Palette.muted) })
+                    }
+                }
+                .focused($focused)
                 if secure {
-                    SecureField(label, text: $text, prompt: prompt.map { Text($0).foregroundStyle(LF.Palette.graphite) })
-                } else {
-                    TextField(label, text: $text, prompt: prompt.map { Text($0).foregroundStyle(LF.Palette.graphite) })
+                    Button {
+                        reveals.toggle()
+                    } label: {
+                        Image(systemName: reveals ? "eye.slash" : "eye")
+                    }
+                    .buttonStyle(.iconGhost)
+                    .accessibilityLabel(reveals ? "Hide password" : "Show password")
+                    .padding(.vertical, -boxPadding)
+                    .padding(.trailing, -10)
                 }
             }
-            .focused($focused)
-            .inkField(focused: focused, invalid: error != nil)
+            .pitField(focused: focused, invalid: error != nil)
             .accessibilityHint(hint ?? "")
             .overlay { paddingTargets }
-            if let error {
-                FieldError(error)
-            } else if let hint {
-                FieldHint(hint)
-                    .accessibilityHidden(true)
+            HStack(alignment: .firstTextBaseline) {
+                if let error {
+                    FieldError(error)
+                } else if let hint {
+                    FieldHint(hint)
+                        .accessibilityHidden(true)
+                }
+                if let limit {
+                    Spacer(minLength: 8)
+                    Text("\(text.count) of \(limit)").lfText(.label)
+                }
             }
         }
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
     }
 
     /// The box's padding is drawn around the text view, not part of it, so on iOS a tap there
-    /// has no direct target and goes to the nearest button instead. These bands make the
-    /// whole drawn box focus the field; the text view in the middle keeps its own touches
-    /// (caret, selection). Only here, where the field's focus is known: `.inkField()` also
-    /// draws boxes around menu labels, which must keep their taps.
+    /// has no direct target. These bands make the whole drawn box focus the field; the text view
+    /// in the middle keeps its own touches (caret, selection).
     private var paddingTargets: some View {
         VStack(spacing: 0) {
             band
@@ -170,15 +205,5 @@ struct InkField: View {
     }
 }
 
-#Preview("Fields", traits: .fixedLayout(width: 393, height: 380)) {
-    @Previewable @State var name = "jahaan"
-    @Previewable @State var team = ""
-    VStack(alignment: .leading, spacing: 20) {
-        InkField("username", text: $name, hint: "Letters, numbers and underscores.")
-        InkField("team number", text: $team, prompt: "254", error: "Team numbers are 1 to 5 digits.")
-        TextField("", text: .constant("Disabled")).inkField().disabled(true)
-    }
-    .padding(LF.Metrics.gutter)
-    .frame(maxHeight: .infinity, alignment: .top)
-    .paperBackground()
-}
+/// 1.0's name for `PitTextField`.
+typealias InkField = PitTextField

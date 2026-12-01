@@ -10,8 +10,8 @@ This is the contract every part of the app is built against. If you're adding to
    - Reference data that lives in the site's TypeScript (glossary, learning paths, lesson-to-article links, start goals) comes from `GET /api/app/reference`, so editing it on the site updates the app with no app release.
    - The FRC calculators (`Features/Tools/`) are the one exception with no route: they're pure arithmetic, so they run on the device. `Features/Tools/*Math.swift` are line-for-line ports of the site's `src/app/tools/*/_calculator.tsx` (constants, tables, presets, validation, verdict and warning sentences), and `Features/Tools/ToolFormat.swift` reproduces JavaScript's number parsing and printing (`parseFloat`, `toFixed`, `toLocaleString`, USD `Intl`), so every figure prints digit for digit as on the site. Any change to a site calculator (a constant, a table row, a formula, a sentence) must be made in the matching Swift file in the same change. The port was checked against the site's own components run in node (43 cases, 0 mismatches); that harness is local scratch (`.claude-scratch/tools-agent/verify`, not in git).
    - Streaks, the weekly goal and its wording are computed by the server (UTC, `computeRhythm` + `rhythmCopy` in `src/lib/streaks.ts`) and shown as sent. The app never recomputes them in the device's timezone (guests excepted, see 6.4). Only the label changes: when the server's UTC "today" isn't the device's local date (a US evening), Home's week strip heads that cell "today" (a dot when the cell is too narrow) instead of a weekday letter, and its VoiceOver label names no weekday. The counts are still the server's.
-   - Visual tokens come from the site's CSS (`src/app/globals.css`) through `apple/scripts/gen-tokens.py`, which writes `LearnFRC/Design/Tokens.generated.swift`.
-2. **Native chrome, notebook content.** Navigation bars, tab bar, sidebar, toolbars, sheets and menus are standard SwiftUI (Liquid Glass on iOS/macOS 26+), tinted LearnFRC blue. Everything inside the content area uses the site's notebook look (paper grid, hand-drawn ink boxes, tape, hard offset shadows, Bricolage Grotesque / Space Mono / Caveat).
+   - Visual tokens come from the site's Pit Lane `:root` tokens in `src/app/globals.css` through `apple/scripts/gen-tokens.py`, which writes `Shared/PitTokens.generated.swift` (compiled into the app and the widget) plus the colour sets the system and WidgetKit need (the app's `AccentColor` and `LaunchBackground`, the widget's `Pit/` sets, `WidgetBackground` and `AccentColor`). The wordmark and department pictograms come from the site's own paths through `apple/scripts/gen-brand-paths.py` (`Shared/BrandPaths.generated.swift`). Both scripts take `--check`.
+2. **Native chrome, Pit Lane content.** Navigation bars, tab bar, sidebar, toolbars, sheets, menus, alerts and the search field are standard SwiftUI (Liquid Glass on iOS/macOS 26+), only tinted green (`LF.Palette.tint`, the site's `goInk`; the iPad sidebar and the Mac `AccentColor` use `sidebarTint`). Everything inside the content area uses the site's Pit Lane look (flat ground, surface boxes with a 1pt line, one green accent, LEDs, Funnel Display and Funnel Sans). Section 3 has the kit.
 3. **One app, three devices.** iPhone: tab bar. iPad: sidebar (`TabView` with `.tabViewStyle(.sidebarAdaptable)`). Mac: sidebar (`NavigationSplitView`, section 6.6). iPad and Mac: keyboard shortcuts, menus, multiple windows. Every screen must work from compact iPhone width to a full-screen Mac window.
 4. **Offline first.** The whole catalog (about 2 MB of lessons and quizzes, about 1.3 MB of articles) is cached. Reading, quizzes and guest progress work offline; completions made offline are queued and sent when the connection returns.
 5. **Honest, no-guilt tone** (the site's rule): no countdowns, "don't lose your streak", or threat framing anywhere, including reminders and widgets.
@@ -30,57 +30,102 @@ This is the contract every part of the app is built against. If you're adding to
 | `LearnFRC/Core/Preview/` | `PreviewData` sample content for SwiftUI previews. |
 | `LearnFRC/Markdown/` | `LessonMarkdownView` renderer (section 5.1). |
 | `LearnFRC/Features/<Name>/` | One folder per feature (section 5). A feature agent only edits its own folder. |
-| `LearnFRC/Resources/` | `Assets.xcassets` (colors, app icon), `Fonts/`, `PrivacyInfo.xcprivacy` (section 6.9). |
-| `Shared/` | Compiled into the app AND the widget extension: `AppGroup`, `WidgetSnapshot` (section 4.4). |
+| `LearnFRC/Resources/` | `Assets.xcassets` (`AccentColor`, `LaunchBackground`, the fallback `AppIcon`, the five `Stills`), `AppIcon.icon` (Icon Composer), `Fonts/`, `PrivacyInfo.xcprivacy` (section 6.9). |
+| `Shared/` | Compiled into the app AND the widget extension: `AppGroup`, `WidgetSnapshot`, the generated `PitTokens` and `BrandPaths` (section 4.4). |
 | `LearnFRCWidgets/` | The widget extension. |
-| `scripts/` | `gen-tokens.py`, `xcode-mcp.py`. |
+| `scripts/` | `gen-tokens.py`, `gen-brand-paths.py`, `make-fonts.py` (with its `fonts/brotli.py` shim), `make-assets.py`, `xcode-mcp.py`. |
 | Website `src/app/api/app/**`, `src/lib/app/**` | The routes the app calls (section 7). |
 
 Rule: if you need something from another folder that doesn't exist yet, don't create it there. Write it in your own folder as a small private helper and note it in your summary so the integrator can promote it.
 
 ## 3. Design system (`LearnFRC/Design/`)
 
-Source of truth: the site's `src/app/globals.css` and `docs/NOTEBOOK-SYSTEM.md`, translated in `marketing/lesson-videos/.claude-scratch/app-research/design.md`.
+Source of truth: the site's Pit Lane contract (`docs/DESIGN.md`) and its `:root` tokens in `src/app/globals.css`, translated for SwiftUI in the 1.1 redesign spec (`.claude-scratch/app-redesign/spec.md` in the main checkout, not in git). Content is Pit Lane; chrome is native and only tinted (principle 2).
 
-Public API (exact names; features rely on them):
+Rules carried over from the site:
+- One accent. `go` (#34C470) is a fill with `onGo` ink text on it, or an LED. Green text is `goInk`. `stop` is only for wrong answers, errors and destructive actions. The system tint is `tint` (`goInk`), never `go`.
+- Elevation is a 1pt border. No shadow at rest; `lift` only on a pointer-hovered linked card, `float` only on things that float over content (the lesson bar, the tool readout, chart tooltips).
+- One `.go` button per screen (a screen may have none); every other filled button is `.ink`.
+- Never a card inside a card: an inner box is a `PitWell` or plain content with `Rule`s.
+- No side bars to mark state: selected or current is a fill, a lit LED and a word.
+- Radii 10 / 14 / 22 (`LF.Radius.s / m / l`), plus 12, 9, 8, 7, 6, 5, 3, 2 for small parts, always `RoundedRectangle(style: .continuous)`.
+- Funnel Display 500 for headings and figures, Funnel Sans 400 / 500 / 600 with real italics for everything else, the system mono for code only. Units (`figureUnit`) are SF on purpose: Funnel has no Ω, µ, superscripts, ≤ or ∞.
+- Springs only on small parts (LEDs, ticks, indicators, the switch knob); nothing animates because the page scrolled; moments (confetti, the path card swap) only on a tap. Every motion honours Reduce Motion.
+- Every text style scales with Dynamic Type through `relativeTo:`. Minimum tap target 44pt.
+
+Palette. `LF.Palette` builds every colour from `PitTokens.Swatches` with a provider (`Color.pit(_:name:)`: a `UIColor` trait provider on iOS, a named `NSColor` provider on the Mac), so previews and tests need no asset catalog. Each colour has four values: light (the site's), dark, light with Increase Contrast and dark with Increase Contrast (the app's, from the table in `gen-tokens.py`).
+
+```swift
+LF.Palette.ground surface sunk line lineStrong edge ink muted
+           go goStep onGo goInk goSoft stop onStop stopSoft stopRing
+           onInk inkHover lineHover night night2 nightLine nightMuted nightText
+           photoWell tint sidebarTint
+LF.Palette.roles(onNight:) -> Roles        // the colours a primitive uses, re-pointed inside a NightBand
+LF.Shadows.lift / float / segPill / knob   // color, radius, y (the only four shadows)
+```
+
+- `line` borders containers and text-labelled controls; `edge` (3:1 or more) is the resting boundary of a control whose edge is all that identifies it (inputs, text editors, menu fields, the stepper box, checkbox, radio, the switch-off ring, quiz options, the segmented pill).
+- In both high-contrast appearances every `go` fill that carries meaning without words on it (meter fill, ring trim, pips, the quiz right pip, day cells) gets a 1pt `goInk` edge; the primitives read `colorSchemeContrast` and draw it, so feature code does nothing.
+- `night` is dark in every appearance. In dark mode it sits below the ground, and a `NightBand` is framed by `nightLine` rules.
+
+Type. `.lfText(_ role:color:)` sets face, size, tracking, line height, colour, the header trait (h1 to h5) and tabular digits (figures). Roles: `h1 h2 h3 h4 h5 lessonTitle lead lessonLede body prose small label fieldLabel button buttonSmall buttonLarge chip chipButton quizQuestion quizOption figureXL figureL figure figureUnit code`. Each role has a compact and a regular size; the choice is made by width, never by size class: `\.pitRegular` is true when the page's content column is 640pt or wider. `RootView` (each tab's stack, the gate, sheets), the Mac `Settings` scene and the design gallery set it with `.pitRootWidth()` (it stores only the Bool, so it changes when a window crosses the line, not on scroll); a page layout that computes its own column re-applies `.pitWidth(column)`. `\.pitMetrics` (`LF.Metrics.Sized`) gives the matching spacing.
 
 ```swift
 enum LF {
-  enum Palette {            // dynamic light/dark Colors
-    static let paper, card, ink, graphite, blue, kraft, rule: Color
-    static let blueButton: Color      // button fill (dark mode differs from link blue)
-    static let onBlue: Color          // text on blue
-    static let sidebarTint: Color     // the iPad sidebar tint only (white label on it keeps 4.5:1 in dark)
+  enum Fonts {
+    static func display(_ size: CGFloat, relativeTo: Font.TextStyle = .title) -> Font            // Funnel Display 500
+    static func body(_ size: CGFloat = 17, weight: Font.Weight = .regular, relativeTo: Font.TextStyle = .body) -> Font // Funnel Sans 400/500/600 (1.0's defaults)
+    static func italic(_ size: CGFloat = 17, weight: Font.Weight = .regular, relativeTo: Font.TextStyle = .body) -> Font
+    static func code(_ style: Font.TextStyle = .subheadline) -> Font                             // system mono
   }
-  enum Fonts {              // bundled fonts, all scale with Dynamic Type via relativeTo:
-    static func display(_ size: CGFloat, relativeTo: Font.TextStyle = .title) -> Font   // Bricolage Grotesque 800
-    static func body(_ size: CGFloat = 17, weight: Font.Weight = .regular, relativeTo: Font.TextStyle = .body) -> Font // Bricolage Grotesque
-    static func mono(_ size: CGFloat = 13, weight: Font.Weight = .regular, relativeTo: Font.TextStyle = .caption) -> Font // Space Mono
-    static func note(_ size: CGFloat = 20, relativeTo: Font.TextStyle = .callout) -> Font // Caveat 600, margin notes only
+  enum TextRole; enum TitleLevel { case h1, h2, h3 }
+  enum Space { x1 = 4 ... x24 = 96 }          // the site's Tailwind steps (mt-6 is LF.Space.x6)
+  enum Radius { s = 10, m = 14, l = 22, smallControl = 12, segment = 9, key = 8, check = 7, micro = 6, pip = 5, quizPip = 3, bar = 2 }
+  enum Metrics {                              // statics hold the compact value; 1.0's names keep their meaning
+    static let gutter: CGFloat = 16; static let cardPadding: CGFloat = 20; static let measure: CGFloat = 640 // ...
+    static func gutter(for width: CGFloat) -> CGFloat   // 4% of the width, at least 16, at most 64
+    static func sized(regular: Bool) -> Sized
   }
-  enum Motion { static let hover, press, arrive, stamp, settle: Animation }  // the site's curves/durations; respect Reduce Motion
-  enum Metrics { static let gutter: CGFloat = 16; static let stroke: CGFloat = 2; static let cardPadding: CGFloat }
+  enum Motion {                               // the site's curves (ease, easeEnter, spring, springSoft) and durations
+    static let hoverIn, hoverOut, press, lift, led, indicator, meter, ring, menu, accordion, reveal, markDraw, pip, pulse, skeleton: Animation
+    static func perform(_:_:); static var isReduced: Bool; static func respecting(_:_:) -> Animation?
+  }
 }
-struct HandShape: Shape              // the uneven hand-drawn rounded rect (--hand-a / --hand-s)
-struct NotebookCard<Content: View>   // NotebookCard(tilt: .none/.left/.right, tape: Bool, lift: Bool) { content }
-struct PaperBackground: View         // paper colour + 23px blue grid at 5.5%, scrolls with content
-struct TapeStrip: View               // kraft tape at 0.82 opacity
-struct StampView: View               // the "completed" stamp that lands with LF.Motion.stamp
-struct InkButtonStyle: ButtonStyle   // .ink (primary, blue fill, hard offset shadow, presses down) / .ghost / .small
-extension ButtonStyle where Self == InkButtonStyle { static var ink, inkGhost, inkSmall: InkButtonStyle }
-struct TagView: View                 // TagView("you", on: true): a label; `on` is filled emphasis, never the Selected trait (a chip the reader picks: .toggleStyle(.tag), or put .isSelected on the Button that wraps it)
-struct MeterView: View               // MeterView(value: 0...1, label:)
-struct SlugText: View                // small Space Mono label ("settings / email")
-struct MarkerText: View              // the blue Caveat margin note (drawn by PenOverhangRenderer, so the last strokes aren't clipped); always wraps (fixedSize vertically) and shrinks to 0.9 rather than lose a line
-struct InitialsAvatar: View          // initials in a fixed circle; the initials stop growing at xxxLarge so they stay inside it
-struct InkField: View                // label, field, hint or error; the box's drawn padding focuses the field (iOS gave those taps to the nearest button)
 extension View {
-  func notebookBox(radius: HandShape.Size = .a, shadow: LF.Shadow = .card) -> some View
-  func paperBackground() -> some View
+  func lfText(_ role: LF.TextRole, color: Color? = nil) -> some View
+  func lfTitle(_ level: LF.TitleLevel, color: Color = LF.Palette.ink) -> some View   // lfText(.h1/.h2/.h3)
+  func lfProse(_ size: CGFloat = 17, lineHeight: CGFloat = 1.7, color: Color = LF.Palette.ink) -> some View
+  func lfAnimation<V: Equatable>(_ animation: Animation, value: V) -> some View      // nil under Reduce Motion
+  func pitWidth(_ contentWidth: CGFloat) -> some View; func pitRootWidth() -> some View
 }
+EnvironmentValues.pitPressed, pitHovered, pitOnNight, pitRegular; pitMetrics (derived)
 ```
 
-Rules: blue is the only accent; no status colours (success is ink + a check or the stamp, errors are ink with an ink rule). Hard offset shadows only (no blur shadows). Tilts and stamp motion turn off under Reduce Motion. Every text style supports Dynamic Type. Minimum tap target 44pt. A design gallery screen `DesignGalleryView` with previews of every component lives in this folder.
+Faces (`Resources/Fonts`, OFL, `Funnel-OFL.txt`): `LFFunnelDisplay-Medium`, `LFFunnelSans-Regular`, `-Medium`, `-SemiBold`, `-Italic`, `-SemiBoldItalic` (`FontFace`), static instances cut from the site's variable fonts with the latin and latin-ext subsets merged. The widget bundles the first three. `FontRegistry` registers them at process scope and checks their PostScript names; the private "LF" family names keep a Funnel installed on a Mac from shadowing them. If registration fails, every face falls back to the system font at the same size, weight and text style. Only the integrator regenerates them (`scripts/make-fonts.py`).
+
+Components, by file:
+
+| File | Holds |
+|---|---|
+| `LF.swift` | Palette, shadows, fonts, `TextRole`, `Space`, `Radius`, `Motion`, `Metrics` (with `pageMargins`, below), `FontFace`, `Color.pit`, the text and width modifiers, the environment keys |
+| `Surfaces.swift` | `PitCard(linked:tone:padding:alignment:arrow:)` (`.plain` or the `.ink` tile), `.buttonStyle(.tile)` (`PitTileButtonStyle`, passes `pitPressed`), `PitFrame(title:note:) { } footer: { }`, `PitWell(led:)`, `PitBoxBackground(radius:fill:border:dashed:)`, `.pitCard(radius:)`, `.pitFloat(radius:)`, `.groundBackground()`, `NightBand(still:tint:side:bleed:)` |
+| `Buttons.swift` | `PitButtonStyle(_ variant: .go/.ink/.line/.ghost/.danger/.night, size: .small/.regular/.large/.icon, fullWidth:)` and its statics (`.go`, `.goSmall`, `.goLarge`, `.goFull`, `.goLargeFull`, `.ink`, `.inkSmall`, `.inkLarge`, `.inkFull`, `.line`, `.lineSmall`, `.lineFull`, `.ghost`, `.ghostSmall`, `.danger`, `.dangerSmall`, `.night`, `.iconGhost`, `.iconLine`; 1.0's `.inkGhost`, `.inkGhostSmall`, `.inkDestructive` kept), `.row` / `.inkRow` (`PitRowButtonStyle`), `PitRows { }`, `.textLink`, `.textLinkGo`, `.textLinkMuted` (`PitTextLinkStyle`) |
+| `Controls.swift` | `PitChip(_:tone:systemImage:led:)` (`.plain/.line/.go/.stop/.ink`), `.toggleStyle(.filterChip)` and `.buttonStyle(.filterChip(isOn:))`, `PitSegmented(selection:options:mode:label:)` (`.tabs` / `.radio`, falls back to filter chips when it doesn't fit), `PitTabs(selection:tabs:)`, `.toggleStyle(.pitCheckbox)`, `.pitRadio`, `.pitSwitch`, `PitStepper(value:range:step:label:format:)`, `PitDisclosureRow(title:isOpen:trailing:)`, `PitMenuField(_:content:)`, `PitAppearancePreview` |
+| `Fields.swift` | `.pitField(focused:invalid:)` (1.0's `.inkField` kept), `FieldLabel`, `FieldHint`, `FieldError`, `PitTextField(_:text:prompt:hint:error:secure:limit:)` (1.0's `InkField` kept as an alias) |
+| `Progress.swift` | `MeterView(value:label:valueText:style:)` (`.slim` 6, `.regular` 8, `.large` 12), `MeterBar`, `PitRing(value:max:size:stroke:label:fresh:) { center }`, `PitPips(count:on:columns:)`, `QuizPips(states:)`, `PitLane(steps:)` |
+| `Status.swift` | `LED(_ on:size:tone:pulse:)`, `CheckGlyph(size:)`, `DoneMark(title:caption:)`, `PitEmptyState`, `PitNotice(kind: .error/.offline/.info, ...)`, `SkeletonBlock(height:width:)`, `PitConfetti(trigger:)` |
+| `Text.swift` | `LabelText(_:color:)`, `CountText(_:unit:size:)`, `Figure(value:unit:label:size:)`, `FigureStrip(figures:size:)`, `Rule(_ axis:color:)`, `PitBreadcrumb` |
+| `Media.swift` | `Still` (five bundled renders with `alt`, `focus`, `Still.department(_:)`, `Still.lessonPoster(department:)`), `StillView(_:ratio:decorative:)`, `StillFill`, `RemotePoster(url:)`, `PlayBadge(size:)` |
+| `Brand.swift` | `Wordmark(height:onNight:label:linked:)`, `DeptPictogram(slug:size:)`, `InitialsAvatar(name:seed:imageURL:size:)`, all drawn from `BrandPaths` |
+| `Icons.swift` | `PitIcon` (the site's small icons as SF Symbols), `PitArrow(_ kind: .forward/.back/.out, size:)` (nudges 3pt under a pointer through `pitHovered`) |
+| `QuizParts.swift` | `QuizOptionStyle(letter:state:)` (`QuizOptionState`: `.idle`, `.picked`, `.right`, `.wrong`, `.dimmed`), `QuizOptionKey`, `QuizMark` |
+| `Compat.swift` | 1.0's notebook names as deprecated shims (below). Deleted at the 1.1 cleanup |
+| `Fold.swift` | iPhone Duo support (below) |
+| `DesignGalleryView.swift` | DEBUG: every primitive on one page, the kit's QA surface. Launch with `-LFDesignGallery all` (or one page: `colour`, `type`, `surfaces`, `bands`, `buttons`, `actions`, `segmented`, `fields`, `toggles`, `meters`, `rings`, `status`, `quiz`, `brand`) and `-LFGalleryAppearance light`, `dark` or `both` |
+
+Interaction states are drawn by the kit, not by features: pointer hover (iPad and Mac; `.hoverEffectDisabled()` on iOS so the system highlight doesn't double it), press (down 1pt and 0.985 for 90ms), a 2pt `goInk` keyboard focus ring (`.focusEffectDisabled()` on the control), disabled, and the matching VoiceOver traits (`.isSelected`, `.isHeader`, switches and toggles through `accessibilityRepresentation`). LEDs are always hidden from VoiceOver; the words beside them carry the state.
+
+Compat (1.1 only). So every feature compiled unchanged when the kit was replaced, `Compat.swift` keeps 1.0's names as `@available(*, deprecated)` shims that draw the Pit Lane piece or nothing: `NotebookCard` (a `PitCard`; tilt and tape ignored), `.notebookCard`, `HandShape` (a continuous rounded rectangle), `TapeStrip`, `TapeShape`, `PaperBackground` and `.paperBackground()` (the ground), `.notebookBox`, `.notebookSurface`, `NotebookBoxBackground`, `NoteCallout` (a `PitWell`), `SlabView` (an interim night box), `InkRule` and `DashedRule` (`Rule()`), `InkButtonStyle` (primary to ink, ghost to line, destructive to danger), `TagView` and `.toggleStyle(.tag)`, `InkTabStrip`, `SlugText`, `SectionLabel`, `MarkerText`, `PenOverhangRenderer`, `LearnFRCWordmark`, `StampView` (`DoneMark`), `PendingStampView` (`PitRing`), `PenCheckShape`, `PenCheckMark` (`CheckGlyph`), `CompletionBurst` (`PitConfetti`), `LF.Tilt` (always flat), `LF.Shadow` (always invisible), `SiteTokens` (neutral values), `LF.Fonts.mono` and `.note`, `LF.Metrics.stroke`, `heavyStroke`, `hairline`, `gridStep`, `readableWidth`, the old `LF.Motion` names, the old `FontFace` cases and the palette aliases (`paper` ground, `card` surface, `graphite` muted, `rule` line, `kraft` sunk, `grid` clear, `blue` goInk, `blueButton` night, `onBlue` nightText, the washes sunk or goSoft). The build's deprecation warnings count what is left; each feature package converts its own files and the cleanup deletes the file.
 
 Page margins and the fold (section 6.11 has the rules):
 
@@ -100,7 +145,15 @@ EnvironmentValues.lfVerticalBarEdge: HorizontalEdge?    // nil without a vertica
 // DEBUG: DuoPreview sizes, FoldInfo.previewBook / .previewFlat / .previewLaptop / .previewClosed, .previewFold(_:), traits .duoCover / .duoBook / .duoLaptop
 ```
 
-Dark mode: ships with the palette in the design notes (paper #121416, card #1C1F23, ink #E8EAE5, graphite #A2A8AC, blue #82A7FF, button #2648D7), defined in the asset catalog. Light values are generated from the site's CSS.
+Dark mode and Increase Contrast: every `LF.Palette` colour carries its own dark and high-contrast values (spec 2.1), so the app follows the system appearance and the in-app appearance setting with no asset catalog lookups. Light values are generated from the site's CSS; the other three columns live in the table at the top of `gen-tokens.py`. The widget reads the same values from its `Pit/` colour sets, which WidgetKit re-resolves between appearances.
+
+Generators (run only by the integrator; each takes `--check`, which writes nothing and fails if an output is stale):
+- `scripts/gen-tokens.py`: reads only the Pit Lane custom properties from the first `:root` block of `src/app/globals.css` (colours, radii, shadows, curves, durations, `--tap`) and writes `Shared/PitTokens.generated.swift`, the app's `AccentColor` (universal `tint`, Mac `sidebarTint`) and `LaunchBackground` (`ground`), and the widget's `Pit/` colour sets, `WidgetBackground` and `AccentColor`.
+- `scripts/gen-brand-paths.py`: reads the wordmark from `src/components/wordmark.tsx` and the eleven department pictograms from `src/components/guides/dept-visuals.tsx` and writes `Shared/BrandPaths.generated.swift` (SwiftUI `Path`s in source units).
+- `scripts/make-fonts.py` (with `scripts/fonts/brotli.py`, a shim that lets fontTools read woff2 through node): cuts the six static Funnel faces from the site's `next/font` files in the main checkout's `.next/dev/static/media`.
+- `scripts/make-assets.py`: copies the five trailer stills (cropping the CAN wiring still), draws the fallback `AppIcon` PNGs and writes the Icon Composer layer `AppIcon.icon/Assets/f.svg`.
+
+App icon and launch screen: `AppIcon.icon` is one F layer (ink on a `go` square in light, `go` on `night` in dark, white and tintable in the tinted and clear styles; no glass, no shadow); `AppIcon.appiconset` holds the same as PNGs for the fallback. The launch screen is the `LaunchBackground` colour alone (`UILaunchScreen.UIColorName`), so launching into Home on the same ground is seamless.
 
 ## 4. Core (`LearnFRC/Core/`)
 
@@ -152,6 +205,10 @@ Admin (`Core/Models/AdminModels.swift`, section 6.12): `SiteRole`, `AdminDestina
 
 ### 4.4 Shared with widgets (`Shared/`)
 `WidgetSnapshot { generatedAt, continueLesson: { id, title, departmentName, moduleTitle, minutes }?, rhythm: { goal, windowCount, windowLabel, currentStreak, days: [{label, count, isToday, isFuture}] }?, xp, level, completedTotal, signedIn: Bool }` written as JSON to the App Group container (`snapshot.json`) by `ProgressStore`, read by the widgets; `WidgetCenter.shared.reloadAllTimelines()` after writing. Includes `WidgetSnapshot.sample` for previews and any build without the app group entitlement.
+
+Also compiled into both targets, and generated (section 3; never edit them by hand):
+- `PitTokens.generated.swift` (`gen-tokens.py`): `nonisolated enum PitTokens` with `RGBA`, `Swatch { light, dark, lightHC, darkHC }`, `Swatches` (one per colour token), `Radius` (s, m, l), `Curve` (ease, easeEnter, spring), `Duration`, `Shadow` (lift, float) and `Layout.tap`. The app builds `LF.Palette` from it; the widget's sizes read it too.
+- `BrandPaths.generated.swift` (`gen-brand-paths.py`): `nonisolated enum BrandPaths` with the wordmark (`wordmarkSize`, `learn`, `box`, `frc`, `frcStroke`) and `BrandPaths.Pictogram` (one case per department slug, with `stroke`, `fill`, `surface` and `goInkStroke` paths), all in source units; views scale them with a `CGAffineTransform`.
 
 ### 4.5 Previews
 `PreviewData` provides a small realistic catalog (two departments, a lesson with code, a table and a blockquote callout, a 3-question quiz), a signed-in `Me`, a `Rhythm` in each phase, and an `AppModel.preview` wired to them, so every view previews without the network.

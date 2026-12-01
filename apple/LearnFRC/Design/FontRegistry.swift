@@ -9,14 +9,14 @@ import OSLog
 /// calling it. Uses `CTFontManagerRegisterFontsForURL` with process scope, which works the same
 /// on iOS and macOS and needs no `UIAppFonts` / `ATSApplicationFontsPath` Info.plist keys.
 ///
-/// The faces in `Resources/Fonts` (all SIL Open Font License 1.1, licences alongside):
-/// - Bricolage Grotesque, static instances cut from the variable font at the site's settings:
-///   body at opsz 14 / wdth 100 in weights 400, 500, 600, 700, 800 (family "LF Bricolage"),
-///   and the three heading cuts at 800: opsz 24 / wdth 96, opsz 40 / wdth 95, opsz 72 / wdth 92.
-/// - Space Mono 400 and 700 (family "LF Space Mono").
-/// - Caveat at 600 (family "LF Caveat").
-/// Every face has an app-private "LF" name so a copy of the same family installed on a Mac
-/// can't shadow the bundled one.
+/// The faces in `Resources/Fonts` (SIL Open Font License 1.1, `Funnel-OFL.txt` alongside), static
+/// instances cut from the site's Funnel variable fonts by `apple/scripts/make-fonts.py`, each the
+/// latin and latin-ext subsets merged:
+/// - Funnel Display 500 (family "LF Funnel Display"): headings, figures, the quiz question.
+/// - Funnel Sans 400, 500 and 600, with real italics at 400 and 600 (family "LF Funnel Sans"):
+///   everything else.
+/// Code uses the system monospaced face. Every face has an app-private "LF" name so a copy of
+/// Funnel installed on a Mac can't shadow the bundled one.
 nonisolated enum FontRegistry {
     struct Report: Sendable {
         /// PostScript names that are usable right now.

@@ -231,7 +231,7 @@ enum RhythmCalculator {
             let best = r.bestWindow > r.windowCount ? "Your best week so far is \(r.bestWindow)." : "This is your best week yet."
             return RhythmCopy(
                 eyebrow: eyebrow,
-                headline: "\(r.windowCount) cleared\(first ? " in your first week" : " this week") 🎉",
+                headline: "\(r.windowCount) cleared\(first ? " in your first week" : " this week")",
                 body: "That's the mark. Everything past here is bonus: carry on if you're enjoying it, stop if you've had enough. \(best)",
                 cta: "Keep going"
             )

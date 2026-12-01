@@ -43,6 +43,11 @@ struct LearnFRCApp: App {
             SettingsWindowContent()
                 .appEnvironment(model)
                 .applyAppearancePreference()
+                // Outside RootView, so it takes the tint, the ground and its own width (a
+                // narrow Settings window gets compact type).
+                .tint(LF.Palette.tint)
+                .containerBackground(LF.Palette.ground, for: .window)
+                .pitRootWidth()
                 .frame(minWidth: 560, minHeight: 640)
                 .modifier(MainWindowOpenerHandoff())
         }

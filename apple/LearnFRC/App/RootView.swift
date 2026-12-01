@@ -40,8 +40,11 @@ struct RootView: View {
     @SceneStorage("window.navigation") private var storedNavigation: Data?
 
     var body: some View {
-        // The window's content: the tab view, or the username gate (`shell`).
+        // The window's content: the tab view, or the username gate (`shell`). Its width picks
+        // compact or regular type for anything without a column of its own, the sign-in sheet
+        // included (`pitRootWidth`, spec 2.3).
         shell
+            .pitRootWidth()
             .sheet(isPresented: setupStepBinding) { setupStep }
             .authSheet(isPresented: $showAuth, start: authStart)
             // Anything that moves this window while the sign-in sheet or the setup step is up
@@ -130,6 +133,20 @@ struct RootView: View {
     /// which ignores the stacks popping themselves as they're taken down (`showsStacks`), and
     /// the stacks are built from it again once a handle is saved.
     @ViewBuilder private var shell: some View {
+        #if DEBUG
+        // The design kit's QA page in place of the app (`-LFDesignGallery all` or a page name).
+        if let gallery = DesignGalleryView.fromLaunchArguments {
+            NavigationStack { gallery }
+                .pitRootWidth()
+        } else {
+            appShell
+        }
+        #else
+        appShell
+        #endif
+    }
+
+    @ViewBuilder private var appShell: some View {
         #if os(macOS)
         macShell
         #else
@@ -172,9 +189,9 @@ struct RootView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         // The sidebar fills the selected row with the tint under a white label, so it uses a
-        // blue that keeps that label readable in dark mode; the tab bar and every screen keep
-        // the link blue.
-        .tint(showsSidebar ? LF.Palette.sidebarTint : LF.Palette.blue)
+        // green that keeps that label readable in dark mode; the tab bar and every screen keep
+        // the system tint (`goInk`), never `go` (spec 2.2).
+        .tint(showsSidebar ? LF.Palette.sidebarTint : LF.Palette.tint)
     }
     #endif
 
@@ -225,6 +242,9 @@ struct RootView: View {
                     .id(navigation.selectedTab)
             }
         }
+        // The window's ground under the detail column; the sidebar stays native and takes its
+        // selection colour from AccentColor (spec 2.2).
+        .containerBackground(LF.Palette.ground, for: .window)
         .background {
             HostWindowReader { navigation.hostWindow = $0 }
                 .frame(width: 0, height: 0)
@@ -240,11 +260,14 @@ struct RootView: View {
         @Bindable var navigation = navigation
         return NavigationStack(path: $navigation[stack: tab]) {
             tabRoot(tab)
+                .groundBackground()
                 .verticalBarKeepsScreenActions()
                 .appRouteDestinations(tab: tab)
         }
         .environment(\.navigationTab, tab)
-        .tint(LF.Palette.blue)
+        // Measured here, so on iPad the sidebar isn't counted in the page's width.
+        .pitRootWidth()
+        .tint(LF.Palette.tint)
         #if os(iOS)
         .modifier(TabBarPlacementReader { showsSidebar = $0 })
         #endif
@@ -342,7 +365,8 @@ struct RootView: View {
         .onChange(of: wantedSetupAsk) { _, new in
             if let new { shownSetupAsk = new }
         }
-        .tint(LF.Palette.blue)
+        .pitRootWidth()
+        .tint(LF.Palette.tint)
         #if os(macOS)
         .frame(minWidth: 560, idealWidth: 660, minHeight: 560, idealHeight: 720)
         #endif
@@ -390,8 +414,8 @@ struct RootView: View {
 struct UsernameGateScreen: View {
     var body: some View {
         NavigationStack { UsernameSetupView() }
-            .tint(LF.Palette.blue)
-            .paperBackground()
+            .tint(LF.Palette.tint)
+            .groundBackground()
     }
 }
 
