@@ -1,42 +1,43 @@
 import SwiftUI
 
-// The pieces of the resources page: the contents list in the masthead, one shelf of the
-// toolbox (`ShelfBin` on the site), the works cited, and one outside link.
+// The pieces of the resources page: the contents list in the hero, one shelf of the toolbox
+// (`ShelfBin` on the site), the works cited, and one outside link.
 
 // MARK: - Contents
 
-/// "on the shelves": the masthead's contents list. Each line jumps to its shelf.
+/// The hero's contents list: each shelf's name and its count as a row that jumps to it.
 struct ResourcesShelfContents: View {
     let shelves: [ResourcesPage.Shelf]
     let onSelect: (ResourcesPage.Shelf) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("on the shelves")
-                .padding(.bottom, 8)
+        VStack(alignment: .leading, spacing: 8) {
+            LabelText("On the shelves")
                 .accessibilityAddTraits(.isHeader)
-            InkRule()
-            ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
-                Button {
-                    onSelect(shelf)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        SlugText(LearnFormat.ordinal(index + 1), color: LF.Palette.blue, weight: .bold)
-                        Text(shelf.category)
-                            .font(LF.Fonts.body(16, weight: .semibold))
-                            .foregroundStyle(LF.Palette.ink)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        SlugText(shelf.links.count.formatted())
+            PitRows {
+                ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
+                    Button {
+                        onSelect(shelf)
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Text(shelf.category)
+                                .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                                .foregroundStyle(LF.Palette.ink)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            LabelText(LearnFormat.plural(shelf.links.count, "link", "links"))
+                                .fixedSize()
+                            PitArrow(.forward, size: 16)
+                                .foregroundStyle(LF.Palette.muted)
+                        }
+                        .padding(.horizontal, 4)
                     }
-                    .padding(.vertical, 10)
-                    .overlay(alignment: .bottom) { DashedRule() }
+                    .buttonStyle(.row)
+                    .accessibilityLabel("Shelf \(index + 1), \(shelf.category)")
+                    .accessibilityValue(LearnFormat.plural(shelf.links.count, "link", "links"))
+                    .accessibilityHint("Jumps to the shelf")
                 }
-                .buttonStyle(.inkRow)
-                .accessibilityLabel("Shelf \(index + 1), \(shelf.category)")
-                .accessibilityValue(LearnFormat.plural(shelf.links.count, "link", "links"))
-                .accessibilityHint("Jumps to the shelf")
             }
         }
         .accessibilityElement(children: .contain)
@@ -46,49 +47,33 @@ struct ResourcesShelfContents: View {
 
 // MARK: - A shelf
 
-/// One shelf of the toolbox, drawn as a labelled parts bin: a mono part number across the
-/// top, the count, the name and what it's for, then the links on ruled lines.
+/// One shelf of the toolbox as a card: its name, how many links, what it's for, then the
+/// links as rows.
 struct ResourcesShelfBin: View {
     let shelf: ResourcesPage.Shelf
     let index: Int
     let layout: LearnLayout
 
-    /// The site's `BIN_TILT`: much smaller than an index card's, because a bin runs the full
-    /// width of the column. No two are the same.
-    private static let tilts: [Double] = [-0.35, 0.28, -0.2, 0.32, -0.26]
-
     var body: some View {
-        NotebookCard(tilt: .degrees(Self.tilts[index % Self.tilts.count]), padding: layout.isRegular ? 24 : LF.Metrics.cardPadding) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    partNumber
-                    Spacer(minLength: 8)
-                    count
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    partNumber
-                    count
-                }
-            }
-
+        PitCard {
             LearnWholeWords(text: shelf.category) { string in
                 Text(string)
-                    .lfTitle(.h3)
+                    .lfText(.h3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 8)
+            LabelText(LearnFormat.plural(shelf.links.count, "link", "links"))
+                .padding(.top, 6)
 
             if !shelf.blurb.isEmpty {
-                Text(shelf.blurb)
-                    .lfProse(15.5, lineHeight: 1.5, color: LF.Palette.graphite)
+                Text(HomeCopy.plain(shelf.blurb))
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
                     .learnMeasure(54)
-                    .padding(.top, 8)
+                    .padding(.top, 10)
             }
 
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(shelf.links.enumerated()), id: \.element.id) { offset, link in
-                    if offset == 0 { InkRule() } else { DashedRule() }
+            PitRows {
+                ForEach(shelf.links) { link in
                     ResourcesLinkRow(link: link, wide: layout.isRegular)
                 }
             }
@@ -97,26 +82,17 @@ struct ResourcesShelfBin: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(shelf.category)
     }
-
-    private var partNumber: some View {
-        SlugText("shelf \(LearnFormat.ordinal(index + 1)) / \(shelf.slug)")
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var count: some View {
-        CountText(shelf.links.count, unit: shelf.links.count == 1 ? "link" : "links")
-    }
 }
 
 // MARK: - One link
 
-/// One outside link: the title, then the host it goes to. The whole row is the target, at
-/// least 44pt tall, and it opens in the in-app browser (the page's `openURL`).
+/// One outside link: the title, the host it goes to, and the out arrow. The whole row is the
+/// target, at least 44pt tall, and it opens in the in-app browser (the page's `openURL`).
 struct ResourcesLinkRow: View {
     let link: ResourcesPage.Link
     /// Title and host side by side (iPad, Mac); stacked on a phone.
     var wide: Bool
-    var titleWeight: Font.Weight = .semibold
+    var titleWeight: Font.Weight = .medium
 
     @Environment(\.openURL) private var openURL
 
@@ -124,23 +100,28 @@ struct ResourcesLinkRow: View {
         Button {
             openURL(link.url)
         } label: {
-            Group {
-                if wide {
-                    HStack(alignment: .firstTextBaseline, spacing: 20) {
-                        title.frame(maxWidth: .infinity, alignment: .leading)
-                        host.frame(maxWidth: 240, alignment: .trailing)
+            HStack(alignment: wide ? .firstTextBaseline : .top, spacing: 16) {
+                Group {
+                    if wide {
+                        HStack(alignment: .firstTextBaseline, spacing: 20) {
+                            title.frame(maxWidth: .infinity, alignment: .leading)
+                            host.frame(maxWidth: 240, alignment: .trailing)
+                        }
+                    } else {
+                        VStack(alignment: .leading, spacing: 3) {
+                            title
+                            host
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                } else {
-                    VStack(alignment: .leading, spacing: 3) {
-                        title
-                        host
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                PitArrow(.out, size: 16)
+                    .foregroundStyle(LF.Palette.muted)
+                    .padding(.top, wide ? 0 : 3)
             }
-            .padding(.vertical, 10)
+            .padding(.horizontal, 4)
         }
-        .buttonStyle(.inkRow)
+        .buttonStyle(.row)
         .accessibilityLabel(link.title)
         .accessibilityValue(link.host)
         .accessibilityHint("Opens \(link.host) in the browser")
@@ -153,15 +134,17 @@ struct ResourcesLinkRow: View {
     }
 
     private var title: some View {
-        Text(link.title)
-            .font(LF.Fonts.body(16, weight: titleWeight))
+        Text(HomeCopy.plain(link.title))
+            .font(LF.Fonts.body(16, weight: titleWeight, relativeTo: .callout))
+            .lineHeight(.multiple(factor: 1.35))
             .foregroundStyle(LF.Palette.ink)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private var host: some View {
-        SlugText(link.host)
+        Text(link.host)
+            .lfText(.small)
             .multilineTextAlignment(wide ? .trailing : .leading)
             .lineLimit(2)
             .truncationMode(.middle)
@@ -170,11 +153,13 @@ struct ResourcesLinkRow: View {
 
 // MARK: - Works cited
 
-/// "What the lessons are built on.": every department's sources, the first six of each
-/// with the full count beside the name, the way the site's table trims them.
+/// "What the lessons are built on": every department's sources, the first six of each with
+/// the full count beside the name, the way the site's table trims them.
 struct ResourcesWorksCited: View {
     let page: ResourcesPage
     let layout: LearnLayout
+
+    @Environment(\.pitMetrics) private var metrics
 
     private var departments: [ResourcesPage.DepartmentSources] { page.departmentsWithSources }
     private var perDepartment: Int { page.sourcesPerDepartment }
@@ -184,15 +169,15 @@ struct ResourcesWorksCited: View {
             if let pages = layout.pages {
                 LearnSpreadRule(pages: pages)
             } else {
-                InkRule()
+                Rule()
             }
             let header = LearnSectionHeader(
-                title: "What the lessons are built on.",
-                sub: "Every guide here is written from published references rather than from memory. These are them, department by department, so you can go and check the original. Long lists are trimmed to the first \(perDepartment), and the figure beside each department is the full count."
+                title: "What the lessons are built on",
+                lead: "Every lesson is drafted from published references and checked by hand. These are them, department by department, so you can check the original. Long lists show the first \(perDepartment)."
             )
-            let figures = HStack(alignment: .firstTextBaseline, spacing: 28) {
-                CountText(page.totalSources, unit: "cited sources")
-                CountText(departments.count, unit: departments.count == 1 ? "department" : "departments")
+            let figures = Group {
+                Figure(value: page.totalSources.formatted(), label: "Cited sources", size: .l)
+                Figure(value: departments.count.formatted(), label: departments.count == 1 ? "Department" : "Departments", size: .l)
             }
             Group {
                 if let pages = layout.pages {
@@ -201,57 +186,38 @@ struct ResourcesWorksCited: View {
                         header
                     } trailing: {
                         if !departments.isEmpty {
-                            ViewThatFits(in: .horizontal) {
-                                figures
-                                VStack(alignment: .leading, spacing: 10) {
-                                    CountText(page.totalSources, unit: "cited sources")
-                                    CountText(departments.count, unit: departments.count == 1 ? "department" : "departments")
-                                }
-                            }
+                            HStack(alignment: .top, spacing: 32) { figures }
                         }
                     }
-                } else if layout.isWide, !departments.isEmpty {
-                    HStack(alignment: .bottom, spacing: 40) {
-                        header.frame(maxWidth: .infinity, alignment: .leading)
-                        figures
-                    }
                 } else {
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 28) {
                         header
                         if !departments.isEmpty {
                             ViewThatFits(in: .horizontal) {
-                                figures
-                                VStack(alignment: .leading, spacing: 10) {
-                                    CountText(page.totalSources, unit: "cited sources")
-                                    CountText(departments.count, unit: departments.count == 1 ? "department" : "departments")
-                                }
+                                HStack(alignment: .top, spacing: 40) { figures }
+                                VStack(alignment: .leading, spacing: 20) { figures }
                             }
                         }
                     }
                 }
             }
-            .padding(.top, 28)
+            .padding(.top, metrics.sectionGap / 1.4)
 
             if departments.isEmpty {
-                LearnNotice(
-                    kicker: "nothing filed yet",
-                    message: "The citation list fills in as each department's guides are published. The toolbox above is complete either way."
-                )
-                .frame(maxWidth: layout.pages?.leading ?? .infinity, alignment: .leading)
-                .padding(.top, 26)
+                PitEmptyState(title: "No citations listed yet",
+                              message: "The list fills in as each department's lessons are published. The shelves above are complete either way.")
+                    .frame(maxWidth: min(560, layout.pages?.leading ?? 560), alignment: .leading)
+                    .padding(.top, 28)
             } else if let pages = layout.pages {
                 // Department by department down both pages, each under the shorter one.
-                VStack(alignment: .leading, spacing: 0) {
-                    LearnSpreadRule(pages: pages)
-                    LearnFoldColumns(pages: pages, fill: .balanced, spacing: 0) {
-                        ForEach(departments) { department in
-                            group(department, wide: false)
-                        }
+                LearnFoldColumns(pages: pages, fill: .balanced, spacing: 8) {
+                    ForEach(departments) { department in
+                        group(department, wide: false)
                     }
                 }
-                .padding(.top, 26)
+                .padding(.top, 28)
             } else {
-                table.padding(.top, 26)
+                table.padding(.top, 28)
             }
         }
     }
@@ -261,14 +227,15 @@ struct ResourcesWorksCited: View {
             // The table's column heads, printed once like the site's `thead`.
             if layout.isRegular {
                 HStack {
-                    SlugText("source")
+                    LabelText("Source")
                     Spacer()
-                    SlugText("host")
+                    LabelText("Host")
                 }
-                .padding(.bottom, 8)
+                .padding(.horizontal, 4)
+                .padding(.bottom, 10)
                 .accessibilityHidden(true)
+                Rule(color: LF.Palette.lineStrong)
             }
-            InkRule()
             ForEach(departments) { department in
                 group(department, wide: layout.isRegular)
             }
@@ -279,43 +246,38 @@ struct ResourcesWorksCited: View {
     private func group(_ department: ResourcesPage.DepartmentSources, wide: Bool) -> some View {
         let shown = Array(department.sources.prefix(perDepartment))
         let trim = department.total > perDepartment
-            ? "first \(perDepartment) of \(department.total)"
+            ? "\(perDepartment) of \(department.total)"
             : "\(department.total) cited"
         return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(department.name)
-                    .font(LF.Fonts.display(18, relativeTo: .headline))
-                    .tracking(-0.4)
-                    .foregroundStyle(LF.Palette.ink)
+                    .lfText(.h4)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                HomeFlowLayout(spacing: 14, lineSpacing: 4) {
-                    SlugText("dept / \(department.slug)")
-                    SlugText(trim)
-                }
+                LabelText(trim)
+                    .fixedSize()
             }
-            .padding(.top, 26)
-            .padding(.bottom, 8)
+            .padding(.top, 28)
+            .padding(.bottom, 10)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("\(department.name), \(trim)")
+            .accessibilityAddTraits(.isHeader)
 
-            ForEach(Array(shown.enumerated()), id: \.offset) { offset, source in
-                if offset > 0 { DashedRule() }
-                ResourcesLinkRow(link: source, wide: wide, titleWeight: .medium)
+            PitRows {
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, source in
+                    ResourcesLinkRow(link: source, wide: wide, titleWeight: .medium)
+                }
             }
-            DashedRule()
         }
     }
 }
 
 // MARK: - Loading
 
-/// Stands in for the page while it comes down for the first time.
+/// Skeletons shaped like the page while it comes down for the first time.
 struct ResourcesLoadingBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SkeletonBlock(height: 12, width: 190)
-            SkeletonBlock(height: 34, width: 280)
+            SkeletonBlock(height: 36, width: 280)
             SkeletonBlock(height: 18)
             SkeletonBlock(height: 18, width: 220)
             ForEach(0..<3, id: \.self) { _ in

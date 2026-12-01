@@ -35,7 +35,7 @@ nonisolated enum ModuleInsights {
         let first = sentences(definition).first ?? squash(definition)
         guard first.count > 165 else { return first }
         let clipped = String(first.prefix(164))
-        let trimmed = clipped.replacingOccurrences(of: #"[\s,;:—-]+\S*$"#, with: "", options: .regularExpression)
+        let trimmed = clipped.replacingOccurrences(of: #"[\s,;:\u2014-]+\S*$"#, with: "", options: .regularExpression)
         return trimmed + "\u{2026}"
     }
 

@@ -1035,6 +1035,8 @@ struct LearnResumeBar: View {
     var action: String
     /// The lesson's place in its department, 1 up, for "Pick up at lesson 7".
     var number: Int? = nil
+    /// The button under the words rather than beside them (a narrow column).
+    var stacked: Bool = false
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -1063,7 +1065,7 @@ struct LearnResumeBar: View {
             .accessibilityLabel("\(action): \(location.lesson.title)")
             .accessibilityHint("\(location.department.name), \(location.module.title)")
             // At the accessibility sizes the button goes under the text instead of squeezing it.
-            if dynamicTypeSize.isAccessibilitySize {
+            if stacked || dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 12) {
                     text
                     button

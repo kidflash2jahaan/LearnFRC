@@ -14,6 +14,7 @@ struct VideosView: View {
     @Environment(WindowNavigation.self) private var navigation: WindowNavigation?
     @Environment(\.navigationTab) private var tab
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.pitMetrics) private var metrics
 
     @State private var playing: LessonLocation?
 
@@ -39,20 +40,20 @@ struct VideosView: View {
         let total = shelves.reduce(0) { $0 + $1.videos.count }
         LearnScrollPage(title: "Videos", refresh: { await model.refreshAll() }, place: .route(.videos)) { layout, proxy in
             if let pages = layout.pages, shelves.count > 1 {
-                // iPhone Duo's inner screen held upright: the masthead on the leading page,
-                // the departments to jump to on the trailing one.
+                // iPhone Duo's inner screen held upright: the head on the leading page, the
+                // departments to jump to on the trailing one.
                 LearnSpread(pages: pages) {
-                    masthead(total: total, shelves: shelves, layout: .page(pages.leading), proxy: proxy, chips: false)
+                    masthead(total: total, shelves: shelves, proxy: proxy, chips: false)
                 } trailing: {
                     jumpChips(shelves, proxy: proxy)
                         .padding(.top, 30)
                 }
                 .learnColumn(layout, spread: true)
-                .padding(.top, 20)
+                .padding(.top, metrics.pageTop)
             } else {
-                masthead(total: total, shelves: shelves, layout: layout.column, proxy: proxy, chips: true)
+                masthead(total: total, shelves: shelves, proxy: proxy, chips: true)
                     .learnColumn(layout)
-                    .padding(.top, 20)
+                    .padding(.top, metrics.pageTop)
             }
 
             if total == 0 {
@@ -60,17 +61,17 @@ struct VideosView: View {
                     if !catalog.isLoaded {
                         LearnLoadingBlock(rows: 2)
                     } else {
-                        LearnNotice(kicker: "videos / none yet",
-                                    message: "No lesson videos are on this device yet. \(LearnFormat.checkSite).")
+                        PitEmptyState(title: "No videos yet",
+                                      message: "No lesson videos are on this device yet. \(LearnFormat.checkSite).")
                     }
                 }
                 .learnColumn(layout)
-                .padding(.top, 28)
+                .padding(.top, 32)
             } else {
                 ForEach(shelves, id: \.department.id) { shelf in
                     shelfSection(shelf.department, videos: shelf.videos, layout: layout)
                         .learnColumn(layout, spread: true)
-                        .padding(.top, 48)
+                        .padding(.top, metrics.sectionGap)
                         .id(LearnAnchor.department(shelf.department.slug))
                 }
             }
@@ -81,6 +82,7 @@ struct VideosView: View {
                 playing = nil
                 openLesson(lessonID)
             }
+            .presentationBackground(LF.Palette.ground)
         }
         // A link, a search or a tab switch takes the window elsewhere: the player closes (and
         // stops) rather than playing on over a screen it doesn't belong to.
@@ -97,67 +99,67 @@ struct VideosView: View {
         }
     }
 
-    // MARK: Masthead
+    // MARK: Head
 
+    /// Type-led: the h1, the lead with the count, the offline notice, and the jump chips.
     private func masthead(total: Int, shelves: [(department: Department, videos: [LessonLocation])],
-                          layout: LearnLayout, proxy: ScrollViewProxy, chips: Bool) -> some View {
+                          proxy: ScrollViewProxy, chips: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("the videos")
-            Text("Every lesson video, in course order.")
-                .lfTitle(.h1)
+            Text("Every lesson video, in course order")
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 14)
+                .frame(maxWidth: 640, alignment: .leading)
             LearnLede("\(LearnFormat.plural(total, "narrated video", "narrated videos")) so far, grouped by department, with more added every week. Each one is the video version of a lesson, so you can play them in order to teach a group.")
-                .padding(.top, 16)
+                .padding(.top, metrics.leadBelowH1)
 
             if !connectivity.isOnline {
-                LearnNotice(kicker: "offline",
-                            message: "Videos need a connection. The lessons themselves are saved on this device and work offline.")
-                    .padding(.top, 20)
+                PitNotice(kind: .offline, title: "You're offline",
+                          message: "Videos need a connection. The lessons themselves are saved on this device and work offline.")
+                    .frame(maxWidth: 560, alignment: .leading)
+                    .padding(.top, 24)
             }
 
             if chips, shelves.count > 1 {
                 jumpChips(shelves, proxy: proxy)
-                    .padding(.top, 22)
+                    .padding(.top, metrics.actionsBelowLead)
             }
         }
     }
 
-    /// A chip for each department, jumping to its shelf.
+    /// A filter chip for each department, jumping to its videos (no selected state: it jumps,
+    /// it doesn't filter).
     private func jumpChips(_ shelves: [(department: Department, videos: [LessonLocation])], proxy: ScrollViewProxy) -> some View {
-        LearnFlowLayout(spacing: 8, lineSpacing: 4) {
+        LearnFlowLayout(spacing: 8, lineSpacing: 8) {
             ForEach(shelves, id: \.department.id) { shelf in
                 Button {
-                    LF.Motion.perform(LF.Motion.settle) {
+                    LF.Motion.perform(LF.Motion.accordion) {
                         proxy.scrollTo(LearnAnchor.department(shelf.department.slug), anchor: .top)
                     }
                 } label: {
-                    LearnFittingTag(text: "\(shelf.department.name)  \(shelf.videos.count)")
-                        .frame(minHeight: LF.Metrics.tap)
-                        .contentShape(Rectangle())
+                    Text("\(shelf.department.name)  \(shelf.videos.count)")
+                        .multilineTextAlignment(.leading)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.filterChip(isOn: false))
                 .accessibilityLabel("Jump to \(shelf.department.name)")
                 .accessibilityValue(LearnFormat.plural(shelf.videos.count, "video", "videos"))
             }
         }
     }
 
-    // MARK: A department's shelf
+    // MARK: A department's videos
 
     private func shelfSection(_ department: Department, videos: [LessonLocation], layout: LearnLayout) -> some View {
-        let columns = layout.contentWidth >= 1000 ? 3 : (layout.contentWidth >= 560 ? 2 : 1)
+        let columns = layout.contentWidth >= 1024 ? 3 : (layout.contentWidth >= LF.Metrics.regularColumn ? 2 : 1)
         let pages = layout.pages
         return VStack(alignment: .leading, spacing: 0) {
             // The count beside the name; under it at the accessibility sizes, where beside
             // it left the name a column too narrow for its words.
             let name = LearnWholeWords(text: department.name) { string in
                 Text(string)
-                    .lfTitle(.h2)
+                    .lfText(.h3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            let count = SlugText(LearnFormat.plural(videos.count, "video", "videos"))
+            let count = LabelText(LearnFormat.plural(videos.count, "video", "videos"))
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
                     VStack(alignment: .leading, spacing: 6) {
@@ -172,13 +174,13 @@ struct VideosView: View {
                     }
                 }
             }
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
             .frame(maxWidth: pages?.leading ?? .infinity, alignment: .leading)
 
             if let pages {
                 // iPhone Duo's two pages: a video on each page, row by row.
                 LearnSpreadRule(pages: pages)
-                LearnFoldColumns(pages: pages, fill: .rows, spacing: 34) {
+                LearnFoldColumns(pages: pages, fill: .rows, spacing: 32) {
                     ForEach(Array(videos.enumerated()), id: \.element.id) { index, location in
                         LearnVideoTile(location: location, number: index + 1) {
                             playing = location
@@ -187,9 +189,9 @@ struct VideosView: View {
                 }
                 .padding(.top, 24)
             } else {
-                InkRule()
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 26, alignment: .top), count: columns),
-                          alignment: .leading, spacing: 34) {
+                Rule()
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: metrics.cardGap, alignment: .top), count: columns),
+                          alignment: .leading, spacing: 32) {
                     ForEach(Array(videos.enumerated()), id: \.element.id) { index, location in
                         LearnVideoTile(location: location, number: index + 1) {
                             playing = location
@@ -204,7 +206,8 @@ struct VideosView: View {
 
 // MARK: - A video tile
 
-/// The poster, the module it belongs to, the title, and the way into the lesson.
+/// The poster (the press that plays it), the module it belongs to, the title, and the way
+/// into the lesson.
 struct LearnVideoTile: View {
     let location: LessonLocation
     let number: Int
@@ -213,76 +216,76 @@ struct LearnVideoTile: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: play) {
-                NotebookCard(lift: true, padding: 7) {
-                    LearnVideoPoster(location: location)
-                }
+                LearnVideoPoster(location: location)
             }
-            .buttonStyle(.notebookCard)
+            .buttonStyle(LearnPosterButtonStyle())
             .accessibilityLabel("Play \(location.lesson.title)")
             .accessibilityHint("Opens the video player")
 
             // The module's whole name: two lines cut it off at the larger text sizes.
-            LearnWholeWordSlug(text: "\(number). \(location.module.title)")
+            LearnWholeWordLabel(text: "\(number). \(location.module.title)")
                 .padding(.top, 14)
             LearnWholeWords(text: location.lesson.title) { string in
                 Text(string)
-                    .font(LF.Fonts.display(18, relativeTo: .headline))
-                    .tracking(-0.4)
-                    .foregroundStyle(LF.Palette.ink)
+                    .lfText(.h4)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 5)
-            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 6)
             NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
-                LearnLinkLabel(title: "Open the lesson")
+                Text("Open the lesson")
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.textLinkGo)
             .accessibilityLabel("Open the lesson: \(location.lesson.title)")
         }
     }
 }
 
-/// A 16:9 poster from YouTube's thumbnail, with the drawn "watch" button over it.
-/// Offline, a plain paper card with the title stands in.
+/// A 16:9 poster from YouTube's thumbnail (it carries its own title, so no centre badge),
+/// on `photoWell` while it loads or when there's no connection, with the ink "Watch" chip in
+/// the bottom-leading corner.
 struct LearnVideoPoster: View {
     let location: LessonLocation
 
     var body: some View {
-        Color.clear
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay {
-                AsyncImage(url: location.lesson.thumbnailURL, transaction: Transaction(animation: nil)) { phase in
-                    if let image = phase.image {
-                        image.resizable().scaledToFill()
-                    } else {
-                        ZStack {
-                            LF.Palette.paper
-                            Image(systemName: "play.rectangle")
-                                .font(.title.weight(.regular))
-                                .foregroundStyle(LF.Palette.graphite)
-                        }
-                    }
-                }
-            }
-            .clipShape(HandShape(.s))
-            .overlay {
-                HStack(spacing: 7) {
-                    Image(systemName: "play.fill")
-                        .font(.caption.weight(.bold))
-                    Text("watch")
-                        .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .footnote))
-                }
-                .foregroundStyle(LF.Palette.onBlue)
-                .padding(.vertical, 9)
-                .padding(.horizontal, 14)
-                .background {
-                    ZStack {
-                        HandShape(.s).fill(LF.Palette.ink.opacity(0.35)).offset(x: 3, y: 3)
-                        HandShape(.s).fill(LF.Palette.blueButton)
-                    }
-                }
+        RemotePoster(url: location.lesson.thumbnailURL, ratio: 16 / 9)
+            .overlay(alignment: .bottomLeading) {
+                PitChip("Watch", tone: .ink, systemImage: "play.fill")
+                    .padding(12)
             }
             .accessibilityHidden(true)
+    }
+}
+
+/// A poster as the button: the 0.985 press of a tile and the keyboard focus ring.
+private struct LearnPosterButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        LearnPosterButton(configuration: configuration)
+    }
+}
+
+private struct LearnPosterButton: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.985 : 1)
+            .overlay {
+                if isFocused {
+                    RoundedRectangle(cornerRadius: LF.Radius.l + 2, style: .continuous)
+                        .strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                        .padding(-4)
+                }
+            }
+            .contentShape(RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous))
+            #if os(macOS)
+            .pointerStyle(.link)
+            #else
+            .hoverEffectDisabled()
+            #endif
+            .focusEffectDisabled()
+            .animation(reduceMotion ? nil : LF.Motion.press, value: configuration.isPressed)
     }
 }
 
@@ -290,7 +293,7 @@ struct LearnVideoPoster: View {
 
 /// The player, with the rest of the department's videos queued under it. Nothing plays
 /// until someone pressed a poster; playback stops when the sheet closes, however it closes
-/// (Done, a swipe, or the window navigating elsewhere).
+/// (Done, Escape, a swipe, or the window navigating elsewhere).
 struct LearnVideoPlayerSheet: View {
     let queue: [LessonLocation]
     let onOpenLesson: (UUID) -> Void
@@ -316,42 +319,41 @@ struct LearnVideoPlayerSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    NotebookCard(padding: 7) {
-                        YouTubePlayerView(player) { state in
-                            switch state {
-                            case .idle:
-                                ZStack {
-                                    LF.Palette.paper
-                                    ProgressView()
-                                }
-                            case .ready:
-                                EmptyView()
-                            case .error:
-                                ZStack {
-                                    LF.Palette.paper
-                                    Text("This video won't play here. Open it on YouTube or try again with a connection.")
-                                        .font(LF.Fonts.body(15))
-                                        .foregroundStyle(LF.Palette.ink)
-                                        .multilineTextAlignment(.center)
-                                        .padding()
-                                }
+                    YouTubePlayerView(player) { state in
+                        switch state {
+                        case .idle:
+                            ZStack {
+                                LF.Palette.photoWell
+                                ProgressView()
+                                    .tint(.white)
+                            }
+                        case .ready:
+                            EmptyView()
+                        case .error:
+                            ZStack {
+                                LF.Palette.photoWell
+                                Text("This video won't play here. Open it on YouTube or try again with a connection.")
+                                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                                    .foregroundStyle(LF.Palette.nightText)
+                                    .multilineTextAlignment(.center)
+                                    .padding()
                             }
                         }
-                        .aspectRatio(16 / 9, contentMode: .fit)
-                        .clipShape(HandShape(.s))
                     }
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .background(LF.Palette.photoWell)
+                    .clipShape(RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous))
 
-                    SlugText("\(index + 1) of \(queue.count) / dept / \(current.department.slug)")
-                        .padding(.top, 22)
+                    LabelText("\(index + 1) of \(queue.count), \(current.department.name)")
+                        .padding(.top, 24)
                     LearnWholeWords(text: current.lesson.title) { string in
                         Text(string)
-                            .lfTitle(.h2)
+                            .lfText(.h2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.top, 8)
                     Text(current.module.title)
-                        .font(LF.Fonts.body(15.5))
-                        .foregroundStyle(LF.Palette.graphite)
+                        .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 6)
 
@@ -359,13 +361,14 @@ struct LearnVideoPlayerSheet: View {
                         HStack(spacing: 12) { actions }
                         VStack(alignment: .leading, spacing: 12) { actions }
                     }
-                    .padding(.top, 20)
+                    .padding(.top, 24)
 
                     if queue.count > 1 {
-                        SectionLabel("in \(current.department.name)")
-                            .padding(.top, 34)
-                        VStack(spacing: 0) {
-                            InkRule()
+                        Text("In \(current.department.name)")
+                            .lfText(.h4)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 40)
+                        PitRows {
                             ForEach(Array(queue.enumerated()), id: \.element.id) { offset, location in
                                 queueRow(location, number: offset + 1)
                             }
@@ -377,7 +380,7 @@ struct LearnVideoPlayerSheet: View {
                 .padding(LF.Metrics.gutter)
                 .frame(maxWidth: .infinity)
             }
-            .paperBackground()
+            .groundBackground()
             .navigationTitle("Videos")
             #if os(iOS)
             .toolbarTitleDisplayMode(.inline)
@@ -405,7 +408,7 @@ struct LearnVideoPlayerSheet: View {
             .buttonStyle(.ink)
         if let next {
             Button("Play next") { play(next) }
-                .buttonStyle(.inkGhost)
+                .buttonStyle(.line)
                 .accessibilityHint(next.lesson.title)
         }
     }
@@ -415,9 +418,9 @@ struct LearnVideoPlayerSheet: View {
         return Button {
             play(location)
         } label: {
-            LearnQueueRowLabel(location: location, number: number, isCurrent: isCurrent)
+            LearnQueueRowLabel(location: location, isCurrent: isCurrent)
         }
-        .buttonStyle(.inkRow)
+        .buttonStyle(.row)
         .disabled(isCurrent)
         .accessibilityLabel("\(number). \(location.lesson.title)")
         .accessibilityValue(isCurrent ? "Playing" : "")
@@ -434,75 +437,44 @@ struct LearnVideoPlayerSheet: View {
     }
 }
 
-/// One line of the player's queue: number, title, module, and "playing" on the current one.
+/// One line of the player's queue: an LED lit on the one playing, the title and the module,
+/// and the word "Playing" on the current one, so the state never rests on the light alone.
 private struct LearnQueueRowLabel: View {
     let location: LessonLocation
-    let number: Int
     let isCurrent: Bool
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    /// The number's column, as wide as "00" in the slug face at the reader's text size.
-    @ScaledMetric(relativeTo: .caption) private var numberWidth: CGFloat = 28
-
-    private var numberText: some View {
-        SlugText(LearnFormat.ordinal(number), color: isCurrent ? LF.Palette.blue : LF.Palette.graphite, weight: .bold)
-            .fixedSize()
-    }
 
     private var titles: some View {
         VStack(alignment: .leading, spacing: 2) {
             LearnWholeWords(text: location.lesson.title) { string in
                 Text(string)
-                    .font(LF.Fonts.body(15.5, weight: isCurrent ? .bold : .regular))
+                    .font(LF.Fonts.body(16, weight: isCurrent ? .semibold : .medium, relativeTo: .callout))
+                    .lineHeight(.multiple(factor: 1.35))
                     .foregroundStyle(LF.Palette.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             // The module's whole name: one line cut it short at the larger text sizes.
-            LearnWholeWordSlug(text: location.module.title)
+            LearnWholeWordLabel(text: location.module.title)
+            if isCurrent && dynamicTypeSize.isAccessibilitySize {
+                LabelText("Playing", color: LF.Palette.goInk)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var playing: some View {
-        SlugText("playing", color: LF.Palette.blue, weight: .bold)
-            .fixedSize()
-    }
-
     var body: some View {
-        Group {
-            // At the accessibility sizes the number and "playing" share a line above the
-            // titles, which then get the row's whole width.
-            if dynamicTypeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
-                        numberText
-                        Spacer(minLength: 12)
-                        if isCurrent { playing }
-                    }
-                    titles
-                }
-            } else {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    numberText
-                        .frame(minWidth: numberWidth, alignment: .leading)
-                    titles
-                    if isCurrent { playing }
-                }
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            LED(isCurrent)
+                .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
+            titles
+            if isCurrent && !dynamicTypeSize.isAccessibilitySize {
+                LabelText("Playing", color: LF.Palette.goInk)
+                    .fixedSize()
             }
         }
-        .padding(.vertical, 11)
-        .overlay(alignment: .leading) {
-            if isCurrent {
-                Rectangle()
-                    .fill(LF.Palette.blue)
-                    .frame(width: LF.Metrics.heavyStroke)
-                    .offset(x: -10)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            DashedRule()
-        }
+        .padding(.horizontal, 4)
     }
 }
 
@@ -566,7 +538,7 @@ struct LearnFlowLayout: Layout {
 
 // MARK: - Previews
 
-#Preview("Videos, iPhone", traits: .fixedLayout(width: 393, height: 1700)) {
+#Preview("Videos, iPhone", traits: .fixedLayout(width: 393, height: 2200)) {
     NavigationStack { VideosView() }
         .appEnvironment(.preview)
 }

@@ -2,10 +2,10 @@ import SwiftUI
 
 /// One learning path, opened (learnfrc.com/paths/{slug}).
 ///
-/// It does one job: show the order, and get the reader into stop one. A masthead that
-/// names the route and prints its extent, the itinerary as a log with the reader's
-/// progress in each stop, the payoff on the one blue band, and the way in. For someone
-/// already partway along, the next unfinished lesson on the route is named up top.
+/// It does one job: show the order, and get the reader into step one. A hero that names the
+/// path and its size, with the wide field beside it; the steps on a lane, each a card with the
+/// reader's progress in it; what you can do at the end; and the way in on a night band. For
+/// someone already partway along, the next unfinished lesson on the path is named up top.
 struct PathView: View {
     let slug: String
 
@@ -14,7 +14,8 @@ struct PathView: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(AccountStore.self) private var account
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.pitMetrics) private var metrics
 
     init(slug: String) {
         self.slug = slug
@@ -24,16 +25,17 @@ struct PathView: View {
         if let path = reference.path(slug: slug) {
             content(path)
         } else {
-            LearnScrollPage(title: "Route", refresh: { await model.refreshAll() }, place: .route(.path(slug))) { layout, _ in
+            LearnScrollPage(title: "Path", refresh: { await model.refreshAll() }, place: .route(.path(slug))) { layout, _ in
                 Group {
                     if !reference.isLoaded && reference.lastError == nil {
                         LearnLoadingBlock(rows: 2)
                     } else {
-                        LearnNotice(kicker: "routes / \(slug)",
-                                    message: "This route isn't on this device. It may have been renamed on learnfrc.com.") {
+                        LearnNotice(title: "Path not found",
+                                    message: "This path isn't on this device. It may have been renamed on learnfrc.com.") {
                             Link(destination: AppConfig.webBase.appending(path: "paths")) {
-                                LearnLinkLabel(title: "See the routes on learnfrc.com", systemImage: "arrow.up.right")
+                                LearnLinkLabel(title: "See the paths on learnfrc.com", systemImage: "arrow.up.right")
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -52,76 +54,47 @@ struct PathView: View {
         }
         let minutes = uniqueDepartments.reduce(0) { $0 + $1.totalMinutes }
         let hours = max(1, Int((Double(minutes) / 60).rounded(.up)))
-        let number = (reference.paths.firstIndex { $0.slug == path.slug } ?? 0) + 1
         let tracked = account.isSignedIn || progress.completedTotal > 0
-        let routeLessons = uniqueDepartments.flatMap { catalog.lessons(in: $0) }
-        let started = routeLessons.contains { progress.isCompleted($0.id) }
-        let next = routeLessons.first { !progress.isCompleted($0.id) }
-
-        let figures: [(label: String, value: String, unit: String?)] = [
-            ("stops", path.steps.count.formatted(), nil),
-            ("departments", uniqueDepartments.count.formatted(), nil),
-            ("skills at the end", path.outcomes.count.formatted(), nil),
-            ("hours of reading", hours.formatted(), nil),
-        ]
+        let pathLessons = uniqueDepartments.flatMap { catalog.lessons(in: $0) }
+        let started = pathLessons.contains { progress.isCompleted($0.id) }
+        let next = pathLessons.first { !progress.isCompleted($0.id) }
+        let first = stops.first?.department
 
         return LearnScrollPage(title: path.title, refresh: { await model.refreshAll() }, place: .route(.path(slug))) { layout, proxy in
             if let pages = layout.pages {
-                // iPhone Duo's inner screen held upright: the route and the way in on the
-                // leading page, its figures and the order to read it in on the trailing page.
+                // iPhone Duo's inner screen held upright: the path and the way in on the
+                // leading page, the steps in order on the trailing page.
                 let leading = LearnLayout.page(pages.leading)
                 let trailing = LearnLayout.page(pages.trailing)
                 LearnSpread(pages: pages) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        masthead(path, number: number, stops: stops, layout: leading, proxy: proxy,
-                                 resume: started ? next : nil)
-                        if let first = stops.first {
-                            wayIn(path, first: first, last: stops.last ?? first, layout: leading)
-                                .padding(.top, 48)
-                        }
-                    }
+                    hero(path, hours: hours, first: first, layout: leading, proxy: proxy,
+                         resume: started ? next : nil)
                 } trailing: {
-                    VStack(alignment: .leading, spacing: 0) {
-                        LearnFigureRule(figures: figures, layout: trailing)
-                        itinerary(path, stops: stops, tracked: tracked, layout: trailing)
-                            .padding(.top, 40)
-                    }
+                    steps(path, tracked: tracked, layout: trailing)
                 }
                 .learnColumn(layout, spread: true)
-                .padding(.top, 20)
-
-                if !path.outcomes.isEmpty {
-                    outcomes(path, layout: layout)
-                        .learnBand()
-                        .padding(.top, 52)
-                        .id(LearnAnchor.outcomes)
-                }
+                .padding(.top, metrics.pageTop)
             } else {
-                masthead(path, number: number, stops: stops, layout: layout, proxy: proxy,
-                         resume: started ? next : nil)
+                hero(path, hours: hours, first: first, layout: layout, proxy: proxy,
+                     resume: started ? next : nil)
                     .learnColumn(layout)
-                    .padding(.top, 20)
+                    .padding(.top, metrics.pageTop)
 
-                LearnFigureRule(figures: figures, layout: layout)
+                steps(path, tracked: tracked, layout: layout)
                     .learnColumn(layout)
-                    .padding(.top, 30)
+                    .padding(.top, metrics.sectionGap)
+            }
 
-                itinerary(path, stops: stops, tracked: tracked, layout: layout)
+            if !path.outcomes.isEmpty {
+                outcomes(path)
                     .learnColumn(layout)
-                    .padding(.top, 48)
+                    .padding(.top, metrics.sectionGap)
+                    .id(LearnAnchor.outcomes)
+            }
 
-                if !path.outcomes.isEmpty {
-                    outcomes(path, layout: layout)
-                        .learnBand()
-                        .padding(.top, 52)
-                        .id(LearnAnchor.outcomes)
-                }
-
-                if let first = stops.first {
-                    wayIn(path, first: first, last: stops.last ?? first, layout: layout)
-                        .learnColumn(layout)
-                        .padding(.top, 52)
-                }
+            if let first {
+                payoff(path, first: first, last: stops.last?.department ?? first, layout: layout)
+                    .padding(.top, metrics.sectionGap)
             }
         }
         .toolbar {
@@ -134,341 +107,253 @@ struct PathView: View {
         .learnHandoff(path.webURL, place: .route(.path(slug)))
     }
 
-    // MARK: Masthead
+    // MARK: Hero
 
-    private func masthead(_ path: LearningPath, number: Int, stops: [(step: LearningPath.Step, department: Department)],
-                          layout: LearnLayout, proxy: ScrollViewProxy, resume: LessonLocation?) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("route \(LearnFormat.ordinal(number)) / \(path.slug)")
+    /// The words, with the wide field at 4:3 on the right five columns from 1024pt, or at
+    /// 16:10 under the words below that.
+    @ViewBuilder
+    private func hero(_ path: LearningPath, hours: Int, first: Department?, layout: LearnLayout,
+                      proxy: ScrollViewProxy, resume: LessonLocation?) -> some View {
+        let words = heroWords(path, hours: hours, first: first, layout: layout, proxy: proxy, resume: resume)
+        if layout.isSplit {
+            let gap = metrics.cardGap
+            HStack(alignment: .center, spacing: gap) {
+                words.frame(width: layout.split(7, gap: gap), alignment: .leading)
+                StillView(.fieldWide, ratio: 4 / 3)
+                    .frame(width: layout.split(5, gap: gap))
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                words
+                StillView(.fieldWide, ratio: 16 / 10)
+                    .padding(.top, 32)
+            }
+        }
+    }
+
+    private func heroWords(_ path: LearningPath, hours: Int, first: Department?, layout: LearnLayout,
+                           proxy: ScrollViewProxy, resume: LessonLocation?) -> some View {
+        let wide = layout.contentWidth >= LF.Metrics.regularColumn
+        return VStack(alignment: .leading, spacing: 0) {
+            LabelText("\(LearnFormat.plural(path.steps.count, "step", "steps")), about \(LearnFormat.plural(hours, "hour", "hours")) of reading")
+                .fixedSize(horizontal: false, vertical: true)
             Text(path.title)
-                .lfTitle(.h1)
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 600, alignment: .leading)
-                .padding(.top, 14)
-            LearnLede(path.description)
-                .padding(.top, 16)
+                .padding(.top, 12)
+            LearnLede(HomeCopy.plain(path.description))
+                .padding(.top, metrics.leadBelowH1)
 
             let buttons = Group {
-                if let first = stops.first {
-                    NavigationLink(value: AppRoute.department(first.department.id)) {
-                        Text("Start at stop 01")
+                if let first {
+                    NavigationLink(value: AppRoute.department(first.id)) {
+                        HStack(spacing: 10) {
+                            Text("Start step one")
+                            PitArrow(.forward, size: 18)
+                        }
                     }
-                    .buttonStyle(.ink)
+                    .buttonStyle(PitButtonStyle(.go, fullWidth: !wide))
+                    .accessibilityHint(first.name)
                 }
                 if !path.outcomes.isEmpty {
-                    Button("What you leave with") {
-                        LF.Motion.perform(LF.Motion.settle) {
+                    Button("What you'll be able to do") {
+                        LF.Motion.perform(LF.Motion.accordion) {
                             proxy.scrollTo(LearnAnchor.outcomes, anchor: .top)
                         }
                     }
-                    .buttonStyle(.inkGhost)
+                    .buttonStyle(PitButtonStyle(.line, fullWidth: !wide))
                 }
             }
             // Side by side when both fit; stacked rather than squeezed into two lines each.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { buttons }
+                if wide {
+                    HStack(spacing: 12) { buttons }
+                }
                 VStack(alignment: .leading, spacing: 12) { buttons }
             }
-            .padding(.top, 22)
+            .padding(.top, metrics.actionsBelowLead)
 
             if let resume {
-                LearnResumeBar(location: resume, kicker: "next on this route", action: "Resume")
+                LearnResumeBar(location: resume, kicker: "Next on this path", action: "Continue")
                     .frame(maxWidth: 640, alignment: .leading)
-                    .padding(.top, 24)
+                    .padding(.top, 28)
             }
         }
     }
 
-    // MARK: Itinerary
+    // MARK: Steps
 
-    private func itinerary(_ path: LearningPath, stops: [(step: LearningPath.Step, department: Department)],
-                           tracked: Bool, layout: LearnLayout) -> some View {
+    private func steps(_ path: LearningPath, tracked: Bool, layout: LearnLayout) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 28) {
-                LearnSectionHeader(
-                    title: "The order to read it in.",
-                    sub: "Every stop is a department guide you can also reach on its own. Work down the list. Nothing here is locked and nothing needs an account to read."
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if layout.isRegular {
-                    MarkerText("skip a stop you already do all season", angle: -1.1)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 200, alignment: .trailing)
-                }
-            }
-            if !layout.isRegular {
-                MarkerText("skip a stop you already do all season", angle: -1.1)
-                    .padding(.top, 12)
-            }
-
-            VStack(spacing: 0) {
-                InkRule()
+            LearnSectionHeader(
+                title: "The order to read it in",
+                lead: "Every step is a department guide you can also reach on its own. Nothing here is locked and nothing needs an account to read."
+            )
+            VStack(alignment: .leading, spacing: 12) {
                 ForEach(Array(path.steps.enumerated()), id: \.offset) { index, step in
-                    let department = catalog.department(slug: step.deptSlug)
-                    stopRow(index: index, step: step, department: department, tracked: tracked, layout: layout)
+                    stepRow(index: index, step: step, department: catalog.department(slug: step.deptSlug),
+                            tracked: tracked, isLast: index == path.steps.count - 1, layout: layout)
                 }
             }
-            .padding(.top, 26)
-
-            if let first = path.steps.first, let last = path.steps.last {
-                SlugText("end of route / starts in \(name(of: first)) / ends in \(name(of: last))")
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
-            }
+            .padding(.top, metrics.headingToContent)
         }
     }
 
-    private func name(of step: LearningPath.Step) -> String {
-        catalog.department(slug: step.deptSlug)?.name ?? step.label
-    }
-
+    /// One step on the lane: its LED in the gutter (step one lit, and every finished step),
+    /// joined to the next by a 2pt line, and the step as a linked card beside it.
     @ViewBuilder
-    private func stopRow(index: Int, step: LearningPath.Step, department: Department?, tracked: Bool, layout: LearnLayout) -> some View {
-        let row = LearnLogRow(layout: layout, trailing: department == nil ? nil : "open the guide") {
-            VStack(alignment: .leading, spacing: 4) {
-                CountText(LearnFormat.ordinal(index + 1), unit: "stop")
-                Text(department?.name ?? step.label)
-                    .font(LF.Fonts.body(15, weight: .semibold))
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 4)
-                SlugText("dept / \(step.deptSlug)")
-            }
-        } main: {
-            VStack(alignment: .leading, spacing: 10) {
-                LearnRowText(title: step.label, summary: step.note)
-                if tracked, let department {
-                    let counts = progress.departmentProgress(department)
-                    MeterView(value: counts.total > 0 ? Double(counts.done) / Double(counts.total) : 0,
-                              label: "your progress here",
-                              valueText: "\(counts.done)/\(counts.total)",
-                              style: .slim)
-                        .frame(maxWidth: 320)
-                }
+    private func stepRow(index: Int, step: LearningPath.Step, department: Department?,
+                         tracked: Bool, isLast: Bool, layout: LearnLayout) -> some View {
+        let counts = department.map { progress.departmentProgress($0) }
+        let done = counts.map { $0.total > 0 && $0.done >= $0.total } ?? false
+        let word: String? = done ? "Done" : (index == 0 ? "Start here" : nil)
+        let card = PitCard(linked: department != nil) {
+            stepCard(step: step, department: department, counts: tracked ? counts : nil, word: word, layout: layout)
+        }
+        HStack(alignment: .top, spacing: 14) {
+            LED(done || index == 0)
+                .padding(.top, 26)
+            if let department {
+                NavigationLink(value: AppRoute.department(department.id)) { card }
+                    .buttonStyle(.tile)
+                    .accessibilityLabel("Step \(index + 1), \(step.label), in \(department.name)")
+                    .accessibilityValue(word ?? "")
+                    .accessibilityHint(step.note)
+            } else {
+                card
+                    .accessibilityElement(children: .combine)
             }
         }
+        .overlay(alignment: .topLeading) {
+            if !isLast {
+                RoundedRectangle(cornerRadius: LF.Radius.bar, style: .continuous)
+                    .fill(LF.Palette.line)
+                    .frame(width: 2)
+                    .frame(maxHeight: .infinity)
+                    .padding(.top, 26 + 18)
+                    .padding(.bottom, -(12 + 20))
+                    .offset(x: 5)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
 
-        if let department {
-            NavigationLink(value: AppRoute.department(department.id)) { row }
-                .buttonStyle(.inkRow)
-                .accessibilityLabel("Stop \(index + 1), \(step.label), in \(department.name)")
-                .accessibilityHint(step.note)
+    /// The step's name and department (with the reader's progress in it) on five columns, and
+    /// why it comes here on seven; stacked on a phone.
+    @ViewBuilder
+    private func stepCard(step: LearningPath.Step, department: Department?,
+                          counts: (done: Int, total: Int)?, word: String?, layout: LearnLayout) -> some View {
+        let left = VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                LearnWholeWords(text: step.label) { string in
+                    Text(string)
+                        .lfText(.h3)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let word {
+                    LabelText(word, color: LF.Palette.goInk)
+                        .fixedSize()
+                }
+            }
+            LabelText(department?.name ?? step.deptSlug)
+            if let counts {
+                MeterView(value: counts.total > 0 ? Double(counts.done) / Double(counts.total) : 0,
+                          label: "Your progress here",
+                          valueText: "\(counts.done) of \(counts.total)",
+                          style: .slim)
+                    .frame(maxWidth: 320)
+                    .padding(.top, 8)
+            }
+        }
+        let right = Text(HomeCopy.plain(step.note))
+            .lfText(.small)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        if layout.contentWidth >= LF.Metrics.regularColumn && !dynamicTypeSize.isAccessibilitySize {
+            HStack(alignment: .top, spacing: 24) {
+                left.frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(5)
+                right.frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(7)
+            }
         } else {
-            row
-                .accessibilityElement(children: .combine)
+            VStack(alignment: .leading, spacing: 12) {
+                left
+                right
+            }
+        }
+    }
+
+    // MARK: Outcomes
+
+    private func outcomes(_ path: LearningPath) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            LearnSectionHeader(
+                title: "What you'll be able to do",
+                lead: "Not topics covered. These are the jobs you can be handed on a real team once the path is behind you."
+            )
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(Array(path.outcomes.enumerated()), id: \.offset) { _, outcome in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Image(systemName: "checkmark.circle")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(LF.Palette.goInk)
+                            .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
+                            .accessibilityHidden(true)
+                        Text(HomeCopy.plain(outcome))
+                            .font(LF.Fonts.body(17, relativeTo: .body))
+                            .lineHeight(.multiple(factor: 1.5))
+                            .foregroundStyle(LF.Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .learnMeasure(60)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.top, metrics.headingToContent)
         }
     }
 
     // MARK: Payoff
 
-    private func outcomes(_ path: LearningPath, layout: LearnLayout) -> some View {
-        SlabView {
-            let lead = VStack(alignment: .leading, spacing: 0) {
-                Text("What you can do at the end.")
-                    .font(LF.Fonts.display(30, relativeTo: .title))
-                    .tracking(-0.75)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                Text("Not topics covered. These are the jobs you can be handed on a real team once the route is behind you.")
-                    .font(LF.Fonts.body(15.5))
-                    .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 340, alignment: .leading)
-                    .padding(.top, 12)
-                // As wide as its label while that fits on a line; at the largest text sizes
-                // the label wraps to the column instead of widening the whole page.
-                ViewThatFits(in: .horizontal) {
-                    LearnSlabFigure(value: path.outcomes.count.formatted(), label: "skills, signed off by quiz")
-                        .fixedSize()
-                    LearnSlabFigure(value: path.outcomes.count.formatted(), label: "skills, signed off by quiz")
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(.top, 26)
-            }
-            let list = VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(path.outcomes.enumerated()), id: \.offset) { index, outcome in
-                    if index > 0 {
-                        DashedRule(color: LF.Palette.onBlue.opacity(0.4))
-                    }
-                    HStack(alignment: .firstTextBaseline, spacing: 16) {
-                        // 0.85, like the band's other secondary text: 5.1:1 on the dark
-                        // mode blue (0.75 was 4.3:1).
-                        Text(LearnFormat.ordinal(index + 1))
-                            .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-                            .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                        Text(outcome)
-                            .font(LF.Fonts.body(16.5))
-                            .lineHeight(.multiple(factor: 1.45))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.vertical, 12)
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            Group {
-                if let pages = layout.pages {
-                    // The words on the leading page, the list on the trailing one. The slab pads
-                    // its trailing edge by the card padding, which the trailing page gives up.
-                    let inset = max(0, LF.Metrics.cardPadding - layout.margins.trailing)
-                    LearnSpread(pages: FoldColumns(leading: pages.leading, gap: pages.gap,
-                                                   trailing: max(0, pages.trailing - inset))) {
-                        lead
-                    } trailing: {
-                        list
-                    }
-                } else if layout.isWide {
-                    HStack(alignment: .top, spacing: 48) {
-                        lead.frame(width: layout.contentWidth * 0.38, alignment: .leading)
-                        list.frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                } else {
-                    VStack(alignment: .leading, spacing: 26) {
-                        lead
-                        list
-                    }
-                }
-            }
-            .frame(maxWidth: LF.Metrics.maxContentWidth, alignment: .leading)
-            .padding(layout.bandInsets)
-            .frame(maxWidth: .infinity, alignment: layout.pages == nil ? .center : .leading)
-            .padding(.vertical, layout.isRegular ? 28 : 20)
-        }
-    }
-
-    // MARK: Way in
-
-    private func wayIn(_ path: LearningPath, first: (step: LearningPath.Step, department: Department),
-                       last: (step: LearningPath.Step, department: Department), layout: LearnLayout) -> some View {
-        NotebookCard(tilt: .degrees(-0.5), tape: true) {
-            SlugText("stop 01 / \(first.step.deptSlug)")
-            Text("It starts in \(first.department.name).")
-                .lfTitle(.h2)
+    /// The way in, on the screen's one night band: where the path starts and ends, the go
+    /// to step one (the hero's go is off screen by now), and the way back to the guides.
+    private func payoff(_ path: LearningPath, first: Department, last: Department, layout: LearnLayout) -> some View {
+        let note = path.steps.first.map { HomeCopy.plain($0.note) } ?? ""
+        return NightBand(bleed: layout.bleed) {
+            Text("It starts in \(first.name)")
+                .lfText(.h2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            Text("\(first.step.note) From there the route works down to \(last.department.name), and you can stop at any line and stay in that department for the rest of the season.")
-                .lfProse(16.5, color: LF.Palette.graphite)
+                .frame(maxWidth: 640, alignment: .leading)
+            Text("\(note)\(note.isEmpty ? "" : " ")From there the path works down to \(last.name), and you can stop at any step and stay in that department for the rest of the season.")
+                .lfText(.lead)
                 .fixedSize(horizontal: false, vertical: true)
                 .learnMeasure(52)
-                .padding(.top, 12)
-            NavigationLink(value: AppRoute.department(first.department.id)) {
-                Text("Start at stop 01")
-            }
-            .buttonStyle(.ink)
-            .padding(.top, 20)
-        }
-        .frame(maxWidth: 700, alignment: .leading)
-        .learnArrival(reduceMotion, angle: -1.2)
-    }
-}
-
-// MARK: - Route slip
-
-/// One route as a slip in the binder (the site's `RouteSlip`): the pitch on the left,
-/// the itinerary on the right of a 2pt ink rule where there's room. The whole slip is
-/// the link.
-struct LearnRouteSlip: View {
-    let path: LearningPath
-    let index: Int
-    var showsStops: Bool
-
-    /// Full-width paper takes a far smaller angle than an index card.
-    private static let tilts: [Double] = [-0.3, 0.22, -0.16, 0.26, -0.24]
-
-    var body: some View {
-        NavigationLink(value: AppRoute.path(path.slug)) {
-            NotebookCard(tilt: .degrees(Self.tilts[index % Self.tilts.count]), lift: true, padding: 0) {
-                if showsStops {
-                    HStack(alignment: .top, spacing: 0) {
-                        pitch.frame(maxWidth: .infinity, alignment: .leading)
-                        Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.stroke)
-                        stopList.frame(maxWidth: .infinity, alignment: .leading)
+            let buttons = Group {
+                NavigationLink(value: AppRoute.department(first.id)) {
+                    HStack(spacing: 10) {
+                        Text("Start step one")
+                        PitArrow(.forward, size: 18)
                     }
-                } else {
-                    pitch
                 }
+                .buttonStyle(.go)
+                .accessibilityHint(first.name)
+                Button("Browse the guides") {
+                    model.popToRoot(.learn)
+                    model.selectedTab = .learn
+                }
+                .buttonStyle(.night)
             }
-        }
-        .buttonStyle(.notebookCard)
-        .accessibilityLabel("Route \(index + 1): \(path.title)")
-        .accessibilityValue("\(LearnFormat.plural(path.steps.count, "stop", "stops")), \(LearnFormat.plural(path.outcomes.count, "skill", "skills"))")
-        .accessibilityHint(path.description)
-    }
-
-    private var pitch: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("route \(LearnFormat.ordinal(index + 1)) / \(path.slug)")
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(path.title)
-                .font(LF.Fonts.display(23, relativeTo: .title2))
-                .tracking(-0.55)
-                .foregroundStyle(LF.Palette.ink)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-            Text(path.description)
-                .font(LF.Fonts.body(15))
-                .lineHeight(.multiple(factor: 1.45))
-                .foregroundStyle(LF.Palette.graphite)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            Spacer(minLength: 16)
-            DashedRule()
-            // On one line while it fits; then "open the route" goes under the counts, and at
-            // the largest sizes each takes a line, rather than pushing the slip off the screen.
             ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 18) {
-                    counts
-                    Spacer(minLength: 8)
-                    openLabel
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .firstTextBaseline, spacing: 18) { counts }
-                    openLabel
-                }
-                VStack(alignment: .leading, spacing: 8) {
-                    counts
-                    openLabel
-                }
+                HStack(spacing: 12) { buttons }
+                VStack(alignment: .leading, spacing: 12) { buttons }
             }
-            .padding(.top, 13)
+            .padding(.top, 12)
         }
-        .padding(LF.Metrics.cardPadding)
-        .frame(maxHeight: .infinity, alignment: .top)
-    }
-
-    @ViewBuilder private var counts: some View {
-        CountText(path.steps.count, unit: "stops")
-        CountText(path.outcomes.count, unit: "skills")
-    }
-
-    private var openLabel: some View {
-        SlugText("open the route", color: LF.Palette.ink, weight: .bold)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var stopList: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("where it goes")
-                .padding(.bottom, 6)
-            ForEach(Array(path.steps.enumerated()), id: \.offset) { index, step in
-                if index > 0 { DashedRule() }
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    SlugText(LearnFormat.ordinal(index + 1), color: LF.Palette.blue, weight: .bold)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(step.label)
-                            .font(LF.Fonts.body(14.5, weight: .semibold))
-                            .foregroundStyle(LF.Palette.ink)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                        SlugText("dept / \(step.deptSlug)")
-                    }
-                }
-                .padding(.vertical, 8)
-            }
-        }
-        .padding(LF.Metrics.cardPadding)
+        .learnColumn(layout, spread: true)
+        .learnBand()
     }
 }
 
@@ -485,26 +370,32 @@ extension View {
 
 // MARK: - Previews
 
-#Preview("Path, iPhone", traits: .fixedLayout(width: 393, height: 1700)) {
+#Preview("Path, iPhone", traits: .fixedLayout(width: 393, height: 2400)) {
     NavigationStack { PathView(slug: PreviewData.path.slug) }
         .appEnvironment(.preview)
 }
 
-#Preview("Path, iPhone, dark", traits: .fixedLayout(width: 393, height: 1700)) {
+#Preview("Path, iPhone, dark", traits: .fixedLayout(width: 393, height: 2400)) {
     NavigationStack { PathView(slug: PreviewData.paths[1].slug) }
         .appEnvironment(.preview)
         .environment(\.colorScheme, .dark)
 }
 
-#Preview("Path, iPad", traits: .fixedLayout(width: 1180, height: 1500)) {
+#Preview("Path, iPad", traits: .fixedLayout(width: 1180, height: 2000)) {
     NavigationStack { PathView(slug: PreviewData.path.slug) }
         .appEnvironment(LearnPreviewCatalog.model())
 }
 
-#Preview("Path, iPad, dark", traits: .fixedLayout(width: 834, height: 1400)) {
+#Preview("Path, iPad, dark", traits: .fixedLayout(width: 834, height: 2000)) {
     NavigationStack { PathView(slug: PreviewData.path.slug) }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
+}
+
+#Preview("Path, iPhone, AX3", traits: .fixedLayout(width: 393, height: 3600)) {
+    NavigationStack { PathView(slug: PreviewData.path.slug) }
+        .appEnvironment(.preview)
+        .dynamicTypeSize(.accessibility3)
 }
 
 #if DEBUG

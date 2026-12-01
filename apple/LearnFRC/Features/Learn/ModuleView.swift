@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// One module, the card divider between two sections of the binder
-/// (learnfrc.com/guides/{department}/{module}).
+/// One module (learnfrc.com/guides/{department}/{module}).
 ///
-/// The top is written on the paper: the trail, where the module sits, its name, what it
-/// is, and its figures ruled across. Then the lessons as a log you can run a finger down,
-/// the module before and after, and the extras the site prints: the glossary terms this
-/// module leans on, other departments with a module of the same name, articles that go
-/// deeper, and the department's index with "you are here".
+/// The hero says where the module sits, what it is and the way in, with the department's
+/// still beside it on a wide page. Then the lessons as rows, the module before and after, and
+/// the extras the site prints: the glossary terms this module leans on, other departments
+/// with a module of the same name, articles that go deeper, and every module in the
+/// department with "You're here" on this one.
 struct ModuleView: View {
     let moduleID: UUID
 
@@ -15,8 +14,8 @@ struct ModuleView: View {
     @Environment(ReferenceStore.self) private var reference
     @Environment(ProgressStore.self) private var progress
     @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.pitMetrics) private var metrics
 
     /// Worked out once per module, off the render path (it runs a few hundred matches).
     @State private var extras: Extras?
@@ -51,8 +50,8 @@ struct ModuleView: View {
                     if !catalog.isLoaded {
                         LearnLoadingBlock(rows: 2)
                     } else {
-                        LearnNotice(kicker: "guides / not found",
-                                    message: "This module isn't in the catalogue on this device. \(LearnFormat.checkSite) for changes.")
+                        LearnNotice(title: "Module not found",
+                                    message: "This module isn't in the guides on this device. \(LearnFormat.checkSite) for changes.")
                     }
                 }
                 .learnColumn(layout)
@@ -92,9 +91,9 @@ struct ModuleView: View {
 
         return LearnScrollPage(title: module.title, refresh: { await model.refreshAll() },
                                place: .route(.module(moduleID))) { layout, _ in
-            tabDivider(module, department, label: label, layout: layout)
+            hero(module, department, label: label, layout: layout.column)
                 .learnColumn(layout)
-                .padding(.top, 18)
+                .padding(.top, metrics.pageTop)
 
             if layout.role == .leadingPage {
                 // iPhone Duo's leading page: the module and where it sits among the others.
@@ -102,65 +101,63 @@ struct ModuleView: View {
                 if modules.count > 1 {
                     departmentIndex(department, current: module, labels: labels)
                         .learnColumn(layout)
-                        .padding(.top, 48)
+                        .padding(.top, metrics.sectionGap)
                 }
                 if let extras, !extras.terms.isEmpty {
                     jargon(extras.terms, layout: layout)
                         .learnColumn(layout)
-                        .padding(.top, 48)
+                        .padding(.top, metrics.sectionGap)
                 }
                 if let extras, !extras.twins.isEmpty {
-                    twins(extras.twins, module: module, department: department)
+                    twins(extras.twins, module: module, department: department, layout: layout)
                         .learnColumn(layout)
-                        .padding(.top, 40)
+                        .padding(.top, metrics.sectionGap)
                 }
             } else {
-                lessons(module, layout: layout)
+                lessons(module, department, layout: layout)
                     .learnColumn(layout)
-                    .padding(.top, 44)
+                    .padding(.top, metrics.sectionGap)
 
                 pagination(department, prev: prev, next: next, layout: layout)
                     .learnColumn(layout)
-                    .padding(.top, 34)
+                    .padding(.top, 48)
 
                 if let extras, !extras.terms.isEmpty {
                     jargon(extras.terms, layout: layout)
                         .learnColumn(layout)
-                        .padding(.top, 48)
+                        .padding(.top, metrics.sectionGap)
                 }
 
                 if let extras, !extras.twins.isEmpty {
-                    twins(extras.twins, module: module, department: department)
+                    twins(extras.twins, module: module, department: department, layout: layout)
                         .learnColumn(layout)
-                        .padding(.top, 40)
+                        .padding(.top, metrics.sectionGap)
                 }
 
                 if let extras, !extras.articles.isEmpty {
-                    longerReads(extras.articles, layout: layout)
+                    longerReads(extras.articles)
                         .learnColumn(layout)
-                        .padding(.top, 48)
+                        .padding(.top, metrics.sectionGap)
                 }
 
-                if modules.count > 1 {
-                    departmentIndex(department, current: module, labels: labels)
-                        .learnColumn(layout)
-                        .padding(.top, 52)
-                }
+                whereItSits(module, department, labels: labels)
+                    .learnColumn(layout)
+                    .padding(.top, metrics.sectionGap)
             }
         } companion: { layout in
-            // iPhone Duo's trailing page: the lessons behind this tab, the modules either
-            // side, and the articles that go deeper.
+            // iPhone Duo's trailing page: the lessons, the modules either side, and the
+            // articles that go deeper.
             VStack(alignment: .leading, spacing: 0) {
-                lessons(module, layout: layout)
+                lessons(module, department, layout: layout)
                 pagination(department, prev: prev, next: next, layout: layout)
-                    .padding(.top, 34)
+                    .padding(.top, 48)
                 if let extras, !extras.articles.isEmpty {
-                    longerReads(extras.articles, layout: layout)
-                        .padding(.top, 48)
+                    longerReads(extras.articles)
+                        .padding(.top, metrics.sectionGap)
                 }
             }
             .learnColumn(layout)
-            .padding(.top, 18)
+            .padding(.top, metrics.pageTop)
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -177,130 +174,167 @@ struct ModuleView: View {
         AppConfig.webBase.appending(path: "guides/\(department.slug)/\(module.slug)")
     }
 
-    // MARK: Tab divider
+    // MARK: Hero
 
-    private func tabDivider(_ module: Module, _ department: Department, label: String, layout: LearnLayout) -> some View {
+    /// The words, with the department's still at 4:3 on the right five columns from 1024pt
+    /// (none on a narrower page, and none for a department no still shows).
+    @ViewBuilder
+    private func hero(_ module: Module, _ department: Department, label: String, layout: LearnLayout) -> some View {
+        let words = heroWords(module, department, label: label, layout: layout)
+        if layout.isSplit {
+            let gap = metrics.cardGap
+            if let still = Still.department(department.slug) {
+                HStack(alignment: .center, spacing: gap) {
+                    words.frame(width: layout.split(7, gap: gap), alignment: .leading)
+                    StillView(still, ratio: 4 / 3)
+                        .frame(width: layout.split(5, gap: gap))
+                }
+            } else {
+                words.frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
+            }
+        } else {
+            words
+        }
+    }
+
+    private func heroWords(_ module: Module, _ department: Department, label: String, layout: LearnLayout) -> some View {
         let lessons = module.lessons
-        let first = lessons.first
         let counts = progress.moduleProgress(module)
         let nextUp = lessons.firstIndex { !progress.isCompleted($0.id) }
 
         return VStack(alignment: .leading, spacing: 0) {
-            LearnTrail(parts: ["guides", department.slug, module.slug])
-            SectionLabel(module.isPrerequisite ? "start here, before the numbered modules" : "module \(label) of \(department.modules.count)")
-                .padding(.top, 18)
+            LearnTrail(parts: ["Guides", department.name])
             LearnWholeWords(text: module.title) { string in
                 Text(string)
-                    .lfTitle(.h1)
+                    .lfText(.h1)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: 640, alignment: .leading)
-            .padding(.top, 14)
+            .padding(.top, 8)
             LearnLede(ModuleInsights.overview(for: module, in: department, label: label))
-                .padding(.top, 16)
-            Text(ModuleInsights.fit(for: module, in: department))
-                .lfProse(15.5, lineHeight: 1.6, color: LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .learnMeasure(58)
-                .padding(.top, 14)
+                .padding(.top, metrics.leadBelowH1)
 
-            LearnFigureRule(figures: figures(module, department), layout: layout)
-                .padding(.top, 26)
+            meta(module, department, label: label)
+                .padding(.top, 20)
 
-            if let first {
-                HStack(spacing: 12) {
+            if let first = lessons.first {
+                let wide = layout.contentWidth >= LF.Metrics.regularColumn
+                let buttons = Group {
                     if counts.done > 0, counts.done < counts.total, let nextUp {
                         NavigationLink(value: AppRoute.lesson(lessons[nextUp].id)) {
-                            Text("Continue at lesson \(LearnFormat.ordinal(nextUp + 1))")
+                            HStack(spacing: 10) {
+                                Text("Continue at lesson \(nextUp + 1)")
+                                PitArrow(.forward, size: 18)
+                            }
                         }
-                        .buttonStyle(.ink)
+                        .buttonStyle(PitButtonStyle(.go, fullWidth: !wide))
                         .accessibilityHint(lessons[nextUp].title)
                     } else {
                         NavigationLink(value: AppRoute.lesson(first.id)) {
-                            Text(lessons.count == 1 ? "Open the lesson" : "Start at lesson 01")
+                            HStack(spacing: 10) {
+                                Text(lessons.count == 1 ? "Open the lesson" : "Start with lesson 1")
+                                PitArrow(.forward, size: 18)
+                            }
                         }
-                        .buttonStyle(.ink)
+                        .buttonStyle(PitButtonStyle(.go, fullWidth: !wide))
                         .accessibilityHint(first.title)
                     }
+                    NavigationLink(value: AppRoute.department(department.id)) {
+                        Text("All of \(department.name)")
+                    }
+                    .buttonStyle(PitButtonStyle(.line, fullWidth: !wide))
                 }
-                .padding(.top, 24)
+                ViewThatFits(in: .horizontal) {
+                    if wide {
+                        HStack(spacing: 12) { buttons }
+                    }
+                    VStack(alignment: .leading, spacing: 12) { buttons }
+                }
+                .padding(.top, metrics.actionsBelowLead)
             }
         }
     }
 
-    private func figures(_ module: Module, _ department: Department) -> [(label: String, value: String, unit: String?)] {
-        var figures: [(label: String, value: String, unit: String?)] = [("lessons here", module.lessons.count.formatted(), nil)]
-        if module.totalMinutes > 0 {
-            figures.append(("reading time", module.totalMinutes.formatted(), "min"))
+    /// "Module 2 of 6, 5 lessons, About 40 min", with a small LED lit for a prerequisite.
+    private func meta(_ module: Module, _ department: Department, label: String) -> some View {
+        let place = module.isPrerequisite
+            ? "Start here, before the numbered modules"
+            : "Module \(label) of \(department.modules.count)"
+        let lessons = LearnFormat.plural(module.lessons.count, "lesson", "lessons")
+        let minutes = module.totalMinutes > 0 ? "About \(module.totalMinutes) min" : nil
+        let parts = Group {
+            HStack(spacing: 8) {
+                LED(module.isPrerequisite, size: .small)
+                Text(place)
+            }
+            Text(lessons)
+            if let minutes { Text(minutes) }
         }
-        figures.append(("modules in \(department.slug)", department.modules.count.formatted(), nil))
-        figures.append(("lessons in the guide", department.lessonCount.formatted(), nil))
-        return figures
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 20) { parts }
+            VStack(alignment: .leading, spacing: 4) { parts }
+        }
+        .font(LF.Fonts.body(15, relativeTo: .subheadline))
+        .foregroundStyle(LF.Palette.muted)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Lessons
 
-    private func lessons(_ module: Module, layout: LearnLayout) -> some View {
+    private func lessons(_ module: Module, _ department: Department, layout: LearnLayout) -> some View {
         let lessons = module.lessons
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 28) {
-                LearnSectionHeader(
-                    kicker: "what is behind this tab",
-                    title: "\(LearnFormat.plural(lessons.count, "lesson", "lessons")), in the order they were written."
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if lessons.count > 1 && layout.isRegular {
-                    MarkerText("you can read them out of order, nothing is locked", angle: 1.4)
-                        .multilineTextAlignment(.trailing)
-                        // Room for the last strokes (`PenOverhangRenderer`).
-                        .padding(.trailing, 4)
-                        .frame(maxWidth: 210, alignment: .trailing)
-                }
-            }
-            if lessons.count > 1 && !layout.isRegular {
-                MarkerText("you can read them out of order, nothing is locked")
-                    .padding(.top, 12)
-            }
+            LearnSectionHeader(
+                title: "\(LearnFormat.plural(lessons.count, "lesson", "lessons")), in order",
+                lead: lessons.count > 1 ? "You can read them out of order. Nothing is locked." : nil
+            )
 
             if lessons.isEmpty {
-                LearnNotice(kicker: "nothing filed here yet",
-                            message: "This module has no published lessons yet. The rest of the department is ready to read.")
-                    .padding(.top, 22)
+                PitEmptyState(title: "No lessons here yet",
+                              message: "This module has no published lessons. The rest of the department is ready to read while it gets written.")
+                    .padding(.top, metrics.headingToContent)
             } else {
-                VStack(spacing: 0) {
-                    InkRule()
+                PitRows {
                     ForEach(Array(lessons.enumerated()), id: \.element.id) { index, lesson in
-                        lessonRow(lesson, index: index, layout: layout)
+                        lessonRow(lesson, index: index)
                     }
                 }
-                .padding(.top, 24)
+                .padding(.top, metrics.headingToContent)
             }
         }
     }
 
-    private func lessonRow(_ lesson: LessonSummary, index: Int, layout: LearnLayout) -> some View {
+    private func lessonRow(_ lesson: LessonSummary, index: Int) -> some View {
         let done = progress.isCompleted(lesson.id)
         let pending = progress.isPending(lesson.id)
-        let meta = "lesson \(LearnFormat.ordinal(index + 1))" + (lesson.estimatedMinutes > 0 ? " / \(lesson.estimatedMinutes) min" : "")
+        let minutes = lesson.estimatedMinutes > 0 ? "\(lesson.estimatedMinutes) min" : nil
         return NavigationLink(value: AppRoute.lesson(lesson.id)) {
-            LearnLogRow(layout: layout, trailing: "read it") {
-                HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    LearnTickBox(done: done)
-                        .alignmentGuide(.firstTextBaseline) { d in d[.bottom] - 4 }
-                    VStack(alignment: .leading, spacing: 3) {
-                        SlugText(meta)
-                        if pending {
-                            SlugText("saved, will sync", color: LF.Palette.ink)
-                        } else if done {
-                            SlugText("done", color: LF.Palette.ink)
-                        }
+            HStack(alignment: .top, spacing: 14) {
+                LED(done)
+                    .padding(.top, 6)
+                VStack(alignment: .leading, spacing: 6) {
+                    LearnRowText(title: lesson.title, summary: lesson.summary)
+                    if pending {
+                        PitChip("Saved, will sync")
+                    }
+                    if dynamicTypeSize.isAccessibilitySize, let minutes {
+                        LabelText(minutes)
                     }
                 }
-            } main: {
-                LearnRowText(title: lesson.title, summary: lesson.summary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 16) {
+                    if !dynamicTypeSize.isAccessibilitySize, let minutes {
+                        LabelText(minutes).fixedSize()
+                    }
+                    PitArrow(.forward)
+                        .foregroundStyle(LF.Palette.muted)
+                }
+                .padding(.top, 3)
             }
+            .padding(.vertical, 10)
+            .padding(.horizontal, 4)
         }
-        .buttonStyle(.inkRow)
+        .buttonStyle(.row)
         .accessibilityLabel("Lesson \(index + 1): \(lesson.title)")
         .accessibilityValue(LearnFormat.lessonState(done: done, pending: pending, minutes: lesson.estimatedMinutes))
         .accessibilityHint(lesson.summary ?? "")
@@ -308,319 +342,369 @@ struct ModuleView: View {
 
     // MARK: Pagination
 
+    /// The module before and the one after, as two linked cards side by side (stacked on a
+    /// phone). At either end the card goes back to the department.
     private func pagination(_ department: Department, prev: Module?, next: Module?, layout: LearnLayout) -> some View {
-        let before = paginationLink(
+        let before = paginationCard(
             route: prev.map { AppRoute.module($0.id) } ?? .department(department.id),
-            kicker: prev == nil ? "\u{2190} up to the department" : "\u{2190} the module before",
+            label: prev == nil ? "Up to the department" : "Previous module",
             title: prev?.title ?? department.name,
             trailing: false)
-        let after = paginationLink(
+        let after = paginationCard(
             route: next.map { AppRoute.module($0.id) } ?? .department(department.id),
-            kicker: next == nil ? "back to the department \u{2192}" : "the module after \u{2192}",
+            label: next == nil ? "Back to the department" : "Next module",
             title: next?.title ?? department.name,
             trailing: true)
-        return VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            if layout.isRegular {
-                HStack(alignment: .top, spacing: 32) {
-                    before.frame(maxWidth: .infinity, alignment: .leading)
-                    after.frame(maxWidth: .infinity, alignment: .trailing)
-                }
-                .padding(.top, 12)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
+        return Group {
+            if layout.contentWidth >= LF.Metrics.regularColumn && !dynamicTypeSize.isAccessibilitySize {
+                HStack(alignment: .top, spacing: 16) {
                     before
-                    DashedRule()
                     after
                 }
-                .padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: 16) {
+                    before
+                    after
+                }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Module pagination")
     }
 
-    private func paginationLink(route: AppRoute, kicker: String, title: String, trailing: Bool) -> some View {
+    private func paginationCard(route: AppRoute, label: String, title: String, trailing: Bool) -> some View {
         NavigationLink(value: route) {
-            VStack(alignment: trailing ? .trailing : .leading, spacing: 5) {
-                SlugText(kicker)
-                LearnWholeWords(text: title) { string in
-                    Text(string)
-                        .font(LF.Fonts.body(16.5, weight: .bold))
-                        .foregroundStyle(LF.Palette.ink)
-                        .multilineTextAlignment(trailing ? .trailing : .leading)
-                        .fixedSize(horizontal: false, vertical: true)
+            PitCard(linked: true, alignment: trailing ? .trailing : .leading) {
+                VStack(alignment: trailing ? .trailing : .leading, spacing: 6) {
+                    HStack(spacing: 6) {
+                        if !trailing { PitArrow(.back, size: 15) }
+                        LabelText(label)
+                        if trailing { PitArrow(.forward, size: 15) }
+                    }
+                    .foregroundStyle(LF.Palette.muted)
+                    LearnWholeWords(text: title) { string in
+                        Text(string)
+                            .font(LF.Fonts.display(18, relativeTo: .title3))
+                            .tracking(18 * -0.01)
+                            .lineHeight(.multiple(factor: 1.3))
+                            .foregroundStyle(LF.Palette.ink)
+                            .multilineTextAlignment(trailing ? .trailing : .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: trailing ? .topTrailing : .topLeading)
             }
-            .frame(maxWidth: .infinity, alignment: trailing ? .trailing : .leading)
-            .padding(.vertical, 10)
         }
-        .buttonStyle(.inkRow)
-        .accessibilityLabel("\(kicker.replacingOccurrences(of: "\u{2190} ", with: "").replacingOccurrences(of: " \u{2192}", with: "")): \(title)")
+        .buttonStyle(.tile)
+        .accessibilityLabel("\(label): \(title)")
     }
 
     // MARK: Jargon
 
-    /// The taped card of terms the module's own text uses without explaining.
+    /// The terms the module's own text uses without explaining: two columns on a wide page,
+    /// each the term as a link, its abbreviation in a chip, and the first sentence of it.
     private func jargon(_ terms: [GlossaryTerm], layout: LearnLayout) -> some View {
-        NotebookCard(tilt: .degrees(-0.45), tape: true, tapeAngle: -4.2) {
-            SlugText("words this module uses without explaining")
-            Text(terms.count == 1 ? "The term to look up first" : "The terms to look up first")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 32, alignment: .topLeading),
-                                count: layout.isRegular ? 2 : 1)
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 0) {
-                ForEach(terms) { term in
-                    NavigationLink(value: AppRoute.glossaryTerm(term.slug)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(term.term)
-                                    .font(LF.Fonts.body(16.5, weight: .bold))
-                                    .foregroundStyle(LF.Palette.ink)
-                                    .underline(true, color: LF.Palette.blue)
-                                if ModuleInsights.showsAbbreviation(term), let abbr = term.abbr {
-                                    SlugText(abbr)
-                                }
-                            }
-                            Text(ModuleInsights.shortDefinition(term.definition))
-                                .font(LF.Fonts.body(15))
-                                .lineHeight(.multiple(factor: 1.4))
-                                .foregroundStyle(LF.Palette.graphite)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 12)
-                        .overlay(alignment: .top) { DashedRule() }
+        let columns = layout.contentWidth >= LF.Metrics.regularColumn && !dynamicTypeSize.isAccessibilitySize ? 2 : 1
+        return VStack(alignment: .leading, spacing: 0) {
+            LearnSectionHeader(
+                title: terms.count == 1 ? "The term to look up first" : "The terms to look up first",
+                lead: terms.count == 1 ? "A word this module uses without stopping to explain." : "Words this module uses without stopping to explain."
+            )
+            VStack(spacing: 0) {
+                Rule()
+                LearnGridLayout(columns: columns, spacing: 24, rowSpacing: 0) {
+                    ForEach(terms) { term in
+                        termRow(term)
                     }
-                    .buttonStyle(.inkRow)
-                    .accessibilityLabel(term.displayTitle)
-                    .accessibilityValue(ModuleInsights.shortDefinition(term.definition))
-                    .accessibilityHint("Opens the glossary entry")
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, metrics.headingToContent)
         }
-        .learnArrival(reduceMotion)
+    }
+
+    private func termRow(_ term: GlossaryTerm) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 10) {
+                NavigationLink(value: AppRoute.glossaryTerm(term.slug)) {
+                    Text(term.term)
+                }
+                .buttonStyle(.textLink)
+                .accessibilityLabel(term.displayTitle)
+                .accessibilityValue(ModuleInsights.shortDefinition(term.definition))
+                .accessibilityHint("Opens the glossary entry")
+                if ModuleInsights.showsAbbreviation(term), let abbr = term.abbr {
+                    PitChip(abbr, tone: .line)
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(HomeCopy.plain(ModuleInsights.shortDefinition(term.definition)))
+                .lfText(.small)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .learnMeasure(46)
+                .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rule() }
     }
 
     // MARK: Twins
 
-    private func twins(_ twins: [Extras.Twin], module: Module, department: Department) -> some View {
+    /// "Landed on the wrong one?": the same module name in other departments, as rows.
+    private func twins(_ twins: [Extras.Twin], module: Module, department: Department, layout: LearnLayout) -> some View {
         let count = module.lessons.count
         let minutes = module.totalMinutes
-        return NoteCallout {
-            SlugText("landed on the wrong one?")
+        let words = VStack(alignment: .leading, spacing: 0) {
             LearnWholeWords(text: twins.count == 1 ? "One other department uses this module name" : "\(twins.count) other departments use this module name") { string in
                 Text(string)
-                    .font(LF.Fonts.display(19, relativeTo: .title3))
-                    .tracking(-0.4)
-                    .foregroundStyle(LF.Palette.ink)
+                    .lfText(.h3)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .accessibilityAddTraits(.isHeader)
             Text("This is the \(department.name) one: \(LearnFormat.plural(count, "lesson", "lessons"))\(minutes > 0 ? ", about \(minutes) minutes" : ""). The \(twins.count == 1 ? "module" : "modules") below share the name over completely different material.")
-                .font(LF.Fonts.body(15))
-                .foregroundStyle(LF.Palette.graphite)
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(twins) { twin in
-                    NavigationLink(value: AppRoute.module(twin.moduleID)) {
-                        // The department's whole name, and its count beside it while there's
-                        // room; under it at the accessibility sizes.
-                        let name = LearnWholeWords(text: twin.departmentName) { string in
-                            Text(string)
-                                .font(LF.Fonts.body(15.5, weight: .bold))
-                                .foregroundStyle(LF.Palette.ink)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        let count = SlugText(LearnFormat.plural(twin.lessons, "lesson", "lessons"))
-                        Group {
-                            if dynamicTypeSize.isAccessibilitySize {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    name
-                                    count
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            } else {
-                                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                    name.frame(maxWidth: .infinity, alignment: .leading)
-                                    count
-                                }
-                            }
-                        }
-                        .padding(.vertical, 8)
-                        .overlay(alignment: .top) { DashedRule() }
+                .learnMeasure(46)
+                .padding(.top, 12)
+        }
+        let rows = PitRows {
+            ForEach(twins) { twin in
+                NavigationLink(value: AppRoute.module(twin.moduleID)) {
+                    // The department's whole name, and its count beside it while there's room;
+                    // under it at the accessibility sizes.
+                    let name = LearnWholeWords(text: twin.departmentName) { string in
+                        Text(string)
+                            .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                            .foregroundStyle(LF.Palette.ink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .buttonStyle(.inkRow)
+                    let lessons = LabelText(LearnFormat.plural(twin.lessons, "lesson", "lessons"))
+                    HStack(alignment: .center, spacing: 16) {
+                        if dynamicTypeSize.isAccessibilitySize {
+                            VStack(alignment: .leading, spacing: 4) {
+                                name
+                                lessons
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        } else {
+                            name.frame(maxWidth: .infinity, alignment: .leading)
+                            lessons.fixedSize()
+                        }
+                        PitArrow(.forward)
+                            .foregroundStyle(LF.Palette.muted)
+                    }
+                    .padding(.horizontal, 4)
+                }
+                .buttonStyle(.row)
+            }
+        }
+        return Group {
+            if layout.isSplit {
+                HStack(alignment: .top, spacing: layout.contentWidth / 12) {
+                    words.frame(width: layout.split(5, gap: 0), alignment: .leading)
+                    rows.frame(maxWidth: .infinity)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 24) {
+                    words
+                    rows
                 }
             }
-            .padding(.top, 4)
         }
-        .frame(maxWidth: 720, alignment: .leading)
     }
 
     // MARK: Longer reads
 
-    private func longerReads(_ articles: [Article], layout: LearnLayout) -> some View {
+    private func longerReads(_ articles: [Article]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             LearnSectionHeader(
-                kicker: "when it breaks, not how it works",
-                title: articles.count == 1 ? "An article that goes deeper on this" : "Articles that go deeper on this"
+                title: articles.count == 1 ? "An article that goes deeper on this" : "Articles that go deeper on this",
+                lead: "When it breaks, not just how it works."
             )
-            VStack(spacing: 0) {
-                InkRule()
+            PitRows {
                 ForEach(articles) { article in
                     NavigationLink(value: AppRoute.article(article.slug)) {
-                        LearnLogRow(layout: layout, trailing: "read it") {
-                            SlugText("article / \(article.readMins) min")
-                        } main: {
+                        HStack(alignment: .top, spacing: 16) {
                             LearnRowText(title: article.title, summary: article.description)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(spacing: 16) {
+                                if !dynamicTypeSize.isAccessibilitySize {
+                                    LabelText("\(article.readMins) min read").fixedSize()
+                                }
+                                PitArrow(.forward)
+                                    .foregroundStyle(LF.Palette.muted)
+                            }
+                            .padding(.top, 3)
                         }
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 4)
                     }
-                    .buttonStyle(.inkRow)
+                    .buttonStyle(.row)
                     .accessibilityLabel(article.title)
                     .accessibilityValue("Article, \(article.readMins) minute read")
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, metrics.headingToContent)
         }
     }
 
-    // MARK: Department index
+    // MARK: Where it sits
 
-    /// The index at the front of the binder: number, module, lessons. The current row is
-    /// marked three ways (a "you are here" note, bold ink, and a blue bar) so the state
-    /// survives a photocopy.
+    /// Every module in the department, as rows, with this one marked; or, for a department of
+    /// one module, the sentence about where it sits.
+    @ViewBuilder
+    private func whereItSits(_ module: Module, _ department: Department, labels: [String]) -> some View {
+        if department.modules.count > 1 {
+            departmentIndex(department, current: module, labels: labels)
+        } else {
+            Text(ModuleInsights.fit(for: module, in: department))
+                .lfText(.lead)
+                .fixedSize(horizontal: false, vertical: true)
+                .learnMeasure(60)
+        }
+    }
+
+    /// The department's modules as rows: the label ("Start here", 1 to N), the title and the
+    /// lesson count. The current row is marked three ways (a `goSoft` fill, a 600 title and
+    /// the words "You're here"), never by an LED, which here means done and only done.
     private func departmentIndex(_ department: Department, current: Module, labels: [String]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("All \(department.modules.count) modules in \(department.name)")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 640, alignment: .leading)
+            LearnSectionHeader(
+                title: "All \(department.modules.count) modules in \(department.name)",
+                lead: ModuleInsights.fit(for: current, in: department)
+            )
 
             VStack(spacing: 0) {
                 // The column heads. At the accessibility sizes each row spells out its own
                 // count ("4 lessons") instead, so the heads would only overflow.
                 if !dynamicTypeSize.isAccessibilitySize {
-                    HStack {
-                        SlugText("no.").frame(width: 56, alignment: .leading)
-                        SlugText("module")
+                    HStack(spacing: 0) {
+                        LabelText("Module").frame(width: 92, alignment: .leading)
+                        LabelText("Title")
                         Spacer()
-                        SlugText("lessons")
+                        LabelText("Lessons")
                     }
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
                     .accessibilityHidden(true)
+                    Rule(color: LF.Palette.lineStrong)
+                } else {
+                    Rule()
                 }
-                InkRule()
                 ForEach(Array(department.modules.enumerated()), id: \.element.id) { index, module in
-                    indexRow(module, number: module.isPrerequisite ? "pre" : LearnFormat.ordinal(Int(labels[index]) ?? 0),
-                             isCurrent: module.id == current.id)
+                    indexRow(module, label: labels[index], isCurrent: module.id == current.id)
+                    Rule()
                 }
             }
-            .padding(.top, 18)
+            .padding(.top, metrics.headingToContent)
+
+            NavigationLink(value: AppRoute.department(department.id)) {
+                Text("Department overview")
+            }
+            .buttonStyle(.textLink)
+            .padding(.top, 8)
         }
     }
 
     @ViewBuilder
-    private func indexRow(_ module: Module, number: String, isCurrent: Bool) -> some View {
+    private func indexRow(_ module: Module, label: String, isCurrent: Bool) -> some View {
+        let counts = progress.moduleProgress(module)
+        let complete = counts.total > 0 && counts.done >= counts.total
         let title = LearnWholeWords(text: module.title) { string in
             Text(string)
-                .font(LF.Fonts.body(15.5, weight: isCurrent ? .bold : .regular))
+                .font(LF.Fonts.body(15, weight: isCurrent ? .semibold : .regular, relativeTo: .subheadline))
+                .lineHeight(.multiple(factor: 1.35))
                 .foregroundStyle(LF.Palette.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        let here = SlugText("you are here", color: LF.Palette.blue, weight: .bold)
+        let here = LabelText("You're here", color: LF.Palette.ink)
+        let titleBlock = HStack(alignment: .firstTextBaseline, spacing: 12) {
+            LED(complete)
+                .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 4 }
+            VStack(alignment: .leading, spacing: 4) {
+                title
+                if isCurrent { here }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
         let row = Group {
             if dynamicTypeSize.isAccessibilitySize {
-                // Number and count on one line, the title under them at full width, so
+                // Label and count on one line, the title under them at full width, so
                 // neither the title nor the count is pushed off the page.
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
-                        SlugText(number)
+                        LabelText(label)
                         Spacer(minLength: 12)
-                        SlugText(LearnFormat.plural(module.lessons.count, "lesson", "lessons"))
+                        LabelText(LearnFormat.plural(module.lessons.count, "lesson", "lessons"))
                     }
-                    VStack(alignment: .leading, spacing: 4) {
-                        title
-                        if isCurrent {
-                            here
-                        }
-                    }
-                    .padding(.leading, 10)
-                    .overlay(alignment: .leading) {
-                        if isCurrent {
-                            Rectangle().fill(LF.Palette.blue).frame(width: LF.Metrics.heavyStroke)
-                        }
-                    }
+                    titleBlock
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    SlugText(number).frame(width: 56, alignment: .leading)
-                    // "you are here" under the title rather than beside it: beside it, a
-                    // long title on a phone was left a column too narrow for its words.
-                    VStack(alignment: .leading, spacing: 4) {
-                        title
-                        if isCurrent {
-                            here
-                        }
-                    }
-                    .padding(.leading, 10)
-                    .overlay(alignment: .leading) {
-                        if isCurrent {
-                            Rectangle().fill(LF.Palette.blue).frame(width: LF.Metrics.heavyStroke)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    SlugText(module.lessons.count.formatted())
+                    LabelText(label).frame(width: 92, alignment: .leading)
+                    titleBlock
+                    Text(module.lessons.count.formatted())
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                        .monospacedDigit()
+                        .foregroundStyle(LF.Palette.ink)
+                        .padding(.leading, 12)
                 }
             }
         }
         .padding(.vertical, 12)
+        .padding(.horizontal, 12)
         .frame(minHeight: LF.Metrics.tap)
-        .overlay(alignment: .bottom) { DashedRule() }
 
         if isCurrent {
             row
+                .background(LF.Palette.goSoft, in: RoundedRectangle(cornerRadius: LF.Radius.s, style: .continuous))
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(module.title), you are here")
+                .accessibilityLabel("\(module.title), you're here")
                 .accessibilityValue(LearnFormat.plural(module.lessons.count, "lesson", "lessons"))
+                .accessibilityAddTraits(.isSelected)
         } else {
             NavigationLink(value: AppRoute.module(module.id)) { row }
-                .buttonStyle(.inkRow)
+                .buttonStyle(.row)
                 .accessibilityLabel(module.title)
-                .accessibilityValue(LearnFormat.plural(module.lessons.count, "lesson", "lessons"))
+                .accessibilityValue(complete
+                    ? "\(LearnFormat.plural(module.lessons.count, "lesson", "lessons")), done"
+                    : LearnFormat.plural(module.lessons.count, "lesson", "lessons"))
         }
     }
 }
 
 // MARK: - Previews
 
-#Preview("Module, iPhone", traits: .fixedLayout(width: 393, height: 1700)) {
+#Preview("Module, iPhone", traits: .fixedLayout(width: 393, height: 2200)) {
     NavigationStack { ModuleView(moduleID: PreviewData.module.id) }
         .appEnvironment(.preview)
 }
 
-#Preview("Module, iPhone, dark", traits: .fixedLayout(width: 393, height: 1700)) {
+#Preview("Module, iPhone, dark", traits: .fixedLayout(width: 393, height: 2200)) {
     NavigationStack { ModuleView(moduleID: PreviewData.businessDepartment.modules[0].id) }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
 }
 
-#Preview("Module, iPad", traits: .fixedLayout(width: 1180, height: 1700)) {
+#Preview("Module, iPad", traits: .fixedLayout(width: 1180, height: 2200)) {
     NavigationStack { ModuleView(moduleID: PreviewData.module.id) }
         .appEnvironment(.preview)
 }
 
-#Preview("Module, iPad, dark", traits: .fixedLayout(width: 834, height: 1500)) {
+#Preview("Module, iPad, dark", traits: .fixedLayout(width: 834, height: 2200)) {
     NavigationStack { ModuleView(moduleID: PreviewData.department.modules[3].id) }
         .appEnvironment(.preview)
         .environment(\.colorScheme, .dark)
+}
+
+#Preview("Module, iPhone, AX3", traits: .fixedLayout(width: 393, height: 3400)) {
+    NavigationStack { ModuleView(moduleID: PreviewData.module.id) }
+        .appEnvironment(.preview)
+        .dynamicTypeSize(.accessibility3)
 }
 
 #if DEBUG

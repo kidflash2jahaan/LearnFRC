@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// One article, as a sheet torn out of the binder (learnfrc.com/blog/{slug}).
+/// One article (learnfrc.com/blog/{slug}).
 ///
-/// It opens on its own filing line rather than a hero: the kicker, the title, the
-/// description, then date, words and sections ruled off in mono. The body is the shared
-/// lesson renderer. Wide windows get the margin index of sections beside it; everywhere
-/// else the sections are in the toolbar. After the body: the lessons that teach the same
-/// subject properly (the site's bridge, on the blue band), the three closest articles,
-/// and the end of the sheet.
+/// Type-led: the way back to the library, the title, the date and reading time, and the
+/// description as the lede. The body is the shared lesson renderer. Wide windows get the "On
+/// this page" index beside it; everywhere else the sections are in the toolbar. After the
+/// body: the department that teaches the same subject properly (the site's bridge) and the
+/// three closest articles.
 struct ArticleView: View {
     let slug: String
 
@@ -16,7 +15,8 @@ struct ArticleView: View {
     @Environment(AppModel.self) private var model
     @Environment(WindowNavigation.self) private var navigation: WindowNavigation?
     @Environment(\.navigationTab) private var tab
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.pitMetrics) private var metrics
 
     @State private var bridge: Bridge?
     /// A section picked from the toolbar menu, scrolled to by the page.
@@ -48,11 +48,12 @@ struct ArticleView: View {
                     if !catalog.isLoaded || catalog.articles.isEmpty && catalog.lastError == nil {
                         LearnLoadingBlock(rows: 2)
                     } else {
-                        LearnNotice(kicker: "article / \(slug)",
+                        LearnNotice(title: "Article not found",
                                     message: "This article isn't on this device. It may be new, or it may have moved.") {
                             Link(destination: AppConfig.webBase.appending(path: "blog/\(slug)")) {
                                 LearnLinkLabel(title: "Open it on learnfrc.com", systemImage: "arrow.up.right")
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -86,7 +87,6 @@ struct ArticleView: View {
 
     private func content(_ article: Article) -> some View {
         let headings = LessonMarkdownView.headings(in: article.content).filter { $0.level == 2 }
-        let words = article.content.split(whereSeparator: { $0.isWhitespace }).count
         let related = ArticleDesks.related(to: article, in: catalog.articles)
         let bridge = bridge?.slug == article.slug ? bridge : nil
 
@@ -96,32 +96,29 @@ struct ArticleView: View {
         return LearnScrollPage(title: article.title, place: .route(.article(slug)),
                                companionAxes: hasCompanion ? [.horizontal, .vertical] : [],
                                laptopCompanionEdge: .bottom) { layout, proxy in
-            header(article, words: words, sections: headings.count, layout: layout)
+            header(article)
                 .learnColumn(layout)
-                .padding(.top, 18)
+                .padding(.top, metrics.pageTop)
 
-            sheetBody(article, headings: headings, layout: layout, proxy: proxy)
+            articleBody(article, headings: headings, layout: layout, proxy: proxy)
                 .learnColumn(layout)
-                .padding(.top, 30)
+                .padding(.top, 32)
 
             // On iPhone Duo's two pages the bridge and the next articles are on the next page.
             if layout.role == .page {
                 if let bridge {
-                    bridgeBand(bridge, layout: layout)
-                        .learnBand()
-                        .padding(.top, 52)
+                    bridgeCard(bridge)
+                        .frame(maxWidth: 720, alignment: .leading)
+                        .learnColumn(layout)
+                        .padding(.top, metrics.sectionGap)
                 }
 
                 if !related.isEmpty {
-                    keepReading(related, layout: layout)
+                    keepReading(related)
                         .learnColumn(layout)
-                        .padding(.top, 52)
+                        .padding(.top, metrics.sectionGap)
                 }
             }
-
-            endOfSheet(article)
-                .learnColumn(layout)
-                .padding(.top, 48)
         } companion: { layout in
             // iPhone Duo's trailing page (or the flat half in laptop posture), the way a lesson's
             // margin works: the sections to jump to, the lessons that teach this properly, and
@@ -131,32 +128,30 @@ struct ArticleView: View {
                     LearnSheetIndex(headings: headings) { id in
                         jumpTarget = id
                     }
-                    .learnColumn(layout)
                     .padding(.bottom, 44)
                 }
                 if let bridge {
-                    bridgeBand(bridge, layout: layout)
-                        .learnBand()
+                    bridgeCard(bridge)
                         .padding(.bottom, 44)
                 }
                 if !related.isEmpty {
-                    keepReading(related, layout: layout)
-                        .learnColumn(layout)
+                    keepReading(related)
                 }
             }
+            .learnColumn(layout)
             .padding(.top, 22)
         }
         .toolbar {
             if headings.count > 1 {
                 ToolbarItem(placement: .secondaryAction) {
                     Menu {
-                        ForEach(Array(headings.enumerated()), id: \.element.id) { index, heading in
-                            Button("\(LearnFormat.ordinal(index + 1))  \(heading.title)") {
+                        ForEach(headings) { heading in
+                            Button(heading.title) {
                                 jumpTarget = heading.id
                             }
                         }
                     } label: {
-                        Label("On this sheet", systemImage: "list.bullet")
+                        Label("On this page", systemImage: "list.bullet")
                     }
                 }
             }
@@ -170,32 +165,45 @@ struct ArticleView: View {
         .learnHandoff(article.webURL, place: .route(.article(slug)))
     }
 
-    // MARK: Head of the sheet
+    // MARK: Head
 
-    private func header(_ article: Article, words: Int, sections: Int, layout: LearnLayout) -> some View {
+    /// The way back to the library, the title, the date and reading time, and the
+    /// description as the lede.
+    private func header(_ article: Article) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("article / \(article.readMins) min")
+            NavigationLink(value: AppRoute.articlesIndex) {
+                HStack(spacing: 6) {
+                    PitArrow(.back, size: 16)
+                    Text("Articles")
+                }
+            }
+            .buttonStyle(PitTextLinkStyle(tone: .muted, arrow: nil))
+            .accessibilityLabel("Articles")
+            .accessibilityHint("Opens the article library")
             Text(article.title)
-                .lfTitle(.h1)
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 700, alignment: .leading)
-                .padding(.top, 14)
+                .frame(maxWidth: 760, alignment: .leading)
+                .padding(.top, 8)
+            LabelText("\(LearnFormat.articleDate(article.date, long: true)), \(article.readMins) min read")
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 16)
             if !article.description.isEmpty {
-                LearnLede(article.description)
+                Text(HomeCopy.plain(article.description))
+                    .lfText(.lessonLede)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .learnMeasure(64)
                     .padding(.top, 16)
             }
-            DashedRule()
-                .padding(.top, 22)
-            SlugText("\(LearnFormat.articleDate(article.date, long: true)) / \(LearnFormat.plural(words, "word", "words")) / \(LearnFormat.plural(sections, "section", "sections"))")
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
+            Rule()
+                .padding(.top, 28)
         }
     }
 
     // MARK: Body and margin index
 
     @ViewBuilder
-    private func sheetBody(_ article: Article, headings: [LessonMarkdownHeading], layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
+    private func articleBody(_ article: Article, headings: [LessonMarkdownHeading], layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
         // Onto the article's own tab: a glossary popover's link can outlive a tab switch, and
         // it must never land in whichever tab happens to be selected.
         let markdown = LessonMarkdownView(markdown: article.content, glossary: reference.glossary) { route in
@@ -222,254 +230,171 @@ struct ArticleView: View {
     }
 
     private func scroll(to id: String, proxy: ScrollViewProxy) {
-        LF.Motion.perform(LF.Motion.settle) {
+        LF.Motion.perform(LF.Motion.accordion) {
             proxy.scrollTo(id, anchor: .top)
         }
     }
 
     // MARK: The bridge into the guides
 
-    /// The blue band where the page changes subject: lessons that teach this properly.
-    private func bridgeBand(_ bridge: Bridge, layout: LearnLayout) -> some View {
+    /// Where the page changes subject: the department that teaches this properly, as a linked
+    /// card, and the lessons in it that point at this article.
+    private func bridgeCard(_ bridge: Bridge) -> some View {
         let department = bridge.department
-        return SlabView {
-            VStack(alignment: .leading, spacing: 0) {
-                let lead = VStack(alignment: .leading, spacing: 0) {
-                    Text("dept / \(department.slug)")
-                        .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                        .foregroundStyle(LF.Palette.onBlue.opacity(0.8))
-                    Text("This article is one page of \(department.name).")
-                        .font(LF.Fonts.display(28, relativeTo: .title))
-                        .tracking(-0.7)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("You came for one answer. These teach the same subject properly, in the order a team actually learns it. All \(department.lessonCount) are free, and none of them need an account to read.")
-                        .font(LF.Fonts.body(15.5))
-                        .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: 480, alignment: .leading)
-                        .padding(.top, 12)
-                }
-                let button = NavigationLink(value: AppRoute.department(department.id)) {
-                    Text("Open all \(department.lessonCount)")
-                        .font(LF.Fonts.mono(14, weight: .bold, relativeTo: .callout))
-                        .foregroundStyle(LF.Palette.blueButton)
-                        .padding(.vertical, 11)
-                        .padding(.horizontal, 18)
-                        .frame(minHeight: LF.Metrics.tap)
-                        .background {
-                            ZStack {
-                                HandShape(.s).fill(LF.Palette.ink.opacity(0.5)).offset(x: 3, y: 3)
-                                HandShape(.s).fill(LF.Palette.onBlue)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-
-                if layout.isRegular {
-                    HStack(alignment: .bottom, spacing: 32) {
-                        lead.frame(maxWidth: .infinity, alignment: .leading)
-                        button
+        return VStack(alignment: .leading, spacing: 0) {
+            NavigationLink(value: AppRoute.department(department.id)) {
+                PitCard(linked: true, arrow: true) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        LabelText("Next step")
+                        Text("This article is one page of \(department.name)")
+                            .lfText(.h3)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 8)
+                            .padding(.trailing, 24)
+                        Text("You came for one answer. These teach the same subject properly, in the order a team actually learns it. All \(department.lessonCount) are free, and none of them need an account to read.")
+                            .lfText(.small)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 10)
                     }
-                } else {
-                    lead
-                    button.padding(.top, 18)
                 }
+            }
+            .buttonStyle(.tile)
+            .accessibilityLabel("Next step: \(department.name)")
+            .accessibilityHint("Opens all \(department.lessonCount) lessons in \(department.name)")
 
-                let columns = Array(repeating: GridItem(.flexible(), spacing: 28, alignment: .top),
-                                    count: layout.isRegular ? min(3, bridge.lessons.count) : 1)
-                LazyVGrid(columns: columns, alignment: .leading, spacing: 0) {
-                    ForEach(Array(bridge.lessons.enumerated()), id: \.element.id) { index, location in
+            if !bridge.lessons.isEmpty {
+                PitRows {
+                    ForEach(bridge.lessons) { location in
                         NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text("lesson \(LearnFormat.ordinal(index + 1))")
-                                    .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                                    .foregroundStyle(LF.Palette.onBlue.opacity(0.8))
-                                Text(location.lesson.title)
-                                    .font(LF.Fonts.body(17, weight: .bold, relativeTo: .headline))
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if let summary = location.lesson.summary {
-                                    Text(summary)
-                                        .font(LF.Fonts.body(14.5))
-                                        .foregroundStyle(LF.Palette.onBlue.opacity(0.85))
-                                        .multilineTextAlignment(.leading)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
+                            HStack(alignment: .top, spacing: 16) {
+                                LearnRowText(title: location.lesson.title,
+                                             summary: location.lesson.summary.map { HomeCopy.plain($0) },
+                                             summaryLines: 2)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                PitArrow(.forward)
+                                    .foregroundStyle(LF.Palette.muted)
+                                    .padding(.top, 3)
                             }
-                            .foregroundStyle(LF.Palette.onBlue)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 16)
-                            .overlay(alignment: .top) {
-                                DashedRule(color: LF.Palette.onBlue.opacity(0.45))
-                            }
-                            .contentShape(Rectangle())
+                            .padding(.vertical, 6)
+                            .padding(.horizontal, 4)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.row)
                         .accessibilityLabel("Lesson: \(location.lesson.title)")
                         .accessibilityHint(location.lesson.summary ?? "")
                     }
                 }
-                .padding(.top, 24)
+                .padding(.top, 16)
             }
-            .frame(maxWidth: LF.Metrics.maxContentWidth, alignment: .leading)
-            .padding(layout.bandInsets)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, layout.isRegular ? 26 : 18)
         }
     }
 
     // MARK: Keep reading
 
-    private func keepReading(_ related: [Article], layout: LearnLayout) -> some View {
+    private func keepReading(_ related: [Article]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .bottom, spacing: 24) {
-                Text("Next in the same pile")
-                    .lfTitle(.h2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if layout.isRegular {
-                    MarkerText("these are the closest, not the newest", angle: 1.4)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 220, alignment: .trailing)
-                }
-            }
-            if !layout.isRegular {
-                MarkerText("these are the closest, not the newest")
-                    .padding(.top, 10)
-            }
-
-            NotebookCard(padding: 0) {
-                let panels = ForEach(Array(related.enumerated()), id: \.element.id) { index, article in
-                    if index > 0 {
-                        if layout.isRegular {
-                            Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.stroke)
-                        } else {
-                            InkRule()
+            LearnSectionHeader(title: "Keep reading", lead: "The closest articles to this one, not the newest.")
+            PitRows {
+                ForEach(related) { article in
+                    NavigationLink(value: AppRoute.article(article.slug)) {
+                        HStack(alignment: .top, spacing: 16) {
+                            LearnRowText(title: article.title, summary: HomeCopy.plain(article.description), summaryLines: 3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(spacing: 16) {
+                                if !dynamicTypeSize.isAccessibilitySize {
+                                    LabelText("\(article.readMins) min read").fixedSize()
+                                }
+                                PitArrow(.forward)
+                                    .foregroundStyle(LF.Palette.muted)
+                            }
+                            .padding(.top, 3)
                         }
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 4)
                     }
-                    relatedPanel(article)
-                }
-                if layout.isRegular {
-                    HStack(alignment: .top, spacing: 0) { panels }
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    VStack(alignment: .leading, spacing: 0) { panels }
+                    .buttonStyle(.row)
+                    .accessibilityLabel(article.title)
+                    .accessibilityValue("\(article.readMins) minute read")
+                    .accessibilityHint(article.description)
                 }
             }
-            .padding(.top, 24)
-            .learnArrival(reduceMotion, angle: 0)
-        }
-    }
-
-    private func relatedPanel(_ article: Article) -> some View {
-        NavigationLink(value: AppRoute.article(article.slug)) {
-            VStack(alignment: .leading, spacing: 0) {
-                SlugText("\(article.readMins) min read")
-                Text(article.title)
-                    .font(LF.Fonts.display(19, relativeTo: .title3))
-                    .tracking(-0.45)
-                    .foregroundStyle(LF.Palette.ink)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-                Text(article.description)
-                    .font(LF.Fonts.body(14.5))
-                    .lineHeight(.multiple(factor: 1.4))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-                Spacer(minLength: 14)
-                DashedRule()
-                SlugText("read it", color: LF.Palette.ink)
-                    .padding(.top, 10)
-            }
-            .padding(LF.Metrics.cardPadding)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(LearnWashButtonStyle())
-        .accessibilityLabel(article.title)
-        .accessibilityValue("\(article.readMins) minute read")
-        .accessibilityHint(article.description)
-    }
-
-    // MARK: End of the sheet
-
-    private func endOfSheet(_ article: Article) -> some View {
-        let lessons = catalog.allLessons.count
-        let departments = catalog.departments.count
-        return VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            SlugText("end of sheet")
-                .padding(.top, 18)
-            Text(lessons > 0
-                ? "Keep going with the other \(max(0, catalog.articles.count - 1)) articles, or work through all \(lessons.formatted()) lessons across \(departments) departments."
-                : "Keep going with the other \(max(0, catalog.articles.count - 1)) articles.")
-                .lfProse(16, color: LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .learnMeasure(60)
-                .padding(.top, 8)
-            HStack(spacing: 12) {
-                NavigationLink(value: AppRoute.articlesIndex) {
-                    Text("All articles")
-                }
-                .buttonStyle(.inkGhostSmall)
-                Link(destination: article.webURL) {
-                    Text("Open on learnfrc.com")
-                }
-                .buttonStyle(.inkGhostSmall)
-                .accessibilityHint("Opens in your browser")
-            }
-            .padding(.top, 16)
+            .padding(.top, metrics.headingToContent)
         }
     }
 }
 
 // MARK: - The margin index
 
-/// The sections down the edge of the page (`ReadingRail`): a rule, then the sections,
-/// numbered. Tapping one scrolls there.
+/// "On this page": the article's sections down the edge of the page (`ReadingRail`), as 14pt
+/// muted links on a 1pt line, each turning ink under a pointer. Tapping one scrolls there.
 struct LearnSheetIndex: View {
     let headings: [LessonMarkdownHeading]
     let jump: (String) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("on this sheet / \(headings.count)")
-                .padding(.bottom, 8)
-            InkRule()
-            ForEach(Array(headings.enumerated()), id: \.element.id) { index, heading in
-                Button {
-                    jump(heading.id)
-                } label: {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        SlugText(LearnFormat.ordinal(index + 1))
+        VStack(alignment: .leading, spacing: 10) {
+            LabelText("On this page")
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(headings.enumerated()), id: \.element.id) { index, heading in
+                    Button {
+                        jump(heading.id)
+                    } label: {
                         Text(heading.title)
-                            .font(LF.Fonts.body(14))
-                            .foregroundStyle(LF.Palette.graphite)
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .padding(.vertical, 9)
-                    .padding(.leading, 10)
-                    .frame(maxWidth: .infinity, minHeight: LF.Metrics.tap, alignment: .leading)
-                    .overlay(alignment: .bottom) { DashedRule() }
+                    .buttonStyle(LearnIndexLinkStyle())
+                    .accessibilityLabel("Section \(index + 1): \(heading.title)")
                 }
-                .buttonStyle(.inkRow)
-                .accessibilityLabel("Section \(index + 1): \(heading.title)")
             }
+            .overlay(alignment: .leading) { Rule(.vertical) }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("On this sheet")
+        .accessibilityLabel("On this page")
+    }
+}
+
+/// A link in the margin index: 14pt muted, ink under a pointer, 44pt tall, indented off the
+/// index's line.
+private struct LearnIndexLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        LearnIndexLink(configuration: configuration)
+    }
+}
+
+private struct LearnIndexLink: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isFocused) private var isFocused
+    @State private var isHovering = false
+
+    var body: some View {
+        configuration.label
+            .font(LF.Fonts.body(14, relativeTo: .subheadline))
+            .lineHeight(.multiple(factor: 1.35))
+            .foregroundStyle(isHovering ? LF.Palette.ink : LF.Palette.muted)
+            .padding(.leading, 14)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: LF.Metrics.tap, alignment: .leading)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .overlay {
+                if isFocused {
+                    RoundedRectangle(cornerRadius: LF.Radius.micro, style: .continuous)
+                        .strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                }
+            }
+            .contentShape(Rectangle())
+            .onHover { isHovering = $0 }
+            #if os(iOS)
+            .hoverEffectDisabled()
+            #endif
+            .focusEffectDisabled()
     }
 }
 
 // MARK: - Previews
 
-#Preview("Article, iPhone", traits: .fixedLayout(width: 393, height: 1700)) {
+#Preview("Article, iPhone", traits: .fixedLayout(width: 393, height: 2200)) {
     NavigationStack { ArticleView(slug: PreviewData.article.slug) }
         .appEnvironment(.preview)
 }
