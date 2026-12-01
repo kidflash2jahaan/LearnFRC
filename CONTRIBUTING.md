@@ -6,13 +6,13 @@ Come say hi on Discord: DISCORD_INVITE
 
 ## Ways to help
 
-**Fix a mistake in a lesson or article.** Don't open a pull request for this. Lesson and article text lives in LearnFRC's database, not in this repo, so a PR can't change it. Instead, open the lesson on learnfrc.com, scroll to the bottom and hit **Suggest an edit**. You'll need a free account. Your edit goes to review, shows up on the [contributions page](https://learnfrc.com/contributions), and you keep the credit when it lands. The same page lets you propose a whole new lesson.
+**Fix a mistake in a lesson or article.** Don't open a pull request for this. Lesson and article text lives in LearnFRC's database, not in this repo, so a PR can't change it. Instead, open the lesson on learnfrc.com, scroll to the bottom and hit **Suggest an edit**. You'll need a free account. Your edit goes to review, shows up on the [contributions page](https://learnfrc.com/contributions), and you keep the credit when it lands. To propose a whole new lesson, open a guide (like Mechanical) and hit **Contribute a lesson** under its modules.
 
 **Report a bug or pitch an idea.** Open an issue with the bug report or feature idea form. For a missing topic or a problem across many lessons, use the lesson content form.
 
 **Write code.** Bug fixes, new tools, accessibility, performance, tests, the app. Pick an open issue or open one first, and for anything big, talk it through on Discord before you build it so nobody wastes a weekend.
 
-**Found a security or privacy problem?** Please don't post it publicly. Email 29pardhananij@sagehillschool.org instead.
+**Found a security or privacy problem?** Please don't post it publicly. Email 29pardhananij@sagehillschool.org instead. [SECURITY.md](SECURITY.md) has the details.
 
 ## How changes get in
 
@@ -20,7 +20,7 @@ Come say hi on Discord: DISCORD_INVITE
 2. Make your change. Keep each pull request to one thing.
 3. Run the checks below.
 4. Open a pull request and fill in the template, with screenshots if anything looks different.
-5. The maintainer reviews every pull request. Expect questions or small change requests, that's normal. Once it's approved, the maintainer merges it.
+5. The maintainer reviews every pull request. Expect questions or small change requests, that's normal. Once it's approved and every review comment is resolved, the maintainer merges it. If you push new commits after an approval, the pull request needs a fresh review.
 
 Merging to `main` deploys straight to learnfrc.com, which is why nothing goes in without a review.
 
@@ -58,7 +58,7 @@ Open http://localhost:3000. The guides, lessons and articles should all be there
 
 > **Heads up:** this setup is new (December 2026) and nobody has run it end to end on a real `npx supabase start` yet. The database migrations were replayed on a stand-in Postgres 17 and match production's schema, and the seed script was checked against that stand-in, but the Docker stack, local sign-up and email confirmation are untested. If a step breaks, open an issue with the error, or ask on Discord. Fixing this guide is a great first PR.
 
-**What `npm run db:seed` does.** It reads departments, modules, lessons, articles and achievements from learnfrc.com's public API (the same thing any visitor can see) and writes them into your local database. It never copies accounts, progress or anything else about a person, and it refuses to write anywhere except your own machine. Run it again anytime to pull the latest lessons.
+**What `npm run db:seed` does.** It reads departments, modules, lessons, articles and achievements from LearnFRC's live database with the public key the website and the app already ship, so it only sees what any signed-out visitor can see, and writes them into your local database. It never copies accounts, progress or anything else about a person, and it refuses to write anywhere except your own machine. Run it again anytime to pull the latest lessons.
 
 **Signing up locally.** Go to http://localhost:3000/signup. Supabase sends the confirmation email to a local inbox at http://127.0.0.1:54324 instead of a real one, so open it there and click the link. Put that email in `ADMIN_EMAILS` in `.env.local` (then restart `npm run dev`) and it becomes a super admin, so `/admin` works.
 
@@ -79,7 +79,7 @@ Supabase Studio, a web view of your local database, is at http://127.0.0.1:54323
 | Variable | Needed? | What happens without it |
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Yes | Nothing works. The example file has the fixed local values. |
-| `NEXT_PUBLIC_SITE_URL` | Yes | Links in emails point at learnfrc.com instead of your computer. |
+| `NEXT_PUBLIC_SITE_URL` | Yes | Links in emails, including the sign-up confirmation, don't point at your computer. |
 | `ADMIN_EMAILS` | Recommended | No admin pages for you. |
 | `EMAIL_DEV_OUTBOX` | Recommended | The site's own emails (welcome, digests, letters) aren't saved anywhere. With it, each one is written as a JSON file into that folder. |
 | `CRON_SECRET` | Only to call the cron routes by hand | Most cron routes refuse every request. |
@@ -132,7 +132,7 @@ npx eslint path/to/files/you/changed
 
 ## The app
 
-The app in `apple/` is SwiftUI, generated into an Xcode project with XcodeGen (`xcodegen generate` in `apple/`). It reads the live catalog and calls learnfrc.com. A Debug build can talk to your local `npm run dev` instead with the launch argument `-LFAPIBase http://localhost:3000`. Start with `apple/docs/ARCHITECTURE.md`.
+The app in `apple/` is SwiftUI, generated into an Xcode project with XcodeGen (`xcodegen generate` in `apple/`). It reads the live catalog and calls learnfrc.com. A Debug build can send its `/api/app/*` calls to your local `npm run dev` instead with the launch argument `-LFAPIBase http://localhost:3000`. That only moves those calls: the app still reads the catalog from the live database (`AppConfig.supabaseURL`). Start with `apple/docs/ARCHITECTURE.md`.
 
 ## Licenses
 

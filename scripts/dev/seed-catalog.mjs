@@ -126,6 +126,8 @@ async function writeAll(target, key, table, rows) {
   for (let i = 0; i < rows.length; i += BATCH) {
     const res = await fetch(`${target}/rest/v1/${table}?on_conflict=id`, {
       method: "POST",
+      // Never follow a redirect: the key in these headers stays on this machine.
+      redirect: "error",
       headers: {
         ...headersFor(key),
         "Content-Type": "application/json",

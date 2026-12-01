@@ -24,6 +24,10 @@ In plain words, you can copy, print, translate and remix the lessons for your te
 
 Quotes, images and links to other people's material inside a lesson (game manuals, vendor docs, photos) keep their own owners' terms. This license only covers LearnFRC's own writing.
 
+## Other people's files in this repo
+
+Files made by someone else keep their own licenses. That includes the fonts in `apple/LearnFRC/Resources/Fonts/`, `apple/LearnFRCWidgets/Fonts/` and `src/app/_og/` (SIL Open Font License, with the license text next to each set) and every package installed through `package.json` or Swift Package Manager.
+
 ## Not covered by either license
 
 These aren't open, under MIT or CC:
