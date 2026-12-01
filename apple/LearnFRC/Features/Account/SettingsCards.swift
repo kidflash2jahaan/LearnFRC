@@ -1,32 +1,36 @@
 import SwiftUI
 
-// The cards on the Settings page, each one self-contained.
+// The cards on the Settings page, each one self-contained: a `PitCard` with an h3, a `small`
+// line under it, and its controls. The two reminder parts are drawn inside one card
+// (`SettingsRemindersCard`), so they draw no card of their own.
 
 // MARK: - Identity
 
-/// The member record at the top of Settings (the site's `IdentityCard`): whose sheet this
-/// is, and the three facts people look settings up to check. Read-only, so it's a ruled
-/// record rather than another form.
+/// The member record at the top of Settings (the site's `IdentityCard`): whose settings these
+/// are, the chips, and the three facts people look settings up to check. Read-only, so it's a
+/// record with rules rather than another form. Side by side when the card is wide, stacked in
+/// the rail and on a phone.
 struct SettingsIdentityCard: View {
     let me: Me
     var xp: Int
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .center, spacing: 0) {
-                who.frame(maxWidth: .infinity, alignment: .leading)
-                Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.stroke)
-                facts.frame(width: 260)
+        PitCard(padding: 0) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 0) {
+                    who.frame(maxWidth: .infinity, alignment: .leading)
+                    Rule(.vertical)
+                    facts.frame(width: 260)
+                }
+                .frame(minWidth: 560)
+                VStack(alignment: .leading, spacing: 0) {
+                    who
+                    Rule()
+                    facts
+                }
             }
-            .frame(minWidth: 560)
-            VStack(alignment: .leading, spacing: 0) {
-                who
-                InkRule()
-                facts
-            }
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .notebookBox(shadow: .card)
     }
 
     private var p: Profile { me.profile }
@@ -38,55 +42,54 @@ struct SettingsIdentityCard: View {
 
     private var who: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SlugText("account / this is you")
-            HStack(spacing: 16) {
-                InitialsAvatar(name: displayName, seed: p.username ?? me.user.email, imageURL: p.avatarURL, size: 64)
+            HStack(spacing: 14) {
+                InitialsAvatar(name: displayName, seed: p.username ?? me.user.email, imageURL: p.avatarURL, size: 56)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(displayName)
-                        .font(LF.Fonts.display(23, relativeTo: .title2))
-                        .tracking(23 * -0.025)
-                        .foregroundStyle(LF.Palette.ink)
+                        .lfText(.h4)
                         .lineLimit(2)
-                    SlugText(p.handle ?? me.user.email ?? "")
+                    Text(p.handle ?? me.user.email ?? "")
+                        .lfText(.small)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
             }
             // Wraps onto a second line at the largest text sizes instead of cutting the words.
             AccountFlowLayout(spacing: 8) {
-                TagView(p.roleKind == .other ? "Team member" : p.roleKind.displayName)
-                TagView(p.tier)
+                PitChip(p.roleKind == .other ? "Team member" : p.roleKind.displayName)
+                PitChip(p.tier)
                 // The site's filled "admin" tag, for site admins only (it's empty otherwise).
                 AdminIdentityTag()
             }
         }
-        .padding(LF.Metrics.cardPadding)
+        .padding(20)
         .accessibilityElement(children: .combine)
     }
 
     private var facts: some View {
         VStack(alignment: .leading, spacing: 0) {
-            fact("frc team", value: p.teamNumber.map(String.init), missing: "none on file")
-            DashedRule()
-            fact("xp earned", value: xp.formatted(), missing: "")
-            DashedRule()
-            fact("member since", value: p.createdAt?.formatted(.dateTime.month(.abbreviated).year()), missing: "not recorded")
+            fact("FRC team", value: p.teamNumber.map(String.init), missing: "None on file")
+            Rule()
+            fact("XP earned", value: xp.formatted(), missing: "")
+            Rule()
+            fact("Member since", value: p.createdAt?.formatted(.dateTime.month(.abbreviated).year()), missing: "Not recorded")
         }
-        .padding(.horizontal, LF.Metrics.cardPadding)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 6)
     }
 
     private func fact(_ label: String, value: String?, missing: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            SlugText(label)
+            Text(label)
+                .lfText(.small)
             Spacer(minLength: 8)
             if let value {
                 Text(value)
-                    .font(LF.Fonts.mono(17, weight: .bold, relativeTo: .body))
+                    .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
                     .monospacedDigit()
-                    .foregroundStyle(LF.Palette.blue)
+                    .foregroundStyle(LF.Palette.ink)
             } else {
-                SlugText(missing)
+                LabelText(missing)
             }
         }
         .padding(.vertical, 11)
@@ -94,10 +97,36 @@ struct SettingsIdentityCard: View {
     }
 }
 
-// MARK: - Reminder emails
+// MARK: - Reminders
+
+/// The reminders card: reminder emails (an account's, so only when signed in), then this
+/// device's study reminder, under one h3.
+struct SettingsRemindersCard: View {
+    let me: Me?
+
+    var body: some View {
+        PitCard {
+            AccountCardTitle("Reminders")
+            AccountSubText(me == nil ? "Off unless you say so." : "All of them off unless you say so.")
+                .padding(.top, 6)
+
+            if let me {
+                SettingsEmailRemindersCard(me: me)
+                    .id(me.user.id)
+                    .padding(.top, 20)
+                Rule()
+                    .padding(.top, 20)
+            }
+
+            SettingsDailyReminderCard()
+                .padding(.top, 20)
+        }
+    }
+}
 
 /// The reminder-email switch (the site's `EmailPrefsCard`). It saves the moment it's
-/// flipped: the knob moves first and snaps back if the save fails.
+/// flipped: the knob moves first and snaps back if the save fails. Drawn inside
+/// `SettingsRemindersCard`.
 struct SettingsEmailRemindersCard: View {
     let me: Me
 
@@ -113,33 +142,28 @@ struct SettingsEmailRemindersCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText("settings / email")
-            AccountCardTitle("Reminder emails")
-                .padding(.top, 8)
+            Text("Reminder emails")
+                .lfText(.h4)
             AccountSubText(Text("Now and then we can email you a reminder about your next lesson, picked up from where you left off. They're off unless you turn them on, and every one has a one-click unsubscribe. Account emails like verification and password resets still come either way. [Privacy policy](https://learnfrc.com/privacy)."))
-                .padding(.top, 8)
+                .padding(.top, 6)
 
-            VStack(alignment: .leading, spacing: 12) {
-                DashedRule()
-                Toggle(isOn: Binding(get: { on }, set: flip)) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Send me reminder emails")
-                            .font(LF.Fonts.body(16.5, weight: .semibold))
-                            .foregroundStyle(LF.Palette.ink)
-                        FieldHint(on ? "On. You can turn it off any time." : "Off. Nothing but account emails.")
-                    }
-                }
-                .toggleStyle(AccountSwitchStyle())
-                .disabled(isSaving || me.isProvisional)
-                if let error {
-                    FieldError(error)
+            Toggle(isOn: Binding(get: { on }, set: flip)) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Send me reminder emails")
+                        .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                        .foregroundStyle(LF.Palette.ink)
+                    FieldHint(on ? "You can turn it off any time." : "Nothing but account emails.")
                 }
             }
-            .padding(.top, 18)
+            .toggleStyle(.pitSwitch)
+            .disabled(isSaving || me.isProvisional)
+            .padding(.top, 14)
+            if let error {
+                FieldError(error)
+                    .padding(.top, 8)
+            }
         }
-        .padding(LF.Metrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookBox()
         .onChange(of: me.profile.emailOptIn) { _, new in
             if !isSaving { on = new }
         }
@@ -165,9 +189,9 @@ struct SettingsEmailRemindersCard: View {
 
 // MARK: - Daily reminder (this device)
 
-/// The on-device study reminder, drawn as a notebook card and driven by
-/// `ReminderScheduler` (Features/System), which owns the choice, the permission prompt
-/// and the scheduling: at most one a day, at the time and on the days the person picks.
+/// The on-device study reminder, driven by `ReminderScheduler` (Features/System), which owns
+/// the choice, the permission prompt and the scheduling: at most one a day, at the time and on
+/// the days the person picks. Drawn inside `SettingsRemindersCard`.
 struct SettingsDailyReminderCard: View {
     @Bindable private var scheduler: ReminderScheduler
     @Environment(\.openURL) private var openURL
@@ -191,23 +215,21 @@ struct SettingsDailyReminderCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SlugText("settings / this device")
-            AccountCardTitle("Study reminders")
-                .padding(.top, 8)
+            Text("Study reminders")
+                .lfText(.h4)
             AccountSubText(ReminderScheduler.footnote)
-                .padding(.top, 8)
+                .padding(.top, 6)
 
-            VStack(alignment: .leading, spacing: 12) {
-                DashedRule()
+            VStack(alignment: .leading, spacing: 14) {
                 Toggle(isOn: isOn) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("Remind me to study")
-                            .font(LF.Fonts.body(16.5, weight: .semibold))
+                            .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                             .foregroundStyle(LF.Palette.ink)
-                        FieldHint(scheduler.isEnabled ? "On. \(scheduler.scheduleSummary)." : "Off. No notifications from LearnFRC.")
+                        FieldHint(scheduler.isEnabled ? "\(scheduler.scheduleSummary)." : "No notifications from LearnFRC.")
                     }
                 }
-                .toggleStyle(AccountSwitchStyle())
+                .toggleStyle(.pitSwitch)
                 .disabled(scheduler.isWorking)
 
                 if scheduler.isEnabled {
@@ -227,9 +249,11 @@ struct SettingsDailyReminderCard: View {
                     if let status = scheduler.statusLine, scheduler.permission != .denied {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             if scheduler.hasNothingToRemind {
-                                PenCheckMark(size: 11)
+                                CheckGlyph(size: 13)
+                            } else {
+                                LED(true, size: .small)
                             }
-                            SlugText(status)
+                            LabelText(status)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .accessibilityElement(children: .combine)
@@ -237,22 +261,21 @@ struct SettingsDailyReminderCard: View {
                 }
 
                 if scheduler.permission == .denied {
-                    AccountNote(
-                        "notifications are off",
-                        "Notifications are off for LearnFRC, so reminders can't arrive. You can turn them on in Settings."
-                    )
-                    if let url = ReminderScheduler.systemSettingsURL {
-                        Button("Open notification settings") { openURL(url) }
-                            .buttonStyle(.inkGhostSmall)
+                    PitNotice(
+                        kind: .info,
+                        title: "Notifications are off",
+                        message: "Notifications are off for LearnFRC, so reminders can't arrive. You can turn them on in Settings."
+                    ) {
+                        if let url = ReminderScheduler.systemSettingsURL {
+                            Button("Open notification settings") { openURL(url) }
+                        }
                     }
                 }
             }
-            .padding(.top, 18)
+            .padding(.top, 14)
         }
-        .padding(LF.Metrics.cardPadding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookBox()
-        .lfAnimation(LF.Motion.hover, value: scheduler.isEnabled)
+        .lfAnimation(LF.Motion.hoverIn, value: scheduler.isEnabled)
         .task { await scheduler.refreshPermission() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
@@ -261,12 +284,12 @@ struct SettingsDailyReminderCard: View {
     }
 
     private var timeField: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel("Time")
                 .accessibilityHidden(true)
+            // A native picker: it follows the app's tint.
             DatePicker("Reminder time", selection: $scheduler.time, displayedComponents: .hourAndMinute)
                 .labelsHidden()
-                .tint(LF.Palette.blue)
                 #if os(macOS)
                 .datePickerStyle(.stepperField)
                 #endif
@@ -275,10 +298,10 @@ struct SettingsDailyReminderCard: View {
     }
 
     private var daysField: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel("Days")
                 .accessibilityHidden(true)
-            Menu {
+            PitMenuField(scheduler.daysSummary) {
                 Section {
                     preset("Every day", ReminderScheduler.everyDay)
                     preset("Weekdays", ReminderScheduler.weekdaysOnly)
@@ -297,25 +320,7 @@ struct SettingsDailyReminderCard: View {
                 #if os(iOS)
                 .menuActionDismissBehavior(.disabled)   // tick several days without the menu closing
                 #endif
-            } label: {
-                HStack {
-                    Text(scheduler.daysSummary)
-                        .foregroundStyle(LF.Palette.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(LF.Palette.ink)
-                        .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .inkField()
-                .contentShape(HandShape(.s))
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
             .accessibilityLabel("Days")
             .accessibilityValue(scheduler.daysSummary)
         }
@@ -341,29 +346,27 @@ struct SettingsDailyReminderCard: View {
 
 // MARK: - Appearance
 
-/// Paper, Night or System, as three little pages to pick from: side by side when the card
-/// has room for all three, otherwise one per row with the page beside its name (the
-/// smallest iPhone, large text), and at the accessibility sizes each page above its name
-/// so the name gets the whole width. Nothing in a tile has a fixed width, so the card never
-/// pushes the page past its gutters, and the choice of layout comes from the width the
+/// Match the device, Light or Dark, as three tiles to pick from (spec 4.27): side by side when
+/// the card has room for all three, otherwise one per row with the preview beside its name
+/// (the smallest iPhone, large text), and at the accessibility sizes each preview above its
+/// name so the name gets the whole width. Nothing in a tile has a fixed width, so the card
+/// never pushes the page past its gutters, and the choice of layout comes from the width the
 /// card is offered (`ViewThatFits`), never from a width measured into state.
 struct SettingsAppearanceCard: View {
     @AppStorage(AppearancePreference.storageKey) private var raw = AppearancePreference.system.rawValue
     @Environment(\.dynamicTypeSize) private var typeSize
     /// The narrowest a tile can be with its name on one line; grows with the text size.
-    @ScaledMetric(relativeTo: .body) private var minTileWidth: CGFloat = 96
+    @ScaledMetric(relativeTo: .body) private var minTileWidth: CGFloat = 112
 
     private var selection: AppearancePreference { AppearancePreference(rawValue: raw) ?? .system }
 
-    private static let spacing: CGFloat = 14
+    private static let spacing: CGFloat = 12
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("settings / appearance")
-            AccountCardTitle("Paper or night")
-                .padding(.top, 8)
-            AccountSubText("The site is printed on paper. The app can also be read at night: the same notebook in chalk on a dark page. This only changes this device.")
-                .padding(.top, 8)
+        PitCard {
+            AccountCardTitle("Appearance")
+            AccountSubText("Light, dark, or whatever your device is set to. This only changes this device.")
+                .padding(.top, 6)
 
             Group {
                 if typeSize.isAccessibilitySize {
@@ -379,9 +382,6 @@ struct SettingsAppearanceCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 18)
         }
-        .padding(LF.Metrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookBox()
         .sensoryFeedback(.selection, trigger: raw)
     }
 
@@ -402,13 +402,16 @@ struct SettingsAppearanceCard: View {
     }
 }
 
+/// One appearance choice (spec 4.27): a 1pt line border at radius 14, a mini Pit Lane page,
+/// the name with an LED before it (lit when chosen) and its caption. Chosen: a 1.5pt ink
+/// border as well, so the choice never rests on the LED alone.
 private struct AppearanceTile: View {
     enum Style: Hashable {
-        /// Side by side: the page on top, the name under it.
+        /// Side by side: the preview on top, the name under it.
         case column
-        /// One per row: the page on the left, the name and caption beside it.
+        /// One per row: the preview on the left, the name and caption beside it.
         case row
-        /// One per row at the accessibility sizes: a short page across the top, the name under it.
+        /// One per row at the accessibility sizes: a short preview across the top, the name under it.
         case stacked
     }
 
@@ -416,6 +419,7 @@ private struct AppearanceTile: View {
     let selected: Bool
     var style: Style = .column
 
+    @State private var isHovering = false
     @ScaledMetric(relativeTo: .body) private var swatchHeight: CGFloat = 70
     @ScaledMetric(relativeTo: .body) private var rowSwatchWidth: CGFloat = 84
 
@@ -424,20 +428,29 @@ private struct AppearanceTile: View {
     private var rowPageWidth: CGFloat { min(rowSwatchWidth, 112) }
     private var stackedPageHeight: CGFloat { min(swatchHeight, 92) }
 
+    private var kind: PitAppearancePreview.Kind {
+        switch option {
+        case .system: .system
+        case .paper: .light
+        case .night: .dark
+        }
+    }
+
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous)
         Group {
             switch style {
             case .row:
                 HStack(alignment: .center, spacing: 14) {
-                    page
-                        .frame(width: rowPageWidth, height: rowPageWidth * 0.66)
+                    preview
+                        .frame(width: rowPageWidth, height: rowPageWidth * 0.75)
                     label
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .frame(minHeight: LF.Metrics.tap)
             case .stacked:
                 VStack(alignment: .leading, spacing: 10) {
-                    page
+                    preview
                         .frame(height: stackedPageHeight)
                         .frame(maxWidth: .infinity)
                     label
@@ -445,7 +458,7 @@ private struct AppearanceTile: View {
                 }
             case .column:
                 VStack(alignment: .leading, spacing: 10) {
-                    page
+                    preview
                         .frame(height: swatchHeight)
                         .frame(maxWidth: .infinity)
                     label
@@ -454,100 +467,40 @@ private struct AppearanceTile: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            ZStack {
-                HandShape(.s).fill(selected ? LF.Palette.rowWash : Color.clear)
-                HandShape(.s).strokeBorder(
-                    selected ? LF.Palette.blue : LF.Palette.rule,
-                    style: StrokeStyle(lineWidth: selected ? LF.Metrics.heavyStroke : LF.Metrics.hairline * 1.5, dash: selected ? [] : [4, 3])
-                )
-            }
+        .background(LF.Palette.surface, in: shape)
+        .overlay {
+            shape.strokeBorder(selected ? LF.Palette.ink : (isHovering ? LF.Palette.lineStrong : LF.Palette.line),
+                               lineWidth: selected ? 1.5 : 1)
         }
-        .contentShape(HandShape(.s))
+        .contentShape(shape)
+        .onHover { isHovering = $0 }
     }
 
-    /// The thumbnail, clipped to whatever room the tile gives it (never a minimum width).
-    private var page: some View {
-        swatch
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
-            .clipShape(HandShape(.s))
-            .overlay { HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: 1.5) }
-            .accessibilityHidden(true)
+    private var preview: some View {
+        PitAppearancePreview(kind)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
     }
 
     private var label: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                LED(selected)
+                    .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 4 }
                 Text(option.title)
-                    .font(LF.Fonts.body(16, weight: .bold))
+                    .font(LF.Fonts.body(15, weight: selected ? .semibold : .medium, relativeTo: .subheadline))
                     .foregroundStyle(LF.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                if selected {
-                    PenCheckMark(size: 12)
-                }
             }
-            SlugText(option.caption)
+            LabelText(option.caption)
                 .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    @ViewBuilder
-    private var swatch: some View {
-        switch option {
-        case .paper:
-            MiniPage().environment(\.colorScheme, .light)
-        case .night:
-            MiniPage().environment(\.colorScheme, .dark)
-        case .system:
-            ZStack {
-                MiniPage().environment(\.colorScheme, .light)
-                MiniPage().environment(\.colorScheme, .dark)
-                    .mask { DiagonalHalf() }
-            }
-        }
-    }
-}
-
-/// A thumbnail of a notebook page: grid paper, a card with two lines of type and a meter.
-private struct MiniPage: View {
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            PaperBackground()
-            VStack(alignment: .leading, spacing: 5) {
-                Capsule().fill(LF.Palette.ink).frame(width: 38, height: 4)
-                Capsule().fill(LF.Palette.graphite).frame(width: 52, height: 3)
-                ZStack(alignment: .leading) {
-                    Rectangle().fill(LF.Palette.paper)
-                    Rectangle().fill(LF.Palette.blue).frame(width: 30)
-                }
-                .frame(width: 52, height: 5)
-                .overlay { Rectangle().strokeBorder(LF.Palette.ink, lineWidth: 1) }
-            }
-            .padding(8)
-            .background {
-                HandShape(.s).fill(LF.Palette.card)
-                HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: 1.5)
-            }
-            .padding(10)
-        }
-    }
-}
-
-private struct DiagonalHalf: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.maxX * 0.62, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
-        p.addLine(to: CGPoint(x: rect.maxX * 0.38, y: rect.maxY))
-        p.closeSubpath()
-        return p
     }
 }
 
 // MARK: - Password
 
-/// Change the password while signed in. It's the same password on learnfrc.com.
+/// Change the password while signed in. It's the same password on learnfrc.com. The form
+/// opens under a disclosure row.
 struct SettingsPasswordCard: View {
     @Environment(AccountStore.self) private var account
 
@@ -563,68 +516,81 @@ struct SettingsPasswordCard: View {
 
     private enum Field: Hashable { case password, confirm }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("settings / password")
-            AccountCardTitle("Your password")
-                .padding(.top, 8)
-            AccountSubText("One password for the app and learnfrc.com. Changing it here changes it everywhere you sign in.")
-                .padding(.top, 8)
-
-            VStack(alignment: .leading, spacing: 16) {
-                DashedRule()
-                if done {
-                    AccountNote("updated", "Password changed. Use the new one next time you sign in, here or on learnfrc.com.")
-                }
-                if isOpen {
-                    if let error { FieldError(error) }
-                    AccountField(
-                        "New password", text: $password, kind: .password(new: true),
-                        focus: $focus, field: .password,
-                        hint: "At least 8 characters, letters and numbers.",
-                        error: passwordError,
-                        onSubmit: { focus = .confirm }
-                    )
-                    AccountField(
-                        "Type it again", text: $confirm, kind: .password(new: true),
-                        focus: $focus, field: .confirm,
-                        error: confirmError,
-                        submitLabel: .done,
-                        onSubmit: save
-                    )
-                    HStack(spacing: 12) {
-                        Button(action: save) { Text(isSaving ? "Updating" : "Update password") }
-                            .buttonStyle(.inkSmall)
-                        Button("Cancel", action: close)
-                            .buttonStyle(.inkGhostSmall)
-                    }
-                    .disabled(isSaving)
+    /// The disclosure row's state: opening it starts afresh and puts the caret in the box;
+    /// closing it is Cancel.
+    private var openBinding: Binding<Bool> {
+        Binding(
+            get: { isOpen },
+            set: { open in
+                if open {
+                    done = false
+                    isOpen = true
+                    focus = .password
                 } else {
-                    Button("Change my password") {
-                        done = false
-                        LF.Motion.perform(LF.Motion.hover) { isOpen = true }
-                        focus = .password
-                    }
-                    .buttonStyle(.inkGhostSmall)
+                    reset()
+                    isOpen = false
                 }
             }
-            .padding(.top, 18)
+        )
+    }
+
+    var body: some View {
+        PitCard {
+            AccountCardTitle("Password")
+            AccountSubText("One password for the app and learnfrc.com. Changing it here changes it everywhere you sign in.")
+                .padding(.top, 6)
+
+            VStack(alignment: .leading, spacing: 16) {
+                if done {
+                    AccountNote("Use the new one next time you sign in, here or on learnfrc.com.", title: "Password changed", lit: true)
+                }
+                PitDisclosureRow(title: "Change my password", isOpen: openBinding)
+                if isOpen {
+                    VStack(alignment: .leading, spacing: 20) {
+                        if let error { AccountErrorNotice(error) }
+                        AccountField(
+                            "New password", text: $password, kind: .password(new: true),
+                            focus: $focus, field: .password,
+                            hint: "At least 8 characters, letters and numbers.",
+                            error: passwordError,
+                            onSubmit: { focus = .confirm }
+                        )
+                        AccountField(
+                            "Type it again", text: $confirm, kind: .password(new: true),
+                            focus: $focus, field: .confirm,
+                            error: confirmError,
+                            submitLabel: .done,
+                            onSubmit: save
+                        )
+                        HStack(spacing: 12) {
+                            Button(action: save) { Text(isSaving ? "Updating" : "Update") }
+                                .buttonStyle(.ink)
+                            Button("Cancel", action: close)
+                                .buttonStyle(.ghostSmall)
+                        }
+                        .disabled(isSaving)
+                    }
+                    .transition(.opacity)
+                }
+            }
+            .padding(.top, 14)
         }
-        .padding(LF.Metrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .notebookBox()
         .accountKeyboardBar($focus, order: [.password, .confirm], action: "Update", actionEnabled: !isSaving, perform: save)
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
     }
 
-    private func close() {
+    private func reset() {
         password = ""
         confirm = ""
         error = nil
         passwordError = nil
         confirmError = nil
         focus = nil
-        LF.Motion.perform(LF.Motion.hover) { isOpen = false }
+    }
+
+    private func close() {
+        reset()
+        LF.Motion.perform(LF.Motion.accordion) { isOpen = false }
     }
 
     private func save() {
@@ -661,7 +627,7 @@ struct SettingsPasswordCard: View {
 
 // MARK: - Session
 
-/// Signing out clears this device only.
+/// Who's signed in here, and Sign out, which clears this device only.
 struct SettingsSessionSection: View {
     let me: Me
 
@@ -671,17 +637,13 @@ struct SettingsSessionSection: View {
     @State private var confirming = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .bottom, spacing: 28) {
-                    explanation
-                    signOutButton
-                }
-                VStack(alignment: .leading, spacing: 16) {
-                    explanation
-                    signOutButton
-                }
+        PitCard {
+            AccountCardTitle("Session")
+            VStack(alignment: .leading, spacing: 16) {
+                explanation
+                signOutButton
             }
+            .padding(.top, 10)
         }
         .confirmationDialog("Sign out of LearnFRC?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Sign out", role: .destructive, action: signOut)
@@ -701,10 +663,8 @@ struct SettingsSessionSection: View {
     }
 
     private var explanation: some View {
-        Text("Signed in as \(Text(me.user.email ?? "this account").font(LF.Fonts.mono(14, weight: .bold, relativeTo: .subheadline)).foregroundStyle(LF.Palette.ink)). Signing out clears this device only. Your progress, XP and certificates stay exactly where they are.")
-            .font(LF.Fonts.body(16, relativeTo: .body))
-            .lineHeight(.multiple(factor: 1.5))
-            .foregroundStyle(LF.Palette.graphite)
+        Text("Signed in as \(Text(me.user.email ?? "this account").font(LF.Fonts.body(14, weight: .medium, relativeTo: .subheadline)).foregroundStyle(LF.Palette.ink)). Signing out clears this device only. Your progress, XP and certificates stay exactly where they are.")
+            .lfText(.small)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: 520, alignment: .leading)
     }
@@ -713,7 +673,7 @@ struct SettingsSessionSection: View {
         Button(isSigningOut ? "Signing out" : "Sign out") {
             if pendingCount > 0 { confirming = true } else { signOut() }
         }
-        .buttonStyle(.inkDestructive)
+        .buttonStyle(.line)
         .disabled(isSigningOut)
         .fixedSize()
     }
@@ -731,8 +691,8 @@ struct SettingsSessionSection: View {
 // MARK: - Delete account
 
 /// Account deletion behind a typed confirmation (the site's `DangerZone`). It takes the
-/// profile, progress, XP and bookmarks with it on learnfrc.com, and there's no undo.
-/// Severity is a heavier ink edge, not a colour.
+/// profile, progress, XP and bookmarks with it on learnfrc.com, and there's no undo. The
+/// heading stays ink; the one red thing on the page is Permanently delete.
 struct SettingsDeleteAccountBox: View {
     var onDeleted: () -> Void
 
@@ -746,17 +706,14 @@ struct SettingsDeleteAccountBox: View {
     private enum Field: Hashable { case confirm }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SlugText("account / permanent")
-            AccountCardTitle("Delete this account")
-                .padding(.top, 8)
+        PitCard {
+            AccountCardTitle("Delete your account", color: LF.Palette.ink)
             AccountSubText("This removes your profile, your progress, your XP and your bookmarks from learnfrc.com. Certificates you have already saved stay on your device, but nothing here can be restored.")
-                .padding(.top, 8)
+                .padding(.top, 6)
 
             if confirming {
-                VStack(alignment: .leading, spacing: 16) {
-                    DashedRule()
-                    if let error { FieldError(error) }
+                VStack(alignment: .leading, spacing: 20) {
+                    if let error { AccountErrorNotice(error) }
                     AccountField(
                         "Type DELETE to confirm", text: $typed, kind: .confirmation,
                         focus: $focus, field: .confirm,
@@ -774,17 +731,12 @@ struct SettingsDeleteAccountBox: View {
                 .transition(.opacity)
             } else {
                 Button("Delete my account") {
-                    LF.Motion.perform(LF.Motion.hover) { confirming = true }
+                    LF.Motion.perform(LF.Motion.hoverIn) { confirming = true }
                     focus = .confirm
                 }
-                .buttonStyle(.inkDestructive)
+                .buttonStyle(.line)
                 .padding(.top, 20)
             }
-        }
-        .padding(LF.Metrics.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            NotebookBoxBackground(size: .a, shadow: .none, borderWidth: LF.Metrics.heavyStroke)
         }
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
     }
@@ -792,16 +744,16 @@ struct SettingsDeleteAccountBox: View {
     @ViewBuilder
     private var deleteButtons: some View {
         Button(isDeleting ? "Deleting" : "Permanently delete", action: delete)
-            .buttonStyle(.inkDestructive)
+            .buttonStyle(.danger)
             .disabled(isDeleting || typed != "DELETE")
             .accessibilityHint(typed == "DELETE" ? "Deletes the account. This can't be undone." : "Type DELETE first.")
         Button("Keep my account") {
             typed = ""
             error = nil
             focus = nil
-            LF.Motion.perform(LF.Motion.hover) { confirming = false }
+            LF.Motion.perform(LF.Motion.hoverIn) { confirming = false }
         }
-        .buttonStyle(.inkGhost)
+        .buttonStyle(.ghost)
         .disabled(isDeleting)
     }
 
@@ -828,52 +780,45 @@ struct SettingsDeleteAccountBox: View {
 // MARK: - About
 
 /// The policies and the site, opened in the browser; the contact address, which opens a new
-/// email; and FIRST's trademark notice under the version.
+/// email; and FIRST's trademark notice under the version. Ruled rows, no card.
 struct SettingsAboutSection: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
             AccountSectionHeading(title: "About")
-            VStack(alignment: .leading, spacing: 0) {
-                row("Privacy policy", slug: "learnfrc.com/privacy", url: AccountLinks.privacy)
-                DashedRule()
-                row("Terms of Service", slug: "learnfrc.com/terms", url: AccountLinks.terms)
-                DashedRule()
-                row("LearnFRC on the web", slug: "learnfrc.com", url: AccountLinks.site)
-                DashedRule()
+            PitRows {
+                row("Privacy policy", detail: "learnfrc.com/privacy", url: AccountLinks.privacy)
+                row("Terms of Service", detail: "learnfrc.com/terms", url: AccountLinks.terms)
+                row("LearnFRC on the web", detail: "learnfrc.com", url: AccountLinks.site)
                 // The public contact address, the same one the site prints everywhere
                 // (App Review 1.2 asks for contact details people can find).
-                row("Contact", slug: AccountLinks.contactEmail, url: AccountLinks.contact, hint: "Writes an email")
-                DashedRule()
-                row("Contact form", slug: "learnfrc.com/contact", url: AccountLinks.contactPage)
-                DashedRule()
+                row("Contact", detail: AccountLinks.contactEmail, url: AccountLinks.contact, hint: "Writes an email")
+                row("Contact form", detail: "learnfrc.com/contact", url: AccountLinks.contactPage)
             }
-            SlugText("learnfrc \(AppConfig.appVersion)")
-                .padding(.top, 10)
+            .padding(.top, 12)
+            LabelText("LearnFRC \(AppConfig.appVersion)")
+                .padding(.top, 16)
                 .textSelection(.enabled)
             // FIRST's trademark notice, as the site's footer carries it.
             FieldHint(AppConfig.firstTrademarkNotice)
-                .padding(.top, 4)
+                .padding(.top, 6)
         }
     }
 
-    private func row(_ title: String, slug: String, url: URL, hint: String = "Opens in your browser") -> some View {
+    private func row(_ title: String, detail: String, url: URL, hint: String = "Opens in your browser") -> some View {
         Link(destination: url) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font(LF.Fonts.body(16.5, weight: .semibold))
+                        .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                         .foregroundStyle(LF.Palette.ink)
-                    SlugText(slug)
+                    LabelText(detail)
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "arrow.up.right")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(LF.Palette.blue)
-                    .accessibilityHidden(true)
+                PitArrow(.out)
+                    .foregroundStyle(LF.Palette.muted)
             }
-            .padding(.vertical, 10)
         }
-        .buttonStyle(.inkRow)
+        .buttonStyle(.row)
         .accessibilityHint(hint)
     }
 }

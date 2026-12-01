@@ -10,6 +10,9 @@ import SwiftUI
 ///
 /// Turning it on asks for notification permission the first time. If notifications are off
 /// for LearnFRC, the section says so and links to the system setting.
+///
+/// Native chrome, only tinted (spec 1.2, 2.2): the section takes the app's `tint`, and the
+/// switch is `go`, because its track is a fill with no words on it.
 struct ReminderSettingsSection: View {
     @Bindable private var scheduler: ReminderScheduler
     @Environment(\.openURL) private var openURL
@@ -36,6 +39,7 @@ struct ReminderSettingsSection: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .tint(LF.Palette.go)
             .disabled(scheduler.isWorking)
             .accessibilityHint("Sends a notification from this device at the time you pick.")
 
@@ -62,6 +66,7 @@ struct ReminderSettingsSection: View {
         } footer: {
             Text(ReminderScheduler.footnote)
         }
+        .tint(LF.Palette.tint)
         .task {
             await scheduler.refreshPermission()
         }
@@ -119,7 +124,7 @@ struct ReminderSettingsSection: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if let url = ReminderScheduler.systemSettingsURL {
-                Button("Open Notification Settings") { openURL(url) }
+                Button("Open notification settings") { openURL(url) }
                     .font(.footnote.weight(.semibold))
             }
         }
@@ -184,7 +189,7 @@ private struct ReminderSettingsPreview: View {
                 await teamDays.reschedule()
             }
         }
-        .tint(LF.Palette.blue)
+        .tint(LF.Palette.tint)
     }
 }
 

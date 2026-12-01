@@ -39,10 +39,11 @@ enum SignInProvider: Hashable, Sendable, CaseIterable, Identifiable {
     }
 }
 
-/// The provider buttons at the top of the sign-in and sign-up sheets, and the ruled break
-/// under them ("or write it in"), in the site's order (`auth-form.tsx`): the error line, the
-/// providers, the rule, then the fields. Between the providers and the rule, the terms line
-/// (`TermsAgreementNote`, App Review 1.2), unless the sheet shows it elsewhere.
+/// The provider buttons at the top of the sign-in and sign-up forms, and the break under them
+/// ("or use your email" between two hairlines), in the site's order (`auth-form.tsx`): the
+/// error box, the providers, the break, then the fields. Between the providers and the break,
+/// the terms line (`TermsAgreementNote`, App Review 1.2), unless the form shows it elsewhere
+/// (both of the app's forms show it under their button, as the site does).
 ///
 /// Google opens its page in the system web sign-in sheet, anchored to this window. Apple is
 /// Apple's own `SignInWithAppleButton` and system sheet (Face ID, Touch ID or the Apple ID
@@ -70,7 +71,8 @@ struct ProviderSignInButtons: View {
     /// Which buttons, in order. Previews pass `[.apple, .google]` to show Apple's while it's off.
     var providers: [SignInProvider] = SignInProvider.offered
     /// The terms line under the buttons (`TermsAgreementNote`), because they make an account
-    /// the first time. The sign-up sheet turns it off and shows it under Create my account.
+    /// the first time. The sign-in and sign-up forms turn it off and show it under their own
+    /// button.
     var showsTermsNote = true
     var onSignedIn: () -> Void
 
@@ -78,9 +80,9 @@ struct ProviderSignInButtons: View {
     /// The raw nonce for the Apple request on screen; its SHA-256 went into the request.
     @State private var appleNonce: String?
 
-    /// Apple's button is a fixed-height control, so it's given the Google button's height and
-    /// grows with the text the way that one does (which stops at AX3).
-    @ScaledMetric(relativeTo: .callout) private var appleButtonHeight: CGFloat = LF.Metrics.tap
+    /// Apple's button is a fixed-height control, so it's given the Google button's height (a
+    /// regular Pit Lane button, 52) and grows with the text the way that one does, to a cap.
+    @ScaledMetric(relativeTo: .callout) private var appleButtonHeight: CGFloat = 52
 
     /// Where a provider's attempt is.
     private enum Phase: Hashable {
@@ -101,7 +103,7 @@ struct ProviderSignInButtons: View {
                         Button { startGoogle() } label: {
                             ProviderButtonLabel(provider: provider, title: title(for: provider), showsMark: phase == nil)
                         }
-                        .buttonStyle(InkButtonStyle(.ghost, fullWidth: true))
+                        .buttonStyle(PitButtonStyle(.line, fullWidth: true))
                         .disabled(phase != nil)
                         .accessibilityHint(phase == nil ? "" : "Working")
                     }
@@ -110,7 +112,7 @@ struct ProviderSignInButtons: View {
             if showsTermsNote {
                 TermsAgreementNote(providers: providers)
             }
-            OrWriteItIn()
+            OrUseYourEmail()
         }
     }
 
@@ -159,9 +161,10 @@ struct ProviderSignInButtons: View {
 
     // MARK: Apple
 
-    /// Apple's own button, in the style that stands out on the page (black on paper, white at
-    /// night), Google's width and height. While the account is being opened it gives way to a
-    /// plain face of the same size that says so, since Apple's button can't change its words.
+    /// Apple's own button, in the style that stands out on the page (black in light, white in
+    /// dark), Google's width and height and the buttons' 14pt corners. While the account is
+    /// being opened it gives way to a plain face of the same size that says so, since Apple's
+    /// button can't change its words.
     @ViewBuilder
     private var appleButton: some View {
         let height = min(appleButtonHeight, 72)
@@ -186,6 +189,7 @@ struct ProviderSignInButtons: View {
             .id(colorScheme)
             .frame(maxWidth: .infinity)
             .frame(height: height)
+            .clipShape(RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous))
             .disabled(phase != nil)
             .accessibilityHint(phase == nil ? "" : "Working")
         }
@@ -250,13 +254,13 @@ struct ProviderSignInButtons: View {
     }
 }
 
-/// What Apple's button turns into while the account is being opened: the same black (white at
-/// night) face and size, with the site's words for that moment. Not a button.
+/// What Apple's button turns into while the account is being opened: the same black (white in
+/// dark) face, size and corners, with the site's words for that moment. Not a button.
 private struct AppleFinishingFace: View {
     let darkMode: Bool
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous)
             .fill(darkMode ? Color.white : Color.black)
             .overlay {
                 Text("Signing you in")
@@ -326,17 +330,17 @@ private struct ProviderButtonLabel: View {
     }
 }
 
-/// "or write it in", in the rule between the providers and the fields: the way a form on
-/// paper separates two ways of filling it in. Decoration, so VoiceOver skips it, like the site.
-private struct OrWriteItIn: View {
+/// "or use your email" between two hairlines, separating the providers from the fields (the
+/// site's words). Decoration, so VoiceOver skips it, like the site.
+private struct OrUseYourEmail: View {
     var body: some View {
         HStack(spacing: 12) {
-            DashedRule()
-            SlugText("or write it in")
+            Rule()
+            LabelText("or use your email")
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
-            DashedRule()
+            Rule()
         }
         .accessibilityHidden(true)
     }
@@ -346,7 +350,7 @@ private struct OrWriteItIn: View {
 
 /// Google's "G", drawn from the same four paths as the site's `GoogleMark` (a 48-unit square),
 /// in Google's four colours in light and dark alike. It's the one thing on these screens not
-/// drawn from the notebook palette, on purpose: it's somebody else's trademark, and recolouring
+/// drawn from the Pit Lane palette, on purpose: it's somebody else's trademark, and recolouring
 /// a sign-in provider's mark is both a brand violation and a recognition problem.
 struct GoogleMark: View {
     var body: some View {
@@ -570,16 +574,16 @@ private nonisolated enum SVGPathData {
     @Previewable @State var error: String?
     ProviderSignInButtons(isWorking: $working, error: $error) {}
         .padding(22)
-        .paperBackground()
+        .groundBackground()
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Providers, iPhone, night, AX5", traits: .fixedLayout(width: 393, height: 420)) {
+#Preview("Providers, iPhone, dark, AX5", traits: .fixedLayout(width: 393, height: 420)) {
     @Previewable @State var working = false
     @Previewable @State var error: String?
     ProviderSignInButtons(isWorking: $working, error: $error) {}
         .padding(22)
-        .paperBackground()
+        .groundBackground()
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .accessibility5)
@@ -590,16 +594,16 @@ private nonisolated enum SVGPathData {
     @Previewable @State var error: String?
     ProviderSignInButtons(isWorking: $working, error: $error, providers: [.apple, .google]) {}
         .padding(22)
-        .paperBackground()
+        .groundBackground()
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Providers with Apple, night, AX3", traits: .fixedLayout(width: 393, height: 420)) {
+#Preview("Providers with Apple, dark, AX3", traits: .fixedLayout(width: 393, height: 420)) {
     @Previewable @State var working = false
     @Previewable @State var error: String?
     ProviderSignInButtons(isWorking: $working, error: $error, providers: [.apple, .google]) {}
         .padding(22)
-        .paperBackground()
+        .groundBackground()
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
         .environment(\.dynamicTypeSize, .accessibility3)

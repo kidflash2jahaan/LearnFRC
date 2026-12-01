@@ -101,17 +101,17 @@ struct SettingsProfileForm: View {
             // The result prints right under Save, where the eye already is.
             VStack(alignment: .leading, spacing: 14) {
                 Button(action: save) {
-                    Text(isSaving ? "Saving" : "Save changes")
+                    Text(isSaving ? "Saving" : "Save")
                 }
                 .buttonStyle(.ink)
                 .keyboardShortcut("s", modifiers: .command)
                 .disabled(isSaving || !isDirty)
 
                 if let error {
-                    FieldError(error)
+                    AccountErrorNotice(error)
                 }
                 if saved {
-                    AccountNote("saved", "Your public profile and presence are up to date.")
+                    AccountNote("Your public profile and presence are up to date.", title: "Saved", lit: true)
                         .transition(.opacity)
                 }
             }
@@ -123,7 +123,7 @@ struct SettingsProfileForm: View {
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
         .sensoryFeedback(.success, trigger: saved) { _, new in new }
         .onChange(of: snapshot) { _, new in
-            if saved, new != savedSnapshot { LF.Motion.perform(LF.Motion.hover) { saved = false } }
+            if saved, new != savedSnapshot { LF.Motion.perform(LF.Motion.hoverIn) { saved = false } }
         }
         // A fix clears its own error as soon as it's typed, not at the next Save.
         .onChange(of: fullName) { _, _ in clearErrors(.fullName) }
@@ -148,26 +148,24 @@ struct SettingsProfileForm: View {
 
     // MARK: Pieces
 
-    /// The strip the rest of the site will see, mirroring what's typed.
+    /// How the rest of the site will see you, mirroring what's typed: the avatar and the handle.
     private var appearsAs: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 14) {
             InitialsAvatar(
                 name: fullName.accountTrimmed.isEmpty ? (username.isEmpty ? (me.user.email ?? "?") : username) : fullName,
                 seed: username.isEmpty ? me.user.email : username,
-                size: 56
+                size: 48
             )
-            VStack(alignment: .leading, spacing: 4) {
-                SlugText("how you appear")
-                Text(username.isEmpty ? "no username yet" : "@\(username)")
-                    .font(LF.Fonts.body(17, weight: .semibold))
+            VStack(alignment: .leading, spacing: 2) {
+                LabelText("How you appear")
+                Text(username.isEmpty ? "No username yet" : "@\(username)")
+                    .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                     .foregroundStyle(LF.Palette.ink)
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
             Spacer(minLength: 0)
         }
-        .padding(.top, 16)
-        .overlay(alignment: .top) { DashedRule() }
         .accessibilityElement(children: .combine)
     }
 
@@ -196,33 +194,17 @@ struct SettingsProfileForm: View {
     }
 
     private var rolePicker: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel("Role on your team")
                 .accessibilityHidden(true)
-            Menu {
+            PitMenuField(Self.roleLabel(role)) {
                 Picker("Role on your team", selection: $role) {
                     ForEach(ProfileRole.allCases) { role in
                         Text(Self.roleLabel(role)).tag(role)
                     }
                 }
                 .pickerStyle(.inline)
-            } label: {
-                HStack {
-                    Text(Self.roleLabel(role))
-                        .foregroundStyle(LF.Palette.ink)
-                    Spacer(minLength: 8)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(LF.Palette.ink)
-                        .accessibilityHidden(true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .inkField()
-                .contentShape(HandShape(.s))
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .menuIndicator(.hidden)
             .accessibilityLabel("Role on your team")
             .accessibilityValue(Self.roleLabel(role))
         }
@@ -297,7 +279,7 @@ struct SettingsProfileForm: View {
                 let profile = try await account.updateProfile(update)
                 reseed(from: profile)
                 savedSnapshot = snapshot
-                LF.Motion.perform(LF.Motion.arrive) { saved = true }
+                LF.Motion.perform(LF.Motion.reveal) { saved = true }
                 accountAnnounce("Profile saved. Your changes are live across LearnFRC.")
             } catch {
                 let message = error.accountMessage
@@ -315,16 +297,16 @@ struct SettingsProfileForm: View {
         SettingsProfileForm(me: PreviewData.me)
             .padding(LF.Metrics.gutter)
     }
-    .paperBackground()
+    .groundBackground()
     .appEnvironment(.preview)
 }
 
-#Preview("Profile form, iPad, night", traits: .fixedLayout(width: 820, height: 1000)) {
+#Preview("Profile form, iPad, dark", traits: .fixedLayout(width: 820, height: 1000)) {
     ScrollView {
         SettingsProfileForm(me: PreviewData.me)
             .padding(32)
     }
-    .paperBackground()
+    .groundBackground()
     .appEnvironment(.preview)
     .environment(\.colorScheme, .dark)
 }

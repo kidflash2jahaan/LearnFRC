@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// Settings, as the member's own page in the binder (the site's `/settings`), plus the
-/// things that only make sense on a device: the daily study reminder and the appearance.
+/// Settings, the member's own page (the site's `/settings`), plus the things that only make
+/// sense on a device: the daily study reminder and the appearance.
 ///
-/// Signed in: the member record, the profile form, reminder emails, the daily reminder,
-/// appearance, password, session, and account deletion with a typed confirmation.
-/// Guest: what an account is for, with sign-in and sign-up, then the device settings.
+/// Signed in: the identity card, then a stack of cards 24 apart: profile, reminders,
+/// appearance, blocked accounts, password, session, and account deletion with a typed
+/// confirmation, then About. On a wide column the identity card and links to each card sit in
+/// a rail on the left, and the cards on the right. Guest: what an account is for, with sign-in
+/// and sign-up, then the device's own settings.
 ///
 ///     NavigationLink(value: AppRoute.settings)              // the shell maps it to SettingsView()
 ///     Settings { SettingsView(context: .window) }           // the Mac Settings window
@@ -76,13 +78,13 @@ struct SettingsView: View {
 
     /// The whole page: iPhone, iPad, and the Mac's main window.
     private var page: some View {
-        AccountPage(maxWidth: 780, resetKey: authKey, place: .route(.settings), fold: .spread) { page in
+        AccountPage(maxWidth: 1080, resetKey: authKey, place: .route(.settings), fold: .spread) { page in
             VStack(alignment: .leading, spacing: 0) {
                 switch account.state {
                 case .signedIn(let me):
-                    signedIn(me, pages: page.pages)
+                    signedIn(me, page: page)
                 case .guest:
-                    guest(pages: page.pages)
+                    guest(page: page)
                 case .loading:
                     loading
                         .foldLeadingPage(page.pages)
@@ -93,148 +95,177 @@ struct SettingsView: View {
 
     // MARK: Signed in
 
+    private var signedInHeader: some View {
+        AccountHeader(title: "Settings", lede: "Your details, and who can see them")
+    }
+
     /// Your record and your profile, then how the app reaches you and how you sign in. On an
     /// open iPhone Duo those are the two pages: the record on the left, the rest on the right.
+    /// On a wide column, the rail and the cards; otherwise one stack.
     @ViewBuilder
-    private func signedIn(_ me: Me, pages: FoldColumns?) -> some View {
-        FoldPages(pages) {
-            VStack(alignment: .leading, spacing: 0) {
-                AccountHeader(
-                    marker: "settings / your own record",
-                    title: accountMarked("Your details, and ", "who can see them", "."),
-                    lede: "Everything here is yours to change. Saving updates your public profile, the leaderboard and your team's roster at the same time."
-                )
-
-                SettingsIdentityCard(me: me, xp: max(progress.xp, me.profile.xp))
-                    .padding(.top, 26)
-
-                if let username = me.profile.username {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) { publicPageButtons(username) }
-                        VStack(alignment: .leading, spacing: 12) { publicPageButtons(username) }
-                    }
-                    .padding(.top, 18)
+    private func signedIn(_ me: Me, page: AccountPageLayout) -> some View {
+        if let pages = page.pages {
+            FoldPages(pages) {
+                VStack(alignment: .leading, spacing: 0) {
+                    signedInHeader
+                    identity(me)
+                        .padding(.top, 28)
+                    profileCard(me)
+                        .padding(.top, 24)
                 }
-
-                section(spacing: 24) {
-                    AccountSectionHeading(title: "Profile", slug: "your full name is never shown publicly")
-                    if me.isProvisional {
-                        AccountNote("offline", "Your profile loads when this device is back online. Nothing you change elsewhere is lost.")
-                    } else {
-                        SettingsProfileForm(me: me)
-                            .id(me.user.id)
-                    }
-                }
+            } trailing: {
+                cards(me, includingProfile: false)
             }
-        } trailing: {
+        } else if page.width >= 860 {
             VStack(alignment: .leading, spacing: 0) {
-                // The right-hand page starts level with the left one.
-                section(spacing: 18, top: pages == nil ? 48 : 0) {
-                    AccountSectionHeading(title: "Reminders", slug: "all of them off unless you say so")
-                    SettingsEmailRemindersCard(me: me)
-                        .id(me.user.id)
-                    SettingsDailyReminderCard()
+                signedInHeader
+                HStack(alignment: .top, spacing: 40) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        identity(me)
+                        SettingsSectionLinks()
+                            .padding(.top, 20)
+                    }
+                    .frame(width: 300)
+                    cards(me, includingProfile: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.top, 32)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                signedInHeader
+                identity(me)
+                    .padding(.top, 28)
+                cards(me, includingProfile: true)
+                    .padding(.top, 24)
+            }
+        }
+    }
 
-                section(spacing: 18) {
-                    AccountSectionHeading(title: "Appearance")
-                    SettingsAppearanceCard()
-                }
-
-                section(spacing: 18) {
-                    AccountSectionHeading(title: "Blocking", slug: "the same for the app and learnfrc.com")
-                    SettingsBlockedAccountsCard()
-                }
-
-                section(spacing: 22) {
-                    AccountSectionHeading(title: "Sign-in", slug: "the same for the app and learnfrc.com")
-                    SettingsSessionSection(me: me)
-                    SettingsPasswordCard()
-                }
-
-                SettingsDeleteAccountBox(onDeleted: { justDeleted = true })
-                    .padding(.top, 36)
-
-                section(spacing: 0) {
-                    SettingsAboutSection()
+    /// The identity card and, under it, the public page and the way to share it.
+    private func identity(_ me: Me) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            SettingsIdentityCard(me: me, xp: max(progress.xp, me.profile.xp))
+            if let username = me.profile.username {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { publicPageButtons(username) }
+                    VStack(alignment: .leading, spacing: 12) { publicPageButtons(username) }
                 }
             }
         }
+    }
+
+    /// The stack of cards, 24 apart, each one an anchor for the rail's links.
+    private func cards(_ me: Me, includingProfile: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            if includingProfile {
+                profileCard(me)
+            }
+            SettingsRemindersCard(me: me)
+                .id(SettingsSection.reminders)
+            SettingsAppearanceCard()
+                .id(SettingsSection.appearance)
+            SettingsBlockedAccountsCard()
+                .id(SettingsSection.blocked)
+            SettingsPasswordCard()
+                .id(SettingsSection.password)
+            SettingsSessionSection(me: me)
+                .id(SettingsSection.session)
+            SettingsDeleteAccountBox(onDeleted: { justDeleted = true })
+                .id(SettingsSection.delete)
+            SettingsAboutSection()
+                .id(SettingsSection.about)
+                .padding(.top, 16)
+        }
+    }
+
+    /// The profile card: the form, or a note while this device is offline.
+    private func profileCard(_ me: Me) -> some View {
+        PitCard {
+            AccountCardTitle("Profile")
+            AccountSubText("Your full name is never shown publicly.")
+                .padding(.top, 6)
+            Group {
+                if me.isProvisional {
+                    PitNotice(kind: .offline, title: "You're offline",
+                              message: "Your profile loads when this device is back online. Nothing you change elsewhere is lost.")
+                } else {
+                    SettingsProfileForm(me: me)
+                        .id(me.user.id)
+                }
+            }
+            .padding(.top, 20)
+        }
+        .id(SettingsSection.profile)
     }
 
     /// Side by side when both fit on one line (`ViewThatFits` checks their full width);
     /// stacked otherwise, where a label too long for the line wraps instead of running off it.
     @ViewBuilder
     private func publicPageButtons(_ username: String) -> some View {
-        routeButton("Public page, as others see it", route: .profile(username))
+        routeButton("Your public page", route: .profile(username))
             .fixedSize(horizontal: false, vertical: true)
         ShareLink(item: AccountLinks.publicProfile(username)) {
             Label("Share it", systemImage: "square.and.arrow.up")
         }
-        .buttonStyle(.inkGhostSmall)
+        .buttonStyle(.ghostSmall)
         .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Guest
 
+    private var guestHeader: some View {
+        AccountHeader(
+            title: justDeleted ? "Your account is deleted." : "Settings",
+            lede: justDeleted
+                ? "Everything tied to it is gone from learnfrc.com. The guides and articles never needed an account, so keep reading whenever you like."
+                : "You're reading as a guest. Reminders and appearance live on this device. An account adds a profile, certificates and your team's page."
+        )
+    }
+
     /// What an account is for, then the device's own settings. On an open iPhone Duo, the
     /// account on the left page and the device on the right.
     @ViewBuilder
-    private func guest(pages: FoldColumns?) -> some View {
-        FoldPages(pages) {
+    private func guest(page: AccountPageLayout) -> some View {
+        FoldPages(page.pages, spacing: 24) {
             VStack(alignment: .leading, spacing: 0) {
-                AccountHeader(
-                    marker: "settings / this device",
-                    title: justDeleted ? "Your account is deleted." : "Settings",
-                    lede: justDeleted
-                        ? "Everything tied to it is gone from learnfrc.com. The guides and articles never needed an account, so keep reading whenever you like."
-                        : "You're reading as a guest. Reminders and appearance live on this device. An account adds a profile, certificates and your team's page."
-                )
+                guestHeader
 
                 if justSignedOut && !justDeleted {
-                    signedOutNote.padding(.top, 26)
+                    signedOutNote.padding(.top, 28)
                 }
 
                 if !justDeleted {
-                    guestCard.padding(.top, 26)
+                    guestCard.padding(.top, 28)
                 }
             }
         } trailing: {
-            VStack(alignment: .leading, spacing: 0) {
-                section(spacing: 18, top: pages == nil ? 48 : 0) {
-                    AccountSectionHeading(title: "Reminders", slug: "off unless you say so")
-                    SettingsDailyReminderCard()
-                }
-
-                section(spacing: 18) {
-                    AccountSectionHeading(title: "Appearance")
-                    SettingsAppearanceCard()
-                }
-
-                section(spacing: 0) {
-                    SettingsAboutSection()
-                }
+            VStack(alignment: .leading, spacing: 24) {
+                SettingsRemindersCard(me: nil)
+                SettingsAppearanceCard()
+                SettingsAboutSection()
+                    .padding(.top, 16)
             }
         }
+        // A guest's few cards read best at a card's width, not stretched across a wide page.
+        .frame(maxWidth: page.pages == nil ? 720 : .infinity, alignment: .leading)
     }
 
     private var signedOutNote: some View {
-        AccountNote("signed out", "This device is signed out. Your progress, XP and certificates are still on your account; sign in on any device to pick them back up.")
+        AccountNote("This device is signed out. Your progress, XP and certificates are still on your account; sign in on any device to pick them back up.",
+                    title: "Signed out")
     }
 
     private var guestCard: some View {
-        NotebookCard(tape: true, padding: 22) {
-            AccountSheetSlug("account / none on this device")
-            VStack(alignment: .leading, spacing: 14) {
-                AccountCardTitle("Keep your progress everywhere.")
-                AccountDefinitionList(items: AccountPitch.keeps)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { guestButtons }
-                    VStack(alignment: .leading, spacing: 12) { guestButtons }
-                }
-                .padding(.top, 6)
+        PitCard {
+            AccountCardTitle("Keep your progress everywhere.")
+            AccountPitchList()
+                .padding(.top, 16)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 12) { guestButtons }
+                VStack(alignment: .leading, spacing: 12) { guestButtons }
             }
-            .padding(.top, 16)
+            .padding(.top, 20)
         }
     }
 
@@ -243,15 +274,15 @@ struct SettingsView: View {
         Button("Create a free account") { authScreen = .signUp }
             .buttonStyle(.ink)
         Button("Sign in") { authScreen = .signIn }
-            .buttonStyle(.inkGhost)
+            .buttonStyle(.line)
     }
 
     // MARK: The Mac Settings window
 
     #if os(macOS)
     /// The Settings window (⌘,): a few short panes in a narrow column instead of the one long
-    /// iPhone page. The first pane has no text field, so the window never opens with a field
-    /// focused and its text selected.
+    /// iPhone page, each a stack of the same cards. The first pane has no text field, so the
+    /// window never opens with a field focused and its text selected.
     private var macPanes: some View {
         TabView {
             Tab("Account", systemImage: "person.crop.circle") {
@@ -261,7 +292,9 @@ struct SettingsView: View {
                 macPane { macProfilePane }
             }
             Tab("Reminders", systemImage: "bell") {
-                macPane { macRemindersPane }
+                macPane {
+                    SettingsRemindersCard(me: account.me)
+                }
             }
             Tab("Appearance", systemImage: "circle.lefthalf.filled") {
                 macPane {
@@ -280,7 +313,7 @@ struct SettingsView: View {
     private func macPane<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         let content = content()
         return AccountPage(maxWidth: 560, resetKey: authKey) { _ in
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 24) {
                 content
             }
         }
@@ -290,33 +323,18 @@ struct SettingsView: View {
     private var macAccountPane: some View {
         switch account.state {
         case .signedIn(let me):
-            SettingsIdentityCard(me: me, xp: max(progress.xp, me.profile.xp))
-            if let username = me.profile.username {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) { publicPageButtons(username) }
-                    VStack(alignment: .leading, spacing: 12) { publicPageButtons(username) }
-                }
-            }
-            AccountSectionHeading(title: "Sign-in", slug: "the same for the app and learnfrc.com")
-                .padding(.top, 10)
+            identity(me)
             SettingsSessionSection(me: me)
             SettingsPasswordCard()
             SettingsDeleteAccountBox(onDeleted: { justDeleted = true })
-                .padding(.top, 10)
             SettingsAboutSection()
-                .padding(.top, 10)
+                .padding(.top, 8)
         case .guest:
-            AccountHeader(
-                marker: "settings / this device",
-                title: justDeleted ? "Your account is deleted." : "Settings",
-                lede: justDeleted
-                    ? "Everything tied to it is gone from learnfrc.com. The guides and articles never needed an account, so keep reading whenever you like."
-                    : "You're reading as a guest. Reminders and appearance live on this device. An account adds a profile, certificates and your team's page."
-            )
+            guestHeader
             if justSignedOut && !justDeleted { signedOutNote }
             if !justDeleted { guestCard }
             SettingsAboutSection()
-                .padding(.top, 10)
+                .padding(.top, 8)
         case .loading:
             loading
         }
@@ -326,16 +344,10 @@ struct SettingsView: View {
     private var macProfilePane: some View {
         switch account.state {
         case .signedIn(let me):
-            AccountSectionHeading(title: "Profile", slug: "your full name is never shown publicly")
-            if me.isProvisional {
-                AccountNote("offline", "Your profile loads when this device is back online. Nothing you change elsewhere is lost.")
-            } else {
-                SettingsProfileForm(me: me)
-                    .id(me.user.id)
-            }
+            profileCard(me)
         case .guest:
-            AccountSectionHeading(title: "Profile")
-            AccountNote("no account", "A profile belongs to an account: your username, team number and the bio on your public page. Sign in or make one under Account.")
+            AccountNote("A profile belongs to an account: your username, team number and the bio on your public page. Sign in or make one under Account.",
+                        title: "No account on this device")
         case .loading:
             loading
         }
@@ -345,24 +357,13 @@ struct SettingsView: View {
     private var macBlockedPane: some View {
         switch account.state {
         case .signedIn:
-            AccountSectionHeading(title: "Blocking", slug: "the same for the app and learnfrc.com")
             SettingsBlockedAccountsCard()
         case .guest:
-            AccountSectionHeading(title: "Blocking")
-            AccountNote("no account", "Blocking belongs to an account. Sign in under Account to see who you've blocked.")
+            AccountNote("Blocking belongs to an account. Sign in under Account to see who you've blocked.",
+                        title: "No account on this device")
         case .loading:
             loading
         }
-    }
-
-    @ViewBuilder
-    private var macRemindersPane: some View {
-        AccountSectionHeading(title: "Reminders", slug: account.isSignedIn ? "all of them off unless you say so" : "off unless you say so")
-        if let me = account.me {
-            SettingsEmailRemindersCard(me: me)
-                .id(me.user.id)
-        }
-        SettingsDailyReminderCard()
     }
     #endif
 
@@ -370,31 +371,65 @@ struct SettingsView: View {
 
     private var loading: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionLabel("settings")
             SkeletonBlock(height: 40, width: 260)
             SkeletonBlock(height: 18)
             SkeletonBlock(height: 140)
                 .padding(.top, 14)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Loading your settings")
     }
 
     // MARK: Pieces
-
-    private func section<Content: View>(spacing: CGFloat, top: CGFloat = 48, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: spacing) { content() }
-            .padding(.top, top)
-    }
 
     @ViewBuilder
     private func routeButton(_ title: String, route: AppRoute) -> some View {
         switch context {
         case .navigation:
             NavigationLink(title, value: route)
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
         case .window:
             Button(title) { model.open(route) }
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
         }
+    }
+}
+
+/// The Settings cards, as anchors the rail links to.
+enum SettingsSection: String, CaseIterable, Hashable, Sendable {
+    case profile, reminders, appearance, blocked, password, session, delete, about
+
+    var title: String {
+        switch self {
+        case .profile: "Profile"
+        case .reminders: "Reminders"
+        case .appearance: "Appearance"
+        case .blocked: "Blocked accounts"
+        case .password: "Password"
+        case .session: "Session"
+        case .delete: "Delete your account"
+        case .about: "About"
+        }
+    }
+}
+
+/// The rail's links on a wide Settings page: one muted text link per card, each scrolling the
+/// page to it.
+private struct SettingsSectionLinks: View {
+    @Environment(AccountScroller.self) private var scroller: AccountScroller?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(SettingsSection.allCases, id: \.self) { section in
+                Button(section.title) {
+                    scroller?.reveal(section, anchor: .top)
+                }
+                .buttonStyle(.textLinkMuted)
+                .accessibilityHint("Scrolls to \(section.title)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Sections")
     }
 }
 
@@ -416,7 +451,7 @@ private struct SettingsPreviewHost: View {
         .appEnvironment(.preview)
 }
 
-#Preview("Settings, iPhone, night", traits: .fixedLayout(width: 393, height: 3400)) {
+#Preview("Settings, iPhone, dark", traits: .fixedLayout(width: 393, height: 3400)) {
     SettingsPreviewHost()
         .appEnvironment(.preview)
         .environment(\.colorScheme, .dark)
@@ -427,7 +462,7 @@ private struct SettingsPreviewHost: View {
         .appEnvironment(.preview)
 }
 
-#Preview("Settings, iPad, night", traits: .fixedLayout(width: 1024, height: 3000)) {
+#Preview("Settings, iPad, dark", traits: .fixedLayout(width: 1024, height: 3000)) {
     SettingsPreviewHost()
         .appEnvironment(.preview)
         .environment(\.colorScheme, .dark)
@@ -444,7 +479,7 @@ private struct SettingsPreviewHost: View {
         .environment(\.dynamicTypeSize, .xxxLarge)
 }
 
-#Preview("Settings, small iPhone, night", traits: .fixedLayout(width: 375, height: 3400)) {
+#Preview("Settings, small iPhone, dark", traits: .fixedLayout(width: 375, height: 3400)) {
     SettingsPreviewHost()
         .appEnvironment(.preview)
         .environment(\.colorScheme, .dark)
@@ -456,7 +491,7 @@ private struct SettingsPreviewHost: View {
         .previewFold(.previewBook)
 }
 
-#Preview("Settings, iPhone Duo open, guest, night", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 1400)) {
+#Preview("Settings, iPhone Duo open, guest, dark", traits: .fixedLayout(width: DuoPreview.innerContent.width, height: 1400)) {
     SettingsPreviewHost()
         .appEnvironment(.preview(signedIn: false))
         .previewFold(.previewFlat)

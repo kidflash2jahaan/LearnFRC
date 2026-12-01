@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// "Mail yourself a way back in" (the site's `/forgot-password`). One field; the link
-/// that arrives finishes the reset on learnfrc.com, and then the person signs in here
-/// with the new password. Like the site, it never says whether an address has an account.
+/// "Reset your password" (the site's `/forgot-password`). One field; the link that arrives
+/// finishes the reset on learnfrc.com, and then the person signs in here with the new
+/// password. Like the site, it never says whether an address has an account. Under the form,
+/// the three reasons a link doesn't arrive, as a plain ruled list.
 struct PasswordResetView: View {
     @Environment(AccountStore.self) private var account
 
@@ -16,14 +17,14 @@ struct PasswordResetView: View {
 
     private enum Field: Hashable { case email }
 
-    private let snags: [(slug: String, text: String)] = [
-        ("not arrived", "Mail is queued, not instant. Give it a couple of minutes, then search your inbox for LearnFRC rather than scrolling, because a new message doesn't always land at the top."),
-        ("expired", "Links last an hour and open once. If you asked twice, only the newest one works. Come back here and send another, because the old one won't open again."),
-        // The site's words for the third snag (`src/app/forgot-password/page.tsx`), naming
-        // Apple too once Sign in with Apple is on.
+    /// The site's three snags, word for word (`src/app/forgot-password/page.tsx`), naming
+    /// Apple too once Sign in with Apple is on.
+    private let snags: [(term: String, text: String)] = [
+        ("It hasn't turned up", "Mail is queued, not instant. Give it a couple of minutes, then search your inbox for LearnFRC instead of scrolling, because a new message doesn't always land at the top."),
+        ("The link says expired", "Links last an hour and open once. If you asked twice, only the newest one works. Come back here and send another."),
         AppConfig.isAppleSignInEnabled
-            ? ("google or apple", "Then there's no password on the account to reset and no email is coming. Use the Google or Apple button on the sign-in sheet and you're in.")
-            : ("google", "Then there's no password on the account to reset and no email is coming. Use Continue with Google on the sign-in sheet and you're in."),
+            ? ("You signed up with Google or Apple", "Then the account has no password to reset and no email is coming. Use the Google or Apple button on the sign-in page and you're in.")
+            : ("You signed up with Google", "Then the account has no password to reset and no email is coming. Use Continue with Google on the sign-in page and you're in."),
     ]
 
     init(email: String = "", onBackToSignIn: (() -> Void)? = nil) {
@@ -32,20 +33,29 @@ struct PasswordResetView: View {
     }
 
     var body: some View {
-        AccountPage(maxWidth: 1000, fold: .spread) { page in
+        AccountPage(maxWidth: 1080, fold: .spread) { page in
             if let pages = page.pages {
-                // An open iPhone Duo: the slip on the left page, what to check on the right.
+                // An open iPhone Duo: the form on the left page, what to check on the right.
                 FoldPages(pages) {
                     VStack(alignment: .leading, spacing: 0) {
                         header
-                        slip.padding(.top, 28)
-                        penNote.padding(.top, 24)
+                        form.padding(.top, 28)
                     }
                 } trailing: {
                     snagList
                 }
             } else {
-                single(width: page.width)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        form.padding(.top, 28)
+                    }
+                    .frame(maxWidth: AccountForm.width, alignment: .leading)
+                    snagList
+                        .padding(.top, 56)
+                }
+                .frame(maxWidth: 760, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
         }
         .navigationTitle("Reset password")
@@ -58,56 +68,33 @@ struct PasswordResetView: View {
     }
 
     private var header: some View {
+        // The site's title and lead.
         AccountHeader(
-            marker: "locked out",
-            title: "Mail yourself a way back in.",
-            lede: "One field, and a link that lets you pick a new password on learnfrc.com. Your progress, certificates and team all stay exactly where they are."
+            title: "Reset your password",
+            lede: "We'll email you a link that lets you pick a new one. Your progress, certificates and team stay exactly where they are."
         )
     }
 
     private var snagList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkRule()
             Text("Nothing in the inbox?")
-                .lfTitle(.h2)
-                .padding(.top, 22)
+                .lfText(.h3)
             AccountSubText("Work down these three. The last one is the one that catches people out, and no amount of resending fixes it.")
                 .frame(maxWidth: 560, alignment: .leading)
                 .padding(.top, 8)
             AccountDefinitionList(items: snags)
-                .padding(.top, 10)
-        }
-    }
-
-    private func single(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-
-            HStack(alignment: .top, spacing: 44) {
-                slip.frame(maxWidth: 432)
-                if width >= 820 {
-                    penNote.frame(width: 240).padding(.top, 24)
-                }
-            }
-            .padding(.top, 28)
-            if width < 820 {
-                penNote.padding(.top, 24)
-            }
-
-            snagList
-                .padding(.top, 44)
+                .padding(.top, 16)
         }
     }
 
     @ViewBuilder
-    private var slip: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            InkRule()
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 20) {
             if sent {
                 sentView
             } else {
                 if let error {
-                    FieldError(error)
+                    AccountErrorNotice(error)
                 }
                 AccountField(
                     "Email", text: $email, kind: .email,
@@ -117,9 +104,9 @@ struct PasswordResetView: View {
                     onSubmit: send
                 )
                 Button(action: send) {
-                    Text(isSending ? "Sending the link" : "Send me a reset link")
+                    Text(isSending ? "Sending the link" : "Send reset link")
                 }
-                .buttonStyle(InkButtonStyle(.primary, fullWidth: true))
+                .buttonStyle(.goFull)
                 .keyboardShortcut(.defaultAction)
                 .disabled(isSending)
                 backLink
@@ -129,27 +116,19 @@ struct PasswordResetView: View {
     }
 
     private var sentView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SlugText("sent / check your inbox")
-            Text("If that address has an account, the link is on its way.")
-                .font(LF.Fonts.display(24, relativeTo: .title2))
-                .tracking(24 * -0.025)
-                .foregroundStyle(LF.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            AccountSubText("Open it on any device, phone included. It takes you to learnfrc.com to pick a new password. Then come back and sign in here with it.")
-            AccountNote("works for one hour", "Single use, so an old link in your inbox will not work. Nothing seen after ten minutes usually means the spam folder.")
+        VStack(alignment: .leading, spacing: 16) {
+            AccountNote("The link works for one hour.", title: "Check your email.", lit: true)
+            AccountSubText("If that address has an account, the link is on its way. Open it on any device, phone included. It takes you to learnfrc.com to pick a new password. Then come back and sign in here with it.")
             backLink
         }
     }
 
-    @ViewBuilder
     private var backLink: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            DashedRule()
+        VStack(alignment: .leading, spacing: 8) {
+            Rule()
             // One line while it fits whole; the link under the question otherwise.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     backQuestion.fixedSize()
                     backAction.fixedSize()
                 }
@@ -163,23 +142,18 @@ struct PasswordResetView: View {
 
     private var backQuestion: some View {
         Text(sent ? "Got the new password set?" : "Remembered it?")
-            .font(LF.Fonts.body(15.5, relativeTo: .subheadline))
-            .foregroundStyle(LF.Palette.graphite)
+            .font(LF.Fonts.body(15, relativeTo: .subheadline))
+            .foregroundStyle(LF.Palette.muted)
     }
 
     @ViewBuilder
     private var backAction: some View {
         if let onBackToSignIn {
-            Button("Back to the sign-in sheet", action: onBackToSignIn)
-                .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
+            Button("Back to sign in", action: onBackToSignIn)
+                .buttonStyle(PitTextLinkStyle(tone: .go, arrow: nil))
         } else {
             BackButton()
         }
-    }
-
-    private var penNote: some View {
-        MarkerText("you can send this to yourself here and open it on the shop laptop", size: 21, angle: -1.3)
-            .frame(maxWidth: 260, alignment: .leading)
     }
 
     private func send() {
@@ -213,18 +187,18 @@ struct PasswordResetView: View {
     }
 
     private func markSent() {
-        LF.Motion.perform(LF.Motion.arrive) { sent = true }
+        LF.Motion.perform(LF.Motion.reveal) { sent = true }
         accountAnnounce("If that address has an account, the reset link is on its way.")
     }
 }
 
-/// "Back to the sign-in sheet" when this screen was pushed: pops the stack.
+/// "Back to sign in" when this screen was pushed: pops the stack.
 private struct BackButton: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Button("Back to the sign-in sheet") { dismiss() }
-            .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
+        Button("Back to sign in") { dismiss() }
+            .buttonStyle(PitTextLinkStyle(tone: .go, arrow: nil))
     }
 }
 
@@ -233,13 +207,13 @@ private struct BackButton: View {
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Reset, iPad, night", traits: .fixedLayout(width: 1024, height: 900)) {
+#Preview("Reset, iPad, dark", traits: .fixedLayout(width: 1024, height: 900)) {
     NavigationStack { PasswordResetView() }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
 }
 
-#Preview("Reset, iPhone, night", traits: .fixedLayout(width: 393, height: 1100)) {
+#Preview("Reset, iPhone, dark", traits: .fixedLayout(width: 393, height: 1100)) {
     NavigationStack { PasswordResetView() }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
