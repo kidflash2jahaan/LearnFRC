@@ -34,6 +34,10 @@ yarn-error.log*
 .env*
 # Names only, no values: the list of env vars the site reads.
 !.env.example
+# Local-only demo values for contributors (CONTRIBUTING.md).
+!.env.local.example
+# Emails a dev server saves instead of sending (EMAIL_DEV_OUTBOX).
+/.dev-outbox/
 
 # Scratch data / one-off scripts. `content/outreach.json` — a 162-address FRC
 # team mailing list, 77 of them personal — was committed here and is still

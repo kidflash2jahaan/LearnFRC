@@ -1,0 +1,33 @@
+name: Feature idea
+description: Something LearnFRC should do that it doesn't yet.
+title: "[Idea] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Got an idea? Tell us the problem first. The best ideas start with "when I was trying to ..., I couldn't ...". Big ones are great to talk through on Discord before anyone builds them.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Who runs into it (a new student, a mentor, a lead) and when.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's your idea?
+    validations:
+      required: true
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else?
+      description: Sketches, other sites that do it well, or how your team handles it today.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Want to build it?
+      options:
+        - label: I'd like to work on this myself.

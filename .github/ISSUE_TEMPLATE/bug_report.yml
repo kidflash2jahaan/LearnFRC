@@ -1,0 +1,53 @@
+name: Bug report
+description: Something on learnfrc.com or in the app is broken.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! If it's a mistake in a lesson's wording or facts, use "Suggest an edit" at the bottom of the lesson instead. That's faster and you keep the credit.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you got instead.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where?
+      description: The page link, or the screen in the app.
+      placeholder: https://learnfrc.com/guides/...
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to make it happen again
+      placeholder: |
+        1. Go to ...
+        2. Click ...
+        3. See ...
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where were you using LearnFRC?
+      options:
+        - Website on a computer
+        - Website on a phone or tablet
+        - iPhone or iPad app
+        - Mac app
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser or device
+      placeholder: Chrome on Windows, Safari on iPhone 16, ...
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag them in here. Please crop out anything personal, like your email.
