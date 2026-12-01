@@ -23,7 +23,8 @@ import Darwin
 
 // MARK: - Public types
 
-/// What the results are narrowed to. The labels are lowercase, like the site's tabs.
+/// What the results are narrowed to. `title` is lowercase for use mid-sentence ("See all 12
+/// guides"); the control shows `label` (`SearchComponents.swift`).
 nonisolated enum SearchScope: String, CaseIterable, Hashable, Sendable, Identifiable {
     case all, guides, articles, glossary
 
@@ -92,7 +93,8 @@ nonisolated struct SearchDocument: Sendable, Hashable, Identifiable {
     let kind: SearchKind
     let route: AppRoute
     let title: String
-    /// The mono eyebrow: `lesson / programming-software`.
+    /// A short internal label (`lesson / programming-software`). Not shown: rows show
+    /// `SearchKind.metaLabel` and `subtitle` instead.
     let slug: String
     /// `Department / Module`, `6 min read`, `24 lessons`.
     let crumb: String?

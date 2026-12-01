@@ -1,9 +1,8 @@
 import SwiftUI
 
-// Pieces every admin screen shares: the page frame and its width breakpoints (with the fold
-// on an open iPhone Duo), the column layout, the drawer, the ruled tallies, the honesty notes,
-// the time and date wording, the armed two-step button and the way one admin screen reaches
-// another.
+// Pieces every admin screen shares: the page and its width breakpoints (with the fold on an
+// open iPhone Duo), the column layout, the panel, the mini lists, the honesty notes, the time
+// and date wording, the armed two-step button and the way one admin screen reaches another.
 
 // MARK: - Reaching the store
 
@@ -34,7 +33,7 @@ extension EnvironmentValues {
     @Entry var adminNavigator: AdminNavigator = .unwired
 }
 
-/// A link to another admin screen. Style it like any button (`.buttonStyle(.inkRow)`).
+/// A link to another admin screen. Style it like any button (`.buttonStyle(.row)`).
 struct AdminLink<Label: View>: View {
     let destination: AdminDestination
     @ViewBuilder var label: Label
@@ -157,11 +156,14 @@ struct AdminLayout: Equatable, Sendable {
 
     /// The fold for a layout that sits in the column, nil without one.
     var columnCrease: AdminCrease? { crease }
+    /// The width type and spacing are picked by: one page of a fold, else the column.
+    var textColumn: CGFloat { crease?.minX ?? columnWidth }
 }
 
-/// The scrolling sheet every admin screen sits on: paper ruled with the grid, the width and
-/// fold read in the same layout pass (so a wide window never flashes the phone layout), pull
-/// to refresh on iPhone and iPad.
+/// The scrolling page every admin screen sits on: the ground, the width and fold read in the
+/// same layout pass (so a wide window never flashes the phone layout), type and spacing by the
+/// column (one page of a fold, or a narrow window, gets compact sizes), pull to refresh on
+/// iPhone and iPad.
 struct AdminPage<Content: View>: View {
     var avoidsKeyboard: Bool
     var refresh: (@MainActor () async -> Void)?
@@ -183,12 +185,13 @@ struct AdminPage<Content: View>: View {
                     content(layout)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 10)
+                .padding(.top, 16)
                 .padding(.bottom, 64)
+                .pitWidth(layout.textColumn)
             }
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await refresh?() }
-            .paperBackground()
+            .groundBackground()
         }
         #if os(iOS)
         .ignoresSafeArea(avoidsKeyboard ? [] : .keyboard, edges: .bottom)
@@ -214,20 +217,6 @@ extension View {
     /// everywhere else. For a card, a heading or a note with nothing for the other page.
     func adminLeadingPage(_ layout: AdminLayout) -> some View {
         frame(maxWidth: layout.crease?.minX ?? .infinity, alignment: .leading)
-    }
-
-    /// The site's blue band (`nb-slab`) from edge to edge of the page, ruled in ink top and
-    /// bottom. Clipped to the page, so on iPad and Mac it stops at the sidebar.
-    func adminBand() -> some View {
-        self
-            .background {
-                VStack(spacing: 0) {
-                    InkRule()
-                    LF.Palette.blueButton
-                    InkRule()
-                }
-            }
-            .clipped()
     }
 }
 
@@ -327,8 +316,8 @@ struct AdminColumnsLayout: Layout {
     }
 }
 
-/// Wraps its children onto as many lines as they need, like a line of mono stamps on the
-/// site (`flex flex-wrap gap-x-4`).
+/// Wraps its children onto as many lines as they need, like the site's meta lines
+/// (`flex flex-wrap gap-x-4`).
 struct AdminFlowLayout: Layout {
     var spacing: CGFloat = 14
     var lineSpacing: CGFloat = 4
@@ -370,84 +359,94 @@ struct AdminFlowLayout: Layout {
 
 // MARK: - Headings
 
-/// The marker, headline and lede at the top of an admin page (`nb-marker`, `h1`, `nb-lede`).
+/// The h1 and lead at the top of an admin page (the site's desk head). No eyebrow.
 struct AdminMasthead: View {
-    let marker: String
     let title: String
     var lede: String?
 
+    @Environment(\.pitMetrics) private var metrics
+
+    init(title: String, lede: String? = nil) {
+        self.title = title
+        self.lede = lede
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(marker)
             Text(title)
-                .lfTitle(.h1)
+                .lfText(.h1)
+                .frame(maxWidth: 720, alignment: .leading)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
             if let lede {
                 Text(lede)
-                    .lfProse(17.5, lineHeight: 1.5, color: LF.Palette.graphite)
-                    .frame(maxWidth: 580, alignment: .leading)
+                    .lfText(.lead)
+                    .frame(maxWidth: 600, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 18)
+                    .padding(.top, metrics.leadBelowH1)
             }
         }
     }
 }
 
-/// A section heading under its marker (`nb-marker` + `h2`).
+/// A section's h2, with an optional line under it (the site's desk section).
 struct AdminSectionHeading: View {
-    let marker: String
     let title: String
+    var lead: String?
+
+    init(title: String, lead: String? = nil) {
+        self.title = title
+        self.lead = lead
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(marker)
             Text(title)
-                .lfTitle(.h2)
+                .lfText(.h2)
                 .fixedSize(horizontal: false, vertical: true)
+            if let lead {
+                Text(lead)
+                    .lfText(.small)
+                    .frame(maxWidth: 600, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }
 
-// MARK: - Drawer
+// MARK: - Panel
 
-/// A drawer in the binder (`CollapsiblePanel`): a 2pt ink rule, the mono slug, the title and an
-/// optional badge, and the state written out ("open" / "close") beside a drawn chevron. Closed
-/// on arrival like the site; its contents are only built once it opens.
+/// A panel that opens (the site's `CollapsiblePanel`): a card with no padding, its header row
+/// (the title as an h4, an optional chip, and "Open" or "Close" beside a chevron that turns
+/// over), and the content under a rule once it's open. Closed on arrival like the site; its
+/// contents are only built once it opens.
 struct AdminDrawer<Content: View>: View {
     let title: String
-    let slug: String
     var badge: String?
     @Binding var isOpen: Bool
     @ViewBuilder var content: Content
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pitMetrics) private var metrics
 
-    init(_ title: String, slug: String, badge: String? = nil, isOpen: Binding<Bool>, @ViewBuilder content: () -> Content) {
+    init(_ title: String, badge: String? = nil, isOpen: Binding<Bool>, @ViewBuilder content: () -> Content) {
         self.title = title
-        self.slug = slug
         self.badge = badge
         self._isOpen = isOpen
         self.content = content()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            InkRule()
+        PitCard(padding: 0) {
             Button {
-                if reduceMotion {
-                    isOpen.toggle()
-                } else {
-                    withAnimation(LF.Motion.settle) { isOpen.toggle() }
-                }
+                withAnimation(reduceMotion ? LF.Motion.reduced : LF.Motion.accordion) { isOpen.toggle() }
             } label: {
-                AdminDrawerHeader(title: title, slug: slug, badge: badge, trailing: isOpen ? "close" : "open", chevronUp: isOpen)
+                AdminDrawerHeader(title: title, badge: badge, trailing: isOpen ? "Close" : "Open", chevronUp: isOpen)
             }
             .buttonStyle(AdminDrawerButtonStyle())
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(badge.map { "\(title), \($0)" } ?? title)
-            .accessibilityValue(isOpen ? "Open" : "Closed")
-            .accessibilityHint(isOpen ? "Closes the drawer" : "Opens the drawer")
+            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+            .accessibilityHint(isOpen ? "Hides the details" : "Shows the details")
             .accessibilityAddTraits([.isHeader, .isButton])
 
             if isOpen {
@@ -455,79 +454,67 @@ struct AdminDrawer<Content: View>: View {
                     content
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 4)
-                .padding(.top, 4)
-                .padding(.bottom, 28)
-                .transition(reduceMotion ? .identity : .opacity.combined(with: .offset(y: -6)))
+                .padding(.horizontal, metrics.cardPadding)
+                .padding(.top, 20)
+                .padding(.bottom, metrics.cardPadding)
+                .overlay(alignment: .top) { Rule() }
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
             }
         }
+        // The header's hover fill stays inside the card's corners.
+        .clipShape(RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous))
     }
 }
 
-/// The header row of a drawer, also used by the dashboard's Feedback row, which opens a
-/// screen instead (`trailing` "open" and an arrow).
+/// The header row of a panel, also used by the dashboard's Feedback card, which opens a
+/// screen instead (`trailing` "Open" and an arrow).
 struct AdminDrawerHeader: View {
     let title: String
-    let slug: String
     var badge: String?
     var trailing: String
     var chevronUp: Bool = false
     var arrow: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pitMetrics) private var metrics
 
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                SlugText(slug)
+            // At a phone's width a long title takes the line and the chip drops under it.
+            AdminFlowLayout(spacing: 12, lineSpacing: 6) {
+                Text(title)
+                    .lfText(.h4)
                     .fixedSize(horizontal: false, vertical: true)
-                AdminFlowLayout(spacing: 10, lineSpacing: 6) {
-                    Text(title)
-                        .font(LF.Fonts.display(19, relativeTo: .title3))
-                        .tracking(19 * -0.02)
-                        .foregroundStyle(LF.Palette.ink)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let badge {
-                        TagView(badge)
-                    }
+                if let badge {
+                    PitChip(badge)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 8) {
-                SlugText(trailing)
+                LabelText(trailing)
                 if arrow {
-                    Image(systemName: "arrow.right")
-                        .font(.footnote.weight(.bold))
-                        .foregroundStyle(LF.Palette.blue)
+                    PitArrow(.forward, size: 16)
+                        .foregroundStyle(LF.Palette.ink)
                 } else {
-                    AdminChevron()
-                        .frame(width: 15, height: 10)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(LF.Palette.ink)
                         .rotationEffect(.degrees(chevronUp ? 180 : 0))
-                        .animation(reduceMotion ? nil : LF.Motion.hover, value: chevronUp)
+                        .animation(reduceMotion ? nil : LF.Motion.indicator, value: chevronUp)
                 }
             }
             .accessibilityHidden(true)
         }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 4)
-        .frame(minHeight: LF.Metrics.tap)
+        .padding(.horizontal, metrics.cardPadding)
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         .contentShape(Rectangle())
     }
 }
 
-/// The drawer's chevron, drawn in ink at the rules' 2pt weight.
-private struct AdminChevron: View {
-    var body: some View {
-        Path { p in
-            p.move(to: CGPoint(x: 1, y: 1.6))
-            p.addLine(to: CGPoint(x: 7.5, y: 8.4))
-            p.addLine(to: CGPoint(x: 14, y: 1.6))
-        }
-        .stroke(LF.Palette.ink, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-    }
-}
-
-/// A full-width header button: a faint blue wash under a pointer or a finger.
+/// A panel's whole header as the button: `sunk` at 45% under a pointer (70% while held), the
+/// 2pt `goInk` ring just inside the card's edge with keyboard focus, and the hover passed down
+/// so an arrow inside nudges.
 struct AdminDrawerButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         AdminDrawerButton(configuration: configuration)
@@ -537,64 +524,67 @@ struct AdminDrawerButtonStyle: ButtonStyle {
 private struct AdminDrawerButton: View {
     let configuration: ButtonStyleConfiguration
     @State private var isHovering = false
+    @Environment(\.isFocused) private var isFocused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var wash: Double {
+        if configuration.isPressed { return 0.7 }
+        return isHovering ? 0.45 : 0
+    }
 
     var body: some View {
         configuration.label
             .foregroundStyle(LF.Palette.ink)
-            .background {
-                Rectangle().fill(isHovering || configuration.isPressed ? LF.Palette.rowWash : .clear)
+            .environment(\.pitHovered, isHovering)
+            .background { Rectangle().fill(LF.Palette.sunk.opacity(wash)) }
+            .overlay {
+                if isFocused {
+                    RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous)
+                        .inset(by: 3)
+                        .strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                }
             }
+            .contentShape(Rectangle())
             .onHover { isHovering = $0 }
             #if os(iOS)
             .hoverEffectDisabled()
             #endif
-            .animation(reduceMotion ? nil : LF.Motion.hover, value: isHovering)
+            .focusEffectDisabled()
+            .animation(reduceMotion ? nil : (isHovering ? LF.Motion.hoverIn : LF.Motion.hoverOut), value: isHovering)
     }
 }
 
-// MARK: - Tallies
+// MARK: - Mini lists
 
-/// The ink trough and blue fill of `nb-meter`, without a figure (the figure is printed beside
-/// it in the row). Hidden from VoiceOver: the row already reads its value.
+/// The meter under a mini-list row, without a figure (the figure is printed beside it in the
+/// row). Hidden from VoiceOver: the row already reads its value.
 struct AdminGauge: View {
     let fraction: Double
-    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 9.6
 
     var body: some View {
-        let value = fraction.isFinite ? min(max(fraction, 0), 1) : 0
-        GeometryReader { proxy in
-            Rectangle()
-                .fill(LF.Palette.blue)
-                .frame(width: proxy.size.width * value)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(height: height)
-        .background(LF.Palette.paper)
-        .clipShape(HandShape(.s))
-        .overlay { HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke) }
-        .accessibilityHidden(true)
+        MeterBar(fraction: fraction.isFinite ? min(max(fraction, 0), 1) : 0, style: .slim)
     }
 }
 
-/// A tally in a drawer (`MiniList`): a name, a figure in blue mono and, where the comparison is
-/// the point, a gauge under it.
+/// A list in a panel (`MiniList`): a name, a figure in ink and, where the comparison is the
+/// point, a meter under it. Rows are ruled apart.
 struct AdminMiniList: View {
     let rows: [AdminMiniRow]
     var empty: String = "Nothing recorded yet."
 
     var body: some View {
         if rows.isEmpty {
-            SlugText(empty)
+            Text(empty)
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.vertical, 8)
+                .padding(.vertical, 4)
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                    if index > 0 { DashedRule() }
+                    if index > 0 { Rule() }
                     AdminMiniRowView(row: row)
-                        .padding(.top, index == 0 ? 0 : 10)
-                        .padding(.bottom, 10)
+                        .padding(.top, index == 0 ? 0 : 12)
+                        .padding(.bottom, 12)
                 }
             }
         }
@@ -608,13 +598,12 @@ private struct AdminMiniRowView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
                 label
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(figure)
-                    .font(LF.Fonts.mono(15, weight: .bold, relativeTo: .body))
-                    .monospacedDigit()
-                    .foregroundStyle(LF.Palette.blue)
+                    .font(LF.Fonts.display(15, relativeTo: .callout).monospacedDigit())
+                    .foregroundStyle(LF.Palette.ink)
                     .fixedSize()
             }
             if let pct = row.pct {
@@ -629,20 +618,20 @@ private struct AdminMiniRowView: View {
     private var label: some View {
         Group {
             if let sub = row.sub {
-                Text("\(Text(row.label))  \(Text(sub).font(LF.Fonts.mono(12.5, relativeTo: .caption)).foregroundStyle(LF.Palette.graphite))")
+                Text("\(Text(row.label))  \(Text(sub).font(LF.Fonts.body(14, relativeTo: .subheadline)).foregroundStyle(LF.Palette.muted))")
             } else {
                 Text(row.label)
             }
         }
-        .font(LF.Fonts.body(15.5, relativeTo: .body))
+        .font(LF.Fonts.body(15, relativeTo: .subheadline))
         .foregroundStyle(LF.Palette.ink)
         .lineLimit(4)
         .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// Two related tallies in one drawer (`MiniListPair`): side by side when there's room, stacked
-/// otherwise, each under its own slug.
+/// Two related lists in one panel (`MiniListPair`): side by side when there's room, stacked
+/// otherwise, each under its own label.
 struct AdminMiniListPair: View {
     struct Side {
         let title: String
@@ -655,14 +644,14 @@ struct AdminMiniListPair: View {
     var isLargeText: Bool
 
     var body: some View {
-        AdminColumnsLayout(isLargeText ? .fixed(1) : .adaptive(minColumnWidth: 240), spacing: 32, rowSpacing: 24) {
+        AdminColumnsLayout(isLargeText ? .fixed(1) : .adaptive(minColumnWidth: 240), spacing: 32, rowSpacing: 28) {
             column(left)
             column(right)
         }
     }
 
     private func column(_ side: Side) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 12) {
             AdminSubhead(side.title)
             AdminMiniList(rows: side.rows, empty: side.empty)
         }
@@ -671,72 +660,78 @@ struct AdminMiniListPair: View {
     }
 }
 
-/// A mono slug over a dashed rule (`nb-slug border-b border-dashed`), heading a list.
+/// A list's label over a rule (the site's `label border-b`).
 struct AdminSubhead: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SlugText(text)
+            Text(text)
+                .lfText(.label)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            DashedRule()
+            Rule()
         }
     }
 }
 
-/// A section inside a drawer, ruled off with a dashed line (`mt-6 border-t border-dashed pt-4`).
+/// A part of a panel under a rule, with its own label (the site's `mt-8 border-t pt-5`).
 struct AdminDrawerSection<Content: View>: View {
-    let slug: String
+    let title: String
     @ViewBuilder var content: Content
 
-    init(_ slug: String, @ViewBuilder content: () -> Content) {
-        self.slug = slug
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
         self.content = content()
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            DashedRule()
-            SlugText(slug)
+        VStack(alignment: .leading, spacing: 12) {
+            Rule()
+            Text(title)
+                .lfText(.label)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 8)
                 .accessibilityAddTraits(.isHeader)
             content
         }
-        .padding(.top, 24)
+        .padding(.top, 28)
     }
 }
 
 // MARK: - Notes
 
 /// The quiet paragraph that says what a set of figures can and can't be read to mean
-/// (`Footnote`): sans at reading size, graphite, at the reading measure.
+/// (`Footnote`): small, muted, at a reading width.
 struct AdminFootnote: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .lfProse(15, lineHeight: 1.55, color: LF.Palette.graphite)
+            .lfText(.small)
             .frame(maxWidth: 620, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 12)
+            .padding(.top, 14)
     }
 }
 
-/// A slug and a paragraph in the note box (`nb-note`), for the honesty notes.
+/// A title and a paragraph in a well, for the honesty notes under the totals.
 struct AdminNote: View {
-    let slug: String
+    let title: String
     let text: String
 
     var body: some View {
-        NoteCallout {
-            SlugText(slug)
+        PitWell {
+            Text(title)
+                .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                .foregroundStyle(LF.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Text(text)
-                .lfProse(15, lineHeight: 1.5, color: LF.Palette.graphite)
+                .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                .lineHeight(.multiple(factor: 1.5))
+                .foregroundStyle(LF.Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: 680, alignment: .leading)
@@ -744,20 +739,17 @@ struct AdminNote: View {
     }
 }
 
-/// A short status after an action ("Reply sent", "Role saved."): ink with the pen check, read
-/// out by VoiceOver when it appears. The site's toast, kept on the page.
+/// A short status after an action ("Reply sent", "Role saved."): a check and the words in
+/// ink, read out by VoiceOver when it appears. The site's toast, kept on the page.
 struct AdminStatusLine: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "checkmark")
-                .font(.footnote.weight(.bold))
-                .foregroundStyle(LF.Palette.blue)
-                .accessibilityHidden(true)
+            CheckGlyph(size: 14)
             Text(text)
-                .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .footnote))
+                .font(LF.Fonts.body(14, weight: .medium, relativeTo: .subheadline))
                 .foregroundStyle(LF.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -767,37 +759,40 @@ struct AdminStatusLine: View {
     }
 }
 
-/// A load that failed with nothing to show: the reason and a way to try again. With a copy on
-/// screen it's one quiet line.
+/// A load that failed with nothing to show: the stop box with the reason and a way to try
+/// again (a well when it's the connection). With a copy on screen it's one quiet line.
 struct AdminLoadError: View {
     let error: AdminError
     var hasCopy: Bool
     var retry: () -> Void
 
+    private var isOffline: Bool { error.kind == .network }
+
     var body: some View {
         if hasCopy {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: error.kind == .network ? "wifi.slash" : "exclamationmark.circle")
-                    .font(.footnote)
-                    .foregroundStyle(LF.Palette.graphite)
-                    .accessibilityHidden(true)
-                Text(error.kind == .network ? "Offline. Showing the last copy." : "Couldn't refresh. Showing the last copy.")
-                    .font(LF.Fonts.mono(12, relativeTo: .caption))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button("Try again", action: retry)
-                    .buttonStyle(.inkGhostSmall)
+            let line = Text(isOffline ? "Offline. Showing the last copy." : "Couldn\u{2019}t refresh. Showing the last copy.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 12) {
+                    line
+                    Spacer(minLength: 0)
+                    Button("Try again", action: retry)
+                        .buttonStyle(.lineSmall)
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    line
+                    Button("Try again", action: retry)
+                        .buttonStyle(.lineSmall)
+                }
             }
         } else {
-            NoteCallout {
-                SlugText("couldn't load")
-                Text(error.message)
-                    .lfProse(16, lineHeight: 1.45)
-                    .fixedSize(horizontal: false, vertical: true)
+            PitNotice(
+                kind: isOffline ? .offline : .error,
+                title: isOffline ? "You\u{2019}re offline" : "Couldn\u{2019}t load",
+                message: error.message
+            ) {
                 Button("Try again", action: retry)
-                    .buttonStyle(.inkGhostSmall)
-                    .padding(.top, 6)
             }
             .frame(maxWidth: 680, alignment: .leading)
         }
@@ -820,28 +815,26 @@ struct AdminLoadingBlock: View {
     }
 }
 
-/// The reading-a-copy stamp: "re-read every 30s" with a clock drawn in ink.
+/// How often the page reads itself again: a live LED and "Updates every 30s".
 struct AdminRefreshStamp: View {
     let seconds: Int
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "clock")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(LF.Palette.graphite)
-                .accessibilityHidden(true)
-            SlugText("re-read every \(seconds)s")
+        HStack(spacing: 10) {
+            LED(true, size: .small, pulse: true)
+            LabelText("Updates every \(seconds)s")
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Updates every \(seconds) seconds")
     }
 }
 
 // MARK: - Armed button
 
-/// The two-step control (Reject, Remove): the first press changes the word and prints what is
-/// about to happen, the second sends it. It disarms itself after five seconds, so one left
-/// armed and forgotten is safe again before anyone comes back. Destruction reads by weight and
-/// wording (the heavy edge once armed), never by colour.
+/// The two-step control (Reject, Remove): the first press arms it, which turns it into the
+/// stop fill and says what the next press does ("Tap again to reject"), and the second sends
+/// it. It disarms itself after five seconds, so one left armed and forgotten is safe again
+/// before anyone comes back. At rest it's the small danger button.
 struct ArmedButton: View {
     let title: String
     let armedTitle: String
@@ -862,7 +855,7 @@ struct ArmedButton: View {
         } label: {
             Text(isBusy ? busyTitle : (isArmed ? armedTitle : title))
         }
-        .buttonStyle(InkButtonStyle(isArmed ? .destructive : .ghost, size: .small))
+        .buttonStyle(AdminArmedButtonStyle(isArmed: isArmed))
         .accessibilityLabel(Text(verbatim: "\(isBusy ? busyTitle : (isArmed ? armedTitle : title)) \(handle)"))
         .sensoryFeedback(.warning, trigger: isArmed) { _, armed in armed }
         .task(id: isArmed) {
@@ -870,6 +863,56 @@ struct ArmedButton: View {
             try? await Task.sleep(for: .seconds(5))
             if !Task.isCancelled { isArmed = false }
         }
+    }
+}
+
+/// `.dangerSmall` at rest; armed, the `stop` fill with `onStop` words, the same size.
+struct AdminArmedButtonStyle: ButtonStyle {
+    var isArmed: Bool
+
+    @ViewBuilder
+    func makeBody(configuration: Configuration) -> some View {
+        if isArmed {
+            AdminArmedFace(configuration: configuration)
+        } else {
+            PitButtonStyle(.danger, size: .small).makeBody(configuration: configuration)
+        }
+    }
+}
+
+private struct AdminArmedFace: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isPressed: Bool { configuration.isPressed && isEnabled && !reduceMotion }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.smallControl, style: .continuous)
+        configuration.label
+            .lfText(.buttonSmall, color: isEnabled ? LF.Palette.onStop : LF.Palette.muted)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 10)
+            .padding(.horizontal, 16)
+            .frame(minHeight: LF.Metrics.tap)
+            .background { shape.fill(isEnabled ? LF.Palette.stop : LF.Palette.sunk) }
+            .overlay {
+                if isFocused && isEnabled {
+                    RoundedRectangle(cornerRadius: LF.Radius.smallControl + 3, style: .continuous)
+                        .strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                        .padding(-5)
+                }
+            }
+            .contentShape(shape)
+            .scaleEffect(isPressed ? 0.985 : 1)
+            .offset(y: isPressed ? 1 : 0)
+            #if os(iOS)
+            .hoverEffectDisabled()
+            #endif
+            .focusEffectDisabled()
+            .animation(reduceMotion ? nil : LF.Motion.press, value: configuration.isPressed)
     }
 }
 
@@ -904,6 +947,20 @@ enum AdminText {
         let hours = Int((Double(minutes) / 60).rounded())
         if hours < 24 { return "\(hours)h\(suffix)" }
         return "\(Int((Double(hours) / 24).rounded()))d\(suffix)"
+    }
+
+    /// A server label in sentence case, the site's `sentence()`: a leading slug like
+    /// "tally / " goes, and the first letter is capitalised ("tally / reach" is "Reach",
+    /// "owner" is "Owner").
+    static func sentence(_ text: String) -> String {
+        var words = text
+        if let slash = words.range(of: " / "), slash.lowerBound > words.startIndex,
+           words[words.startIndex..<slash.lowerBound].allSatisfy({ $0 == " " || ("a"..."z").contains($0) }) {
+            words = String(words[slash.upperBound...])
+        }
+        words = words.trimmingCharacters(in: .whitespaces)
+        guard let first = words.first else { return words }
+        return first.uppercased() + words.dropFirst()
     }
 
     /// The same, spelled out for VoiceOver ("4 minutes ago").

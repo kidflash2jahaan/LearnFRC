@@ -3,9 +3,9 @@ import SwiftUI
 
 /// The Growth drawer: visitors, signups and completions per day over the last 30 days.
 ///
-/// Three lines and one accent, told apart by pen the way the site draws them: visitors in
-/// solid ballpoint blue over a faint wash, signups in a long ink dash, completions in an ink
-/// dot. The legend under the toggles draws the same strokes, carries the window totals (true
+/// Three lines and one accent, told apart by stroke the way the site draws them: visitors in
+/// solid `goInk` over a flat `goSoft` area, signups in a long ink dash, completions in an ink
+/// dot. The legend under the picker draws the same strokes, carries the window totals (true
 /// 30-day figures from the server, never a sum of the days), and says "not drawn" for a line
 /// that's switched off rather than fading it. Touch, pointer or VoiceOver scrubs a day.
 struct AdminGrowthChart: View {
@@ -34,7 +34,7 @@ struct AdminGrowthChart: View {
             }
         }
 
-        var color: Color { self == .visitors ? LF.Palette.blue : LF.Palette.ink }
+        var color: Color { self == .visitors ? LF.Palette.goInk : LF.Palette.ink }
 
         var stroke: StrokeStyle {
             switch self {
@@ -78,7 +78,12 @@ struct AdminGrowthChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            InkTabStrip(selection: $metric, tabs: Metric.allCases.map { (value: $0, title: $0.title) })
+            PitSegmented(
+                selection: $metric,
+                options: Metric.allCases.map { (value: $0, title: $0.title) },
+                mode: .radio,
+                label: "Lines drawn"
+            )
 
             AdminFlowLayout(spacing: 10, lineSpacing: 10) {
                 ForEach(Series.allCases) { series in
@@ -88,7 +93,8 @@ struct AdminGrowthChart: View {
             .padding(.top, 16)
 
             if days.isEmpty || maxValue == 0 {
-                SlugText("Nothing plotted yet. The lines start the first day the beacon records anything.")
+                Text("Nothing plotted yet. The lines start the first day the beacon records anything.")
+                    .lfText(.small)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 220)
@@ -106,26 +112,24 @@ struct AdminGrowthChart: View {
 
     // MARK: Legend
 
+    /// A line chip: the line's own stroke, its name, its 30-day total, and "not drawn" while
+    /// it's switched off.
     private func legendChip(_ series: Series) -> some View {
         HStack(spacing: 8) {
             AdminStrokeSwatch(series: series)
-            SlugText(series.label)
+            Text(series.label)
+                .lfText(.chip, color: LF.Palette.ink)
             Text(series.total(growth.totals).formatted())
-                .font(LF.Fonts.mono(15, weight: .bold, relativeTo: .body))
-                .monospacedDigit()
-                .foregroundStyle(LF.Palette.blue)
+                .font(LF.Fonts.display(15, relativeTo: .callout).monospacedDigit())
+                .foregroundStyle(LF.Palette.ink)
             if !isShown(series) {
-                SlugText("not drawn")
+                LabelText("not drawn")
             }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 7)
-        .background {
-            ZStack {
-                HandShape(.s).fill(LF.Palette.card)
-                HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-            }
-        }
+        .frame(minHeight: 32)
+        .background(LF.Palette.surface, in: Capsule())
+        .overlay { Capsule().strokeBorder(LF.Palette.line, lineWidth: 1) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "\(series.label), \(series.total(growth.totals).formatted()) in the last 30 days\(isShown(series) ? "" : ", not drawn")"))
     }
@@ -140,7 +144,8 @@ struct AdminGrowthChart: View {
                         x: .value("Day", day.date ?? .distantPast, unit: .day),
                         y: .value("Visitors", day.visitors)
                     )
-                    .foregroundStyle(LF.Palette.blue.opacity(0.10))
+                    // Flat, never a gradient.
+                    .foregroundStyle(LF.Palette.goSoft.opacity(0.6))
                     .interpolationMethod(.linear)
                     .accessibilityHidden(true)
                 }
@@ -161,8 +166,8 @@ struct AdminGrowthChart: View {
             }
             if let selected = selectedDay {
                 RuleMark(x: .value("Day", selected.date ?? .distantPast, unit: .day))
-                    .foregroundStyle(LF.Palette.blue)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                    .foregroundStyle(LF.Palette.lineStrong)
+                    .lineStyle(StrokeStyle(lineWidth: 1))
                     .accessibilityHidden(true)
                 ForEach(Series.allCases.filter(isShown)) { series in
                     PointMark(
@@ -171,7 +176,7 @@ struct AdminGrowthChart: View {
                     )
                     .symbol {
                         Circle()
-                            .fill(LF.Palette.card)
+                            .fill(LF.Palette.surface)
                             .overlay { Circle().strokeBorder(series.color, lineWidth: 2) }
                             .frame(width: 8, height: 8)
                     }
@@ -187,28 +192,29 @@ struct AdminGrowthChart: View {
                 AxisValueLabel(centered: false, anchor: .top, collisionResolution: .disabled) {
                     if let date = value.as(Date.self) {
                         Text(AdminText.day(date, withYear: false) ?? "")
-                            .font(LF.Fonts.mono(10.5, relativeTo: .caption2))
-                            .foregroundStyle(LF.Palette.graphite)
+                            .font(LF.Fonts.body(13, weight: .medium, relativeTo: .footnote))
+                            .foregroundStyle(LF.Palette.muted)
                     }
                 }
             }
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) { value in
-                AxisGridLine(stroke: StrokeStyle(lineWidth: 1, dash: [2, 4]))
-                    .foregroundStyle(LF.Palette.ink.opacity(0.18))
+                AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
+                    .foregroundStyle(LF.Palette.line)
                 AxisValueLabel {
                     if let number = value.as(Int.self) {
                         Text(number.formatted())
-                            .font(LF.Fonts.mono(10.5, relativeTo: .caption2))
-                            .foregroundStyle(LF.Palette.graphite)
+                            .font(LF.Fonts.body(13, weight: .medium, relativeTo: .footnote))
+                            .monospacedDigit()
+                            .foregroundStyle(LF.Palette.muted)
                     }
                 }
             }
         }
         .chartPlotStyle { plot in
             plot.overlay(alignment: .bottom) {
-                Rectangle().fill(LF.Palette.ink.opacity(0.55)).frame(height: 1.5)
+                Rectangle().fill(LF.Palette.lineStrong).frame(height: 1)
             }
         }
         .chartOverlay { proxy in
@@ -296,32 +302,32 @@ struct AdminGrowthChart: View {
         }
     }
 
-    private static let tooltipWidth: CGFloat = 176
+    private static let tooltipWidth: CGFloat = 184
 
     private func tooltip(_ day: AdminDashboard.Growth.Day) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            SlugText(AdminText.day(day.date, withYear: false) ?? day.day, color: LF.Palette.ink)
-            DashedRule()
+        VStack(alignment: .leading, spacing: 6) {
+            Text(AdminText.day(day.date, withYear: false) ?? day.day)
+                .lfText(.label, color: LF.Palette.ink)
+            Rule()
             ForEach(Series.allCases) { series in
                 HStack(spacing: 6) {
                     AdminStrokeSwatch(series: series)
-                    SlugText(series.label)
+                    LabelText(series.label)
                     Spacer(minLength: 6)
                     Text(series.value(day).formatted())
-                        .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-                        .monospacedDigit()
-                        .foregroundStyle(LF.Palette.blue)
+                        .font(LF.Fonts.display(14, relativeTo: .footnote).monospacedDigit())
+                        .foregroundStyle(LF.Palette.ink)
                 }
             }
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-        .padding(10)
+        .padding(12)
         .frame(width: Self.tooltipWidth)
-        .notebookBox(radius: .s, shadow: .ink)
+        .pitFloat(radius: LF.Radius.m)
     }
 }
 
-/// The pen stroke beside a legend label: the same dash and weight as its line.
+/// The stroke beside a legend label: the same dash and weight as its line.
 struct AdminStrokeSwatch: View {
     let series: AdminGrowthChart.Series
 

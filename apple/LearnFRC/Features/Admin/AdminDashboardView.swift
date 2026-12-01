@@ -2,10 +2,9 @@ import SwiftUI
 
 /// learnfrc.com/admin in the app: everything the site knows about itself.
 ///
-/// Masthead and the "what wants a person today" card first (side by side on wide windows and
-/// on the two pages of an open foldable), then the four standing totals on the blue slab, the
-/// honesty notes, the tally sheet, and the drawers, closed on arrival like the site and two
-/// across on wide windows. Re-read every 30 seconds while it's on screen in the active scene,
+/// The head and the "Right now" frame first (side by side on wide windows and on the two pages
+/// of an open foldable), then the four totals in a frame, the honesty notes, the standing
+/// totals, and the panels, closed on arrival like the site and two across on wide windows. Re-read every 30 seconds while it's on screen in the active scene,
 /// and at once on coming back, like the site's auto-refresh. A signed-in member gets the
 /// site's locked card; nothing is shown that the server didn't send for this account.
 struct AdminDashboardView: View {
@@ -83,7 +82,7 @@ struct AdminDashboardView: View {
                 .padding(.top, 24)
         } else {
             VStack(alignment: .leading, spacing: 32) {
-                AdminMasthead(marker: "sheet / admin", title: "Everything the site knows about itself.")
+                AdminMasthead(title: Self.title)
                 AdminLoadingBlock(lines: 6)
             }
             .adminLeadingPage(layout)
@@ -101,12 +100,12 @@ struct AdminDashboardView: View {
                 .padding(.bottom, 16)
         }
 
-        // Masthead and the card: what this page is, and whether anything wants doing today.
+        // The head and the frame: what this page is, and whether anything wants doing today.
         AdminColumnsLayout(
             columns: layout.isWide ? 2 : 1,
             spacing: 64,
             rowSpacing: 40,
-            weights: [1.4, 0.9],
+            weights: [1.3, 1],
             crease: layout.columnCrease
         ) {
             masthead(board)
@@ -114,47 +113,28 @@ struct AdminDashboardView: View {
                 .padding(.top, layout.isWide ? 8 : 0)
         }
         .adminColumn(layout)
-        .padding(.top, 12)
 
-        AdminStampsBand(stamps: board.stamps, layout: layout)
-            .padding(.top, layout.sectionGap)
-
-        if let pages = layout.pages, let traffic = board.notes.traffic, let coverage = board.notes.coverage {
-            // An open iPhone Duo: the two notes one to a page (one alone keeps to the left page).
-            FoldPages(pages) {
-                AdminNote(slug: traffic.slug, text: traffic.text)
-            } trailing: {
-                AdminNote(slug: "what those four numbers cover", text: coverage)
-            }
-            .adminColumn(layout)
-            .padding(.top, 24)
-        } else {
-            if let traffic = board.notes.traffic {
-                AdminNote(slug: traffic.slug, text: traffic.text)
-                    .adminLeadingPage(layout)
-                    .adminColumn(layout)
-                    .padding(.top, 24)
-            }
-            if let coverage = board.notes.coverage {
-                AdminNote(slug: "what those four numbers cover", text: coverage)
-                    .adminLeadingPage(layout)
-                    .adminColumn(layout)
-                    .padding(.top, 24)
-            }
+        // The four standing totals: how far the whole thing has got, and what they cover.
+        VStack(alignment: .leading, spacing: 16) {
+            AdminTotalsFrame(stamps: board.stamps, layout: layout)
+                .adminLeadingPage(layout)
+            notes(board, layout: layout)
         }
+        .adminColumn(layout)
+        .padding(.top, layout.sectionGap)
 
-        // The standing totals nobody needs set in 44pt type.
-        VStack(alignment: .leading, spacing: 26) {
-            AdminSectionHeading(marker: "tally / standing totals", title: "Everything else, ruled off.")
+        // The standing totals nobody needs set big.
+        VStack(alignment: .leading, spacing: 24) {
+            AdminSectionHeading(title: "Standing totals")
                 .adminLeadingPage(layout)
             AdminTallySheet(columns: board.tally, layout: layout)
         }
         .adminColumn(layout)
         .padding(.top, layout.sectionGap)
 
-        // The drawers: everything that needs a chart, a list or a form.
-        VStack(alignment: .leading, spacing: 26) {
-            AdminSectionHeading(marker: "drawers / open one to read it", title: "The detail, filed.")
+        // The panels: everything that needs a chart, a list or a form.
+        VStack(alignment: .leading, spacing: 24) {
+            AdminSectionHeading(title: "Charts, lists and feedback", lead: "Each panel opens when you need it.")
                 .adminLeadingPage(layout)
             drawers(board, layout: layout)
         }
@@ -162,28 +142,53 @@ struct AdminDashboardView: View {
         .padding(.top, layout.sectionGap)
     }
 
+    private static let title = "Everything the site knows about itself"
+
+    /// The traffic note (when the traffic figures can't be believed) and what the four numbers
+    /// cover, in wells: side by side on a wide window, one to a page on an open iPhone Duo.
+    @ViewBuilder
+    private func notes(_ board: AdminDashboard, layout: AdminLayout) -> some View {
+        let traffic = board.notes.traffic.map { AdminNote(title: AdminText.sentence($0.slug), text: $0.text) }
+        let coverage = board.notes.coverage.map { AdminNote(title: "What those four numbers cover", text: $0) }
+        if let pages = layout.pages, let traffic, let coverage {
+            FoldPages(pages) {
+                traffic
+            } trailing: {
+                coverage
+            }
+        } else if layout.isWide, let traffic, let coverage {
+            AdminColumnsLayout(columns: 2, spacing: 16) {
+                traffic
+                coverage
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                if let traffic {
+                    traffic.adminLeadingPage(layout)
+                }
+                if let coverage {
+                    coverage.adminLeadingPage(layout)
+                }
+            }
+        }
+    }
+
     private func masthead(_ board: AdminDashboard) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             AdminMasthead(
-                marker: "sheet / admin",
-                title: "Everything the site knows about itself.",
-                lede: "Read straight off the database on every load, with no rounding and no smoothing. Where a number cannot see the whole history, it says so underneath."
+                title: Self.title,
+                lede: "Read straight off the database on every load, with no rounding and no smoothing. Where a number can\u{2019}t see the whole history, it says so underneath."
             )
             AdminRefreshStamp(seconds: board.refreshSeconds)
                 .padding(.top, 20)
-            // Wayfinding only, with no count: the count lives in the card.
+            // Wayfinding only, with no count: the count lives in the frame.
             if board.role.isSuperAdmin {
                 AdminLink(to: .team) {
-                    Text("team / manage admins")
-                        .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-                        .foregroundStyle(LF.Palette.blue)
-                        .underline(true, color: LF.Palette.blue)
-                        .frame(minHeight: LF.Metrics.tap)
-                        .contentShape(Rectangle())
+                    Text("Manage the admin team")
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.textLinkGo)
                 .accessibilityHint("Opens the admin team desk")
-                .padding(.top, 4)
+                .padding(.top, 8)
             }
         }
     }
@@ -200,19 +205,19 @@ struct AdminDashboardView: View {
     }
 
     private func growthDrawer(_ board: AdminDashboard) -> some View {
-        AdminDrawer("Growth", slug: "drawer / growth", badge: "last 30 days", isOpen: binding("growth")) {
+        AdminDrawer("Growth", badge: "Last 30 days", isOpen: binding("growth")) {
             AdminGrowthChart(growth: board.growth, metric: $growthMetric)
         }
     }
 
     private func funnelDrawer(_ board: AdminDashboard) -> some View {
-        AdminDrawer("Activation funnel", slug: "drawer / funnel", badge: board.funnel.badge, isOpen: binding("funnel")) {
+        AdminDrawer("Activation funnel", badge: board.funnel.badge, isOpen: binding("funnel")) {
             AdminMiniList(rows: board.funnel.rows, empty: board.funnel.empty)
             if let note = board.funnel.note {
                 AdminFootnote(note)
             }
             if !board.funnel.anonymousRows.isEmpty {
-                AdminDrawerSection("before signup / anonymous readers") {
+                AdminDrawerSection("Before signup: anonymous readers") {
                     AdminMiniList(rows: board.funnel.anonymousRows)
                     AdminFootnote(board.funnel.anonymousNote)
                 }
@@ -224,32 +229,33 @@ struct AdminDashboardView: View {
 
     @ViewBuilder
     private func drawers(_ board: AdminDashboard, layout: AdminLayout) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let gap: CGFloat = layout.isWide ? 24 : 16
+        VStack(alignment: .leading, spacing: gap) {
             // Growth and the funnel run the whole width on a wide window, like the site; on an
             // open iPhone Duo they take a page each, so the chart never sits across the fold.
-            AdminColumnsLayout(columns: layout.isFoldSplit ? 2 : 1, spacing: 56, crease: layout.columnCrease) {
+            AdminColumnsLayout(columns: layout.isFoldSplit ? 2 : 1, spacing: gap, rowSpacing: gap, crease: layout.columnCrease) {
                 growthDrawer(board)
                 funnelDrawer(board)
             }
 
-            AdminColumnsLayout(columns: layout.drawerColumns, spacing: 56, crease: layout.columnCrease) {
-                AdminDrawer("Where they come from", slug: "drawer / sources", isOpen: binding("sources")) {
+            AdminColumnsLayout(columns: layout.drawerColumns, spacing: gap, rowSpacing: gap, crease: layout.columnCrease) {
+                AdminDrawer("Where they come from", isOpen: binding("sources")) {
                     AdminSourceChart(sources: board.sources, metric: $sourceMetric, range: $sourceRange, isLargeText: layout.isLargeText)
                 }
-                AdminDrawer("What gets read", slug: "drawer / engagement", isOpen: binding("engagement")) {
+                AdminDrawer("What gets read", isOpen: binding("engagement")) {
                     AdminMiniListPair(
-                        left: .init(title: "most-completed lessons", rows: board.engagement.lessons, empty: "No completions yet."),
-                        right: .init(title: "top departments", rows: board.engagement.departments, empty: "No completions yet."),
+                        left: .init(title: "Most-completed lessons", rows: board.engagement.lessons, empty: "No completions yet."),
+                        right: .init(title: "Top departments", rows: board.engagement.departments, empty: "No completions yet."),
                         isLargeText: layout.isLargeText
                     )
                 }
-                AdminDrawer("Teams and referrals", slug: "drawer / teams", isOpen: binding("teams")) {
+                AdminDrawer("Teams and referrals", isOpen: binding("teams")) {
                     AdminMiniListPair(
-                        left: .init(title: "top teams", rows: board.teams.teams, empty: "No teams yet."),
-                        right: .init(title: "top recruiters", rows: board.teams.recruiters, empty: "No referrals yet."),
+                        left: .init(title: "Top teams", rows: board.teams.teams, empty: "No teams yet."),
+                        right: .init(title: "Top recruiters", rows: board.teams.recruiters, empty: "No referrals yet."),
                         isLargeText: layout.isLargeText
                     )
-                    AdminDrawerSection("referral signups / by surface") {
+                    AdminDrawerSection("Referral signups by surface") {
                         AdminMiniList(rows: board.teams.surfaces, empty: "No referrals yet.")
                         if let footnote = board.teams.surfacesFootnote {
                             AdminFootnote(footnote)
@@ -258,51 +264,40 @@ struct AdminDashboardView: View {
                     .accessibilityElement(children: .contain)
                     .accessibilityLabel("Referral signups by surface")
                 }
-                AdminDrawer("Top articles", slug: "drawer / articles", isOpen: binding("articles")) {
+                AdminDrawer("Top articles", isOpen: binding("articles")) {
                     AdminMiniList(rows: board.articles, empty: "No article views yet.")
                 }
-                AdminDrawer("Achievements", slug: "drawer / achievements", isOpen: binding("achievements")) {
+                AdminDrawer("Achievements", isOpen: binding("achievements")) {
                     AdminMiniList(rows: board.achievements, empty: "No achievements earned yet.")
                 }
-                AdminDrawer("Recent activity", slug: "drawer / activity", isOpen: binding("activity")) {
+                AdminDrawer("Recent activity", isOpen: binding("activity")) {
                     AdminActivityLists(activity: board.activity, isLargeText: layout.isLargeText)
                 }
             }
 
-            // The site's Feedback drawer is a screen of its own here, with room to reply. On an
-            // open iPhone Duo it's the last line of the left page, and each page is ruled off
-            // on its own, so no row or rule runs across the fold.
-            AdminColumnsLayout(columns: layout.isFoldSplit ? 2 : 1, spacing: 56, crease: layout.columnCrease) {
-                VStack(alignment: .leading, spacing: 0) {
-                    feedbackRow(board)
-                    // Closes the last drawer off, the way a ruled page ends.
-                    InkRule()
-                }
-                if layout.isFoldSplit {
-                    InkRule()
-                }
-            }
+            // The site's Feedback panel is a screen of its own here, with room to reply. On an
+            // open iPhone Duo it keeps to the left page.
+            feedbackCard(board)
+                .adminLeadingPage(layout)
         }
     }
 
-    private func feedbackRow(_ board: AdminDashboard) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            AdminLink(to: .feedback) {
+    private func feedbackCard(_ board: AdminDashboard) -> some View {
+        AdminLink(to: .feedback) {
+            PitCard(linked: true, padding: 0) {
                 AdminDrawerHeader(
                     title: "Feedback",
-                    slug: "drawer / feedback",
                     badge: board.now.openFeedback > 0 ? "\(board.now.openFeedback) open" : nil,
-                    trailing: "open",
+                    trailing: "Open",
                     arrow: true
                 )
             }
-            .buttonStyle(AdminDrawerButtonStyle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(board.now.openFeedback > 0 ? "Feedback, \(board.now.openFeedback) open" : "Feedback")
-            .accessibilityHint("Opens the feedback inbox")
-            .accessibilityAddTraits([.isHeader, .isButton])
         }
+        .buttonStyle(.tile)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(board.now.openFeedback > 0 ? "Feedback, \(board.now.openFeedback) open" : "Feedback")
+        .accessibilityHint("Opens the feedback inbox")
+        .accessibilityAddTraits([.isHeader, .isButton])
     }
 }
 

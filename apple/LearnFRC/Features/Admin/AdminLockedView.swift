@@ -1,31 +1,19 @@
 import SwiftUI
 
-/// The locked drawer: what a signed-in account sees on an admin screen it doesn't hold the role
-/// for. The site's card, word for word; nothing is wrong with the account and it stays signed
-/// in.
+/// What a signed-in account sees on an admin screen it doesn't hold the role for: the site's
+/// words, as an empty state with one way out. Nothing is wrong with the account and it stays
+/// signed in.
 struct AdminLockedView<Action: View>: View {
-    let slug: String
     let title: String
     let message: String
     @ViewBuilder var action: Action
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: 26) {
-            SlugText(slug)
-            Text(title)
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            Text(message)
-                .lfProse(16.5, lineHeight: 1.5, color: LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
+        PitEmptyState(title: title, message: message) {
             action
-                .padding(.top, 24)
         }
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .contain)
+        .frame(maxWidth: 560, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -33,8 +21,7 @@ struct AdminLockedView<Action: View>: View {
 struct AdminLockedDashboardCard: View {
     var body: some View {
         AdminLockedView(
-            slug: "access / denied",
-            title: "This drawer is locked.",
+            title: "Admins only",
             message: AdminError.adminOnly
         ) {
             AdminBackToDashboardButton()
@@ -46,8 +33,7 @@ struct AdminLockedDashboardCard: View {
 struct AdminLockedTeamCard: View {
     var body: some View {
         AdminLockedView(
-            slug: "access / super admins only",
-            title: "This one stays with the super admins.",
+            title: "This one stays with the super admins",
             message: "Admins open /admin and work the numbers, the feedback inbox and the edit queue. Deciding who else gets that access is a super admin’s job, and this account isn’t one. Nothing is wrong with it."
         ) {
             AdminBackToPanelButton()
@@ -59,7 +45,7 @@ struct AdminLockedTeamCard: View {
 struct AdminBackToPanelButton: View {
     var body: some View {
         AdminLink(to: .dashboard) { Text("Back to the admin panel") }
-            .buttonStyle(.ink)
+            .buttonStyle(.inkSmall)
     }
 }
 
@@ -77,7 +63,7 @@ struct AdminBackToDashboardButton: View {
                 dismiss()
             }
         }
-        .buttonStyle(.ink)
+        .buttonStyle(.inkSmall)
     }
 }
 
@@ -88,22 +74,15 @@ struct AdminSignedOutCard: View {
     @State private var authScreen: AuthFlowView.Screen?
 
     var body: some View {
-        NotebookCard(tilt: .preset(1), tape: true, padding: 26) {
-            SlugText("sign in first")
-            Text(destination == .team ? "This one stays with the super admins." : "This drawer is locked.")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            Text("The admin panel is open to administrators only, so it needs you signed in first.")
-                .lfProse(16.5, lineHeight: 1.5, color: LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
+        PitEmptyState(
+            title: destination == .team ? "This one stays with the super admins" : "Admins only",
+            message: "The admin panel is open to administrators only, so it needs you signed in first."
+        ) {
             Button("Sign in") { authScreen = .signIn }
-                .buttonStyle(.ink)
-                .padding(.top, 24)
+                .buttonStyle(.inkSmall)
         }
-        .frame(maxWidth: 560)
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: 560, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .authSheet(item: $authScreen)
     }
 }
@@ -114,11 +93,12 @@ struct AdminSignedOutCard: View {
             VStack(spacing: 48) {
                 AdminLockedDashboardCard()
                 AdminLockedTeamCard()
+                AdminSignedOutCard(destination: .dashboard)
             }
             .padding(LF.Metrics.gutter)
             .padding(.top, 24)
         }
-        .paperBackground()
+        .groundBackground()
     }
     .appEnvironment(.preview(signedIn: true))
 }
