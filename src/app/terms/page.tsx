@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-const UPDATED = "November 23, 2026";
+const UPDATED = "December 1, 2026";
 // The contact form, which needs no account and no email address. The public
 // address is the other way in, printed beside it.
 const CONTACT_PATH = "/contact";
@@ -246,7 +246,9 @@ function rulesFor(classes: boolean): Rule[] {
           service: your public profile, the contributions page, and the lesson
           itself if we accept your edit or lesson. Once an edit or lesson is
           part of a lesson, we can keep using and changing it, even after your
-          account is gone. Only post what you have the right to share.
+          account is gone. Lesson, article and glossary text is shared under
+          CC BY-NC-SA 4.0, so an accepted edit or lesson is shared under it too.
+          Only post what you have the right to share.
         </p>
       ),
     },
