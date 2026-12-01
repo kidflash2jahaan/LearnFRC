@@ -1,9 +1,9 @@
 import Accessibility
 import SwiftUI
 
-// Small pieces the account screens share: the page frame, headings, form fields
-// with the site's label / control / hint stack, the checkbox and the switch.
-// Internal to the feature; anything generally useful is a candidate for Design/.
+// Small pieces the account screens share: the page frame, headings, form fields with the
+// site's label, control and hint stack, notes, and the text button. Internal to the feature;
+// the controls themselves (checkbox, switch, buttons) come from Design/.
 
 // MARK: - Links
 
@@ -27,18 +27,15 @@ enum AccountLinks {
 
 /// The line that makes signing up agreeing to the terms (App Review 1.2): what an account
 /// agrees to, and the zero-tolerance rule, with the Terms of Service a tap away. The site's
-/// sign-in and sign-up forms say the same (`auth-form.tsx`). On the sign-in sheet it sits
-/// under the provider buttons, which make an account the first time; on the sign-up sheet,
-/// under Create my account.
+/// sign-in and sign-up forms say the same (`auth-form.tsx`), in `small` under the form's
+/// button.
 struct TermsAgreementNote: View {
     var providers: [SignInProvider] = SignInProvider.offered
 
     var body: some View {
         Text(text)
-            .font(LF.Fonts.mono(12, relativeTo: .caption))
-            .lineHeight(.multiple(factor: 1.5))
-            .foregroundStyle(LF.Palette.graphite)
-            .tint(LF.Palette.blue)
+            .lfText(.small)
+            .tint(LF.Palette.goInk)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -70,14 +67,15 @@ struct AccountPageLayout: Equatable, Sendable {
     var isSpread: Bool { pages != nil }
 }
 
-/// The scrolling sheet every account screen sits on: paper with the grid, a centred
-/// column no wider than `maxWidth`, the page's margins for the window width (the site's
-/// gutter, or the system's margin beside iPhone Duo's vertical bar), and the keyboard
-/// dismissed by dragging. The content gets a width to choose between one column and two:
-/// the column's, or half of it at the accessibility sizes, where text is two to three times
-/// its usual size and a side column (a 432pt sheet, a 240pt margin note) holds a word or two
-/// a line. So every two-column page stacks there. Use it only for that choice, never to
-/// size anything.
+/// The scrolling page every account screen sits on: the ground, a centred column no wider
+/// than `maxWidth`, the page's margins for the window width (the site's gutter, or the
+/// system's margin beside iPhone Duo's vertical bar), and the keyboard dismissed by dragging.
+/// The column tells everything inside how wide it is (`pitWidth`), so type and spacing take
+/// their compact or regular sizes by the column, never by the window. The content gets a width
+/// to choose between one column and two: the column's, or half of it at the accessibility
+/// sizes, where text is two to three times its usual size and a side column holds a word or
+/// two a line. So every two-column page stacks there. Use it only for that choice, never to
+/// size anything. Forms keep to `AccountForm.width` inside it, as the site's form pages do.
 ///
 /// On an open iPhone Duo held upright the fold runs down the middle of the screen, and
 /// nothing may sit across it. A page that passes `fold: .spread` gets the whole width and
@@ -114,6 +112,7 @@ struct AccountPage<Content: View>: View {
     @State private var scroller = AccountScroller()
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.fold) private var windowFold
+    @Environment(\.pitMetrics) private var metrics
 
     init(maxWidth: CGFloat = 760, resetKey: AnyHashable? = nil, avoidsKeyboard: Bool = true, place: ScreenPlace? = nil,
          fold: Fold = .leadingPage, @ViewBuilder content: @escaping (AccountPageLayout) -> Content) {
@@ -144,6 +143,11 @@ struct AccountPage<Content: View>: View {
         }
         return AccountPageLayout(width: typeSize.isAccessibilitySize && pages == nil ? columnWidth / 2 : columnWidth)
     }
+    /// The column the type is sized by: a spread's narrower page, or the column.
+    private var typeColumn: CGFloat {
+        if let pages, fold == .spread { return min(pages.leading, pages.trailing) }
+        return columnWidth
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -157,13 +161,14 @@ struct AccountPage<Content: View>: View {
                         // can't shrink spills past the right edge instead of pushing the
                         // whole column (and its left gutter) off the page.
                         .frame(minWidth: 0, maxWidth: columnWidth, alignment: .leading)
+                        .pitWidth(typeColumn)
                         // On a fold the column starts at the leading margin, so its pages
                         // line up with the fold; elsewhere it's centred. One chain of
                         // modifiers either way, so unfolding never rebuilds what's typed.
                         .padding(.leading, margins.leading)
                         .padding(.trailing, pages == nil ? margins.trailing : 0)
-                        .padding(.top, 18)
-                        .padding(.bottom, 56)
+                        .padding(.top, metrics.pageTop)
+                        .padding(.bottom, metrics.pageBottom)
                         .frame(maxWidth: .infinity, alignment: pages == nil ? .center : .leading)
                 }
             }
@@ -178,7 +183,7 @@ struct AccountPage<Content: View>: View {
                     if request.delay > .zero { try? await Task.sleep(for: request.delay) }
                     // A newer request (another field, another save) wins.
                     guard scroller.request == request else { return }
-                    LF.Motion.perform(LF.Motion.settle) {
+                    LF.Motion.perform(LF.Motion.accordion) {
                         proxy.scrollTo(request.id, anchor: request.anchor)
                     }
                 }
@@ -188,12 +193,22 @@ struct AccountPage<Content: View>: View {
         .onGeometryChange(for: AccountPageGeometry.self) { [windowFold] proxy in
             AccountPageGeometry(proxy, window: windowFold)
         } action: { geometry = $0 }
-        .paperBackground()
+        .groundBackground()
         #if os(iOS)
         .ignoresSafeArea(avoidsKeyboard ? [] : .keyboard, edges: .bottom)
         #endif
         .closesShareSheetsOnNavigation()
     }
+}
+
+/// The widths the sign-in, sign-up, reset and username pages lay themselves out by.
+enum AccountForm {
+    /// The widest a form column gets (the site's form pages).
+    static let width: CGFloat = 460
+    /// From this content width up, the auth pages put a still beside the form (spec 5.9).
+    static let stillWidth: CGFloat = 900
+    /// Between the form column and the still.
+    static let stillGap: CGFloat = 56
 }
 
 /// What `AccountPage` measures of itself: its width, its margins, and where a fold crosses it.
@@ -307,7 +322,8 @@ extension View {
 }
 
 /// Scrolls an `AccountPage` to one of its views: a focused field once the keyboard is up,
-/// or a save result that landed below the fold. Mark the target with `.id(_:)`.
+/// a save result that landed below the fold, or a Settings section picked from the rail.
+/// Mark the target with `.id(_:)`.
 @MainActor
 @Observable
 final class AccountScroller {
@@ -334,121 +350,107 @@ final class AccountScroller {
 
 // MARK: - Headings
 
-/// The marker, headline and lede at the top of a page (`nb-marker`, `h1`, `nb-lede`).
+/// The headline and lead at the top of a page (the site's `h2` or `h1` and `.lead`). No
+/// eyebrow over it: Pit Lane has none.
+///
+///     AccountHeader(title: "Pick up where you left off", lede: "Your lessons, XP ...")
+///     AccountHeader(title: "You're reading as a guest.", lede: "...", level: .h1)
 struct AccountHeader: View {
-    let marker: String
     let title: Text
     var lede: String?
+    var level: LF.TextRole
 
-    init(marker: String, title: Text, lede: String? = nil) {
-        self.marker = marker
+    @Environment(\.pitMetrics) private var metrics
+
+    init(title: Text, lede: String? = nil, level: LF.TextRole = .h2) {
         self.title = title
         self.lede = lede
+        self.level = level
     }
 
+    init(title: String, lede: String? = nil, level: LF.TextRole = .h2) {
+        self.init(title: Text(title), lede: lede, level: level)
+    }
+
+    /// 1.0's signature, kept for the screens that still pass a marker. The marker is ignored.
+    init(marker: String, title: Text, lede: String? = nil) {
+        self.init(title: title, lede: lede)
+    }
+
+    /// 1.0's signature, kept for the screens that still pass a marker. The marker is ignored.
     init(marker: String, title: String, lede: String? = nil) {
-        self.init(marker: marker, title: Text(title), lede: lede)
+        self.init(title: Text(title), lede: lede)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel(marker)
             title
-                .textRenderer(AccountMarkRenderer())
-                .lfTitle(.h1)
+                .lfText(level)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
             if let lede {
                 Text(lede)
-                    .lfProse(17.5, lineHeight: 1.5, color: LF.Palette.graphite)
+                    .lfText(.lead)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 14)
+                    .padding(.top, metrics.leadBelowH1)
             }
         }
         .frame(maxWidth: 620, alignment: .leading)
     }
 }
 
-/// A word highlighted with a ballpoint underline (`nb-mark`). Tag a run with
-/// `.customAttribute(AccountMark())` inside a headline drawn by `AccountMarkRenderer`.
-struct AccountMark: TextAttribute {}
-
-/// Draws the text as usual, with a blue pen stroke under any run tagged `AccountMark`,
-/// running through the descenders the way the site's `nb-mark` does.
-nonisolated struct AccountMarkRenderer: TextRenderer {
-    func draw(layout: Text.Layout, in ctx: inout GraphicsContext) {
-        for line in layout {
-            for run in line where run[AccountMark.self] != nil {
-                let bounds = run.typographicBounds
-                let em = bounds.ascent + bounds.descent
-                let thickness = max(2, em * 0.09)
-                let rect = CGRect(
-                    x: bounds.rect.minX,
-                    y: bounds.rect.maxY - thickness - em * 0.02,
-                    width: bounds.rect.width,
-                    height: thickness
-                )
-                ctx.fill(Path(rect), with: .color(LF.Palette.blue))
-            }
-            ctx.draw(line)
-        }
-    }
-}
-
-/// A headline with one word marked: `accountMarked("Put your name on the ", "roster", ".")`.
-func accountMarked(_ before: String, _ marked: String, _ after: String = "") -> Text {
-    Text("\(before)\(Text(marked).customAttribute(AccountMark()))\(after)")
-}
-
-/// A section heading ruled off from what's above (`border-t-2 border-ink` + `h2`), with
-/// an optional slug on the right that wraps under it when there isn't room.
+/// A section heading (`h3`), with an optional short label on the right that wraps under it
+/// when there isn't room.
 struct AccountSectionHeading: View {
     let title: String
-    var slug: String?
+    var note: String?
+
+    init(title: String, note: String? = nil) {
+        self.title = title
+        self.note = note
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    heading
-                    Spacer(minLength: 0)
-                    if let slug { SlugText(slug) }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    heading
-                    if let slug { SlugText(slug) }
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
+                heading
+                Spacer(minLength: 0)
+                if let note { LabelText(note).fixedSize() }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                heading
+                if let note {
+                    LabelText(note)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.top, 20)
         }
     }
 
     private var heading: some View {
         Text(title)
-            .font(LF.Fonts.display(26, relativeTo: .title2))
-            .tracking(26 * -0.025)
-            .foregroundStyle(LF.Palette.ink)
-            .accessibilityAddTraits(.isHeader)
+            .lfText(.h3)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A card heading (`h3` inside an `nb-box`).
+/// A card's heading (`h3`).
 struct AccountCardTitle: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    var color: Color?
+
+    init(_ text: String, color: Color? = nil) {
+        self.text = text
+        self.color = color
+    }
 
     var body: some View {
         Text(text)
-            .font(LF.Fonts.display(21, relativeTo: .title3))
-            .tracking(21 * -0.02)
-            .foregroundStyle(LF.Palette.ink)
+            .lfText(.h3, color: color)
             .fixedSize(horizontal: false, vertical: true)
-            .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// Graphite running text inside a card (`nb-sub`).
+/// Running text inside a card or under a heading (`small`: 14, muted). Links in it are goInk.
 struct AccountSubText: View {
     let text: Text
     init(_ text: String) { self.text = Text(text) }
@@ -456,56 +458,77 @@ struct AccountSubText: View {
 
     var body: some View {
         text
-            .font(LF.Fonts.body(15.5, relativeTo: .subheadline))
-            .lineHeight(.multiple(factor: 1.45))
-            .foregroundStyle(LF.Palette.graphite)
-            .tint(LF.Palette.blue)
+            .lfText(.small)
+            .tint(LF.Palette.goInk)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// The slug line at the top of a sheet, with the dashed rule under it (`nb-slug pb-3 border-b border-dashed`).
+/// 1.0's slug line at the top of a sheet. Pit Lane has no slugs: it draws a plain label until
+/// its last caller converts (spec 5.9, 6.2), then cleanup deletes it.
+@available(*, deprecated, message: "Pit Lane: no slug lines; see .claude-scratch/app-redesign/spec.md 5.9")
 struct AccountSheetSlug: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            SlugText(text)
-                .fixedSize(horizontal: false, vertical: true)
-            DashedRule()
-        }
+        LabelText(text)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// A slug and one plain sentence in the site's note box (`nb-note`): a status, not an error.
+/// A status in a well (the site's `.well`): an optional title, one plain sentence, and a lit
+/// LED when it reports something that went right (saved, sent, confirmed). Not an error; an
+/// error is `AccountErrorNotice`.
+///
+///     AccountNote("Your public profile and presence are up to date.", title: "Saved", lit: true)
 struct AccountNote: View {
-    let slug: String
+    let title: String?
     let text: Text
+    var lit: Bool
 
-    init(_ slug: String, _ text: String) {
-        self.slug = slug
-        self.text = Text(text)
+    init(_ text: String, title: String? = nil, lit: Bool = false) {
+        self.init(text: Text(text), title: title, lit: lit)
     }
 
-    init(_ slug: String, text: Text) {
-        self.slug = slug
+    init(text: Text, title: String? = nil, lit: Bool = false) {
+        self.title = title
         self.text = text
+        self.lit = lit
     }
 
     var body: some View {
-        NoteCallout {
-            // Wraps rather than truncating in a narrow column at the largest sizes.
-            SlugText(slug)
-                .fixedSize(horizontal: false, vertical: true)
+        PitWell(led: lit ? .on : nil) {
+            if let title {
+                Text(title)
+                    .font(LF.Fonts.body(15, weight: .semibold, relativeTo: .subheadline))
+                    .foregroundStyle(LF.Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             text
-                .font(LF.Fonts.body(15.5, relativeTo: .subheadline))
-                .lineHeight(.multiple(factor: 1.4))
-                .foregroundStyle(LF.Palette.ink)
-                .tint(LF.Palette.blue)
+                .tint(LF.Palette.goInk)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A form's own error (sign in, sign up, reset, a save that failed): the site's `stopSoft` box
+/// with a stop LED and the message. Announced to VoiceOver when it appears, like `FieldError`.
+struct AccountErrorNotice: View {
+    let message: String
+
+    init(_ message: String) {
+        self.message = message
+    }
+
+    var body: some View {
+        PitNotice(kind: .error, title: message)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Error: \(message)")
+            .onAppear {
+                AccessibilityNotification.Announcement(message).post()
+            }
     }
 }
 
@@ -518,7 +541,7 @@ enum AccountFieldKind: Hashable {
     case name
     /// An email that is also the sign-in identifier (AutoFill saves it with the password).
     case email
-    /// "Email or username" on the sign-in sheet.
+    /// "Email or username" on the sign-in screen.
     case identifier
     /// The public handle (`nickname`, so AutoFill doesn't drop the login email in here).
     case username
@@ -586,9 +609,10 @@ private struct AccountFieldTraits: ViewModifier {
     #endif
 }
 
-/// One `nb-field`: a mono label above the control, then the hint or the error under it.
-/// Passwords get the site's "show it / hide it" toggle in the label row, a real button
-/// with its own focus stop rather than an eye parked inside the field.
+/// One field (the site's `.field`): the label above the control, the input, then the hint or
+/// the error under it, and a "12 of 20" counter at the trailing end when there's a limit.
+/// Passwords get a show and hide button at the trailing end of the box, a real 44pt button
+/// with its own focus stop that sits over the box's tap bands, never under them.
 struct AccountField<Focus: Hashable>: View {
     let label: String
     @Binding var text: String
@@ -601,14 +625,14 @@ struct AccountField<Focus: Hashable>: View {
     var submitLabel: SubmitLabel
     /// A multi-line field that grows between these line counts (the bio).
     var lines: ClosedRange<Int>?
-    /// Characters allowed; also prints "n / max" in the label row.
+    /// Characters allowed; also prints "n of max" under the field.
     var maxLength: Int?
     var onSubmit: () -> Void
 
     @State private var revealed = false
     @Environment(AccountScroller.self) private var scroller: AccountScroller?
-    /// `inkField`'s padding above and below the text (the same scaled 10pt).
-    @ScaledMetric(relativeTo: .body) private var boxPadding: CGFloat = 10
+    /// `pitField`'s padding above and below the text (the same scaled 11pt).
+    @ScaledMetric(relativeTo: .callout) private var boxPadding: CGFloat = 11
 
     init(
         _ label: String, text: Binding<String>, kind: AccountFieldKind = .text,
@@ -634,40 +658,39 @@ struct AccountField<Focus: Hashable>: View {
     private var isFocused: Bool { focus.wrappedValue == field }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
-            // The label and its extras on one line while they fit whole; the extras under
-            // the label at the largest sizes, so "Password" never breaks mid-word.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    FieldLabel(label)
-                        .fixedSize()
-                        .accessibilityHidden(true)
-                    Spacer(minLength: 0)
-                    labelExtras
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    FieldLabel(label)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityHidden(true)
-                    if maxLength != nil || kind.isPassword {
-                        HStack(alignment: .firstTextBaseline, spacing: 12) { labelExtras }
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: 6) {
+            FieldLabel(label)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
             input
                 .modifier(AccountFieldTraits(kind: kind))
                 .focused(focus, equals: field)
-                .inkField(focused: isFocused, invalid: error != nil)
+                // Room at the trailing end for the show and hide button.
+                .padding(.trailing, kind.isPassword ? 32 : 0)
+                .pitField(focused: isFocused, invalid: error != nil)
                 .submitLabel(submitLabel)
                 .onSubmit(onSubmit)
                 .accessibilityLabel(label)
                 .accessibilityHint(error == nil ? (hint ?? "") : "")
                 .overlay { paddingTargets }
-            if let error {
-                FieldError(error)
-            } else if let hint {
-                FieldHint(hint)
-                    .accessibilityHidden(true)
+                .overlay(alignment: .trailing) { revealButton }
+            if error != nil || hint != nil || maxLength != nil {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if let error {
+                        FieldError(error)
+                    } else if let hint {
+                        FieldHint(hint)
+                            .accessibilityHidden(true)
+                    }
+                    if let maxLength {
+                        Spacer(minLength: 8)
+                        Text("\(text.count) of \(maxLength)")
+                            .lfText(.label)
+                            .monospacedDigit()
+                            .fixedSize()
+                            .accessibilityLabel("\(text.count) of \(maxLength) characters")
+                    }
+                }
             }
         }
         .id(AnyHashable(field))
@@ -695,33 +718,29 @@ struct AccountField<Focus: Hashable>: View {
         }
     }
 
+    /// Show or hide the password: a 44pt icon button inside the box's trailing end.
     @ViewBuilder
-    private var labelExtras: some View {
-        if let maxLength {
-            SlugText("\(text.count) / \(maxLength)")
-                .fixedSize()
-                .accessibilityLabel("\(text.count) of \(maxLength) characters")
-        }
+    private var revealButton: some View {
         if kind.isPassword {
-            Button(revealed ? "hide it" : "show it") {
+            Button {
                 revealed.toggle()
                 // The secure and plain fields are different views; keep the caret.
                 if isFocused {
                     Task { @MainActor in focus.wrappedValue = field }
                 }
+            } label: {
+                Image(systemName: revealed ? "eye.slash" : "eye")
             }
-            // The field sits 6.4pt under this row, so the target grows up, into the gap
-            // and the hint above, never over the field's top edge.
-            .buttonStyle(AccountTextButtonStyle(reach: .up))
-            .fixedSize()
+            .buttonStyle(.iconGhost)
+            .padding(.trailing, 2)
             .accessibilityLabel(revealed ? "Hide password" : "Show password")
         }
     }
 
     /// The box's padding is drawn around the text view, not part of it, so a tap there had
-    /// no direct target and iOS gave it to the nearest button ("show it" above the password
-    /// box, "Get a reset link" under it). These bands make the padding focus the field. The
-    /// text view in the middle keeps its own touches (caret, selection).
+    /// no direct target and iOS gave it to the nearest button. These bands make the padding
+    /// focus the field. The text view in the middle keeps its own touches (caret, selection),
+    /// and the show and hide button sits above them.
     private var paddingTargets: some View {
         VStack(spacing: 0) {
             band
@@ -743,7 +762,7 @@ struct AccountField<Focus: Hashable>: View {
     private var input: some View {
         // The label sits above the field, so with no prompt the field stays empty rather
         // than repeating its own label as a placeholder.
-        let promptText = Text(prompt ?? "").foregroundStyle(LF.Palette.graphite)
+        let promptText = Text(prompt ?? "").foregroundStyle(LF.Palette.muted)
         if kind.isPassword && !revealed {
             SecureField(label, text: $text, prompt: promptText)
         } else if let lines {
@@ -766,7 +785,7 @@ struct AccountReadOnlyField: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6.4) {
+        VStack(alignment: .leading, spacing: 6) {
             FieldLabel(label)
             Text(value)
                 .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
@@ -774,7 +793,7 @@ struct AccountReadOnlyField: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .inkField()
+                .pitField()
                 .disabled(true)
             if let hint { FieldHint(hint) }
         }
@@ -784,13 +803,13 @@ struct AccountReadOnlyField: View {
 
 // MARK: - Buttons
 
-/// A link-weight text button (`nb-navlink` / `nb-link`): blue, underlined, sized for a
-/// finger without changing the line it sits on.
+/// A link inside running text (the site's `.link`): goInk, Funnel Sans 500, a 1pt underline
+/// in goInk at 32% (full while pressed), sized for a finger without changing the line it
+/// sits on. On a night band it's `go`.
 ///
 /// The extra height of the 44pt target goes both ways by default. Beside a text field it
 /// grows away from it instead, so a tap on the field's edge always lands in the field:
-/// `.up` for a button in a field's label row ("show it"), `.down` for one under a field
-/// ("Get a reset link"). The layout around a `.down` button leaves the room under it.
+/// `.up` for a button just above a field, `.down` for one just under it.
 struct AccountTextButtonStyle: ButtonStyle {
     enum Reach: Sendable {
         /// 12pt above and below the label.
@@ -801,21 +820,25 @@ struct AccountTextButtonStyle: ButtonStyle {
         case down
     }
 
-    var size: CGFloat = 13
-    var mono: Bool = true
+    var size: CGFloat = 15
     var reach: Reach = .both
 
+    init(size: CGFloat = 15, reach: Reach = .both) {
+        self.size = size
+        self.reach = reach
+    }
+
     func makeBody(configuration: Configuration) -> some View {
-        AccountTextButton(configuration: configuration, size: size, mono: mono, reach: reach)
+        AccountTextButton(configuration: configuration, size: size, reach: reach)
     }
 }
 
 private struct AccountTextButton: View {
     let configuration: ButtonStyleConfiguration
     let size: CGFloat
-    let mono: Bool
     let reach: AccountTextButtonStyle.Reach
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.pitOnNight) private var onNight
     /// The label's own height, so a one-way target is 44pt at every text size. The padding
     /// below takes back exactly what it adds, so this never changes the label's layout.
     @State private var labelHeight: CGFloat = 0
@@ -831,10 +854,11 @@ private struct AccountTextButton: View {
 
     var body: some View {
         let grow = grow
+        let link = LF.Palette.roles(onNight: onNight).goInk
         configuration.label
-            .font(mono ? LF.Fonts.mono(size, weight: .bold, relativeTo: .footnote) : LF.Fonts.body(size, weight: .semibold, relativeTo: .body))
-            .foregroundStyle(isEnabled ? LF.Palette.blue : LF.Palette.graphite)
-            .underline(true, color: LF.Palette.blue.opacity(configuration.isPressed ? 1 : 0.45))
+            .font(LF.Fonts.body(size, weight: .medium, relativeTo: size < 15 ? .subheadline : .callout))
+            .foregroundStyle(isEnabled ? link : LF.Palette.roles(onNight: onNight).muted)
+            .underline(true, color: link.opacity(configuration.isPressed ? 1 : 0.32))
             .opacity(configuration.isPressed ? 0.7 : 1)
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { labelHeight = $0 }
             // A 44pt target that doesn't push the label row apart.
@@ -935,186 +959,70 @@ extension AccountSettingsLink where Label == Text {
     }
 }
 
-// MARK: - Checkbox
-
-/// A drawn checkbox with the whole sentence as its label (`<label>` around the box and
-/// text on the site, so the target is the sentence, not the 16pt box). The tick is the
-/// blue pen check. Reads to VoiceOver as a toggle.
-struct AccountCheckboxStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            HStack(alignment: .top, spacing: 12) {
-                AccountCheckBox(isOn: configuration.isOn)
-                    .padding(.top, 1)
-                configuration.label
-                    .font(LF.Fonts.body(15.5, relativeTo: .subheadline))
-                    .lineHeight(.multiple(factor: 1.4))
-                    .foregroundStyle(LF.Palette.ink)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(minHeight: LF.Metrics.tap, alignment: .top)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-        }
-        .sensoryFeedback(.selection, trigger: configuration.isOn)
-    }
-}
-
-/// The box itself: card stock, 2pt ink, the pen check when ticked.
-struct AccountCheckBox: View {
-    var isOn: Bool
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 22
-    @Environment(\.isEnabled) private var isEnabled
-
-    var body: some View {
-        ZStack {
-            HandShape(.s).fill(LF.Palette.card)
-            HandShape(.s).strokeBorder(isEnabled ? LF.Palette.ink : LF.Palette.rule, lineWidth: LF.Metrics.stroke)
-            if isOn {
-                PenCheckMark(size: side * 0.52)
-            }
-        }
-        .frame(width: side, height: side)
-        .accessibilityHidden(true)
-    }
-}
-
-// MARK: - Switch
-
-/// The site's switch (`EmailPrefsCard`): a hand-drawn track that fills blue with a card
-/// knob that slides, plus a mono `on` / `off`, so the state survives greyscale and never
-/// depends on the blue alone.
-struct AccountSwitchStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        AccountSwitch(configuration: configuration)
-    }
-}
-
-private struct AccountSwitch: View {
-    let configuration: ToggleStyleConfiguration
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-            : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
-        layout {
-            configuration.label
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-                configuration.isOn.toggle()
-            } label: {
-                HStack(spacing: 10) {
-                    track
-                    Text(configuration.isOn ? "on" : "off")
-                        .font(LF.Fonts.mono(12.5, weight: .bold, relativeTo: .caption))
-                        .foregroundStyle(LF.Palette.ink)
-                        .frame(minWidth: 26, alignment: .leading)
-                }
-                .frame(minHeight: LF.Metrics.tap)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .fixedSize()
-        }
-        .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }
-        }
-        .sensoryFeedback(.selection, trigger: configuration.isOn)
-    }
-
-    private var track: some View {
-        ZStack(alignment: .leading) {
-            HandShape(.s).fill(configuration.isOn ? LF.Palette.blueButton : LF.Palette.paper)
-            HandShape(.s).strokeBorder(isEnabled ? LF.Palette.ink : LF.Palette.rule, lineWidth: LF.Metrics.stroke)
-            ZStack {
-                HandShape(.s).fill(LF.Palette.card)
-                HandShape(.s).strokeBorder(LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-            }
-            .frame(width: 20, height: 20)
-            .offset(x: configuration.isOn ? 34 : 6)
-        }
-        .frame(width: 60, height: 32)
-        .opacity(isEnabled ? 1 : 0.6)
-        .animation(reduceMotion ? nil : LF.Motion.hover, value: configuration.isOn)
-    }
-}
-
 // MARK: - Definition lists
 
-/// A ruled two-column list (`nb-list` of `dt` / `dd`): slug on the left, sentence on the
-/// right, stacked on narrow widths.
+/// A ruled list of terms (the site's `dl`): each term in Funnel Sans 500 over its sentence in
+/// `small`, a 1pt rule above every row.
 struct AccountDefinitionList: View {
-    let items: [(slug: String, text: String)]
-
-    @Environment(\.dynamicTypeSize) private var typeSize
-    /// The term column, scaled with the slug's own text style so the longest term
-    /// ("certificates") stays on one line at every standard size instead of breaking mid-word.
-    @ScaledMetric(relativeTo: .caption) private var termWidth: CGFloat = 112
+    let items: [(term: String, text: String)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(items.indices, id: \.self) { index in
                 let item = items[index]
-                Group {
-                    if typeSize.isAccessibilitySize {
-                        // A term column would hold a few letters a line: the term goes above.
-                        stacked(item)
-                    } else {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(alignment: .firstTextBaseline, spacing: 22) {
-                                SlugText(item.slug)
-                                    .frame(width: termWidth, alignment: .leading)
-                                definition(item.text)
-                            }
-                            .frame(minWidth: 460)
-                            stacked(item)
-                        }
+                VStack(alignment: .leading, spacing: 0) {
+                    Rule()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.term)
+                            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                            .foregroundStyle(LF.Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(item.text)
+                            .lfText(.small)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 520, alignment: .leading)
                     }
+                    .padding(.vertical, 14)
                 }
-                .padding(.vertical, 14)
                 .accessibilityElement(children: .combine)
-                DashedRule()
             }
         }
-    }
-
-    private func stacked(_ item: (slug: String, text: String)) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            SlugText(item.slug)
-                .fixedSize(horizontal: false, vertical: true)
-            definition(item.text)
-        }
-    }
-
-    private func definition(_ text: String) -> some View {
-        Text(text)
-            .font(LF.Fonts.body(15, relativeTo: .subheadline))
-            .lineHeight(.multiple(factor: 1.4))
-            .foregroundStyle(LF.Palette.graphite)
-            .fixedSize(horizontal: false, vertical: true)
-            // A comfortable measure at the usual sizes; the whole width at the largest,
-            // where 440pt holds three or four words a line.
-            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 440, alignment: .leading)
     }
 }
 
 /// What an account keeps, in the site's words (`SignInAside`).
 enum AccountPitch {
-    static let keeps: [(slug: String, text: String)] = [
-        ("progress", "Every lesson you have passed, counted per department, so you always know which one you are mid-way through."),
-        ("certificates", "Clear a department's quizzes and it prints you a certificate with your name on it."),
-        ("team", "Your team page fills in as your teammates sign up, and the leaderboard starts counting."),
+    static let keeps: [(term: String, text: String)] = [
+        ("Progress", "Every lesson you have passed, counted per department, so you always know which one you are mid-way through."),
+        ("Certificates", "Clear a department's quizzes and it prints you a certificate with your name on it."),
+        ("Team", "Your team page fills in as your teammates sign up, and the leaderboard starts counting."),
     ]
+}
+
+/// `AccountPitch.keeps` as three lines, each with the site's CheckCircle in goInk.
+struct AccountPitchList: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(AccountPitch.keeps, id: \.term) { item in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Image(systemName: PitIcon.checkCircle.systemName)
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(LF.Palette.goInk)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.term)
+                            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                            .foregroundStyle(LF.Palette.ink)
+                        Text(item.text)
+                            .lfText(.small)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
 }
 
 // MARK: - Grids

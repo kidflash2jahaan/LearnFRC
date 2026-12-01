@@ -73,7 +73,9 @@ struct AuthFlowView: View {
                 }
             }
         }
-        .tint(LF.Palette.blue)
+        .tint(LF.Palette.tint)
+        // A whole page in a sheet: the ground, not the system's sheet material (spec 1.2).
+        .presentationBackground(LF.Palette.ground)
         .onChange(of: account.isSignedIn) { _, signedIn in
             if signedIn { dismiss() }
         }
@@ -91,7 +93,7 @@ struct AuthFlowView: View {
         if reduceMotion {
             screen = next
         } else {
-            withAnimation(LF.Motion.arrive) { screen = next }
+            withAnimation(LF.Motion.reveal) { screen = next }
         }
     }
 }
@@ -134,19 +136,24 @@ private struct TabAuthSheet: ViewModifier {
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Auth sheet, sign up, iPad, night", traits: .fixedLayout(width: 768, height: 1024)) {
+#Preview("Auth sheet, sign up, iPad, dark", traits: .fixedLayout(width: 768, height: 1024)) {
     AuthFlowView(start: .signUp)
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
 }
 
-#Preview("Auth sheet, iPhone, night", traits: .fixedLayout(width: 393, height: 852)) {
+#Preview("Auth sheet, invited, iPhone, dark", traits: .fixedLayout(width: 393, height: 852)) {
     AuthFlowView(start: .signUp, referrer: "kai_cad", via: "team-invite")
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
 }
 
 #Preview("Auth sheet, iPad", traits: .fixedLayout(width: 768, height: 1024)) {
+    AuthFlowView()
+        .appEnvironment(.preview(signedIn: false))
+}
+
+#Preview("Auth sheet, wide with the still", traits: .fixedLayout(width: 1180, height: 900)) {
     AuthFlowView()
         .appEnvironment(.preview(signedIn: false))
 }

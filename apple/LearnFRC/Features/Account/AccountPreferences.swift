@@ -6,7 +6,8 @@ import SwiftUI
 
 // MARK: - Appearance
 
-/// Paper (light), Night (dark) or whatever the device is set to. Stored per device.
+/// Light, Dark, or whatever the device is set to. Stored per device. The raw values keep
+/// 1.0's names (`system`, `paper`, `night`) so a choice made in 1.0 carries over.
 ///
 /// INTEGRATOR: apply `.applyAppearancePreference()` once at the root of every window
 /// (the main `WindowGroup` content and, on Mac, the `Settings` scene content).
@@ -22,17 +23,17 @@ enum AppearancePreference: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .system: "System"
-        case .paper: "Paper"
-        case .night: "Night"
+        case .system: "Match the device"
+        case .paper: "Light"
+        case .night: "Dark"
         }
     }
 
     var caption: String {
         switch self {
-        case .system: "matches device"
-        case .paper: "always light"
-        case .night: "always dark"
+        case .system: "Follows your device"
+        case .paper: "Always light"
+        case .night: "Always dark"
         }
     }
 

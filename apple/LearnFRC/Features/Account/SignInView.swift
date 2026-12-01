@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Sign in with Google, or with an email or a username and a password (the site's `/login`).
+/// Sign in with Apple or Google, or with an email or a username and a password (the site's
+/// `/login`).
 ///
-/// A headline, the sign-in sheet (flat, taped, because a tilted text field reads badly),
-/// and beside it on wide windows (under it on narrow ones) what the account holds.
-/// Continue with Google (and Sign in with Apple above it, once that's switched on) sits at the
-/// top of the sheet, like the site's (`ProviderSignInButtons`); usernames go through
+/// The site's page: a heading and one line, the form, and at 900pt and up the phone leaning on
+/// the robot beside it (`robotWithPhone`, 4:5). Under the form, one well says reading never
+/// needs an account. Sign in with Apple and Continue with Google sit at the top of the form,
+/// like the site's (`ProviderSignInButtons`); usernames go through
 /// `POST /api/app/auth/sign-in`; emails sign in with Supabase directly.
 ///
 ///     SignInView()                                         // in any NavigationStack
@@ -18,7 +19,7 @@ struct SignInView: View {
     enum Notice: Hashable, Sendable {
         /// Sign-up found that email already has an account.
         case exists
-        /// The person came back from the "check your inbox" screen.
+        /// The person came back from the "check your email" screen.
         case confirmed
     }
 
@@ -43,11 +44,6 @@ struct SignInView: View {
 
     private enum Field: Hashable { case identifier, password }
 
-    /// The space between the sheet's rows.
-    private static let fieldSpacing: CGFloat = 18
-    /// From the reset-link row to the Sign in button.
-    private static let gapAboveSignIn: CGFloat = 20
-
     init(
         identifier: String = "",
         notice: Notice? = nil,
@@ -65,14 +61,14 @@ struct SignInView: View {
     private var busy: Bool { isSubmitting || isUsingProvider }
 
     var body: some View {
-        AccountPage(maxWidth: 1000, fold: .spread) { page in
+        AccountPage(maxWidth: 1080, fold: .spread) { page in
             if let pages = page.pages {
-                // A sheet across an open iPhone Duo: the form on the left page, what the
-                // account holds on the right.
+                // A sheet across an open iPhone Duo: the form on the left page, the note on
+                // the right.
                 FoldPages(pages) {
                     VStack(alignment: .leading, spacing: 0) {
                         header
-                        sheet.padding(.top, 28)
+                        form.padding(.top, 28)
                     }
                 } trailing: {
                     aside
@@ -91,148 +87,129 @@ struct SignInView: View {
     }
 
     private var header: some View {
+        // The site's visible title and lead (`src/app/login/page.tsx`).
         AccountHeader(
-            marker: "returning",
-            title: "Sign in and pick the binder back up.",
-            lede: "Your progress, your certificates and your team are attached to the account, not the device. Sign in on any iPhone, iPad or Mac, or on learnfrc.com, and they follow you."
+            title: "Pick up where you left off",
+            lede: "Your lessons, XP, certificates and team are saved to your account, so they follow you to any computer in the shop."
         )
     }
 
+    /// The form column, and the still beside it once the sheet is wide enough to give the
+    /// photo room. Below that, the form alone, centred.
+    @ViewBuilder
     private func single(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let column = VStack(alignment: .leading, spacing: 0) {
             header
-
-            if width >= 760 {
-                HStack(alignment: .top, spacing: 48) {
-                    sheet.frame(width: 432)
-                    aside.padding(.top, 6)
-                }
-                .padding(.top, 32)
-            } else {
-                VStack(alignment: .leading, spacing: 40) {
-                    sheet
-                    aside
-                }
-                .padding(.top, 28)
+            form.padding(.top, 28)
+            aside.padding(.top, 28)
+        }
+        if width >= AccountForm.stillWidth {
+            HStack(alignment: .top, spacing: AccountForm.stillGap) {
+                column.frame(width: AccountForm.width)
+                StillView(.robotWithPhone, ratio: 4 / 5)
+                    .frame(maxWidth: 480)
             }
+        } else {
+            column
+                .frame(maxWidth: AccountForm.width, alignment: .leading)
+                .frame(maxWidth: .infinity)
         }
     }
 
-    // MARK: The sheet
+    // MARK: The form
 
-    private var sheet: some View {
-        NotebookCard(tape: true, padding: 22) {
-            AccountSheetSlug("sign-in sheet")
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if let notice {
+                noticeView(notice)
+            }
+            if let error {
+                AccountErrorNotice(error)
+            }
 
-            VStack(alignment: .leading, spacing: Self.fieldSpacing) {
-                if let notice {
-                    noticeView(notice)
-                }
-                if let error {
-                    FieldError(error)
-                }
+            // The terms line goes under Sign in, as on the site's form.
+            ProviderSignInButtons(isWorking: $isUsingProvider, error: $error, showsTermsNote: false) {
+                password = ""
+                finishSignedIn()
+            }
 
-                ProviderSignInButtons(isWorking: $isUsingProvider, error: $error) {
-                    password = ""
-                    finishSignedIn()
-                }
+            AccountField(
+                "Email or username", text: $identifier, kind: .identifier,
+                focus: $focus, field: .identifier,
+                hint: "Either one works.",
+                error: identifierError,
+                onSubmit: { focus = .password }
+            )
 
+            VStack(alignment: .leading, spacing: 2) {
                 AccountField(
-                    "Email or username", text: $identifier, kind: .identifier,
-                    focus: $focus, field: .identifier,
-                    hint: "Either one works, whichever you remember.",
-                    error: identifierError,
-                    onSubmit: { focus = .password }
+                    "Password", text: $password, kind: .password(new: false),
+                    focus: $focus, field: .password,
+                    error: passwordError,
+                    submitLabel: .go,
+                    onSubmit: submit
                 )
+                forgotPasswordLink
+            }
 
-                VStack(alignment: .leading, spacing: 4) {
-                    AccountField(
-                        "Password", text: $password, kind: .password(new: false),
-                        focus: $focus, field: .password,
-                        error: passwordError,
-                        submitLabel: .go,
-                        onSubmit: submit
-                    )
-                    if passwordError == nil {
-                        // One line while it fits whole; the link under the question otherwise.
-                        // No target may cover the field: on one line the link's target grows
-                        // down from its text, and the row keeps that 44pt clear of Sign in
-                        // (the gap under the row counts towards it); under the question it
-                        // grows up, over the question's own line.
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 4) {
-                                cantPlaceIt.fixedSize()
-                                forgotPasswordLink(reach: .down).fixedSize()
-                            }
-                            VStack(alignment: .leading, spacing: 0) {
-                                cantPlaceIt
-                                forgotPasswordLink(reach: .up)
-                            }
-                        }
-                        .frame(minHeight: LF.Metrics.tap + 1 - Self.gapAboveSignIn, alignment: .top)
+            Button(action: submit) {
+                Text(isSubmitting ? "Signing you in" : "Sign in")
+            }
+            .buttonStyle(.goFull)
+            .keyboardShortcut(.defaultAction)
+            .disabled(busy)
+            .accessibilityHint(isSubmitting ? "Working" : "")
+
+            // App Review 1.2: Google and Apple make an account the first time, so the terms
+            // are here too.
+            TermsAgreementNote()
+
+            VStack(alignment: .leading, spacing: 8) {
+                Rule()
+                // One line while it fits whole; the link under the question otherwise.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        firstTimeHere.fixedSize()
+                        createAccountLink.fixedSize()
                     }
-                }
-
-                Button(action: submit) {
-                    Text(isSubmitting ? "Signing you in" : "Sign in")
-                }
-                .buttonStyle(InkButtonStyle(.primary, fullWidth: true))
-                .keyboardShortcut(.defaultAction)
-                .disabled(busy)
-                .accessibilityHint(isSubmitting ? "Working" : "")
-                .padding(.top, Self.gapAboveSignIn - Self.fieldSpacing)
-
-                VStack(alignment: .leading, spacing: 14) {
-                    DashedRule()
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            firstTimeHere.fixedSize()
-                            createAccountLink.fixedSize()
-                        }
-                        VStack(alignment: .leading, spacing: 0) {
-                            firstTimeHere
-                            createAccountLink
-                        }
+                    VStack(alignment: .leading, spacing: 0) {
+                        firstTimeHere
+                        createAccountLink
                     }
                 }
             }
-            .padding(.top, 20)
-            .disabled(busy)
         }
+        .disabled(busy)
         .accountKeyboardBar($focus, order: [.identifier, .password])
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
     }
 
-    private var cantPlaceIt: some View {
-        Text("Can't place it?")
-            .font(LF.Fonts.mono(12, relativeTo: .caption))
-            .foregroundStyle(LF.Palette.graphite)
-    }
-
     private var firstTimeHere: some View {
         Text("First time here?")
-            .font(LF.Fonts.body(15.5, relativeTo: .subheadline))
-            .foregroundStyle(LF.Palette.graphite)
+            .font(LF.Fonts.body(15, relativeTo: .subheadline))
+            .foregroundStyle(LF.Palette.muted)
     }
 
     @ViewBuilder
     private func noticeView(_ notice: Notice) -> some View {
         switch notice {
         case .exists:
-            AccountNote("already on the roster", "That email already has an account. Sign in below and you're straight back where you were.")
+            AccountNote("Sign in below and you're straight back where you were.",
+                        title: "That email already has an account.", lit: true)
         case .confirmed:
-            AccountNote("confirmed", "Once the link in your email has opened learnfrc.com, sign in here with the same email and password.")
+            AccountNote("Once the link in your email has opened learnfrc.com, sign in here with the same email and password.",
+                        lit: true)
         }
     }
 
     @ViewBuilder
-    private func forgotPasswordLink(reach: AccountTextButtonStyle.Reach) -> some View {
+    private var forgotPasswordLink: some View {
         if let onForgotPassword {
-            Button("Get a reset link") { onForgotPassword(prefillEmail) }
-                .buttonStyle(AccountTextButtonStyle(size: 12, reach: reach))
+            Button("Forgot your password?") { onForgotPassword(prefillEmail) }
+                .buttonStyle(.textLinkMuted)
         } else {
-            NavigationLink("Get a reset link") { PasswordResetView(email: prefillEmail) }
-                .buttonStyle(AccountTextButtonStyle(size: 12, reach: reach))
+            NavigationLink("Forgot your password?") { PasswordResetView(email: prefillEmail) }
+                .buttonStyle(.textLinkMuted)
         }
     }
 
@@ -240,10 +217,10 @@ struct SignInView: View {
     private var createAccountLink: some View {
         if let onCreateAccount {
             Button("Create a free account", action: onCreateAccount)
-                .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
+                .buttonStyle(.textLinkGo)
         } else {
             NavigationLink("Create a free account") { SignUpView() }
-                .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
+                .buttonStyle(.textLinkGo)
         }
     }
 
@@ -252,20 +229,18 @@ struct SignInView: View {
         identifier.contains("@") ? identifier.accountTrimmed : ""
     }
 
-    // MARK: The margin
+    // MARK: The note under the form
 
+    /// Reading never needs an account (the site's "Just here to read?" line), and the way out
+    /// of the sheet without one.
     private var aside: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("what the account holds")
-            AccountDefinitionList(items: AccountPitch.keeps)
-                .padding(.top, 6)
-            MarkerText("reading was never behind a login. this is just the scorekeeping.", size: 21)
-                .frame(maxWidth: 300, alignment: .leading)
-                .padding(.top, 22)
+        PitWell {
+            Text("Reading never needs an account. An account keeps your progress, certificates and team.")
+                .fixedSize(horizontal: false, vertical: true)
             if isPresented {
                 Button("Keep reading without an account") { dismiss() }
-                    .buttonStyle(.inkGhostSmall)
-                    .padding(.top, 22)
+                    .buttonStyle(.ghostSmall)
+                    .padding(.leading, -16)
             }
         }
     }
@@ -316,10 +291,16 @@ struct SignInView: View {
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Sign in, iPhone, night", traits: .fixedLayout(width: 393, height: 1100)) {
+#Preview("Sign in, iPhone, dark", traits: .fixedLayout(width: 393, height: 1100)) {
     NavigationStack { SignInView(identifier: "maya@example.com", notice: .exists) }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
+}
+
+#Preview("Sign in, iPhone, AX3", traits: .fixedLayout(width: 393, height: 2200)) {
+    NavigationStack { SignInView() }
+        .appEnvironment(.preview(signedIn: false))
+        .environment(\.dynamicTypeSize, .accessibility3)
 }
 
 #Preview("Sign in, iPad", traits: .fixedLayout(width: 1024, height: 900)) {
@@ -327,7 +308,7 @@ struct SignInView: View {
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Sign in, iPad, night", traits: .fixedLayout(width: 1024, height: 900)) {
+#Preview("Sign in, iPad, dark", traits: .fixedLayout(width: 1024, height: 900)) {
     NavigationStack { SignInView() }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)

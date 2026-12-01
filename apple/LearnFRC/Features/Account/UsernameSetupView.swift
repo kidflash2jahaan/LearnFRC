@@ -19,20 +19,23 @@ enum UsernameSetupMode: Sendable {
 /// The username gate (ARCHITECTURE 6.2, the site's `/account/username` step). A signed-in
 /// account whose username was generated (Google sign-in) sees this before the rest of the
 /// app: the username is the name on the leaderboard, the profile page and the team page.
-/// Username starts as the current handle, never anything from the email; saving it
-/// unchanged keeps it. Saving goes through `POST /api/app/profile/setup`, the same function
-/// the website calls.
+/// Username starts as the current handle, never anything from the email. Save username saves
+/// what's in the box; Keep @handle keeps the one the account has, like the site's two buttons.
+/// Saving goes through `POST /api/app/profile/setup`, the same function the website calls.
 ///
 ///     if account.needsUsernameSetup { UsernameSetupView() }          // the shell's gate
 ///     UsernameSetupView(mode: .soft, onSkip: { ... })                 // a handle minted for them
 ///     UsernameSetupView(mode: .team, onSkip: { ... })                 // their own handle, no team
 ///
 /// `.soft` (or `required: false`) is the retired softer ask for an account carrying a
-/// machine-made placeholder handle, kept for older servers: the card alone, with "Skip for
+/// machine-made placeholder handle, kept for older servers: the form alone, with "Skip for
 /// now" and no sign-out line, and an empty Username, never the placeholder itself. `.team`
 /// is the site's team-only card for an account whose handle is its own: just the team
 /// number, required, saved through the same call with nothing else. The team box always
 /// starts blank, like the site's.
+///
+/// A forms page like the site's: the heading and lead, then the fields and the buttons in a
+/// column no wider than the site's form (`AccountForm.width`), no card around them.
 struct UsernameSetupView: View {
     @Environment(AccountStore.self) private var account
 
@@ -42,6 +45,8 @@ struct UsernameSetupView: View {
     @State private var usernameError: String?
     @State private var teamError: String?
     @State private var isSaving = false
+    /// Which button is saving, so only that one says it's working.
+    @State private var isKeeping = false
     @State private var isSigningOut = false
     @FocusState private var focus: Field?
 
@@ -64,7 +69,7 @@ struct UsernameSetupView: View {
     }
 
     private var required: Bool { mode == .required }
-    /// The card asks for a username (the site's `needsUsername`): every mode but `.team`.
+    /// The form asks for a username (the site's `needsUsername`): every mode but `.team`.
     private var asksForUsername: Bool { mode != .team }
 
     /// The site's `maxLength={20}` on the username box.
@@ -76,20 +81,14 @@ struct UsernameSetupView: View {
     var body: some View {
         AccountPage(maxWidth: 640) { page in
             VStack(alignment: .leading, spacing: 0) {
+                header
+                form(width: page.width).padding(.top, 28)
                 if required {
-                    // The site's /account/username step, word for word.
-                    AccountHeader(
-                        marker: "one thing first",
-                        title: "Choose your username",
-                        lede: requiredLede
-                    )
-                    card(width: page.width).padding(.top, 28)
-                    signedInAs.padding(.top, 28)
-                } else {
-                    // The site's skippable card has no heading over it; its own title leads.
-                    card(width: page.width).padding(.top, 14)
+                    signedInAs.padding(.top, 32)
                 }
             }
+            .frame(maxWidth: AccountForm.width, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle(asksForUsername ? "Your username" : "Your team number")
         #if os(iOS)
@@ -114,11 +113,10 @@ struct UsernameSetupView: View {
         username = (account.me?.isPlaceholderUsername == true ? nil : current) ?? ""
     }
 
-    /// The handle the account has now, when the box still holds it unchanged: saving then
-    /// keeps it, the site's "Keep @handle".
-    private var keepsCurrentHandle: String? {
+    /// The handle the account has now, for the gate's Keep @handle (the site's `handle`).
+    private var currentHandle: String? {
         guard required, let current = account.profile?.username, !current.isEmpty else { return nil }
-        return AccountStore.normalizeUsername(username.accountTrimmed) == current ? current : nil
+        return current
     }
 
     /// The site's lede on `/account/username`, naming the handle the account was given.
@@ -128,21 +126,17 @@ struct UsernameSetupView: View {
         return "We gave your account the username @\(handle) so it works right away. Keep it, or pick one of your own. \(tail)"
     }
 
-    // MARK: The card (the site's `ProfileSetupForm`, word for word)
+    // MARK: The form (the site's `ProfileSetupForm`, word for word)
 
-    private var slug: String {
+    @ViewBuilder
+    private var header: some View {
         switch mode {
-        case .required: "profile / your username"
-        case .soft: "profile / no handle yet"
-        case .team: "profile / no team number"
-        }
-    }
-
-    private var title: String {
-        switch mode {
-        case .required: "Keep it, or pick your own."
-        case .soft: "You're showing up under a name you didn't pick."
-        case .team: "Add your team number."
+        case .required:
+            AccountHeader(title: "Pick a username", lede: requiredLede)
+        case .soft:
+            AccountHeader(title: "You're showing up under a name you didn't pick.", lede: explanation)
+        case .team:
+            AccountHeader(title: "Add your team number.", lede: explanation)
         }
     }
 
@@ -154,78 +148,71 @@ struct UsernameSetupView: View {
         }
     }
 
-    private func card(width: CGFloat) -> some View {
-        NotebookCard(tape: true, padding: 22, tapeAngle: -3.4) {
-            AccountSheetSlug(slug)
-
-            VStack(alignment: .leading, spacing: 18) {
-                Text(title)
-                    .font(LF.Fonts.display(22, relativeTo: .title2))
-                    .tracking(22 * -0.025)
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-
+    private func form(width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if required {
                 AccountSubText(explanation)
-
-                if let error {
-                    FieldError(error)
-                }
-
-                if asksForUsername {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(alignment: .top, spacing: 16) {
-                            usernameField
-                            teamField.frame(width: 160)
-                        }
-                        .frame(minWidth: 420)
-                        VStack(alignment: .leading, spacing: 18) {
-                            usernameField
-                            teamField
-                        }
-                    }
-                } else {
-                    // The site's lone team box is at most 13rem wide from its `sm` width up,
-                    // and the whole width on a phone (or at the larger text sizes).
-                    teamField
-                        .frame(maxWidth: width >= 640 ? 208 : .infinity, alignment: .leading)
-                }
-
-                VStack(alignment: .leading, spacing: 16) {
-                    DashedRule()
-                    // Side by side while both fit whole (the site's flex-wrap), stacked otherwise.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 12) { actions }
-                        VStack(alignment: .leading, spacing: 12) { actions }
-                    }
-                }
             }
-            .padding(.top, 18)
-            .disabled(isSaving)
+
+            if let error {
+                AccountErrorNotice(error)
+            }
+
+            if asksForUsername {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 16) {
+                        usernameField
+                        teamField.frame(width: 160)
+                    }
+                    .frame(minWidth: 400)
+                    VStack(alignment: .leading, spacing: 20) {
+                        usernameField
+                        teamField
+                    }
+                }
+            } else {
+                // The site's lone team box is at most 13rem wide from its `sm` width up,
+                // and the whole width on a phone (or at the larger text sizes).
+                teamField
+                    .frame(maxWidth: width >= 640 ? 208 : .infinity, alignment: .leading)
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                actions
+            }
+            .padding(.top, 4)
         }
-        .accountKeyboardBar($focus, order: asksForUsername ? [.username, .team] : [.team], action: "Save", actionEnabled: !isSaving, perform: save)
+        .disabled(isSaving)
+        .accountKeyboardBar($focus, order: asksForUsername ? [.username, .team] : [.team], action: "Save", actionEnabled: !isSaving, perform: { save() })
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
     }
 
-    /// The gate's one button says what it will do, like the site's two: "Keep @handle"
-    /// while the box holds the current handle, "Save username" once it's changed. The
-    /// optional cards keep "Save it".
+    /// The site's labels: "Save username" on the username forms, "Save it" on the team card.
     private var saveLabel: String {
-        guard required else { return isSaving ? "Saving" : "Save it" }
-        if let kept = keepsCurrentHandle { return isSaving ? "Keeping" : "Keep @\(kept)" }
-        return isSaving ? "Saving" : "Save username"
+        if isSaving, !isKeeping { return "Saving" }
+        return asksForUsername ? "Save username" : "Save it"
     }
 
     @ViewBuilder
     private var actions: some View {
-        Button(action: save) {
+        Button {
+            save()
+        } label: {
             Text(saveLabel)
         }
-        .buttonStyle(.ink)
+        .buttonStyle(.goFull)
         .keyboardShortcut(.defaultAction)
+        if let handle = currentHandle {
+            Button {
+                save(keeping: true)
+            } label: {
+                Text(isSaving && isKeeping ? "Keeping" : "Keep @\(handle)")
+            }
+            .buttonStyle(.lineFull)
+        }
         if !required {
             Button("Skip for now") { onSkip?() }
-                .buttonStyle(.inkGhost)
+                .buttonStyle(.lineFull)
         }
     }
 
@@ -249,22 +236,23 @@ struct UsernameSetupView: View {
 
     private var teamField: some View {
         AccountField(
-            asksForUsername ? "Team #, optional" : "Team #", text: $teamNumber, kind: .teamNumber,
+            asksForUsername ? "Team number (optional)" : "Team number", text: $teamNumber, kind: .teamNumber,
             focus: $focus, field: .team,
-            hint: "Like 254.",
+            hint: "Like 5835.",
             error: teamError,
             submitLabel: .done,
-            onSubmit: save
+            onSubmit: { save() }
         )
     }
 
     private var signedInAs: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule()
             if let email = account.me?.user.email {
-                Text("Signed in as \(Text(email).font(LF.Fonts.mono(14, weight: .bold, relativeTo: .subheadline)).foregroundStyle(LF.Palette.ink)). Not you, or not now?")
-                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                    .foregroundStyle(LF.Palette.graphite)
+                Text("Signed in as \(Text(email).font(LF.Fonts.body(14, weight: .medium, relativeTo: .subheadline)).foregroundStyle(LF.Palette.ink)).")
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 16)
             }
             Button(isSigningOut ? "Signing out" : "Sign out") {
                 isSigningOut = true
@@ -273,12 +261,14 @@ struct UsernameSetupView: View {
                     isSigningOut = false
                 }
             }
-            .buttonStyle(.inkGhostSmall)
+            .buttonStyle(.textLinkMuted)
             .disabled(isSigningOut || isSaving)
         }
     }
 
-    private func save() {
+    /// Saves what's in the box, or with `keeping` the handle the account already has (the
+    /// site's Keep @handle, which needs nothing typed).
+    private func save(keeping: Bool = false) {
         guard !isSaving else { return }
         error = nil
         usernameError = nil
@@ -287,11 +277,16 @@ struct UsernameSetupView: View {
             saveTeamNumber()
             return
         }
-        let handle = AccountStore.normalizeUsername(username.accountTrimmed)
-        if handle.count < 3 {
-            usernameError = AccountStore.usernameRule
-            focus = .username
-            return
+        let handle: String
+        if keeping, let current = currentHandle {
+            handle = current
+        } else {
+            handle = AccountStore.normalizeUsername(username.accountTrimmed)
+            if handle.count < 3 {
+                usernameError = AccountStore.usernameRule
+                focus = .username
+                return
+            }
         }
         var team: Int?
         if !teamNumber.isEmpty {
@@ -304,8 +299,12 @@ struct UsernameSetupView: View {
         }
         focus = nil
         isSaving = true
+        isKeeping = keeping
         Task {
-            defer { isSaving = false }
+            defer {
+                isSaving = false
+                isKeeping = false
+            }
             do {
                 try await account.setupUsername(handle, teamNumber: team)
                 Haptics.success()
@@ -369,7 +368,7 @@ private let previewTeamlessMe = Me(
         .appEnvironment(.preview(me: previewTeamlessMe))
 }
 
-#Preview("Team number, iPhone, night, AX5", traits: .fixedLayout(width: 393, height: 2200)) {
+#Preview("Team number, iPhone, dark, AX5", traits: .fixedLayout(width: 393, height: 2200)) {
     NavigationStack { UsernameSetupView(mode: .team, onSkip: {}) }
         .appEnvironment(.preview(me: previewTeamlessMe))
         .environment(\.colorScheme, .dark)
@@ -386,13 +385,13 @@ private let previewTeamlessMe = Me(
         .appEnvironment(.preview(me: PreviewData.meNeedsUsername))
 }
 
-#Preview("Username gate, iPhone, night", traits: .fixedLayout(width: 393, height: 900)) {
+#Preview("Username gate, iPhone, dark", traits: .fixedLayout(width: 393, height: 900)) {
     NavigationStack { UsernameSetupView() }
         .appEnvironment(.preview(me: PreviewData.meNeedsUsername))
         .environment(\.colorScheme, .dark)
 }
 
-#Preview("Username gate, iPad, night", traits: .fixedLayout(width: 1024, height: 800)) {
+#Preview("Username gate, iPad, dark", traits: .fixedLayout(width: 1024, height: 800)) {
     NavigationStack { UsernameSetupView() }
         .appEnvironment(.preview(me: PreviewData.meNeedsUsername))
         .environment(\.colorScheme, .dark)
@@ -414,7 +413,7 @@ private let previewTeamlessMe = Me(
         .appEnvironment(.preview(me: previewPlaceholderMe))
 }
 
-#Preview("Placeholder handle, iPad, night, AX5", traits: .fixedLayout(width: 1024, height: 1800)) {
+#Preview("Placeholder handle, iPad, dark, AX5", traits: .fixedLayout(width: 1024, height: 1800)) {
     NavigationStack { UsernameSetupView(required: false, onSkip: {}) }
         .appEnvironment(.preview(me: previewPlaceholderMe))
         .environment(\.colorScheme, .dark)

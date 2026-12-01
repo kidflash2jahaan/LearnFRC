@@ -1,24 +1,23 @@
 import SwiftUI
 
-/// The lessons this reader set aside (the site's `/bookmarks`): the folder at the back of
-/// the binder. A masthead that says what's in it, the index slip (which departments the
-/// saved lessons came from and how long the stack takes to read), then the folder itself:
-/// one drawn box of ruled entries, newest first.
+/// The lessons this reader saved (the site's `/bookmarks`). Type-led: an h1 and a lead that
+/// say what's in the list, then the list itself, newest first, as ruled rows. On a wide column
+/// a card beside it counts them by department.
 ///
 /// Works for both kinds of reader. Signed in, it's the account's bookmarks (the same list
 /// as learnfrc.com). As a guest, it's the bookmarks kept on this device, which move into
-/// the account at sign-in. Tapping an entry opens the lesson; Remove (or a swipe) strikes it
-/// off at once, the way the site does, and "Put it back" undoes the last one.
+/// the account at sign-in. Tapping a row opens the lesson; Remove (or a swipe) takes it off
+/// at once, the way the site does, and "Put it back" undoes the last one.
 struct BookmarksView: View {
     @Environment(ProgressStore.self) private var progress
     @Environment(CatalogStore.self) private var catalog
     @Environment(AccountStore.self) private var account
     @Environment(AppModel.self) private var app
 
-    /// The last entry struck off, for "Put it back".
+    /// The last row removed, for "Put it back".
     @State private var lastRemoved: LessonLocation?
 
-    /// What is in the folder, by department, most-saved first (the site's `shelves`).
+    /// What is saved, by department, most-saved first (the site's `shelves`).
     struct Shelf: Identifiable, Hashable {
         let slug: String
         let name: String
@@ -30,18 +29,35 @@ struct BookmarksView: View {
         let saved = progress.bookmarkedLessons
         AccountPage(maxWidth: 1080, avoidsKeyboard: false, place: .route(.bookmarks), fold: .spread) { page in
             if let pages = page.pages {
-                // An open iPhone Duo: the masthead and the index on the left page, the folder
-                // on the right.
+                // An open iPhone Duo: the head and the department counts on the left page,
+                // the list on the right.
                 FoldPages(pages) {
-                    masthead(saved, wide: false)
+                    VStack(alignment: .leading, spacing: 0) {
+                        head(saved)
+                        if !saved.isEmpty {
+                            byDepartment(saved)
+                                .padding(.top, 32)
+                        }
+                    }
                 } trailing: {
-                    folder(saved, wide: false)
+                    list(saved)
+                }
+            } else if page.width >= 900, !saved.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    head(saved)
+                    HStack(alignment: .top, spacing: 48) {
+                        list(saved)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        byDepartment(saved)
+                            .frame(width: 320)
+                    }
+                    .padding(.top, 48)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
-                    masthead(saved, wide: page.width >= 900)
-                    folder(saved, wide: page.width >= 760)
-                        .padding(.top, 52)
+                    head(saved)
+                    list(saved)
+                        .padding(.top, 48)
                 }
             }
         }
@@ -57,52 +73,28 @@ struct BookmarksView: View {
                        title: "Bookmarks on LearnFRC", when: account.isSignedIn)
     }
 
-    // MARK: Masthead
+    // MARK: Head
 
-    @ViewBuilder
-    private func masthead(_ saved: [LessonLocation], wide: Bool) -> some View {
-        let shelves = Self.shelves(saved)
-        let minutes = saved.reduce(0) { $0 + max(0, $1.lesson.estimatedMinutes) }
-        if wide {
-            HStack(alignment: .top, spacing: 52) {
-                mastheadText(saved, departments: shelves.count)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                BookmarksIndexSlip(shelves: shelves, readMinutes: minutes, total: saved.count)
-                    .frame(width: 340)
-                    .padding(.top, 20)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 40) {
-                mastheadText(saved, departments: shelves.count)
-                BookmarksIndexSlip(shelves: shelves, readMinutes: minutes, total: saved.count)
-                    .frame(maxWidth: 400, alignment: .leading)
-            }
-        }
-    }
-
-    private func mastheadText(_ saved: [LessonLocation], departments: Int) -> some View {
+    private func head(_ saved: [LessonLocation]) -> some View {
         let total = saved.count
+        let departments = Self.shelves(saved).count
         return VStack(alignment: .leading, spacing: 0) {
             AccountHeader(
-                marker: "your reading list",
-                title: total > 0
-                    ? "\(Self.count(total, "lesson")) you set aside."
-                    : "A folder for the lessons you'll want twice.",
+                title: "Bookmarks",
                 lede: total > 0
-                    ? "Filed from \(Self.count(departments, "department")), newest first. Pull one down when build season leaves you ten minutes."
-                    : "Hit the bookmark on any lesson while you are reading and it lands here, so the thing you needed in week one is still findable in week five."
+                    ? "\(Self.count(total, "lesson")) saved from \(Self.count(departments, "department")), newest first. Pick one up when build season leaves you ten minutes."
+                    : "Tap the bookmark on any lesson while you read and it lands here, so the thing you needed in week one is still easy to find in week five.",
+                level: .h1
             )
 
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { mastheadButtons(total: total) }
-                VStack(alignment: .leading, spacing: 12) { mastheadButtons(total: total) }
+                HStack(spacing: 12) { headButtons(total: total) }
+                VStack(alignment: .leading, spacing: 12) { headButtons(total: total) }
             }
-            .padding(.top, 24)
+            .padding(.top, 28)
 
             if account.isGuest {
-                AccountNote("on this device", total > 0
-                    ? "These are kept on this device. Sign in or make an account and they move onto it, so they follow you to learnfrc.com."
-                    : "As a guest, bookmarks are kept on this device. Sign in or make an account and they move onto it.")
+                AccountNote("Bookmarks are saved on this device. Sign in or make an account and they move onto it, so they follow you to learnfrc.com.")
                     .frame(maxWidth: 560, alignment: .leading)
                     .padding(.top, 24)
             }
@@ -110,121 +102,109 @@ struct BookmarksView: View {
     }
 
     /// Side by side when both fit (`ViewThatFits` checks their full width); stacked
-    /// otherwise, where a label too long for the line wraps instead of running off it.
+    /// otherwise, where a label too long for the line wraps instead of running off it. With
+    /// nothing saved, the empty list below has the way to the guides, so it isn't here twice.
     @ViewBuilder
-    private func mastheadButtons(total: Int) -> some View {
-        Button(total > 0 ? "Add to the folder" : "Browse the guides") { app.selectedTab = .learn }
-            .buttonStyle(.ink)
-            .fixedSize(horizontal: false, vertical: true)
+    private func headButtons(total: Int) -> some View {
+        if total > 0 {
+            Button("Find more lessons") { app.selectedTab = .learn }
+                .buttonStyle(.go)
+                .fixedSize(horizontal: false, vertical: true)
+        }
         if let basics = catalog.department(slug: "getting-started") {
             NavigationLink("Start with the basics", value: AppRoute.department(basics.id))
-                .buttonStyle(.inkGhost)
+                .buttonStyle(.line)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    // MARK: The folder
+    // MARK: The list
 
     @ViewBuilder
-    private func folder(_ saved: [LessonLocation], wide: Bool) -> some View {
+    private func list(_ saved: [LessonLocation]) -> some View {
         if saved.isEmpty && !progress.bookmarkOrder.isEmpty && !catalog.isLoaded {
-            // Bookmarks on file, catalogue still loading: hold their places.
+            // Bookmarks on file, the catalog still loading: hold their places.
             VStack(alignment: .leading, spacing: 14) {
                 SkeletonBlock(height: 28, width: 200)
                 ForEach(0..<min(4, progress.bookmarkOrder.count), id: \.self) { _ in
-                    SkeletonBlock(height: 72)
+                    SkeletonBlock(height: 64)
                 }
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Loading your bookmarks")
         } else if saved.isEmpty {
-            emptyFolder
+            VStack(alignment: .leading, spacing: 16) {
+                if let lastRemoved {
+                    removedWell(lastRemoved)
+                }
+                PitEmptyState(
+                    title: "No bookmarks yet",
+                    message: "Bookmark a lesson from its page and it shows up here.",
+                    actionTitle: "Browse the guides"
+                ) {
+                    app.selectedTab = .learn
+                }
+            }
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                AccountSectionHeading(title: "The folder", slug: "newest first")
+                AccountSectionHeading(title: "Your bookmarks", note: "Newest first")
 
                 if let lastRemoved {
-                    removedLine(lastRemoved)
+                    removedWell(lastRemoved)
                         .padding(.top, 16)
                 }
 
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(saved.enumerated()), id: \.element.id) { index, location in
-                        if index > 0 { DashedRule() }
-                        BookmarkEntry(location: location, savedAt: progress.bookmarkedAt(location.lesson.id), wide: wide) {
+                PitRows {
+                    ForEach(saved) { location in
+                        BookmarkEntry(location: location, savedAt: progress.bookmarkedAt(location.lesson.id)) {
                             remove(location)
                         }
                     }
                 }
                 .modifier(BookmarkSwipeContainer())
-                // A swiped entry slides under the folder's edge, not over it.
+                // A swiped row slides under the list's edge, not over it.
                 .clipped()
-                .notebookBox()
-                .padding(.top, 18)
+                .padding(.top, 16)
 
-                AccountSubText("Run out of things to read? The catalogue has \(departmentsPhrase(saved)) departments, and the bookmark is on every lesson in it.")
+                AccountSubText("Run out of things to read? The guides have \(departmentsPhrase(saved)) departments, and the bookmark is on every lesson in them.")
                     .frame(maxWidth: 560, alignment: .leading)
                     .padding(.top, 28)
                 Button("Browse the guides") { app.selectedTab = .learn }
-                    .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
-                    .padding(.top, 4)
+                    .buttonStyle(.textLinkGo)
             }
         }
     }
 
-    private var emptyFolder: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if let lastRemoved {
-                removedLine(lastRemoved)
-                    .padding(.bottom, 18)
-            }
-            VStack(alignment: .leading, spacing: 0) {
-                SlugText("the folder")
-                Text("Empty, for now.")
-                    .font(LF.Fonts.display(28, relativeTo: .title2))
-                    .tracking(28 * -0.025)
-                    .foregroundStyle(LF.Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, 8)
-                AccountSubText("Every lesson page has a bookmark on it. Nothing about saving one is a commitment: it is a note that says come back to this, and this is where the notes pile up.")
-                    .padding(.top, 10)
-                DashedRule()
-                    .padding(.top, 20)
-                CountText(catalog.departments.isEmpty ? 11 : catalog.departments.count, unit: "departments to file from")
-                    .padding(.top, 14)
-            }
-            .padding(LF.Metrics.cardPadding + 4)
-            .frame(maxWidth: 736, alignment: .leading)
-            .notebookBox()
-        }
-    }
-
-    /// "Removed: Swerve Basics. Put it back" after an entry is struck off.
-    private func removedLine(_ location: LessonLocation) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                removedText(location)
-                putBackButton(location)
-            }
-            VStack(alignment: .leading, spacing: 2) {
-                removedText(location)
-                putBackButton(location)
+    /// "Removed Swerve basics." with Put it back, after a row is taken off.
+    private func removedWell(_ location: LessonLocation) -> some View {
+        PitWell {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: 10) {
+                    removedText(location)
+                    putBackButton(location).fixedSize()
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    removedText(location)
+                    putBackButton(location)
+                }
             }
         }
     }
 
     private func removedText(_ location: LessonLocation) -> some View {
-        Text("Removed \(Text(location.lesson.title).foregroundStyle(LF.Palette.ink)) from the folder.")
-            .font(LF.Fonts.body(15, relativeTo: .subheadline))
-            .foregroundStyle(LF.Palette.graphite)
+        Text("Removed \(location.lesson.title).")
             .fixedSize(horizontal: false, vertical: true)
     }
 
     private func putBackButton(_ location: LessonLocation) -> some View {
         Button("Put it back") { putBack(location) }
-            .buttonStyle(AccountTextButtonStyle(size: 15, mono: false))
+            .buttonStyle(PitTextLinkStyle(tone: .go, small: true, arrow: nil))
             .accessibilityLabel("Put \(location.lesson.title) back in your bookmarks")
+    }
+
+    private func byDepartment(_ saved: [LessonLocation]) -> some View {
+        let minutes = saved.reduce(0) { $0 + max(0, $1.lesson.estimatedMinutes) }
+        return BookmarksByDepartment(shelves: Self.shelves(saved), readMinutes: minutes, total: saved.count)
     }
 
     // MARK: Actions
@@ -272,7 +252,7 @@ struct BookmarksView: View {
         "\(value) \(value == 1 ? noun : noun + "s")"
     }
 
-    /// "all eleven" when the folder already draws on every department, else "eleven".
+    /// "all eleven" when the list already draws on every department, else "eleven".
     private func departmentsPhrase(_ saved: [LessonLocation]) -> String {
         let total = catalog.departments.isEmpty ? 11 : catalog.departments.count
         let formatter = NumberFormatter()
@@ -283,56 +263,44 @@ struct BookmarksView: View {
     }
 }
 
-// MARK: - The index slip
+// MARK: - By department
 
-/// The slip clipped to the front of the folder (the site's `ShelfIndex`): department on the
-/// left, count on the right, leader dots between, and the two totals ruled off underneath.
-struct BookmarksIndexSlip: View {
+/// The card beside the list (the site's `ShelfIndex`): each department and how many of its
+/// lessons are saved, then the two totals under a rule. No leader dots.
+struct BookmarksByDepartment: View {
     let shelves: [BookmarksView.Shelf]
     let readMinutes: Int
     let total: Int
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: 22, tapeAngle: -3.6) {
-            AccountSheetSlug("the index")
-                .accessibilityAddTraits(.isHeader)
+        PitCard {
+            Text("By department")
+                .lfText(.h4)
 
-            if total == 0 {
-                Text("Nothing filed yet. Bookmark a lesson and its department shows up on this slip.")
-                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                    .lineHeight(.multiple(factor: 1.35))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 12)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
-                        if index > 0 { DashedRule() }
-                        HStack(alignment: .lastTextBaseline, spacing: 8) {
-                            Text(shelf.name)
-                                .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                                .foregroundStyle(LF.Palette.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .layoutPriority(1)
-                            // Leader dots drawn as a rule, so VoiceOver never reads "dot dot dot".
-                            BookmarksLeader()
-                                .frame(minWidth: 16)
-                            Text(verbatim: "\(shelf.count)")
-                                .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .caption))
-                                .monospacedDigit()
-                                .foregroundStyle(LF.Palette.ink)
-                                .fixedSize()
-                        }
-                        .padding(.vertical, 7)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Text(verbatim: "\(shelf.name), \(BookmarksView.count(shelf.count, "lesson"))"))
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(shelves.enumerated()), id: \.element.id) { index, shelf in
+                    if index > 0 { Rule() }
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(shelf.name)
+                            .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                            .foregroundStyle(LF.Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: "\(shelf.count)")
+                            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                            .monospacedDigit()
+                            .foregroundStyle(LF.Palette.ink)
+                            .fixedSize()
                     }
+                    .padding(.vertical, 10)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "\(shelf.name), \(BookmarksView.count(shelf.count, "lesson"))"))
                 }
-                .padding(.top, 8)
             }
+            .padding(.top, 12)
 
             VStack(alignment: .leading, spacing: 14) {
-                DashedRule()
+                Rule()
                 HStack(alignment: .firstTextBaseline, spacing: 24) {
                     CountText(total, unit: "saved")
                     if readMinutes > 0 {
@@ -340,50 +308,32 @@ struct BookmarksIndexSlip: View {
                     }
                 }
             }
-            .padding(.top, 14)
+            .padding(.top, 6)
         }
     }
 }
 
-/// A dotted line along the text baseline, between a department and its count.
-private struct BookmarksLeader: View {
-    var body: some View {
-        BookmarksLeaderLine()
-            .stroke(LF.Palette.rule, style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [0.1, 4]))
-            .frame(height: 2)
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
-    }
-}
+// MARK: - A row
 
-private struct BookmarksLeaderLine: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        return path
-    }
-}
-
-// MARK: - An entry
-
-/// One saved lesson, filed in the folder: where it came from, the title (the whole entry
-/// opens the lesson), the summary, and Remove. A ruled entry, not a card in a card.
+/// One saved lesson as a row: the title (the whole row opens the lesson), the department
+/// and module, when it was saved and how long it reads, and Remove. A ruled row, not a card.
 private struct BookmarkEntry: View {
     let location: LessonLocation
     /// When it went in (accounts only; a guest's bookmarks have no date).
     let savedAt: Date?
-    let wide: Bool
     var onRemove: () -> Void
 
     private var lesson: LessonSummary { location.lesson }
 
-    /// The filing line's second half, like the site's: "saved 3 days ago / 25 min".
+    /// The second label, like the site's: "Saved 3 days ago, 25 min".
     private var whenLine: String? {
         var parts: [String] = []
-        if let savedAt { parts.append(BookmarkEntry.savedAgo(savedAt)) }
+        if let savedAt {
+            let saved = BookmarkEntry.savedAgo(savedAt)
+            parts.append(saved.prefix(1).uppercased() + saved.dropFirst())
+        }
         if lesson.estimatedMinutes > 0 { parts.append("\(lesson.estimatedMinutes) min") }
-        return parts.isEmpty ? nil : parts.joined(separator: " / ")
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
     }
 
     /// The site's `savedAgo` (`bookmark-card.tsx`), word for word.
@@ -422,21 +372,10 @@ private struct BookmarkEntry: View {
     }
 
     var body: some View {
-        Group {
-            if wide {
-                HStack(alignment: .center, spacing: 24) {
-                    link
-                    removeButton
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    link
-                    removeButton
-                }
-            }
+        HStack(alignment: .center, spacing: 8) {
+            link
+            removeButton
         }
-        .padding(.horizontal, LF.Metrics.cardPadding)
-        .padding(.vertical, 10)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive, action: onRemove) {
                 Label("Remove", systemImage: "bookmark.slash")
@@ -446,32 +385,23 @@ private struct BookmarkEntry: View {
 
     private var link: some View {
         NavigationLink(value: AppRoute.lesson(lesson.id)) {
-            VStack(alignment: .leading, spacing: 6) {
-                VStack(alignment: .leading, spacing: 2) {
-                    SlugText("dept / \(location.department.slug)")
-                    if let whenLine { SlugText(whenLine) }
-                }
+            VStack(alignment: .leading, spacing: 4) {
                 Text(lesson.title)
-                    .font(LF.Fonts.display(19, relativeTo: .headline))
-                    .tracking(19 * -0.02)
+                    .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                     .foregroundStyle(LF.Palette.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                if let summary = lesson.summary?.accountTrimmed, !summary.isEmpty {
-                    Text(summary)
-                        .font(LF.Fonts.body(14.5, relativeTo: .subheadline))
-                        .lineHeight(.multiple(factor: 1.35))
-                        .foregroundStyle(LF.Palette.graphite)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+                LabelText("\(location.department.name), \(location.module.title)")
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let whenLine {
+                    LabelText(whenLine)
                 }
-                SlugText(location.department.name)
             }
-            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.inkRow)
+        .buttonStyle(.row)
         .accessibilityLabel(Text(verbatim: lesson.title))
         .accessibilityValue(Text(verbatim: spokenValue))
         .accessibilityHint("Opens the lesson")
@@ -479,14 +409,15 @@ private struct BookmarkEntry: View {
     }
 
     private var removeButton: some View {
-        Button("Remove", action: onRemove)
-            .buttonStyle(.inkGhostSmall)
-            .fixedSize()
-            .accessibilityLabel(Text(verbatim: "Remove \(lesson.title) from your bookmarks"))
+        Button(action: onRemove) {
+            Image(systemName: "bookmark.slash")
+        }
+        .buttonStyle(.iconGhost)
+        .accessibilityLabel(Text(verbatim: "Remove \(lesson.title) from your bookmarks"))
     }
 }
 
-/// Lets each entry swipe to Remove (iOS and macOS 27; the Remove button works everywhere).
+/// Lets each row swipe to Remove (iOS and macOS 27; the Remove button works everywhere).
 private struct BookmarkSwipeContainer: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 27, macOS 27, *) {
@@ -515,7 +446,7 @@ private struct BookmarksPreviewHost: View {
         .appEnvironment(.preview(phase: .goalMet))
 }
 
-#Preview("Bookmarks, small iPhone, night", traits: .fixedLayout(width: 375, height: 1700)) {
+#Preview("Bookmarks, small iPhone, dark", traits: .fixedLayout(width: 375, height: 1700)) {
     BookmarksPreviewHost()
         .appEnvironment(.preview(phase: .goalMet))
         .environment(\.colorScheme, .dark)

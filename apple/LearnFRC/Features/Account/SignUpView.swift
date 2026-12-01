@@ -1,13 +1,17 @@
 import SwiftUI
 
-/// Create an account (the site's `/signup`): Continue with Google at the top (Sign in with Apple
-/// above it once that's on), like the site's (`ProviderSignInButtons`, carrying the invite),
-/// then full name, email, username, optional
-/// team number, password, and the reminder-email box, unticked, with the site's exact words.
-/// The form goes through `POST /api/app/auth/sign-up`, so the ban list, profanity check,
-/// username rules and email consent are the website's. Afterwards the person confirms by
-/// email (the link opens learnfrc.com) and signs in here. A Google or Apple account is in at
-/// once, and picks its username next (the gate, or the profile setup step for a made-up handle).
+/// Create an account (the site's `/signup`): Sign in with Apple and Continue with Google at the
+/// top, like the site's (`ProviderSignInButtons`, carrying the invite), then full name, email,
+/// username, optional team number, password, and the reminder-email box, unticked, with the
+/// site's exact words. The form goes through `POST /api/app/auth/sign-up`, so the ban list,
+/// profanity check, username rules and email consent are the website's. Afterwards the person
+/// confirms by email (the link opens learnfrc.com) and signs in here. A Google or Apple account
+/// is in at once, and picks its username next (the gate, or the profile setup step for a
+/// made-up handle).
+///
+/// The site's page: a heading and one line, the form, and at 900pt and up the robot on the
+/// field beside it (`robotOnField`, 4:5). On a regular column, three figures from the catalog
+/// under it.
 ///
 ///     SignUpView()                                        // in any NavigationStack
 ///     SignUpView(referrer: "maya_builds", via: "team-invite")
@@ -60,7 +64,7 @@ struct SignUpView: View {
                     email: sentTo,
                     onSignIn: { goToSignIn(email: sentTo, notice: .confirmed) },
                     onStartOver: {
-                        LF.Motion.perform(LF.Motion.arrive) { self.sentTo = nil }
+                        LF.Motion.perform(LF.Motion.reveal) { self.sentTo = nil }
                         focus = .email
                     }
                 )
@@ -69,7 +73,7 @@ struct SignUpView: View {
                 form
             }
         }
-        .navigationTitle(sentTo == nil ? "Create an account" : "Check your inbox")
+        .navigationTitle(sentTo == nil ? "Create an account" : "Check your email")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -81,20 +85,19 @@ struct SignUpView: View {
     // MARK: The form page
 
     private var form: some View {
-        AccountPage(maxWidth: 1000, fold: .spread) { page in
+        AccountPage(maxWidth: 1080, fold: .spread) { page in
             if let pages = page.pages {
-                // An open iPhone Duo: the roster entry on the left page; the note, the
-                // figures and what the account opens on the right.
+                // An open iPhone Duo: the form on the left page; the figures and the way out
+                // on the right.
                 FoldPages(pages) {
                     VStack(alignment: .leading, spacing: 0) {
                         header
-                        rosterCard.padding(.top, 28)
+                        fields.padding(.top, 28)
                     }
                 } trailing: {
                     VStack(alignment: .leading, spacing: 0) {
-                        penNote
-                        stamps.padding(.top, 36)
-                        contents(wide: false).padding(.top, 48)
+                        figures(always: true)
+                        lookFirst.padding(.top, 28)
                     }
                 }
             } else {
@@ -106,126 +109,133 @@ struct SignUpView: View {
         #endif
     }
 
+    /// The form column, with the still beside it once the sheet is wide enough to give the
+    /// photo room; below that, the form alone, centred. The figures go under either.
+    @ViewBuilder
     private func formSingle(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let column = VStack(alignment: .leading, spacing: 0) {
             header
-
-            let wide = width >= 900
-            HStack(alignment: .top, spacing: 44) {
-                rosterCard.frame(maxWidth: 576)
-                if wide {
-                    penNote.frame(width: 240).padding(.top, 70)
+            fields.padding(.top, 28)
+            lookFirst.padding(.top, 28)
+        }
+        if width >= AccountForm.stillWidth {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: AccountForm.stillGap) {
+                    column.frame(width: AccountForm.width)
+                    StillView(.robotOnField, ratio: 4 / 5)
+                        .frame(maxWidth: 480)
                 }
+                figures(always: false).padding(.top, 56)
             }
-            .padding(.top, 28)
-            if !wide {
-                penNote.padding(.top, 22)
+        } else {
+            VStack(alignment: .leading, spacing: 0) {
+                column
+                figures(always: false).padding(.top, 48)
             }
-
-            stamps.padding(.top, 48)
-            contents(wide: width >= 620).padding(.top, 48)
+            .frame(maxWidth: AccountForm.width, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
     }
 
     @ViewBuilder
     private var header: some View {
         if let referrer {
+            // The site's referral title and lead (`src/app/signup/page.tsx`).
             AccountHeader(
-                marker: "invited",
-                title: Text("\(Text("@\(referrer)").font(LF.Fonts.mono(33, weight: .bold, relativeTo: .largeTitle)).foregroundStyle(LF.Palette.blue)) put you on the roster."),
-                lede: "Take the seat and you both get 25 XP the moment you confirm your email. It stays free either way."
+                title: "@\(referrer) invited you to LearnFRC",
+                lede: "Sign up and you both get 25 XP the moment you confirm your email."
             )
         } else {
-            AccountHeader(
-                marker: "new account",
-                title: accountMarked("Put your name on the ", "roster", "."),
-                lede: "One account covers every department. It keeps count of what you've passed, so you never have to remember where you stopped, and it prints your certificate when a department is done."
-            )
+            AccountHeader(title: "Create your free account", lede: lede)
         }
     }
 
-    private var rosterCard: some View {
-        NotebookCard(tape: true, padding: 22, tapeAngle: 2.8) {
-            AccountSheetSlug("roster entry")
+    /// The site's lead, with the catalog's own counts once it's loaded (never made-up ones).
+    private var lede: String {
+        let departments = catalog.departments.count
+        let lessons = catalog.allLessons.count
+        let tail = "An account keeps count of what you've passed and gives you a certificate when a department is done."
+        guard departments > 0, lessons > 0 else { return "Every lesson is free. \(tail)" }
+        return "\(lessons) lessons in \(departments) departments, free. \(tail)"
+    }
 
-            VStack(alignment: .leading, spacing: 18) {
-                if let error {
-                    FieldError(error)
+    private var fields: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            if let error {
+                AccountErrorNotice(error)
+            }
+
+            // The terms line goes under Create my account, as on the site's form.
+            ProviderSignInButtons(isWorking: $isUsingProvider, error: $error, referrer: referrer, via: via, showsTermsNote: false) {
+                password = ""
+                // In the sign-in sheet, the sheet closes on the account change; pushed on
+                // its own, this screen goes back.
+                if onSignIn == nil { dismiss() }
+            }
+
+            AccountField(
+                "Full name", text: $fullName, kind: .name,
+                focus: $focus, field: .fullName,
+                hint: "Private, only on your certificate. Everyone on the site sees your username.",
+                error: fieldErrors[.fullName],
+                onSubmit: { focus = .email }
+            )
+
+            AccountField(
+                "Email", text: $email, kind: .email,
+                focus: $focus, field: .email,
+                error: fieldErrors[.email],
+                onSubmit: { focus = .username }
+            )
+
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 16) {
+                    usernameField
+                    teamField.frame(width: 160)
                 }
-
-                ProviderSignInButtons(isWorking: $isUsingProvider, error: $error, referrer: referrer, via: via, showsTermsNote: false) {
-                    password = ""
-                    // In the sign-in sheet, the sheet closes on the account change; pushed on
-                    // its own, this screen goes back.
-                    if onSignIn == nil { dismiss() }
+                .frame(minWidth: 400)
+                VStack(alignment: .leading, spacing: 20) {
+                    usernameField
+                    teamField
                 }
+            }
 
-                AccountField(
-                    "Full name", text: $fullName, kind: .name,
-                    focus: $focus, field: .fullName,
-                    hint: "Private. It goes on your certificate and nowhere else, everyone on the site sees your username.",
-                    error: fieldErrors[.fullName],
-                    onSubmit: { focus = .email }
-                )
+            AccountField(
+                "Password", text: $password, kind: .password(new: true),
+                focus: $focus, field: .password,
+                hint: "At least 8 characters, letters and numbers.",
+                error: fieldErrors[.password],
+                submitLabel: .join,
+                onSubmit: submit
+            )
 
-                AccountField(
-                    "Email", text: $email, kind: .email,
-                    focus: $focus, field: .email,
-                    error: fieldErrors[.email],
-                    onSubmit: { focus = .username }
-                )
+            ReminderEmailConsent(isOn: $emailOptIn)
 
+            Button(action: submit) {
+                Text(isSubmitting ? "Creating your account" : "Create my account")
+            }
+            .buttonStyle(.goFull)
+            .keyboardShortcut(.defaultAction)
+
+            // App Review 1.2: making the account is agreeing to the terms, whichever way.
+            TermsAgreementNote()
+
+            VStack(alignment: .leading, spacing: 8) {
+                Rule()
+                // One line while it fits whole; the link under the question otherwise.
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 16) {
-                        usernameField
-                        teamField.frame(width: 150)
+                    HStack(spacing: 8) {
+                        alreadyHaveOne.fixedSize()
+                        signInLink.fixedSize()
                     }
-                    .frame(minWidth: 400)
-                    VStack(alignment: .leading, spacing: 18) {
-                        usernameField
-                        teamField
-                    }
-                }
-
-                AccountField(
-                    "Password", text: $password, kind: .password(new: true),
-                    focus: $focus, field: .password,
-                    hint: "At least 8 characters, letters and numbers.",
-                    error: fieldErrors[.password],
-                    submitLabel: .join,
-                    onSubmit: submit
-                )
-
-                ReminderEmailConsent(isOn: $emailOptIn)
-
-                Button(action: submit) {
-                    Text(isSubmitting ? "Creating your account" : "Create my account")
-                }
-                .buttonStyle(InkButtonStyle(.primary, fullWidth: true))
-                .keyboardShortcut(.defaultAction)
-                .padding(.top, 2)
-
-                // App Review 1.2: making the account is agreeing to the terms, whichever way.
-                TermsAgreementNote()
-
-                VStack(alignment: .leading, spacing: 14) {
-                    DashedRule()
-                    // One line while it fits whole; the link under the question otherwise.
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 6) {
-                            alreadyOnRoster.fixedSize()
-                            signInLink.fixedSize()
-                        }
-                        VStack(alignment: .leading, spacing: 0) {
-                            alreadyOnRoster
-                            signInLink
-                        }
+                    VStack(alignment: .leading, spacing: 0) {
+                        alreadyHaveOne
+                        signInLink
                     }
                 }
             }
-            .padding(.top, 20)
-            .disabled(isSubmitting || isUsingProvider)
         }
+        .disabled(isSubmitting || isUsingProvider)
         .accountKeyboardBar($focus, order: [.fullName, .email, .username, .team, .password])
         .sensoryFeedback(.error, trigger: error) { old, new in old == nil && new != nil }
     }
@@ -237,118 +247,57 @@ struct SignUpView: View {
             // The site's sign-up hint, word for word (auth-form.tsx), like the username step's.
             hint: "Public. Letters, numbers and underscores.",
             error: fieldErrors[.username],
+            // The site's `maxLength`, with the "n of 20" counter under the box.
+            maxLength: UsernameSetupView.maxLength,
             onSubmit: { focus = .team }
         )
     }
 
     private var teamField: some View {
         AccountField(
-            "Team #, optional", text: $teamNumber, kind: .teamNumber,
+            "Team number (optional)", text: $teamNumber, kind: .teamNumber,
             focus: $focus, field: .team,
-            hint: "Like 254.",
+            hint: "Like 5835.",
             error: fieldErrors[.team],
             onSubmit: { focus = .password }
         )
     }
 
-    private var alreadyOnRoster: some View {
-        Text("Already on the roster?")
-            .font(LF.Fonts.body(15.5, relativeTo: .subheadline))
-            .foregroundStyle(LF.Palette.graphite)
+    private var alreadyHaveOne: some View {
+        Text("Already have an account?")
+            .font(LF.Fonts.body(15, relativeTo: .subheadline))
+            .foregroundStyle(LF.Palette.muted)
     }
 
     @ViewBuilder
     private var signInLink: some View {
         if let onSignIn {
-            Button("Sign in instead") { onSignIn(nil, nil) }
-                .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
+            Button("Sign in") { onSignIn(nil, nil) }
+                .buttonStyle(.textLinkGo)
         } else {
-            NavigationLink("Sign in instead") { SignInView() }
-                .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
+            NavigationLink("Sign in") { SignInView() }
+                .buttonStyle(.textLinkGo)
         }
     }
 
-    private var penNote: some View {
-        MarkerText("takes about a minute. the team number is optional, add it later if you don't know it.", size: 21, angle: -1.4)
-            .frame(maxWidth: 280, alignment: .leading)
-    }
-
-    // MARK: The argument and the contents page
-
-    private var stamps: some View {
-        let departments = catalog.departments.count
-        let lessons = catalog.allLessons.count
-        let figures: [(String, String)] = [
-            (departments > 0 ? "\(departments)" : "11", "departments, one per job on a team"),
-            (lessons > 0 ? "\(lessons)" : "394", "lessons, readable right now"),
-            ("0", "paywalls, trials or card fields"),
-        ]
-        return SlabView {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 28) {
-                    ForEach(figures, id: \.1) { stamp($0.0, $0.1).frame(maxWidth: .infinity, alignment: .leading) }
-                }
-                .frame(minWidth: 520)
-                VStack(alignment: .leading, spacing: 18) {
-                    ForEach(figures, id: \.1) { stamp($0.0, $0.1) }
-                }
-            }
-            .padding(.vertical, 14)
-        }
-    }
-
-    private func stamp(_ figure: String, _ caption: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(figure)
-                .font(LF.Fonts.mono(40, weight: .bold, relativeTo: .largeTitle))
-                .monospacedDigit()
-            Text(caption)
-                .font(LF.Fonts.mono(12.5, relativeTo: .caption))
+    /// Looking first never needs an account (the site's line under its form), and the way out
+    /// of the sheet without one.
+    private var lookFirst: some View {
+        PitWell {
+            Text("Want to look first? Every lesson is open without an account. The team number is optional, so add it later if you don't know it.")
                 .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundStyle(LF.Palette.onBlue)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func contents(wide: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("what the account opens")
-            Text("Every department, from day one.")
-                .lfTitle(.h2)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 10)
-            AccountSubText("Nothing is staged behind a level or a streak. The account exists to count what you've read, hand you a certificate at the end of a department, and put you on your team's page.")
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 10)
-
-            let departments = catalog.departments
-            LazyVGrid(
-                columns: accountColumns(wide ? 2 : 1, spacing: 40),
-                alignment: .leading,
-                spacing: 0
-            ) {
-                ForEach(departments) { department in
-                    VStack(alignment: .leading, spacing: 3) {
-                        SlugText("dept / \(department.slug)")
-                        Text(department.name)
-                            .font(LF.Fonts.body(16, weight: .medium))
-                            .foregroundStyle(LF.Palette.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, 13)
-                    .overlay(alignment: .bottom) { DashedRule() }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .padding(.top, 18)
-
             if isPresented {
                 Button("Open the guides first") { dismiss() }
-                    .buttonStyle(.inkGhost)
-                    .padding(.top, 26)
+                    .buttonStyle(.ghostSmall)
+                    .padding(.leading, -16)
             }
         }
+    }
+
+    // MARK: The figures
+
+    private func figures(always: Bool) -> some View {
+        SignUpFigures(departments: catalog.departments.count, lessons: catalog.allLessons.count, always: always)
     }
 
     // MARK: Submit
@@ -401,7 +350,7 @@ struct SignUpView: View {
                 case .confirmEmail:
                     Haptics.success()
                     password = ""
-                    LF.Motion.perform(LF.Motion.arrive) { sentTo = emailValue.lowercased() }
+                    LF.Motion.perform(LF.Motion.reveal) { sentTo = emailValue.lowercased() }
                     accountAnnounce("Account made. Check your inbox for the confirmation link.")
                 case .exists:
                     password = ""
@@ -428,6 +377,31 @@ struct SignUpView: View {
     }
 }
 
+/// What the account opens, as three figures between two rules: the catalog's departments and
+/// lessons, and no paywall. On a regular column only (one idea per screen on a phone), or
+/// `always` (a Duo's right-hand page). Nothing until the catalog has its counts.
+private struct SignUpFigures: View {
+    let departments: Int
+    let lessons: Int
+    var always: Bool
+
+    @Environment(\.pitRegular) private var regular
+
+    var body: some View {
+        if (regular || always), departments > 0, lessons > 0 {
+            VStack(spacing: 0) {
+                Rule()
+                FigureStrip(figures: [
+                    FigureStrip.Item(value: departments.formatted(), label: "Departments, one per job on a team"),
+                    FigureStrip.Item(value: lessons.formatted(), label: "Lessons, readable right now"),
+                    FigureStrip.Item(value: "0", label: "Paywalls, trials or card fields"),
+                ])
+                Rule()
+            }
+        }
+    }
+}
+
 // MARK: - Reminder email consent
 
 /// The unticked box from the site's sign-up form, with its exact words. The privacy
@@ -440,7 +414,7 @@ struct ReminderEmailConsent: View {
             Toggle(isOn: $isOn) {
                 Text("Email me the occasional reminder about my next lesson. Optional, and you can change it in Settings.")
             }
-            .toggleStyle(AccountCheckboxStyle())
+            .toggleStyle(.pitCheckbox)
 
             // One line while it fits whole; the link under "Here's the" otherwise, never
             // the words squeezed into columns.
@@ -458,8 +432,9 @@ struct ReminderEmailConsent: View {
                     }
                 }
             }
-            .font(LF.Fonts.body(15.5, relativeTo: .subheadline))
+            .font(LF.Fonts.body(15, relativeTo: .subheadline))
             .foregroundStyle(LF.Palette.ink)
+            // Level with the sentence above, past the 22pt box and its 12pt gap.
             .padding(.leading, 34)
             .accessibilityElement(children: .contain)
         }
@@ -467,14 +442,14 @@ struct ReminderEmailConsent: View {
 
     private var privacyLink: some View {
         Link("privacy policy", destination: AccountLinks.privacy)
-            .buttonStyle(AccountTextButtonStyle(size: 15.5, mono: false))
+            .buttonStyle(AccountTextButtonStyle(size: 15))
     }
 }
 
-// MARK: - Check your inbox
+// MARK: - Check your email
 
-/// After sign-up: the address the link went to, what to do when it doesn't arrive, and
-/// the way back to the sign-in sheet (the site's `/auth/verify-email`).
+/// After sign-up: where the link went, what to do when it doesn't arrive, and the way back
+/// to sign in (the site's `/auth/verify-email`).
 struct SignUpCheckInboxView: View {
     let email: String
     var onSignIn: () -> Void
@@ -486,113 +461,75 @@ struct SignUpCheckInboxView: View {
 
     enum ResendState { case idle, sending, sent }
 
-    private let checks: [(slug: String, text: String)] = [
-        ("wait", "Mail is queued, not instant. A minute or two is normal, and refreshing the inbox does not make it faster."),
-        ("search", "Search your mail for LearnFRC instead of scrolling. New mail does not always sort to the top, especially on a school account."),
-        ("spam", "Then check spam and any Promotions tab. A first message from an address you have never written to is exactly what those filters are for."),
+    /// The site's three checks, word for word (`src/app/auth/verify-email/page.tsx`).
+    private let checks: [(term: String, text: String)] = [
+        ("Wait a minute", "Mail is queued, not instant. A minute or two is normal, and refreshing the inbox doesn't make it faster."),
+        ("Search for it", "Search your mail for LearnFRC instead of scrolling. New mail doesn't always sort to the top, especially on a school account."),
+        ("Check spam", "Then check spam and any Promotions tab. A first message from an address you've never written to is exactly what those filters catch."),
     ]
 
     var body: some View {
-        AccountPage(maxWidth: 1000, fold: .spread) { page in
+        AccountPage(maxWidth: 1080, fold: .spread) { page in
             if let pages = page.pages {
                 // An open iPhone Duo: where the link went and what to do on the left page,
                 // what to check when it doesn't arrive on the right.
                 FoldPages(pages) {
                     VStack(alignment: .leading, spacing: 0) {
                         header
-                        sentTo.padding(.top, 28)
-                        actions.padding(.top, 32)
+                        actions.padding(.top, 28)
                     }
                 } trailing: {
                     checklist
                 }
             } else {
-                single(width: page.width)
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    actions.padding(.top, 28)
+                    checklist.padding(.top, 48)
+                }
+                .frame(maxWidth: AccountForm.width, alignment: .leading)
+                .frame(maxWidth: .infinity)
             }
         }
     }
 
     private var header: some View {
-        AccountHeader(
-            marker: "account made, inbox not yet proven",
-            title: "The link is in your inbox. Go and open it.",
-            lede: "One tap confirms the address is yours. The link opens learnfrc.com; after that, come back here and sign in with the same email and password."
-        )
-    }
-
-    private var sentTo: some View {
-            SlabView {
-                SlugText("sent to", color: LF.Palette.onBlue.opacity(0.85))
-                Text(email)
-                    .font(LF.Fonts.mono(24, weight: .bold, relativeTo: .title))
-                    .foregroundStyle(LF.Palette.onBlue)
-                    .lineLimit(3)
-                    .minimumScaleFactor(0.7)
-                    .textSelection(.enabled)
-                    .padding(.top, 4)
-                HStack(spacing: 24) {
-                    SlugText("one tap, no code to copy", color: LF.Palette.onBlue.opacity(0.85))
-                    SlugText("works on any device", color: LF.Palette.onBlue.opacity(0.85))
-                }
-                .padding(.top, 12)
-            }
-            .accessibilityElement(children: .combine)
-    }
-
-    private func single(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            header
-
-            sentTo
-                .padding(.top, 28)
-
-            if width >= 760 {
-                HStack(alignment: .top, spacing: 48) {
-                    checklist
-                    actions.frame(width: 300)
-                }
-                .padding(.top, 40)
-            } else {
-                VStack(alignment: .leading, spacing: 36) {
-                    actions
-                    checklist
-                }
-                .padding(.top, 32)
-            }
+        VStack(alignment: .leading, spacing: 12) {
+            AccountHeader(title: "Check your email", lede: "We sent a link to \(email).")
+                .textSelection(.enabled)
+            AccountSubText("One tap confirms the address is yours. The link opens learnfrc.com; after that, come back here and sign in with the same email and password.")
+                .frame(maxWidth: 620, alignment: .leading)
         }
     }
 
     private var checklist: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Nothing there yet?")
-                .lfTitle(.h2)
-            AccountSubText("Work down these in order. Most of the time it is the third one.")
+                .lfText(.h3)
+            AccountSubText("Work down these in order. Most of the time it's the third one.")
                 .padding(.top, 8)
-            AccountDefinitionList(items: checks)
-                .padding(.top, 10)
+            AccountStepList(steps: checks)
+                .padding(.top, 20)
         }
     }
 
     private var actions: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SectionLabel("when it's confirmed")
+        VStack(alignment: .leading, spacing: 12) {
             Button("I've confirmed it, sign me in", action: onSignIn)
-                .buttonStyle(InkButtonStyle(.primary, fullWidth: true))
+                .buttonStyle(.goFull)
             Button(resendLabel, action: sendAgain)
-                .buttonStyle(InkButtonStyle(.ghost, fullWidth: true))
+                .buttonStyle(.lineFull)
                 .disabled(resend != .idle)
             if let resendError {
-                FieldError(resendError)
+                AccountErrorNotice(resendError)
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text("Typed the address wrong?")
-                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                    .foregroundStyle(LF.Palette.graphite)
-                Button("Fill the roster line in again", action: onStartOver)
-                    .buttonStyle(AccountTextButtonStyle(size: 15, mono: false))
+                    .lfText(.small)
+                Button("Use a different email", action: onStartOver)
+                    .buttonStyle(.textLinkMuted)
                 Text("Nothing is lost, the half-made account just never gets used.")
-                    .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                    .foregroundStyle(LF.Palette.graphite)
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 8)
@@ -623,14 +560,56 @@ struct SignUpCheckInboxView: View {
     }
 }
 
+/// Steps to work down in order, drawn like the site's lane (`.lane`): an LED column joined by
+/// a 2pt line, each step's name over its sentence. The first is lit: start here.
+private struct AccountStepList: View {
+    let steps: [(term: String, text: String)]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(steps.indices, id: \.self) { index in
+                let step = steps[index]
+                HStack(alignment: .top, spacing: 14) {
+                    LED(index == 0)
+                        .padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(step.term)
+                            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                            .foregroundStyle(LF.Palette.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(step.text)
+                            .lfText(.small)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 16)
+                }
+                .overlay(alignment: .topLeading) {
+                    if index < steps.count - 1 {
+                        RoundedRectangle(cornerRadius: LF.Radius.bar, style: .continuous)
+                            .fill(LF.Palette.line)
+                            .frame(width: 2)
+                            .frame(maxHeight: .infinity)
+                            .padding(.top, 20)
+                            .padding(.bottom, -6)
+                            .offset(x: 5)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
 // MARK: - Previews
 
-#Preview("Sign up, iPhone", traits: .fixedLayout(width: 393, height: 1450)) {
+#Preview("Sign up, iPhone", traits: .fixedLayout(width: 393, height: 1500)) {
     NavigationStack { SignUpView() }
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Sign up, invited, night", traits: .fixedLayout(width: 393, height: 1900)) {
+#Preview("Sign up, invited, dark", traits: .fixedLayout(width: 393, height: 1500)) {
     NavigationStack { SignUpView(referrer: "kai_cad", via: "team-invite") }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
@@ -641,20 +620,26 @@ struct SignUpCheckInboxView: View {
         .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Sign up, iPad, night", traits: .fixedLayout(width: 1024, height: 1400)) {
+#Preview("Sign up, iPad, dark", traits: .fixedLayout(width: 1024, height: 1400)) {
     NavigationStack { SignUpView() }
         .appEnvironment(.preview(signedIn: false))
         .environment(\.colorScheme, .dark)
 }
 
-#Preview("Check inbox, iPhone", traits: .fixedLayout(width: 393, height: 1200)) {
+#Preview("Sign up, iPhone, AX3", traits: .fixedLayout(width: 393, height: 3200)) {
+    NavigationStack { SignUpView() }
+        .appEnvironment(.preview(signedIn: false))
+        .environment(\.dynamicTypeSize, .accessibility3)
+}
+
+#Preview("Check your email, iPhone", traits: .fixedLayout(width: 393, height: 1200)) {
     NavigationStack {
         SignUpCheckInboxView(email: "maya@example.com", onSignIn: {}, onStartOver: {})
     }
     .appEnvironment(.preview(signedIn: false))
 }
 
-#Preview("Check inbox, iPad, night", traits: .fixedLayout(width: 1024, height: 900)) {
+#Preview("Check your email, iPad, dark", traits: .fixedLayout(width: 1024, height: 900)) {
     NavigationStack {
         SignUpCheckInboxView(email: "maya@example.com", onSignIn: {}, onStartOver: {})
     }
