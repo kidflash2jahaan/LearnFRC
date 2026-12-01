@@ -75,11 +75,9 @@ struct HomeTeamCard: View {
     @ScaledMetric(relativeTo: .body) private var avatarSize: CGFloat = 36
 
     var body: some View {
-        NotebookCard(tilt: .preset(3)) {
-            SlugText("team / \(teamNumber)")
+        PitCard {
             Text(verbatim: "Team \(teamNumber)")
-                .homeTitle(23)
-                .padding(.top, 6)
+                .lfText(.h3)
 
             Group {
                 switch phase {
@@ -94,54 +92,52 @@ struct HomeTeamCard: View {
                             }
                         }
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Loading your team")
                 case .loaded(nil), .failed:
-                    Text("The roster didn't load this time. \(HomeCopy.retry)")
-                        .homeSub(15)
+                    PitNotice(kind: .error, title: "Your team didn't load", message: HomeCopy.retry)
                 }
             }
-            .padding(.top, 10)
-
-            DashedRule()
-                .padding(.top, 18)
+            .padding(.top, 12)
 
             HomeFlowLayout(spacing: 10, lineSpacing: 10) {
                 NavigationLink(value: AppRoute.team) {
                     Text("Open your team")
                 }
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
                 NavigationLink(value: AppRoute.leaderboard) {
                     Text("Leaderboard")
                 }
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.lineSmall)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 14)
+            .padding(.top, 18)
         }
     }
 
     @ViewBuilder
     private func roster(_ team: Team) -> some View {
         if team.memberCount <= 1 {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Just you so far. Send your team the link and their progress shows up here.")
-                    .homeSub(15)
+            // Nobody else yet: say so, and the one thing that fills it.
+            PitEmptyState(title: "Just you so far",
+                          message: "Send your team the link and their progress shows up here.") {
                 if let invite = team.inviteURL {
                     ShareLink(item: invite) {
-                        Label("Share the invite link", systemImage: "square.and.arrow.up")
+                        Text("Invite your team")
                     }
-                    .buttonStyle(.inkSmall)
                 }
             }
         } else {
             VStack(alignment: .leading, spacing: 14) {
                 Text(summary(team))
-                    .homeSub(15)
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
                 avatars(team)
                 if let gapLine = gapLine(team) {
                     VStack(alignment: .leading, spacing: 3) {
-                        SlugText("nobody's opened yet")
+                        LabelText("Nobody has opened yet")
                         Text(gapLine)
-                            .font(LF.Fonts.body(15, weight: .semibold))
+                            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
                             .foregroundStyle(LF.Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -174,11 +170,11 @@ struct HomeTeamCard: View {
         return HomeFlowLayout(spacing: -6, lineSpacing: 6) {
             ForEach(shown) { member in
                 InitialsAvatar(name: member.username, seed: member.username, imageURL: member.avatarURL, size: min(avatarSize, 76))
+                    .background(LF.Palette.surface, in: Circle())
             }
             if extra > 0 {
-                Text("+\(extra)")
-                    .font(LF.Fonts.mono(12, weight: .bold, relativeTo: .caption))
-                    .foregroundStyle(LF.Palette.graphite)
+                LabelText("+\(extra)")
+                    .monospacedDigit()
                     .padding(.leading, 14)
             }
         }
@@ -191,44 +187,42 @@ struct HomeTeamCard: View {
 /// For a signed-in learner with no team number: the site's nudge, word for word.
 struct HomeTeamNudge: View {
     var body: some View {
-        NotebookCard(tilt: .preset(3)) {
-            SlugText("profile / team number")
-            Text("Add your team number.")
-                .homeTitle(20, relativeTo: .title3)
-                .padding(.top, 6)
+        PitWell {
+            Text("Add your team number")
+                .lfText(.h4)
             Text("It puts your team beside your name on the leaderboard.")
-                .homeSub(15)
-                .padding(.top, 6)
-            HomeFlowLayout(spacing: 10, lineSpacing: 10) {
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+            HomeFlowLayout(spacing: 16, lineSpacing: 6) {
                 // Pushes Settings on iPhone and iPad; opens the Settings window on a Mac.
-                AccountSettingsLink("Settings")
-                    .buttonStyle(.inkGhostSmall)
+                AccountSettingsLink("Add your team number")
+                    .buttonStyle(.inkSmall)
                 NavigationLink(value: AppRoute.leaderboard) {
                     Text("Leaderboard")
                 }
-                .buttonStyle(.inkGhostSmall)
+                .buttonStyle(.textLink)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 16)
+            .padding(.top, 6)
         }
     }
 }
 
 // MARK: - Previews
 
-#Preview("Team, iPhone", traits: .fixedLayout(width: 393, height: 1100)) {
+#Preview("Team, iPhone", traits: .fixedLayout(width: 393, height: 1300)) {
     NavigationStack {
         ScrollView {
-            VStack(spacing: 30) {
+            VStack(spacing: 24) {
                 HomeTeamCard(teamNumber: PreviewData.teamNumber, phase: .loaded(PreviewData.team))
                 HomeTeamCard(teamNumber: 4021, phase: .loading)
                 HomeTeamCard(teamNumber: 4021, phase: .failed)
                 HomeTeamNudge()
             }
             .padding(LF.Metrics.gutter)
-            .padding(.top, 14)
+            .padding(.top, 16)
         }
-        .paperBackground()
+        .groundBackground()
     }
     .environment(\.colorScheme, .light)
 }
@@ -236,14 +230,14 @@ struct HomeTeamNudge: View {
 #Preview("Team, iPad, dark", traits: .fixedLayout(width: 440, height: 760)) {
     NavigationStack {
         ScrollView {
-            VStack(spacing: 30) {
+            VStack(spacing: 24) {
                 HomeTeamCard(teamNumber: PreviewData.teamNumber, phase: .loaded(PreviewData.team))
                 HomeTeamNudge()
             }
             .padding(LF.Metrics.gutter)
-            .padding(.top, 14)
+            .padding(.top, 16)
         }
-        .paperBackground()
+        .groundBackground()
     }
     .environment(\.colorScheme, .dark)
 }

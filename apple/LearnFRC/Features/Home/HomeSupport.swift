@@ -1,17 +1,28 @@
 import SwiftUI
 
 // Small helpers private to the Home feature: wording, formatting, and the
-// pieces of furniture Home draws more than once.
+// pieces Home draws more than once.
 
 // MARK: - Copy
 
 /// Wording rules Home applies on top of what the stores hand it.
 enum HomeCopy {
-    /// The server's rhythm copy without em dashes (the app's copy rule).
-    /// The site writes "One down — that was the hard one"; the app shows
+    /// The server's rhythm copy as the app prints it: no em dashes (the app's copy rule) and
+    /// no emoji (the site drops them at the edge, `week-goal-card.tsx`).
+    /// The site writes "One down", an em dash (U+2014), "that was the hard one"; the app shows
     /// "One down. That was the hard one", the same rewrite `RhythmCalculator`
     /// uses for guests, so a signed-in learner and a guest read the same sentences.
+    /// "2 cleared this week 🎉" comes out as "2 cleared this week".
     static func plain(_ text: String) -> String {
+        withoutPictographs(withoutDashes(text))
+    }
+
+    static func plain(_ copy: RhythmCopy) -> RhythmCopy {
+        RhythmCopy(eyebrow: plain(copy.eyebrow), headline: plain(copy.headline), body: plain(copy.body), cta: plain(copy.cta))
+    }
+
+    /// Em dashes written as full stops.
+    private static func withoutDashes(_ text: String) -> String {
         let dash: Character = "\u{2014}"
         guard text.contains(dash) else { return text }
         let parts = text.split(separator: dash, omittingEmptySubsequences: false)
@@ -28,8 +39,15 @@ enum HomeCopy {
         return result
     }
 
-    static func plain(_ copy: RhythmCopy) -> RhythmCopy {
-        RhythmCopy(eyebrow: plain(copy.eyebrow), headline: plain(copy.headline), body: plain(copy.body), cta: plain(copy.cta))
+    /// The site's `replace(/\s*\p{Extended_Pictographic}+/gu, "").trim()`, through ICU (which
+    /// knows the property), plus any variation selector or joiner left behind by an emoji.
+    private static func withoutPictographs(_ text: String) -> String {
+        guard text.unicodeScalars.contains(where: { $0.properties.isEmoji && $0.value > 0x7F }) else { return text }
+        let pattern = #"\s*(?:\p{Extended_Pictographic}[\x{FE0F}\x{200D}]*)+"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return text }
+        let range = NSRange(text.startIndex..., in: text)
+        return regex.stringByReplacingMatches(in: text, range: range, withTemplate: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// "1 lesson", "12 lessons".
@@ -44,12 +62,12 @@ enum HomeCopy {
         return value.formatted(.number.precision(.fractionLength(1)))
     }
 
-    /// "oct 2, 2026": an article's date in the slug style. Articles carry a calendar date,
-    /// so it's formatted in UTC to keep it from slipping a day west of Greenwich.
+    /// "Oct 2, 2026": an article's date. Articles carry a calendar date, so it's formatted in
+    /// UTC to keep it from slipping a day west of Greenwich.
     static func articleDate(_ article: Article) -> String? {
         guard let date = article.publishedDate else { return nil }
         let style = Date.FormatStyle(date: .abbreviated, time: .omitted, timeZone: .gmt)
-        return date.formatted(style).lowercased()
+        return date.formatted(style)
     }
 
     /// "25 min".
@@ -99,8 +117,11 @@ struct HomeLayout: Equatable {
     /// the page's content as it rests before any scrolling. Nil everywhere else.
     var bandAcross: ClosedRange<CGFloat>?
 
-    /// The space above the page's content, inside the scroll view.
-    static func topPadding(wide: Bool) -> CGFloat { wide ? 30 : 16 }
+    /// The space above the page's content, inside the scroll view (`pageTop`).
+    static func topPadding(wide: Bool) -> CGFloat { wide ? 32 : 16 }
+
+    /// The space under the last section (`pageBottom`).
+    static func bottomPadding(wide: Bool) -> CGFloat { wide ? 96 : 64 }
 
     init(width: CGFloat, largeType: Bool, margins: LF.PageMargins? = nil, fold: FoldInfo = .none) {
         self.width = width
@@ -120,7 +141,7 @@ struct HomeLayout: Equatable {
     }
 
     var gutter: CGFloat { LF.Metrics.gutter(for: width) }
-    /// The page's content width (`nb-wrap`).
+    /// The page's content width.
     var contentWidth: CGFloat { max(0, min(width - margins.total, LF.Metrics.maxContentWidth)) }
     /// Two columns on iPad, Mac and big phones in landscape, and on iPhone Duo's two pages
     /// (each page is phone-width, so at any text size).
@@ -132,26 +153,23 @@ struct HomeLayout: Equatable {
         if let pages { return pages.leading }
         return isWide ? contentWidth - columnSpacing - sideWidth : contentWidth
     }
-    /// Space between stacked sections.
-    var stackSpacing: CGFloat { isWide ? 36 : 30 }
-    /// The h1 on the masthead, sized for the column it's in.
-    var headlineSize: CGFloat {
-        let room = pages?.leading ?? contentWidth
-        return room >= 900 ? 50 : (room >= 600 ? 42 : 34)
-    }
+    /// Space between stacked sections (the site's 24 between cards).
+    var stackSpacing: CGFloat { 24 }
+    /// The column the masthead's words sit in: the leading page on iPhone Duo, else the page.
+    var mastheadWidth: CGFloat { pages?.leading ?? contentWidth }
 }
 
 /// Home's sections down the page, like a `VStack`, with one allowance for iPhone Duo held
 /// sideways: a section that would lie across the crease's band as the page rests starts just
 /// below it instead, so the fold falls between two sections rather than through a card.
 /// Only when that leaves a modest gap (never for the first section, never more than about a
-/// card's worth of paper); a section with nothing to show takes no space and no spacing.
+/// card's worth of ground); a section with nothing to show takes no space and no spacing.
 struct HomeStackLayout: Layout {
     var spacing: CGFloat
     /// The band, in this stack's own coordinates.
     var avoiding: ClosedRange<CGFloat>?
 
-    /// The most empty paper the stack leaves above the band to keep a section off it.
+    /// The most empty ground the stack leaves above the band to keep a section off it.
     private static let largestGap: CGFloat = 220
 
     private func arrange(width: CGFloat?, subviews: Subviews) -> (origins: [CGFloat?], heights: [CGFloat], height: CGFloat) {
@@ -204,44 +222,43 @@ struct HomeStackLayout: Layout {
 // MARK: - Type
 
 extension View {
-    /// A Bricolage 800 headline at any size, with the site's heading tracking and leading.
-    /// `lfTitle` covers the three fixed levels; Home's headlines scale with the window.
+    /// A Funnel Display 500 headline at any size, with the site's heading tracking and
+    /// leading. Home's own headings use `lfText`; this stays for the screens that share it
+    /// (`ClassesComponents`).
     func homeTitle(_ size: CGFloat, relativeTo style: Font.TextStyle = .title2, color: Color = LF.Palette.ink) -> some View {
         self
             .font(LF.Fonts.display(size, relativeTo: style))
-            .tracking(size * -0.025)
-            .lineHeight(.multiple(factor: size >= 24 ? 1.0 : 1.08))
+            .tracking(size * (size >= 28 ? -0.025 : -0.012))
+            .lineHeight(.multiple(factor: size >= 28 ? 1.08 : 1.2))
             .foregroundStyle(color)
             .accessibilityAddTraits(.isHeader)
     }
 
-    /// Graphite running text under a heading (`nb-sub` and `nb-lede`).
-    func homeSub(_ size: CGFloat = 16.5) -> some View {
+    /// Muted running text under a heading (the site's `small` and `lead`).
+    func homeSub(_ size: CGFloat = 16) -> some View {
         self
-            .font(LF.Fonts.body(size))
+            .font(LF.Fonts.body(size, relativeTo: size >= 17 ? .body : .callout))
             .lineHeight(.multiple(factor: 1.5))
-            .foregroundStyle(LF.Palette.graphite)
+            .foregroundStyle(LF.Palette.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-// MARK: - Furniture
+// MARK: - Pieces
 
-/// A section heading on the paper: the mono marker above a Bricolage headline.
+/// A section heading on the ground: an h3, and a muted line under it when there's one.
 struct HomeSectionHeader: View {
-    let marker: String
     let title: String
     var detail: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(marker)
+        VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .homeTitle(23)
+                .lfText(.h3)
                 .fixedSize(horizontal: false, vertical: true)
             if let detail {
                 Text(detail)
-                    .lfProse(15.5, lineHeight: 1.45, color: LF.Palette.graphite)
+                    .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -249,108 +266,37 @@ struct HomeSectionHeader: View {
     }
 }
 
-/// The small primary button drawn as part of a card that is itself the link. It looks
-/// exactly like `.inkSmall` (it is one) but takes no taps, so the whole card stays the target
-/// and VoiceOver hears one link, not two.
-struct HomeButtonFace: View {
+/// The go button drawn as part of a card that is itself the link (the site's non-interactive
+/// `btn btn--go btn--sm` inside a tile). It takes no taps, so the whole card stays the target
+/// and VoiceOver hears one link, not two. Under the card's pointer it steps to `goStep` and
+/// its arrow nudges, like the real button.
+struct HomeGoFace: View {
     let title: String
-    var systemImage: String?
-    var ghost = false
+
+    @Environment(\.pitHovered) private var hovered
+    @ScaledMetric(relativeTo: .subheadline) private var verticalPadding: CGFloat = 10
 
     var body: some View {
-        Button {} label: {
-            HStack(spacing: 6) {
-                Text(title)
-                if let systemImage {
-                    Image(systemName: systemImage)
-                        .imageScale(.small)
-                        .fontWeight(.bold)
-                }
-            }
+        HStack(spacing: 10) {
+            Text(title)
+            PitArrow(.forward, size: 16)
         }
-        .buttonStyle(ghost ? InkButtonStyle(.ghost, size: .small) : InkButtonStyle(.primary, size: .small))
+        .lfText(.buttonSmall, color: LF.Palette.onGo)
+        .multilineTextAlignment(.center)
+        .padding(.vertical, verticalPadding)
+        .padding(.horizontal, 16)
+        .frame(minHeight: 44)
+        .background(hovered ? LF.Palette.goStep : LF.Palette.go,
+                    in: RoundedRectangle(cornerRadius: LF.Radius.smallControl, style: .continuous))
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-    }
-}
-
-/// A quiet text button (`nb-navlink`): mono, ink, underlined under a pointer. For the third,
-/// least important choice in a row ("Ask me later").
-struct HomeTextButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HomeTextButton(configuration: configuration)
-    }
-}
-
-private struct HomeTextButton: View {
-    let configuration: ButtonStyleConfiguration
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovering = false
-
-    var body: some View {
-        configuration.label
-            .font(LF.Fonts.mono(13, relativeTo: .footnote))
-            .underline(isHovering || configuration.isPressed, color: LF.Palette.blue)
-            .foregroundStyle(isEnabled ? LF.Palette.ink : LF.Palette.graphite)
-            .padding(.horizontal, 6)
-            .frame(minHeight: LF.Metrics.tap)
-            .contentShape(Rectangle())
-            .onHover { isHovering = $0 }
-            #if os(iOS)
-            .hoverEffectDisabled()
-            #endif
-    }
-}
-
-extension ButtonStyle where Self == HomeTextButtonStyle {
-    static var homeText: HomeTextButtonStyle { HomeTextButtonStyle() }
-}
-
-/// A vertical dashed hairline, for the rule between a card's main column and its figure.
-struct HomeDashedColumnRule: View {
-    var body: some View {
-        HomeVerticalLine()
-            .stroke(LF.Palette.rule, style: StrokeStyle(lineWidth: LF.Metrics.hairline, dash: [3, 3]))
-            .frame(width: LF.Metrics.hairline)
-            .frame(maxHeight: .infinity)
-            .accessibilityHidden(true)
-    }
-}
-
-private struct HomeVerticalLine: Shape {
-    func path(in rect: CGRect) -> Path {
-        var p = Path()
-        p.move(to: CGPoint(x: rect.midX, y: rect.minY))
-        p.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-        return p
-    }
-}
-
-/// An SF Symbol in a small hand-ruled box, the way the site frames a badge icon.
-struct HomeIconBox: View {
-    let systemImage: String
-    var filled = false
-    @ScaledMetric(relativeTo: .title3) private var side: CGFloat = 46
-
-    var body: some View {
-        Image(systemName: systemImage)
-            .font(.system(size: side * 0.42, weight: .semibold))
-            .foregroundStyle(filled ? LF.Palette.onBlue : LF.Palette.ink)
-            .frame(width: side, height: side)
-            .background {
-                ZStack {
-                    HandShape(.s).fill(filled ? LF.Palette.blueButton : LF.Palette.paper)
-                    HandShape(.s).strokeBorder(filled ? LF.Palette.blueButton : LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-                }
-            }
-            .accessibilityHidden(true)
     }
 }
 
 /// Lays children out in a row when they fit and wraps them onto new lines when they
 /// don't, like the site's `flex flex-wrap`. Keeps button rows readable at large text sizes.
 /// A child too wide for a line of its own gets the line's width and wraps inside it (a
-/// long kicker at the largest text sizes), rather than being cut to one line.
+/// long label at the largest text sizes), rather than being cut to one line.
 struct HomeFlowLayout: Layout {
     var spacing: CGFloat = 10
     var lineSpacing: CGFloat = 10
@@ -412,15 +358,47 @@ struct HomeFlowLayout: Layout {
 
 // MARK: - The tally's grid
 
-/// Equal columns, up to `maxColumns`, but never so many that a label has to break inside a
-/// word ("departme / nts open" at the largest text sizes). The first subview is a hidden
-/// probe: the longest single word any cell prints, in the cells' own type. The grid drops a
-/// column at a time until that word fits on a line, so the choice follows the real text size
-/// and the real width (iPhone, the iPad side column, a narrow Mac window) instead of a
-/// guessed Dynamic Type threshold. Rows are as tall as their tallest cell.
+/// What each subview of a `HomeTallyGrid` is.
+enum HomeTallyPart: Sendable {
+    /// The hidden measure: the widest thing any cell prints on one line, padding included.
+    case probe
+    /// One figure.
+    case cell
+    /// A spare 1pt vertical rule, placed between two cells of a row.
+    case columnRule
+    /// A spare 1pt horizontal rule, placed between two rows.
+    case rowRule
+}
+
+private struct HomeTallyPartKey: LayoutValueKey {
+    static let defaultValue = HomeTallyPart.cell
+}
+
+extension View {
+    /// Tags a subview of `HomeTallyGrid` with its part.
+    func homeTallyPart(_ part: HomeTallyPart) -> some View {
+        layoutValue(key: HomeTallyPartKey.self, value: part)
+    }
+}
+
+/// The tally's figures as a ruled grid (the site's figure grids: `Rule(.vertical)` between
+/// cells, `Rule()` between rows). Equal columns, up to `maxColumns`, but never so many that a
+/// figure or a label's longest word stops fitting its column: the `.probe` subview measures
+/// that, so the choice follows the real text size and the real width (iPhone, the iPad side
+/// column, a narrow Mac window) instead of a guessed Dynamic Type threshold. Rows are as tall
+/// as their tallest cell. Pass a few spare `.columnRule` and `.rowRule` subviews (`Rule`s);
+/// the ones a layout doesn't need take no room.
 struct HomeTallyGrid: Layout {
     var maxColumns: Int
-    var spacing: CGFloat = 16
+    /// The rules' thickness.
+    var ruleWidth: CGFloat = 1
+
+    private struct Parts {
+        var probe: LayoutSubview?
+        var cells: [LayoutSubview] = []
+        var columnRules: [LayoutSubview] = []
+        var rowRules: [LayoutSubview] = []
+    }
 
     private struct Grid {
         var columns: Int
@@ -428,18 +406,31 @@ struct HomeTallyGrid: Layout {
         var rowHeights: [CGFloat]
     }
 
-    private func arrange(width: CGFloat, subviews: Subviews) -> Grid {
-        let word = subviews.first.map { $0.sizeThatFits(.unspecified).width.rounded(.up) } ?? 0
-        var columns = max(1, maxColumns)
-        func columnWidth(_ count: Int) -> CGFloat {
-            max(0, (width - spacing * CGFloat(count - 1)) / CGFloat(count))
+    private func parts(_ subviews: Subviews) -> Parts {
+        var parts = Parts()
+        for subview in subviews {
+            switch subview[HomeTallyPartKey.self] {
+            case .probe: parts.probe = subview
+            case .cell: parts.cells.append(subview)
+            case .columnRule: parts.columnRules.append(subview)
+            case .rowRule: parts.rowRules.append(subview)
+            }
         }
-        while columns > 1, columnWidth(columns) < word {
+        return parts
+    }
+
+    private func arrange(width: CGFloat, parts: Parts) -> Grid {
+        let widest = parts.probe.map { $0.sizeThatFits(.unspecified).width.rounded(.up) } ?? 0
+        var columns = max(1, min(maxColumns, parts.cells.count))
+        func columnWidth(_ count: Int) -> CGFloat {
+            max(0, (width - ruleWidth * CGFloat(count - 1)) / CGFloat(count))
+        }
+        while columns > 1, columnWidth(columns) < widest {
             columns -= 1
         }
         let cellWidth = columnWidth(columns)
         var rows: [CGFloat] = []
-        for (offset, cell) in subviews.dropFirst().enumerated() {
+        for (offset, cell) in parts.cells.enumerated() {
             let height = cell.sizeThatFits(ProposedViewSize(width: cellWidth, height: nil)).height
             if offset % columns == 0 {
                 rows.append(height)
@@ -451,36 +442,52 @@ struct HomeTallyGrid: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? idealWidth(subviews)
-        let grid = arrange(width: width, subviews: subviews)
-        let height = grid.rowHeights.reduce(0, +) + spacing * CGFloat(max(0, grid.rowHeights.count - 1))
+        let parts = parts(subviews)
+        let width = proposal.width ?? idealWidth(parts)
+        let grid = arrange(width: width, parts: parts)
+        let height = grid.rowHeights.reduce(0, +) + ruleWidth * CGFloat(max(0, grid.rowHeights.count - 1))
         return CGSize(width: width, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let probe = subviews.first else { return }
-        probe.place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
-        let grid = arrange(width: bounds.width, subviews: subviews)
+        let parts = parts(subviews)
+        parts.probe?.place(at: bounds.origin, anchor: .topLeading, proposal: .unspecified)
+        let grid = arrange(width: bounds.width, parts: parts)
+        var columnRules = parts.columnRules.makeIterator()
+        var rowRules = parts.rowRules.makeIterator()
         var y = bounds.minY
-        for (offset, cell) in subviews.dropFirst().enumerated() {
-            let row = offset / grid.columns
-            let column = offset % grid.columns
-            if column == 0, row > 0 {
-                y += grid.rowHeights[row - 1] + spacing
+        for (row, height) in grid.rowHeights.enumerated() {
+            if row > 0 {
+                rowRules.next()?.place(at: CGPoint(x: bounds.minX, y: y), anchor: .topLeading,
+                                       proposal: ProposedViewSize(width: bounds.width, height: ruleWidth))
+                y += ruleWidth
             }
-            cell.place(
-                at: CGPoint(x: bounds.minX + CGFloat(column) * (grid.columnWidth + spacing), y: y),
-                anchor: .topLeading,
-                proposal: ProposedViewSize(width: grid.columnWidth, height: nil)
-            )
+            let first = row * grid.columns
+            let inRow = min(grid.columns, parts.cells.count - first)
+            for column in 0..<inRow {
+                let x = bounds.minX + CGFloat(column) * (grid.columnWidth + ruleWidth)
+                if column > 0 {
+                    columnRules.next()?.place(at: CGPoint(x: x - ruleWidth, y: y), anchor: .topLeading,
+                                              proposal: ProposedViewSize(width: ruleWidth, height: height))
+                }
+                parts.cells[first + column].place(
+                    at: CGPoint(x: x, y: y),
+                    anchor: .topLeading,
+                    proposal: ProposedViewSize(width: grid.columnWidth, height: height)
+                )
+            }
+            y += height
         }
+        // Spare rules this arrangement doesn't need.
+        while let rule = columnRules.next() { rule.place(at: bounds.origin, anchor: .topLeading, proposal: .zero) }
+        while let rule = rowRules.next() { rule.place(at: bounds.origin, anchor: .topLeading, proposal: .zero) }
     }
 
     /// With no width offered: every column as wide as the widest cell would like.
-    private func idealWidth(_ subviews: Subviews) -> CGFloat {
-        let columns = CGFloat(max(1, maxColumns))
-        let widest = subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
-        return widest * columns + spacing * (columns - 1)
+    private func idealWidth(_ parts: Parts) -> CGFloat {
+        let columns = CGFloat(max(1, min(maxColumns, parts.cells.count)))
+        let widest = parts.cells.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return widest * columns + ruleWidth * (columns - 1)
     }
 }
 
@@ -571,4 +578,20 @@ struct HomeColumnsLayout: Layout {
             subviews[index].place(at: bounds.origin, anchor: .topLeading, proposal: .zero)
         }
     }
+}
+
+// MARK: - Previews
+
+#Preview("Copy: em dashes and emoji", traits: .fixedLayout(width: 393, height: 300)) {
+    VStack(alignment: .leading, spacing: 12) {
+        ForEach(["2 cleared this week \u{1F389}", "One down \u{2014} that was the hard one", "Week made \u{2764}\u{FE0F}"], id: \.self) { line in
+            VStack(alignment: .leading, spacing: 2) {
+                Text(line).lfText(.small)
+                Text(HomeCopy.plain(line)).lfText(.body)
+            }
+        }
+    }
+    .padding(LF.Metrics.gutter)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .groundBackground()
 }

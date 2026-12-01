@@ -37,8 +37,16 @@ nonisolated struct WeekStatus: Hashable, Sendable {
         "\(filled) of \(goal) lessons \(label)"
     }
 
-    /// "3/5"
-    var figure: String { "\(filled)/\(goal)" }
+    /// "3 of 5"
+    var figure: String { "\(filled) of \(goal)" }
+
+    /// The window as a title: "This week", "Your first week".
+    var windowTitle: String { label.prefix(1).uppercased() + label.dropFirst() }
+
+    /// What the figure counts: "Lessons this week", "Lessons in your first week".
+    var lessonsLabel: String {
+        label == "this week" ? "Lessons this week" : "Lessons in \(label)"
+    }
 }
 
 nonisolated enum WeekProjection {

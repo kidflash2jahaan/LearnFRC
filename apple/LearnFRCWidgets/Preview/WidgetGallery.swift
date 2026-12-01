@@ -9,7 +9,7 @@ import WidgetKit
 #if DEBUG
 
 /// A widget-sized frame that stands in for the Home Screen: the right size and corner radius,
-/// paper behind full-colour content, a glassy wash behind accented and vibrant content.
+/// the ground behind full-colour content, a glassy wash behind accented and vibrant content.
 struct WidgetMockFrame<Content: View>: View {
     let size: CGSize
     var scheme: ColorScheme = .light
@@ -19,14 +19,14 @@ struct WidgetMockFrame<Content: View>: View {
 
     var body: some View {
         content
-            .notebookStyled()
+            .pitStyled()
             .environment(\.widgetRenderingMode, mode)
             .environment(\.colorScheme, scheme)
             .environment(\.widgetUsesLinks, false)
             .frame(width: size.width, height: size.height)
             .background {
                 if mode == .fullColor {
-                    PaperGround().environment(\.colorScheme, scheme)
+                    WidgetPit.Palette.ground.environment(\.colorScheme, scheme)
                 } else {
                     // The system draws the real material; this only stands in for it.
                     Color.white.opacity(0.12)
@@ -43,7 +43,7 @@ struct AccessoryMockFrame<Content: View>: View {
 
     var body: some View {
         content
-            .notebookStyled()
+            .pitStyled()
             .environment(\.widgetRenderingMode, .vibrant)
             .environment(\.colorScheme, .dark)
             .foregroundStyle(.white)
@@ -95,12 +95,13 @@ private struct PhoneSet: View {
     }
 }
 
-/// The iPhone Home Screen set, light beside dark.
+/// The iPhone Home Screen set: light, dark, and accented (a tinted Home Screen).
 struct WidgetGalleryPhones: View {
     var body: some View {
         HStack(alignment: .top, spacing: 40) {
             PhoneSet(scheme: .light)
             PhoneSet(scheme: .dark)
+            PhoneSet(scheme: .dark, mode: .accented)
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -245,12 +246,12 @@ struct WidgetGalleryModes: View {
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(LinearGradient(colors: [Color(red: 0.13, green: 0.17, blue: 0.32), Color(red: 0.05, green: 0.06, blue: 0.1)],
-                                   startPoint: .top, endPoint: .bottom))
+        // A flat stand-in for a dark wallpaper.
+        .background(Color(red: 0.09, green: 0.11, blue: 0.16))
     }
 }
 
-#Preview("iPhone, light and dark", traits: .fixedLayout(width: 790, height: 1090)) {
+#Preview("iPhone, light, dark and accented", traits: .fixedLayout(width: 1170, height: 1090)) {
     WidgetGalleryPhones()
 }
 

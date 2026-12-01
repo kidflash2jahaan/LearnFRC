@@ -58,10 +58,10 @@ nonisolated struct UpNext: Hashable, Sendable {
         isFirst = snapshot.completedTotal == 0
     }
 
-    /// The pen-stroke label above the title.
+    /// The label above the title when there's no department to name.
     var kicker: String {
-        if isPlaceholder { return "learnfrc" }
-        return isFirst ? "start here" : "up next"
+        if isPlaceholder { return "LearnFRC" }
+        return isFirst ? "Start here" : "Up next"
     }
 
     /// The button's words.
@@ -73,10 +73,10 @@ nonisolated struct UpNext: Hashable, Sendable {
     /// "40 min"
     var minutesText: String? { minutes.map { "\($0) min" } }
 
-    /// "Programming, Controls & Sensors / Autonomous: Odometry..."
+    /// "Programming, Controls & Sensors · Autonomous: Odometry..."
     /// Empty when there's no lesson yet.
     var crumb: String {
-        [department, module].filter { !$0.isEmpty }.joined(separator: " / ")
+        [department, module].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     var spokenSummary: String {

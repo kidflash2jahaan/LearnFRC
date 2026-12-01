@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// "Weekly Goal": five lessons a week, written the way the site writes it. The count and the
+/// "Weekly goal": five lessons a week, written the way the site writes it. The count and the
 /// seven days, the site's one-line note, and nothing that counts down or scores a gap.
 /// Tapping opens the app's home screen, where the week lives.
 struct WeeklyGoalWidget: Widget {
@@ -9,7 +9,7 @@ struct WeeklyGoalWidget: Widget {
         StaticConfiguration(kind: LearnFRCWidgetKind.weeklyGoal, provider: SnapshotProvider()) { entry in
             WeeklyGoalEntryView(entry: entry)
         }
-        .configurationDisplayName("Weekly Goal")
+        .configurationDisplayName("Weekly goal")
         .description("Your lessons this week, counted toward five, and the days you studied.")
         .supportedFamilies(Self.families)
         .contentMarginsDisabled()
@@ -31,10 +31,10 @@ struct WeeklyGoalEntryView: View {
 
     var body: some View {
         WeeklyGoalContent(entry: entry, family: family)
-            .notebookStyled()
+            .pitStyled()
             .widgetURL(WidgetSnapshot.homeURL)
             .containerBackground(for: .widget) {
-                if family.isAccessory { Color.clear } else { PaperGround() }
+                if family.isAccessory { Color.clear } else { WidgetPit.Palette.ground }
             }
     }
 }
@@ -71,39 +71,25 @@ struct WeeklyGoalContent: View {
 
 // MARK: - Small
 
-/// The figure, the trough and the window, like the site's week meter, with the note under it.
+/// The figure, what it counts and the seven days, like the site's week card. "Goal met" with
+/// its lit LED once the week is made.
 struct WeekSmall: View {
     let week: WeekStatus
-
-    @Environment(\.notebookStyle) private var style
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if week.isCleared {
-                InkTag("week cleared", on: true)
-            } else {
-                WeekLabel(week.label)
+                WidgetChip("Goal met")
             }
-            Spacer(minLength: 6)
-            HStack(alignment: .center, spacing: 6) {
-                WeekFigure(status: week, size: 40)
-                if week.isCleared {
-                    PenCheckMark(size: 15)
-                }
-            }
-            WeekMeter(fraction: week.fraction, height: 11)
-                .padding(.top, 9)
-            if week.isCleared {
-                SlugLabel(week.label, size: 10)
-                    .padding(.top, 5)
-            }
-            Spacer(minLength: 6)
-            Text(week.note)
-                .font(WidgetFonts.body(12.5, relativeTo: .footnote))
-                .foregroundStyle(style.ink)
+            Spacer(minLength: 4)
+            WidgetFigure(value: week.filled, goal: week.goal, size: 44)
+            WidgetLabel(week.lessonsLabel)
                 .lineLimit(2)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.85)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 2)
+            Spacer(minLength: 8)
+            WeekPips(days: week.days)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .ignore)
@@ -114,37 +100,35 @@ struct WeekSmall: View {
 
 // MARK: - Medium
 
-/// The count in its own ruled column, the seven days beside it, as on the site's week card.
+/// The figure on the left, the site's line and the seven days with their initials on the
+/// right, split by a rule.
 struct WeekMedium: View {
     let week: WeekStatus
 
-    @Environment(\.notebookStyle) private var style
+    @Environment(\.pitStyle) private var style
 
     var body: some View {
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                WeekLabel(week.label, size: 10.5)
+                if week.isCleared {
+                    WidgetChip("Goal met")
+                }
                 Spacer(minLength: 6)
-                WeekFigure(status: week, size: 42)
-                WeekMeter(fraction: week.fraction, height: 11)
-                    .padding(.top, 10)
-                    .padding(.bottom, 6)
+                WidgetFigure(value: week.filled, goal: week.goal, size: 44)
+                WidgetLabel(week.lessonsLabel)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
             }
-            .frame(width: 102, alignment: .leading)
+            .frame(width: 112, alignment: .leading)
             .frame(maxHeight: .infinity, alignment: .topLeading)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(week.spokenSummary)
 
-            DashedRule(vertical: true)
-                .stroke(style.rule, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
-                .frame(width: 1)
-                .accessibilityHidden(true)
+            WidgetRule(axis: .vertical)
 
             VStack(alignment: .leading, spacing: 0) {
-                if week.isCleared {
-                    InkTag("week cleared", on: true)
-                        .padding(.bottom, 6)
-                }
                 Text(week.note)
                     .widgetTitle(16, relativeTo: .subheadline)
                     .foregroundStyle(style.ink)
@@ -152,9 +136,9 @@ struct WeekMedium: View {
                     .minimumScaleFactor(0.8)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 6)
-                DayStripView(days: week.days, cellHeight: 30, spacing: 5)
+                WeekPips(days: week.days, cellHeight: 10, spacing: 6, showsLetters: true)
                 if week.onDevice {
-                    SlugLabel("counted on this device", size: 9.5)
+                    WidgetLabel("Counted on this device", size: 11)
                         .lineLimit(1)
                         .padding(.top, 4)
                 }
@@ -167,18 +151,18 @@ struct WeekMedium: View {
 // MARK: - Lock Screen
 
 #if os(iOS)
-/// Lock Screen, circular: the system gauge (Lock Screen chrome), "3/5" in it.
+/// Lock Screen, circular: the system gauge (Lock Screen chrome, system tinted), "3 of 5" in it.
 struct WeekCircular: View {
     let week: WeekStatus
 
     var body: some View {
         Gauge(value: Double(week.filled), in: 0...Double(max(week.goal, 1))) {
-            Text("week")
+            Text("Week")
         } currentValueLabel: {
             Text(week.figure)
-                .font(WidgetFonts.mono(14, bold: true, relativeTo: .body))
+                .font(WidgetFonts.label(12, relativeTo: .body))
                 .monospacedDigit()
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
         }
         .gaugeStyle(.accessoryCircularCapacity)
         .widgetAccentable()
@@ -186,19 +170,19 @@ struct WeekCircular: View {
     }
 }
 
-/// Lock Screen, rectangular: the count and the seven days.
+/// Lock Screen, rectangular: "3 of 5 this week" and seven dots.
 struct WeekRectangular: View {
     let week: WeekStatus
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(week.figure)
-                    .font(WidgetFonts.mono(16, bold: true, relativeTo: .headline))
+                    .font(WidgetFonts.display(16, relativeTo: .headline))
                     .monospacedDigit()
                     .widgetAccentable()
                 Text(week.label)
-                    .font(WidgetFonts.mono(11, relativeTo: .caption2))
+                    .font(WidgetFonts.label(12, relativeTo: .caption2))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
                     .foregroundStyle(.secondary)
@@ -209,7 +193,7 @@ struct WeekRectangular: View {
                         .accessibilityHidden(true)
                 }
             }
-            DayStripView(days: week.days, cellHeight: 13, spacing: 3, showsLetters: false)
+            WeekPips(days: week.days, spacing: 3, dotSize: 11)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)

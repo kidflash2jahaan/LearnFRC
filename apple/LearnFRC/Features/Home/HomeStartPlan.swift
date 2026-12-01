@@ -2,13 +2,18 @@ import SwiftUI
 
 // learnfrc.com/start on Home: one question, then one plan, then one button into one lesson.
 //
-// - `HomeStartPicker`: the question (the site's picker state, word for word). Each answer
+// - `HomeStartPicker`: the question ("Where do I start?", the site's chooser). Each answer
 //   saves on this device for a year (`StartPlanStore`, like the site's `lf_goal` cookie) and
 //   turns into the plan.
-// - `HomeStartPlanSection`: the plan (the site's plan state and `FirstRunPlan`): the route,
-//   the five lessons with their ticks, and the one button into the next lesson.
+// - `HomeStartPlanSection`: the plan (the site's path card and `FirstRunPlan`): the route,
+//   its five lessons as a lane, and the one go button into the next lesson.
 // - `HomeStartPrompt`: the question folded down after "Skip for now", the dashboard's
 //   "not sure where to start" card.
+//
+// Picking an answer is the screen's moment (spec 2.7): the question slides out to the left
+// (`AnyTransition.homeLeave`) and the plan card springs in from the right, its steps
+// arriving one by one and the next step's LED switching on (`arriving`). Under Reduce Motion
+// the plan is simply there.
 
 // MARK: - The answers
 
@@ -42,61 +47,51 @@ struct HomeStartAnswer: Identifiable, Hashable {
 
 // MARK: - The question
 
-/// The site's `/start` question: five answers, each a whole-row button. Nothing else asks
+/// The site's "Where do I start?" chooser: one full-width button per answer. Nothing else asks
 /// for anything here, and there is always a way out ("Browse all N departments", "Skip for
 /// now"), because a first-run screen you can't leave is a trap.
 struct HomeStartPicker: View {
     let answers: [HomeStartAnswer]
-    /// The account's handle, for "What do you do on your team, maya?". Nil for guests.
-    let handle: String?
     let lessonCount: Int
     let departmentCount: Int
+    /// The saved answer while it's being changed: drawn picked.
+    var selectedID: String?
     var wide = false
     let onChoose: (StartGoal) -> Void
     let onBrowse: () -> Void
     let onSkip: () -> Void
 
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// The answer just tapped, lit while the question leaves.
+    @State private var tappedID: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("one question / then you are in")
-            Text("What do you do on your team\(handle.map { ", \($0)" } ?? "")?")
-                .homeTitle(wide ? 34 : 28, relativeTo: .title)
+            Text("Where do I start?")
+                .lfText(.h2)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Pick the closest one. It turns \(lessonCount.formatted()) lessons across \(departmentCount.formatted()) departments into the \(StartPlan.defaultTarget) that get you moving, and you can change it any time.")
+                .lfText(.body, color: LF.Palette.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 560, alignment: .leading)
                 .padding(.top, 12)
-            Text("Pick the closest one. It turns \(lessonCount.formatted()) lessons across \(departmentCount.formatted()) departments into the \(StartPlan.defaultTarget) that get you moving, and you can change it any time.")
-                .homeSub(17)
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 12)
-            MarkerText("one tap, then you are reading", angle: -1.1)
-                .padding(.top, 14)
 
-            VStack(spacing: 0) {
-                InkRule()
+            VStack(spacing: 10) {
                 ForEach(Array(answers.enumerated()), id: \.element.id) { index, answer in
-                    row(answer, first: index == 0)
+                    answerButton(answer, first: index == 0)
                 }
             }
-            .padding(.top, 22)
+            .frame(maxWidth: wide ? 640 : .infinity, alignment: .leading)
+            .padding(.top, 24)
 
-            NoteCallout {
-                SlugText("not ready to choose")
+            PitWell {
                 Text("The first answer is the safe one. It starts with how FRC works and covers everything a new member needs.")
-                    .font(LF.Fonts.body(15.5))
-                    .foregroundStyle(LF.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                HomeFlowLayout(spacing: 22, lineSpacing: 0) {
-                    Button(action: onBrowse) {
-                        LearnLinkLabel(title: "Browse all \(departmentCount.formatted()) departments")
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens the Guides tab")
-                    Button(action: onSkip) {
-                        LearnLinkLabel(title: "Skip for now")
-                    }
-                    .buttonStyle(.plain)
+                HomeFlowLayout(spacing: 20, lineSpacing: 0) {
+                    Button("Browse all \(departmentCount.formatted()) departments", action: onBrowse)
+                        .buttonStyle(.textLink)
+                        .accessibilityHint("Opens the Guides tab")
+                    Button("Skip for now", action: onSkip)
+                        .buttonStyle(PitTextLinkStyle(tone: .muted, arrow: nil))
                 }
             }
             .frame(maxWidth: 640, alignment: .leading)
@@ -107,80 +102,45 @@ struct HomeStartPicker: View {
 
     // MARK: One answer
 
-    /// A carbon-copy log line: the route it commits you to on the left, the answer in the
-    /// middle, the length on the right. One column on a phone and at the largest sizes.
     @ViewBuilder
-    private func row(_ answer: HomeStartAnswer, first: Bool) -> some View {
-        let stacked = !wide || dynamicTypeSize.isAccessibilitySize
+    private func answerButton(_ answer: HomeStartAnswer, first: Bool) -> some View {
+        let picked = tappedID == answer.id || (tappedID == nil && selectedID == answer.id)
         Button {
+            tappedID = answer.id
             onChoose(answer.goal)
         } label: {
-            Group {
-                if stacked {
-                    VStack(alignment: .leading, spacing: 8) {
-                        meta(answer, first: first)
-                        main(answer)
-                        SlugText("\(answer.stops.count) stops")
+            HStack(alignment: .center, spacing: 14) {
+                LED(picked)
+                VStack(alignment: .leading, spacing: 4) {
+                    LearnWholeWords(text: answer.goal.label) { string in
+                        Text(string)
+                            .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                            .foregroundStyle(LF.Palette.ink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    HStack(alignment: .firstTextBaseline, spacing: 24) {
-                        meta(answer, first: first)
-                            .frame(width: 190, alignment: .leading)
-                        main(answer)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        SlugText("\(answer.stops.count) stops")
-                            .fixedSize()
+                    if !answer.goal.blurb.isEmpty {
+                        Text(answer.goal.blurb)
+                            .lfText(.small)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    // The modal answer for this audience and the safest default: marked, not
+                    // made bigger, so the other four stay where they are.
+                    if first {
+                        PitChip("Start here if unsure", tone: .go)
+                            .padding(.top, 4)
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HomeChevron()
             }
-            .padding(.vertical, 16)
-            .padding(.trailing, 4)
-            .overlay(alignment: .bottom) { DashedRule() }
         }
-        .buttonStyle(.inkRow)
+        .buttonStyle(HomeAnswerButtonStyle(picked: picked))
         .accessibilityLabel("\(answer.goal.label). \(answer.goal.blurb)")
         .accessibilityValue(spokenRoute(answer, first: first))
         .accessibilityHint("Saves your answer and shows your five lessons")
-    }
-
-    private func meta(_ answer: HomeStartAnswer, first: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SlugText("path / \(answer.goal.pathSlug)")
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            // The modal answer for this audience and the safest default: marked, not made
-            // bigger, so the other four stay where they are.
-            if first {
-                TagView("start here if unsure")
-            }
-        }
-    }
-
-    private func main(_ answer: HomeStartAnswer) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            LearnWholeWords(text: answer.goal.label) { string in
-                Text(string)
-                    .font(LF.Fonts.display(wide ? 22 : 20, relativeTo: .title3))
-                    .tracking(-0.5)
-                    .foregroundStyle(LF.Palette.ink)
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Text(answer.goal.blurb)
-                .font(LF.Fonts.body(15.5))
-                .foregroundStyle(LF.Palette.graphite)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            // The stops, in order: you can see the answer change what happens next before
-            // you commit to it.
-            if !answer.stops.isEmpty {
-                SlugText(answer.stops.joined(separator: "  /  "))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
-            }
-        }
+        .accessibilityAddTraits(picked ? .isSelected : [])
     }
 
     private func spokenRoute(_ answer: HomeStartAnswer, first: Bool) -> String {
@@ -192,37 +152,98 @@ struct HomeStartPicker: View {
     }
 }
 
+/// An answer in the chooser (the site's `.ans`): a surface row, 1pt `edge` border, radius 14,
+/// min height 56. Picked: a 1.5pt ink border, the LED lit, the chevron nudged 3pt.
+private struct HomeAnswerButtonStyle: ButtonStyle {
+    var picked: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HomeAnswerButton(configuration: configuration, picked: picked)
+    }
+}
+
+private struct HomeAnswerButton: View {
+    let configuration: ButtonStyleConfiguration
+    let picked: Bool
+
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovering = false
+
+    private var border: Color {
+        if picked { return LF.Palette.ink }
+        return isHovering ? LF.Palette.muted : LF.Palette.edge
+    }
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.m, style: .continuous)
+        let pressed = configuration.isPressed
+        configuration.label
+            .environment(\.pitHovered, isHovering || picked)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+            .background(LF.Palette.surface, in: shape)
+            .overlay { shape.strokeBorder(border, lineWidth: picked ? 1.5 : 1) }
+            .overlay {
+                if isFocused {
+                    RoundedRectangle(cornerRadius: LF.Radius.m + 3, style: .continuous)
+                        .strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                        .padding(-5)
+                }
+            }
+            .contentShape(shape)
+            .scaleEffect(pressed && !reduceMotion ? 0.985 : 1)
+            .offset(y: reduceMotion ? 0 : (pressed ? 1 : (isHovering ? -1 : 0)))
+            .onHover { isHovering = $0 }
+            #if os(iOS)
+            .hoverEffectDisabled()   // the drawn hover replaces the system pointer highlight
+            #endif
+            .focusEffectDisabled()
+            .animation(reduceMotion ? nil : LF.Motion.press, value: pressed)
+            .animation(reduceMotion ? nil : (isHovering ? LF.Motion.hoverIn : LF.Motion.hoverOut), value: isHovering)
+            .animation(reduceMotion ? nil : LF.Motion.led, value: picked)
+    }
+}
+
+/// The chooser's `chevron.right`, nudged 3pt while its answer is hovered or picked.
+private struct HomeChevron: View {
+    @Environment(\.pitHovered) private var hovered
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(hovered ? LF.Palette.ink : LF.Palette.muted)
+            .frame(width: 18)
+            .offset(x: hovered && !reduceMotion ? 3 : 0)
+            .animation(hovered ? LF.Motion.hoverIn : LF.Motion.hoverOut, value: hovered)
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - The question, folded
 
-/// After "Skip for now": the dashboard's way back to the question, one line on the paper.
+/// After "Skip for now": the dashboard's way back to the question, one linked card.
 struct HomeStartPrompt: View {
     let onOpen: () -> Void
 
     var body: some View {
         Button(action: onOpen) {
-            NotebookCard(lift: true, padding: 16) {
-                let text = VStack(alignment: .leading, spacing: 4) {
-                    SlugText("not sure where to start")
-                    Text("Answer one question, get five lessons.")
-                        .font(LF.Fonts.body(17, weight: .bold, relativeTo: .headline))
-                        .foregroundStyle(LF.Palette.ink)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: 14) {
-                        text
-                        HomeButtonFace(title: "Build my plan", ghost: true)
-                    }
-                    VStack(alignment: .leading, spacing: 12) {
-                        text
-                        HomeButtonFace(title: "Build my plan", ghost: true)
-                    }
-                }
+            PitCard(linked: true, arrow: true) {
+                Text("Not sure where to start?")
+                    .lfText(.h4)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.trailing, 32)   // clear of the arrow
+                Text("Answer one question, get five lessons.")
+                    .lfText(.small)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
             }
         }
-        .buttonStyle(.notebookCard)
+        .buttonStyle(.tile)
         .accessibilityLabel("Build my plan")
         .accessibilityValue("Not sure where to start? Answer one question, get five lessons.")
         .accessibilityHint("Shows the question again")
@@ -298,9 +319,9 @@ struct HomeStartPlanModel: Equatable {
 }
 
 /// The plan, the way learnfrc.com/start draws it once the question is answered: whose route
-/// this is, then the checklist taped inside the binder cover with one obvious next lesson
-/// and a finish line five rows down. Every state survives a photocopy: a cleared row is a
-/// filled box with a drawn tick and the word "done", the next row is a blue bar plus "next".
+/// this is, then the path card with its steps and one obvious next lesson. Every state is in
+/// words as well as light: a done step has a lit LED and "Done", the next one a lit LED and
+/// "Next".
 struct HomeStartPlanSection: View {
     enum Phase: Equatable {
         case ready(HomeStartPlanModel)
@@ -313,19 +334,20 @@ struct HomeStartPlanSection: View {
     let pathTitle: String
     let handle: String?
     var wide = false
+    /// The answer was just picked: the card plays its entrance.
+    var arriving = false
     let onChange: () -> Void
     let onRetry: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("your route / \(pathSlug)")
             Text(handle.map { "You're set, \($0)." } ?? "You're set.")
-                .homeTitle(wide ? 34 : 28, relativeTo: .title)
+                .lfText(.h2)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 12)
             if !pathTitle.isEmpty {
                 Text("Everything below follows the \(pathTitle) route. Start at the top and work down, that is the whole plan.")
-                    .homeSub(17)
+                    .lfText(.body, color: LF.Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 560, alignment: .leading)
                     .padding(.top, 12)
             }
@@ -333,223 +355,284 @@ struct HomeStartPlanSection: View {
             Group {
                 switch phase {
                 case .ready(let model):
-                    HomeStartPlanCard(model: model, wide: wide, onChange: onChange)
+                    HomeStartPlanCard(model: model, wide: wide, arriving: arriving, onChange: onChange)
                 case .loading:
-                    NotebookCard(tilt: .preset(2), tape: true, padding: wide ? 26 : 20) {
+                    PitCard {
                         VStack(alignment: .leading, spacing: 12) {
-                            SkeletonBlock(height: 12, width: 190)
-                            SkeletonBlock(height: 28, width: 240)
-                            SkeletonBlock(height: 16)
+                            SkeletonBlock(height: 13, width: 90)
+                            SkeletonBlock(height: 26, width: 240)
+                            SkeletonBlock(height: 15)
                             ForEach(0..<StartPlan.defaultTarget, id: \.self) { _ in
-                                SkeletonBlock(height: 40)
+                                SkeletonBlock(height: 36)
                             }
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Loading your five lessons")
                     }
                 case .failed(let message):
-                    NoteCallout {
-                        SlugText("your plan / not loaded")
-                        Text("Your five lessons didn't come back this time. Your answer is saved. \(message)")
-                            .font(LF.Fonts.body(15.5))
-                            .foregroundStyle(LF.Palette.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        HomeFlowLayout(spacing: 12, lineSpacing: 10) {
-                            Button("Try again", action: onRetry)
-                                .buttonStyle(.inkGhostSmall)
-                            Button(action: onChange) {
-                                LearnLinkLabel(title: "Not your subteam? Change the route")
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        .padding(.top, 4)
+                    PitNotice(kind: .error,
+                              title: "Your five lessons didn't load",
+                              message: "Your answer is saved. \(message)") {
+                        Button("Try again", action: onRetry)
+                        Button("Change the route", action: onChange)
+                            .buttonStyle(PitTextLinkStyle(tone: .muted, small: true, arrow: nil))
                     }
                     .frame(maxWidth: 640, alignment: .leading)
                 }
             }
-            .padding(.top, 22)
+            .padding(.top, 24)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-/// The checklist itself (the site's `FirstRunPlan`).
+/// The path card itself (the site's `FirstRunPlan` on the hero's path card): the route's
+/// name, its steps on a lane, the one go button into the next lesson. On regular width the
+/// lit robot sits across its top, as on the site (phones drop the photo).
 struct HomeStartPlanCard: View {
     let model: HomeStartPlanModel
     var wide = false
+    var arriving = false
     let onChange: () -> Void
 
+    @Environment(\.pitMetrics) private var metrics
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The next step's LED, switched on as the steps arrive.
+    @State private var nextLit = true
 
     private var total: Int { model.total }
     private var done: Int { model.doneCount }
 
-    var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, padding: wide ? 26 : 20, tapeAngle: -3.2) {
-            // The filing label: which route, and how far down it you are (that part in ink).
-            // One run of text, so it wraps like a line of type at the larger sizes.
-            Text("route / \(model.pathSlug) / \(Text("\(done) of \(total) cleared").foregroundStyle(LF.Palette.ink))")
-                .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                .tracking(12.5 * 0.02)
-                .monospacedDigit()
-                .foregroundStyle(LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 12)
-                .overlay(alignment: .bottom) { DashedRule() }
-                .accessibilityLabel("Route \(model.pathTitle), \(done) of \(total) cleared")
-
-            Text(headline)
-                .homeTitle(wide ? 28 : 24)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 14)
-            Text(done >= total
-                 ? "That is the threshold that makes it stick. Keep working down the route, everything below it is open and free."
-                 : "Learners who clear five lessons in their first week are about five times more likely to still be building three weeks later. One at a time.")
-                .homeSub(15.5)
-                .frame(maxWidth: 560, alignment: .leading)
-                .padding(.top, 8)
-
-            if let next = model.next {
-                nextBlock(next)
-                    .padding(.top, 18)
-            }
-
-            VStack(spacing: 0) {
-                ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
-                    lessonRow(row, number: index + 1, isNext: model.next?.step == index + 1)
-                }
-            }
-            .padding(.top, 18)
-
-            HomeFlowLayout(spacing: 22, lineSpacing: 0) {
-                Button(action: onChange) {
-                    LearnLinkLabel(title: model.tailored
-                                   ? "Not your subteam? Change the route"
-                                   : "Tell us what you do and we'll cut this to fit")
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Shows the question again")
-                NavigationLink(value: AppRoute.path(model.pathSlug)) {
-                    LearnLinkLabel(title: "See the whole route")
-                }
-                .buttonStyle(.plain)
-            }
-            .padding(.top, 14)
-        }
+    private var stepsLabel: String {
+        done == 0 ? "\(total) steps" : "\(total) steps, \(done) done"
     }
 
-    private var headline: String {
-        if done == 0 { return "Your first \(total) lessons." }
-        if done >= total { return "All \(total) cleared." }
-        return "\(done) down, \(total - done) to go."
+    var body: some View {
+        PitCard(padding: 0) {
+            if wide {
+                StillView(.robotOnField, ratio: 16 / 7.2, radius: 0)
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: LF.Radius.l, topTrailingRadius: LF.Radius.l, style: .continuous))
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                LabelText(stepsLabel)
+                    .accessibilityLabel("Route \(model.pathTitle), \(done) of \(total) done")
+                Text(model.pathTitle)
+                    .lfText(.h3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                Text(done >= total
+                     ? "That is the threshold that makes it stick. Keep working down the route, everything below it is open and free."
+                     : "Learners who clear five lessons in their first week are about five times more likely to still be building three weeks later. One at a time.")
+                    .lfText(.small)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 520, alignment: .leading)
+                    .padding(.top, 8)
+
+                lane
+                    .padding(.top, 20)
+
+                if let next = model.next {
+                    nextAction(next)
+                        .padding(.top, 20)
+                }
+
+                HomeFlowLayout(spacing: 20, lineSpacing: 0) {
+                    Button(model.tailored
+                           ? "Not your subteam? Change the route"
+                           : "Tell us what you do and we'll cut this to fit", action: onChange)
+                        .buttonStyle(PitTextLinkStyle(tone: .muted, arrow: nil))
+                        .accessibilityHint("Shows the question again")
+                    NavigationLink(value: AppRoute.path(model.pathSlug)) {
+                        Text("See the whole route")
+                    }
+                    .buttonStyle(.textLink)
+                }
+                .padding(.top, 12)
+            }
+            .padding(metrics.cardPadding)
+        }
+        .modifier(HomeArrival(active: arriving, offset: 64,
+                              animation: LF.Motion.timing(LF.Motion.Curve.springSoft, 0.64).delay(0.08)))
+        .onAppear {
+            guard arriving, !reduceMotion else { return }
+            // Off while the steps slide in, then on with the LED's pop.
+            nextLit = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(300))
+                nextLit = true
+            }
+        }
     }
 
     // MARK: The single action
 
-    private func nextBlock(_ next: HomeStartPlanModel.Next) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            InkRule()
-            SlugText("\(done == 0 ? "start here" : "next up") / lesson \(next.step) of \(total)")
-                .padding(.top, 14)
-            LearnWholeWords(text: next.row.lesson.title) { string in
+    private func nextAction(_ next: HomeStartPlanModel.Next) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            NavigationLink(value: AppRoute.lesson(next.row.lesson.lessonID)) {
+                HStack(spacing: 10) {
+                    Text("Start step \(next.step)")
+                    PitArrow(.forward, size: 18)
+                }
+            }
+            .buttonStyle(.goFull)
+            .accessibilityHint("Opens \(next.row.lesson.title)")
+            LearnWholeWords(text: [next.row.lesson.title, next.readMins.map { "\($0) min read" }, "quiz at the end"]
+                .compactMap { $0 }
+                .joined(separator: ", ")) { string in
                 Text(string)
-                    .homeTitle(wide ? 23 : 21, relativeTo: .title3)
+                    .lfText(.small)
+                    .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.top, 8)
-            LearnWholeWordSlug(text: [next.row.departmentName, next.readMins.map { "\($0) min read" }, "quiz at the end"]
-                .compactMap { $0 }
-                .joined(separator: " / "))
-                .padding(.top, 8)
-            NavigationLink(value: AppRoute.lesson(next.row.lesson.lessonID)) {
-                Label(done == 0 ? "Open the first lesson" : "Open this lesson", systemImage: "arrow.right")
-                    .labelStyle(HomeTrailingIconLabelStyle())
-            }
-            .buttonStyle(.ink)
-            .accessibilityHint("Opens \(next.row.lesson.title)")
-            .padding(.top, 16)
         }
     }
 
-    // MARK: The finish line
+    // MARK: The steps
 
-    private func lessonRow(_ row: HomeStartPlanModel.Row, number: Int, isNext: Bool) -> some View {
-        NavigationLink(value: AppRoute.lesson(row.lesson.lessonID)) {
-            HStack(alignment: .top, spacing: 12) {
-                HomePlanStepBox(number: number, done: row.done, isNext: isNext)
-                // At the accessibility sizes "done" and "next" go under the department rather
-                // than taking a column the title needs.
-                let stateBelow = dynamicTypeSize.isAccessibilitySize
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(row.lesson.title)
-                        .font(LF.Fonts.body(16, weight: .semibold, relativeTo: .headline))
-                        .foregroundStyle(row.done ? LF.Palette.graphite : LF.Palette.ink)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    SlugText(row.departmentName)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if stateBelow, row.done || isNext {
-                        SlugText(row.done ? "done" : "next", color: LF.Palette.ink)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if !stateBelow, row.done || isNext {
-                    SlugText(row.done ? "done" : "next", color: LF.Palette.ink)
-                        .fixedSize()
-                }
+    private var lane: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(model.rows.enumerated()), id: \.element.id) { index, row in
+                let isNext = model.next?.step == index + 1
+                lessonRow(row, number: index + 1, isNext: isNext, last: index == model.rows.count - 1)
+                    .modifier(HomeArrival(active: arriving, offset: 22,
+                                          animation: LF.Motion.timing(LF.Motion.Curve.easeEnter, 0.48)
+                                              .delay(0.22 + 0.055 * Double(index))))
             }
-            .padding(.vertical, 12)
-            .padding(.leading, 8)
-            .padding(.trailing, 4)
-            // Blue wash plus a blue bar plus the word "next": three markers, one of them not a
-            // colour.
-            .background {
-                if isNext {
-                    ZStack(alignment: .leading) {
-                        LF.Palette.rowWash
-                        Rectangle().fill(LF.Palette.blue).frame(width: 3)
-                    }
-                }
-            }
-            .overlay(alignment: .bottom) { DashedRule() }
         }
-        .buttonStyle(.inkRow)
+    }
+
+    private func lessonRow(_ row: HomeStartPlanModel.Row, number: Int, isNext: Bool, last: Bool) -> some View {
+        // At the accessibility sizes "Done" and "Next" go under the department rather than
+        // taking a column the title needs.
+        let stateBelow = dynamicTypeSize.isAccessibilitySize
+        let word: String? = row.done ? "Done" : (isNext ? "Next" : nil)
+        return NavigationLink(value: AppRoute.lesson(row.lesson.lessonID)) {
+            HomeLaneRow(lit: row.done || (isNext && nextLit), last: last) {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(row.lesson.title)
+                            .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                            .foregroundStyle(row.done ? LF.Palette.muted : LF.Palette.ink)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        LabelText(row.departmentName)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if stateBelow, let word {
+                            LabelText(word, color: LF.Palette.goInk)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !stateBelow, let word {
+                        LabelText(word, color: LF.Palette.goInk)
+                            .fixedSize()
+                    }
+                }
+            }
+        }
+        .buttonStyle(HomePlanRowStyle())
         .accessibilityLabel("Lesson \(number) of \(total): \(row.lesson.title)")
         .accessibilityValue([row.departmentName, row.done ? "done" : (isNext ? "next" : nil)].compactMap { $0 }.joined(separator: ", "))
         .accessibilityHint("Opens the lesson")
     }
 }
 
-/// The numbered box at the start of a plan row: a filled box with a drawn tick once the
-/// lesson is done (the shape carries the state, not the blue), a blue outline for the next.
-struct HomePlanStepBox: View {
-    let number: Int
-    let done: Bool
-    let isNext: Bool
+/// A plan step as the link: the lane's geometry untouched, a `sunk` wash under a pointer
+/// (40%, 70% while held) and the keyboard focus ring, both a little outside the step.
+private struct HomePlanRowStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HomePlanRow(configuration: configuration)
+    }
+}
 
-    @ScaledMetric(relativeTo: .body) private var side: CGFloat = 28
+private struct HomePlanRow: View {
+    let configuration: ButtonStyleConfiguration
+
+    @Environment(\.isFocused) private var isFocused
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovering = false
+
+    private var wash: Double {
+        if configuration.isPressed { return 0.7 }
+        return isHovering ? 0.4 : 0
+    }
 
     var body: some View {
-        ZStack {
-            HandShape(.s).fill(done ? LF.Palette.blueButton : LF.Palette.card)
-            HandShape(.s).strokeBorder(done ? LF.Palette.blueButton : (isNext ? LF.Palette.blue : LF.Palette.rule),
-                                       lineWidth: LF.Metrics.stroke)
-            if done {
-                PenCheckShape()
-                    .stroke(LF.Palette.onBlue, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-                    .frame(width: side * 0.5, height: side * 0.4)
-            } else {
-                Text("\(number)")
-                    .font(LF.Fonts.mono(13, weight: .bold, relativeTo: .caption))
-                    .monospacedDigit()
-                    .foregroundStyle(isNext ? LF.Palette.blue : LF.Palette.graphite)
+        let shape = RoundedRectangle(cornerRadius: LF.Radius.s, style: .continuous)
+        configuration.label
+            .environment(\.pitHovered, isHovering)
+            .frame(maxWidth: .infinity, minHeight: LF.Metrics.tap, alignment: .topLeading)
+            .contentShape(Rectangle())
+            .background {
+                shape.fill(LF.Palette.sunk.opacity(wash))
+                    .padding(.horizontal, -8)
+                    .padding(.vertical, -2)
             }
-        }
-        .frame(width: side, height: side)
-        .accessibilityHidden(true)
+            .overlay {
+                if isFocused {
+                    shape.strokeBorder(LF.Palette.goInk, lineWidth: 2)
+                        .padding(.horizontal, -8)
+                        .padding(.vertical, -2)
+                }
+            }
+            .onHover { isHovering = $0 }
+            #if os(iOS)
+            .hoverEffectDisabled()
+            #endif
+            .focusEffectDisabled()
+            .animation(reduceMotion ? nil : (isHovering ? LF.Motion.hoverIn : LF.Motion.hoverOut), value: isHovering)
     }
+}
+
+// MARK: - The moment
+
+/// Comes in from `offset` points to the right and fades up with `animation`, once, when it
+/// first appears while `active`. Nothing under Reduce Motion: it's simply there.
+private struct HomeArrival: ViewModifier {
+    let active: Bool
+    let offset: CGFloat
+    let animation: Animation
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var arrived = false
+
+    func body(content: Content) -> some View {
+        let waiting = active && !reduceMotion && !arrived
+        content
+            .offset(x: waiting ? offset : 0)
+            .opacity(waiting ? 0 : 1)
+            .onAppear {
+                guard active, !reduceMotion, !arrived else { return }
+                withAnimation(animation) { arrived = true }
+            }
+    }
+}
+
+/// The question leaving when an answer is picked: 36pt to the left, down to 0.985 and faded
+/// (run inside `homeLeave`'s 200ms curve, `HomeView.chooseStartGoal`).
+private struct HomeLeaveEffect: ViewModifier {
+    let gone: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .offset(x: gone ? -36 : 0)
+            .scaleEffect(gone ? 0.985 : 1)
+            .opacity(gone ? 0 : 1)
+    }
+}
+
+extension AnyTransition {
+    /// The start question's exit when an answer is picked (spec 2.7).
+    @MainActor static var homeLeave: AnyTransition {
+        .asymmetric(insertion: .opacity,
+                    removal: .modifier(active: HomeLeaveEffect(gone: true), identity: HomeLeaveEffect(gone: false)))
+    }
+}
+
+extension Animation {
+    /// The 200ms curve the start question leaves on, `cubic-bezier(.4, 0, 1, 1)`.
+    static var homeLeave: Animation { .timingCurve(0.4, 0, 1, 1, duration: 0.2) }
 }
 
 // MARK: - Preview data
@@ -582,12 +665,26 @@ enum HomeStartPreviewData {
     ScrollView {
         HomeStartPicker(
             answers: HomeStartAnswer.all(reference: model.reference, catalog: model.catalog),
-            handle: nil, lessonCount: 394, departmentCount: 11,
+            lessonCount: 394, departmentCount: 11,
             onChoose: { _ in }, onBrowse: {}, onSkip: {}
         )
         .padding(LF.Metrics.gutter)
     }
-    .paperBackground()
+    .groundBackground()
+}
+
+#Preview("Start question, changing, dark", traits: .fixedLayout(width: 393, height: 1500)) {
+    let model = AppModel.preview(signedIn: false, phase: .new)
+    ScrollView {
+        HomeStartPicker(
+            answers: HomeStartAnswer.all(reference: model.reference, catalog: model.catalog),
+            lessonCount: 394, departmentCount: 11, selectedID: "code",
+            onChoose: { _ in }, onBrowse: {}, onSkip: {}
+        )
+        .padding(LF.Metrics.gutter)
+    }
+    .groundBackground()
+    .environment(\.colorScheme, .dark)
 }
 
 #Preview("Start plan, iPhone", traits: .fixedLayout(width: 393, height: 1400)) {
@@ -599,30 +696,39 @@ enum HomeStartPreviewData {
                 phase: .ready(HomeStartPlanModel(plan: HomeStartPreviewData.plan, store: store, catalog: model.catalog,
                                                  progress: model.progress, reference: model.reference)),
                 pathSlug: "become-a-robot-programmer", pathTitle: "Become a Robot Programmer", handle: nil,
+                arriving: true,
                 onChange: {}, onRetry: {}
             )
             .padding(LF.Metrics.gutter)
-            .padding(.top, 14)
+            .padding(.top, 16)
         }
-        .paperBackground()
+        .groundBackground()
     }
     .appEnvironment(model)
 }
 
-#Preview("Start plan, iPad, dark", traits: .fixedLayout(width: 760, height: 1300)) {
+#Preview("Start plan, iPad, dark", traits: .fixedLayout(width: 760, height: 1400)) {
     let model = AppModel.preview(signedIn: true, phase: .new)
     let store = StartPlanStore.preview(goal: "code", plan: HomeStartPreviewData.plan)
     NavigationStack {
         ScrollView {
-            HomeStartPlanSection(
-                phase: .ready(HomeStartPlanModel(plan: HomeStartPreviewData.plan, store: store, catalog: model.catalog,
-                                                 progress: model.progress, reference: model.reference)),
-                pathSlug: "become-a-robot-programmer", pathTitle: "Become a Robot Programmer", handle: "maya_builds", wide: true,
-                onChange: {}, onRetry: {}
-            )
+            VStack(spacing: 24) {
+                HomeStartPlanSection(
+                    phase: .ready(HomeStartPlanModel(plan: HomeStartPreviewData.plan, store: store, catalog: model.catalog,
+                                                     progress: model.progress, reference: model.reference)),
+                    pathSlug: "become-a-robot-programmer", pathTitle: "Become a Robot Programmer", handle: "maya_builds", wide: true,
+                    onChange: {}, onRetry: {}
+                )
+                HomeStartPlanSection(
+                    phase: .failed("Check your connection and try again."),
+                    pathSlug: "become-a-robot-programmer", pathTitle: "Become a Robot Programmer", handle: nil, wide: true,
+                    onChange: {}, onRetry: {}
+                )
+            }
             .padding(28)
+            .pitWidth(704)
         }
-        .paperBackground()
+        .groundBackground()
     }
     .appEnvironment(model)
     .environment(\.colorScheme, .dark)
@@ -632,5 +738,5 @@ enum HomeStartPreviewData {
     HomeStartPrompt(onOpen: {})
         .padding(LF.Metrics.gutter)
         .frame(maxHeight: .infinity, alignment: .top)
-        .paperBackground()
+        .groundBackground()
 }

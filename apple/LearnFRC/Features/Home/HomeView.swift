@@ -2,8 +2,8 @@ import SwiftUI
 
 /// The Home tab: what to open next and how the week is going, in that order.
 ///
-/// Runs top to bottom as one binder page, like the site's dashboard:
-/// - the masthead (who's here, a one-line tally, one pen note),
+/// Runs top to bottom as one page, like the site's dashboard:
+/// - the masthead (who's here and a one-line tally, or the site's claim for a guest),
 /// - the one-time "Want reminder emails?" card when the account hasn't answered,
 /// - the one lesson to open (the first-run loop when nothing is finished yet), or, once the
 ///   site's one question is answered, the five-lesson plan for that answer until it's done
@@ -13,7 +13,8 @@ import SwiftUI
 /// - the next badge, the tally, the team snippet, and the newest articles.
 ///
 /// Guests get the same page warmly: the loop, an on-device week, what an account adds, the
-/// question that picks a plan. On iPad and Mac the page splits into two columns.
+/// question that picks a plan. On iPad and Mac the page splits into two columns, each told
+/// its own width (`pitWidth`) so a narrow side column gets compact type.
 ///
 /// The shell wraps this in the Home tab's `NavigationStack` and registers `AppRoute`
 /// destinations; every link here is a `NavigationLink(value: AppRoute)`.
@@ -37,6 +38,8 @@ struct HomeView: View {
     @State private var width: CGFloat = 0
     @State private var teamModel = HomeTeamModel()
     @State private var emailPhase = HomeEmailCardPhase.asking
+    /// The answer just picked, while its plan card plays its entrance.
+    @State private var arrivingGoal: String?
     private let emailSession = HomeEmailPromptSession.shared
 
     /// - Parameters:
@@ -99,7 +102,7 @@ struct HomeView: View {
             .padding(.leading, layout.margins.leading)
             .padding(.trailing, layout.margins.trailing)
             .padding(.top, HomeLayout.topPadding(wide: layout.isWide))
-            .padding(.bottom, 48)
+            .padding(.bottom, HomeLayout.bottomPadding(wide: layout.isWide))
             .frame(maxWidth: .infinity)
             // Report exactly the offered width, so a block that rounds a fraction of a point
             // wide can't widen the scroll view and, through the gutter (4% of this width),
@@ -110,7 +113,7 @@ struct HomeView: View {
         }
         // Comes back where it was left when the Mac builds the tab again.
         .remembersScroll(.root)
-        .paperBackground()
+        .groundBackground()
         .refreshable { await refresh() }
     }
 
@@ -119,7 +122,7 @@ struct HomeView: View {
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         #if os(iOS)
         ToolbarItem(placement: windowFold.isVertical ? .topBarLeading : .principal) {
-            LearnFRCWordmark(size: 19.5)
+            Wordmark(height: 20, label: "LearnFRC")
         }
         .sharedBackgroundVisibility(.hidden)
         .lfAxisBehavior(.horizontalOnly)
@@ -162,38 +165,57 @@ struct HomeView: View {
                 }
             }
         }
+        // The masthead's column (the whole page, or the leading page on iPhone Duo) picks
+        // compact or regular type; the two columns below each re-pick by their own width.
+        .pitWidth(layout.mastheadWidth)
         .frame(width: layout.contentWidth, alignment: .topLeading)
     }
 
     /// iPad and Mac: the lesson and the week on the left, everything about the account and
     /// the team on the right, and the shelves (bookmarks, the start question, the articles)
     /// in whichever column is shorter, so the page ends level rather than with a long run
-    /// of empty paper beside one column. On iPhone Duo's inner screen held upright the two
-    /// columns are its two pages, meeting either side of the crease.
+    /// of empty ground beside one column. On iPhone Duo's inner screen held upright the two
+    /// columns are its two pages, meeting either side of the crease. Each column sets its own
+    /// type size by its width (`pitWidth`); a shelf that can land in either takes the
+    /// narrower one's.
     @ViewBuilder
     private func twoColumns(_ layout: HomeLayout, proxy: ScrollViewProxy) -> some View {
-        leadCard(large: layout.mainWidth >= 600, wideSteps: layout.mainWidth >= 640, proxy: proxy)
+        let main = layout.mainWidth
+        let side = layout.sideWidth
+        let either = min(main, side)
+        leadCard(large: main >= 600, wideSteps: main >= 640, proxy: proxy)
             .id(HomeAnchor.lead)
+            .pitWidth(main)
             .homeColumn(.main)
-        weekCard(wide: layout.mainWidth >= 560)
+        weekCard(wide: main >= 560)
+            .pitWidth(main)
             .homeColumn(.main)
         emailCard
+            .pitWidth(side)
             .homeColumn(.side)
         liveClassesCard
+            .pitWidth(side)
             .homeColumn(.side)
         guestAccountCard
+            .pitWidth(side)
             .homeColumn(.side)
         nextUnlockCard
+            .pitWidth(side)
             .homeColumn(.side)
-        tally(columns: layout.sideWidth >= 360 ? 3 : 2)
+        tally(columns: side >= 360 ? 3 : 2)
+            .pitWidth(side)
             .homeColumn(.side)
         teamCard
+            .pitWidth(side)
             .homeColumn(.side)
         bookmarks
+            .pitWidth(either)
             .homeColumn(.either)
-        startGoals(wide: layout.mainWidth >= 600, proxy: proxy)
+        startGoals(wide: main >= 600, proxy: proxy)
+            .pitWidth(either)
             .homeColumn(.either)
         articles
+            .pitWidth(either)
             .homeColumn(.either)
     }
 
@@ -209,10 +231,11 @@ struct HomeView: View {
         bookmarks
         guestAccountCard
         if width >= 640, !layout.largeType, hasNextUnlock, isSignedIn {
-            HStack(alignment: .top, spacing: 24) {
+            HStack(alignment: .top, spacing: layout.stackSpacing) {
                 nextUnlockCard
                 teamCard
             }
+            .pitWidth((width - layout.stackSpacing) / 2)
             tally(columns: 3)
         } else {
             nextUnlockCard
@@ -335,65 +358,25 @@ struct HomeView: View {
 
     // MARK: Masthead
 
+    /// The greeting, on the leading page on iPhone Duo and across the page everywhere else.
     @ViewBuilder
     private func masthead(_ layout: HomeLayout) -> some View {
-        let note = HomeMastheadNote(text: penNote, wide: layout.isWide && layout.pages == nil)
-        if let pages = layout.pages {
-            // iPhone Duo's two pages: the greeting on the leading page, the pen note on the
-            // trailing one.
-            HStack(alignment: .bottom, spacing: pages.gap) {
-                mastheadText(layout)
-                    .frame(width: pages.leading, alignment: .leading)
-                note
-                    .padding(.bottom, 6)
-                    .frame(width: pages.trailing, alignment: .bottomLeading)
-            }
-        } else if layout.isWide {
-            HStack(alignment: .bottom, spacing: 40) {
-                mastheadText(layout)
-                Spacer(minLength: 0)
-                note
-                    .frame(maxWidth: 260, alignment: .trailing)
-                    .padding(.bottom, 6)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 16) {
-                mastheadText(layout)
-                note
+        Group {
+            if let me {
+                HomeMemberMasthead(me: me, summary: memberSummary, stacked: layout.largeType)
+            } else {
+                HomeGuestMasthead(lessonCount: catalog.allLessons.count, departmentCount: catalog.departments.count)
             }
         }
-    }
-
-    @ViewBuilder
-    private func mastheadText(_ layout: HomeLayout) -> some View {
-        if let me {
-            HomeMemberMasthead(
-                me: me,
-                summary: memberSummary,
-                headlineSize: layout.headlineSize,
-                stacked: layout.largeType
-            )
-        } else {
-            HomeGuestMasthead(
-                departmentCount: catalog.departments.count,
-                headlineSize: layout.headlineSize
-            )
-        }
-    }
-
-    /// One pen annotation on the page, saying the thing the figures can't.
-    private var penNote: String {
-        if isSignedIn, streak > 1 { return "the streak is the multiplier, not the trophy" }
-        if isGuest, completed > 0 { return "it all saves on this device" }
-        return "five in a week is where it starts to stick"
+        .frame(maxWidth: layout.pages?.leading ?? .infinity, alignment: .leading)
     }
 
     private var memberSummary: String {
         guard completed > 0 else {
-            return "Nothing ticked off yet. Open one lesson and this page starts keeping score."
+            return "No lessons done yet. Open one and this page starts keeping score."
         }
         let running = streak > 1 ? ", \(streak) days running" : ""
-        return "\(HomeCopy.count(completed, "lesson")) cleared, \(HomeCopy.count(departmentsOpen, "department")) open\(running)."
+        return "\(HomeCopy.count(completed, "lesson")) done, \(HomeCopy.count(departmentsOpen, "department")) open\(running)."
     }
 
     // MARK: Status
@@ -403,19 +386,22 @@ struct HomeView: View {
         let pending = progress.pendingLessonIDs.count
         let maxWidth = min(640, layout.pages?.leading ?? 640)
         if !connectivity.isOnline {
-            HomeStatusNote(
-                systemImage: "wifi.slash",
-                text: pending > 0
-                    ? "Offline. \(HomeCopy.count(pending, "lesson")) saved here, and \(pending == 1 ? "it syncs" : "they sync") when you're back online."
-                    : "Offline. Lessons and quizzes still work, and anything you finish syncs when you're back online.",
-                maxWidth: maxWidth
+            PitNotice(
+                kind: .offline,
+                title: "You're offline",
+                message: pending > 0
+                    ? "\(HomeCopy.count(pending, "lesson")) saved here will sync when you're online."
+                    : "Lessons and quizzes still work, and anything you finish syncs when you're back online."
             )
+            .frame(maxWidth: maxWidth, alignment: .leading)
+            .accessibilityElement(children: .combine)
         } else if pending > 0 {
-            HomeStatusNote(
-                systemImage: "arrow.triangle.2.circlepath",
-                text: "\(HomeCopy.count(pending, "lesson")) saved here, syncing with learnfrc.com.",
-                maxWidth: maxWidth
-            )
+            PitWell(led: .on) {
+                Text("\(HomeCopy.count(pending, "lesson")) saved here, syncing with learnfrc.com.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: maxWidth, alignment: .leading)
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -432,7 +418,8 @@ struct HomeView: View {
     private func leadCard(large: Bool, wideSteps: Bool, proxy: ScrollViewProxy) -> some View {
         if startPlan.isChanging, !startAnswers.isEmpty {
             // "Change the route": the question comes back where the plan was.
-            startPicker(wide: large, proxy: proxy)
+            startPicker(wide: large, selectedID: startPlan.goalID, proxy: proxy)
+                .transition(.homeLeave)
         } else if let phase = startPlanPhase {
             HomeStartPlanSection(
                 phase: phase,
@@ -440,11 +427,15 @@ struct HomeView: View {
                 pathTitle: startPathTitle,
                 handle: startHandle,
                 wide: large,
+                arriving: arrivingGoal != nil && arrivingGoal == startGoalID,
                 onChange: { changeStartGoal(proxy) },
                 onRetry: { retryStartPlan() }
             )
         } else if !catalog.isLoaded {
-            HomeCatalogPlaceholder(loading: catalog.isRefreshing || catalog.lastError == nil)
+            HomeCatalogPlaceholder(loading: catalog.isRefreshing || catalog.lastError == nil) {
+                let model = self.model
+                Task { await model.refreshAll() }
+            }
         } else if completed == 0 {
             HomeFirstRunCard(location: progress.continueLesson, isGuest: !isSignedIn, wide: wideSteps)
         } else if let location = progress.continueLesson {
@@ -524,17 +515,18 @@ struct HomeView: View {
             if startPlan.isSkipped {
                 HomeStartPrompt { startPlan.unskip() }
             } else {
-                startPicker(wide: wide, proxy: proxy)
+                startPicker(wide: wide, selectedID: nil, proxy: proxy)
+                    .transition(.homeLeave)
             }
         }
     }
 
-    private func startPicker(wide: Bool, proxy: ScrollViewProxy) -> some View {
+    private func startPicker(wide: Bool, selectedID: String?, proxy: ScrollViewProxy) -> some View {
         HomeStartPicker(
             answers: startAnswers,
-            handle: startHandle,
             lessonCount: catalog.allLessons.count,
             departmentCount: catalog.departments.count,
+            selectedID: selectedID,
             wide: wide,
             onChoose: { chooseStartGoal($0, proxy: proxy) },
             onBrowse: { browseGuides() },
@@ -558,17 +550,19 @@ struct HomeView: View {
     }
 
     private var loadingPage: some View {
-        VStack(alignment: .leading, spacing: 26) {
-            VStack(alignment: .leading, spacing: 14) {
-                SkeletonBlock(height: 12, width: 120)
-                SkeletonBlock(height: 38, width: 260)
-                SkeletonBlock(height: 16, width: 300)
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(alignment: .center, spacing: 14) {
+                SkeletonBlock(height: 48, width: 48)
+                VStack(alignment: .leading, spacing: 12) {
+                    SkeletonBlock(height: 36, width: 240)
+                    SkeletonBlock(height: 16, width: 280)
+                }
             }
             HomeCatalogPlaceholder(loading: true)
             HomeWeekPlaceholder(loading: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Loading your binder")
+        .accessibilityLabel("Loading your progress")
     }
 
     // MARK: Actions
@@ -577,29 +571,37 @@ struct HomeView: View {
         model.selectedTab = .profile
     }
 
-    /// Saves the answer for a year and shows its plan where the lead card was.
+    /// Saves the answer for a year and shows its plan where the lead card was. The moment
+    /// (spec 2.7): the question slides out over 200ms (`homeLeave`) and the plan card springs
+    /// in with its steps (`HomeStartPlanSection.arriving`); under Reduce Motion it simply swaps.
     private func chooseStartGoal(_ goal: StartGoal, proxy: ScrollViewProxy) {
         Haptics.select()
         let store = startPlan
         let signedIn = isSignedIn
+        arrivingGoal = goal.id
         // Saved now, so the question leaves and the plan takes the lead card's place in this
         // update; the page goes up to it once it's laid out, then the plan fills in below its
         // top edge, so the scroll stays put.
-        store.answer(goal.id)
+        LF.Motion.perform(.homeLeave) {
+            store.answer(goal.id)
+        }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(60))
-            LF.Motion.perform(LF.Motion.settle) {
+            LF.Motion.perform(LF.Motion.accordion) {
                 proxy.scrollTo(HomeAnchor.lead, anchor: .top)
             }
             // Home's own load usually has it already (the answer changed its task key); this
             // covers answering the same goal again after a plan that didn't come back.
             await store.loadPlanIfNeeded(signedIn: signedIn)
+            // The entrance has played by now; a card built again later just sits there.
+            try? await Task.sleep(for: .seconds(2))
+            if arrivingGoal == goal.id { arrivingGoal = nil }
         }
     }
 
     private func changeStartGoal(_ proxy: ScrollViewProxy) {
         startPlan.beginChange()
-        LF.Motion.perform(LF.Motion.settle) {
+        LF.Motion.perform(LF.Motion.accordion) {
             proxy.scrollTo(HomeAnchor.lead, anchor: .top)
         }
     }
@@ -665,17 +667,15 @@ enum HomeAnchor: Hashable {
 private struct HomeMemberMasthead: View {
     let me: Me
     let summary: String
-    let headlineSize: CGFloat
     /// Accessibility text sizes: the avatar sits above the greeting instead of beside it.
     var stacked = false
 
-    @ScaledMetric(relativeTo: .title) private var avatarSize: CGFloat = 56
+    @ScaledMetric(relativeTo: .title) private var avatarSize: CGFloat = 48
 
     private var handle: String { me.profile.username ?? "there" }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("your binder")
             Group {
                 if stacked {
                     VStack(alignment: .leading, spacing: 12) {
@@ -683,17 +683,17 @@ private struct HomeMemberMasthead: View {
                         greeting
                     }
                 } else {
-                    HStack(alignment: .center, spacing: 14) {
+                    HStack(alignment: .center, spacing: 16) {
                         avatar
                         greeting
                     }
                 }
             }
-            .padding(.top, 14)
             Text(summary)
-                .homeSub(17.5)
-                .frame(maxWidth: 520, alignment: .leading)
-                .padding(.top, 14)
+                .lfText(.lead)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.top, 16)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -703,104 +703,68 @@ private struct HomeMemberMasthead: View {
             name: me.profile.username ?? "?",
             seed: me.user.id.uuidString.lowercased(),
             imageURL: me.profile.avatarURL,
-            size: avatarSize
+            size: min(avatarSize, 96)
         )
     }
 
     private var greeting: some View {
         Text("Hey, \(handle)")
-            .homeTitle(headlineSize, relativeTo: .largeTitle)
+            .lfText(.h1)
             .fixedSize(horizontal: false, vertical: true)
     }
 }
 
-/// The guest masthead: the site's homepage claim, with "written down" underlined in blue.
+/// The guest masthead: the site's homepage claim and its counts, from the catalog.
 private struct HomeGuestMasthead: View {
+    let lessonCount: Int
     let departmentCount: Int
-    let headlineSize: CGFloat
 
-    private var lede: String {
-        let departments = departmentCount > 0 ? "\(departmentCount) departments" : "Every department"
-        return "\(departments), from swerve geometry to sponsor letters. Free to read, and nothing sits behind a login."
+    private var lead: String {
+        guard lessonCount > 0, departmentCount > 0 else {
+            return "Every department, from wiring to the Impact Award, free to read."
+        }
+        return "\(HomeCopy.count(lessonCount, "lesson")) in \(HomeCopy.count(departmentCount, "department")), free to read."
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SectionLabel("welcome to the binder")
-            Text("Every job on an FRC team, \(Text("written down").underline(true, color: LF.Palette.blue)).")
-                .homeTitle(headlineSize, relativeTo: .largeTitle)
+            Text("Free lessons for every job on an FRC team")
+                .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 640, alignment: .leading)
-                .padding(.top, 14)
-            Text(lede)
-                .homeSub(17.5)
-                .frame(maxWidth: 520, alignment: .leading)
-                .padding(.top, 14)
+                .frame(maxWidth: 760, alignment: .leading)
+            Text(lead)
+                .lfText(.lead)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.top, 16)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// The pen note in the masthead's margin.
-private struct HomeMastheadNote: View {
-    let text: String
-    let wide: Bool
-
-    var body: some View {
-        MarkerText(text, size: wide ? 24 : 21, angle: 1.4)
-            .multilineTextAlignment(wide ? .trailing : .leading)
-            .frame(maxWidth: wide ? 260 : 300, alignment: wide ? .trailing : .leading)
-    }
-}
-
-/// A quiet line about the connection or writes waiting to sync.
-private struct HomeStatusNote: View {
-    let systemImage: String
-    let text: String
-    var maxWidth: CGFloat = 640
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 9) {
-            Image(systemName: systemImage)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(LF.Palette.ink)
-                .accessibilityHidden(true)
-            Text(text)
-                .font(LF.Fonts.mono(12.5, relativeTo: .caption))
-                .foregroundStyle(LF.Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 10)
-        .frame(maxWidth: maxWidth, alignment: .leading)
-        .background {
-            HandShape(.s).strokeBorder(LF.Palette.rule, style: StrokeStyle(lineWidth: LF.Metrics.hairline, dash: [3, 3]))
-        }
-        .accessibilityElement(children: .combine)
     }
 }
 
 /// Stands in for the lesson card while the catalog loads, or says it didn't.
 private struct HomeCatalogPlaceholder: View {
     var loading: Bool
+    var onRetry: () -> Void = {}
 
     var body: some View {
-        NotebookCard(tilt: .preset(2), tape: true, tapeAngle: -3.4) {
-            if loading {
+        if loading {
+            PitCard {
                 VStack(alignment: .leading, spacing: 12) {
-                    SkeletonBlock(height: 12, width: 170)
-                    SkeletonBlock(height: 28)
-                    SkeletonBlock(height: 28, width: 210)
-                    SkeletonBlock(height: 12, width: 230)
+                    SkeletonBlock(height: 13, width: 90)
+                    SkeletonBlock(height: 26)
+                    SkeletonBlock(height: 26, width: 210)
+                    SkeletonBlock(height: 6, width: 230)
+                        .padding(.top, 8)
                 }
-            } else {
-                SlugText("departments")
-                Text("The catalogue didn't come back this time.")
-                    .homeTitle(22)
-                    .padding(.top, 8)
-                Text("Nothing you've finished is affected. \(HomeCopy.retry)")
-                    .homeSub(15.5)
-                    .padding(.top, 8)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Loading the guides")
+            }
+        } else {
+            PitNotice(kind: .error,
+                      title: "The guides didn't load",
+                      message: "Nothing you've finished is affected.") {
+                Button("Try again", action: onRetry)
             }
         }
     }
@@ -817,9 +781,9 @@ private struct HomePreviewHost: View {
             HomeView(team: .fixed(team))
                 .navigationDestination(for: AppRoute.self) { route in
                     Text(String(describing: route))
-                        .font(LF.Fonts.mono(14))
+                        .lfText(.body)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .paperBackground()
+                        .groundBackground()
                 }
         }
         .appEnvironment(model)
