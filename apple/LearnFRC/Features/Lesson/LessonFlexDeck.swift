@@ -4,7 +4,7 @@ import SwiftUI
 /// the lesson reads in the top half and everything you press lives down here, under your
 /// thumbs, clear of the crease.
 ///
-/// - The floating bar's slip, always out: "Finish this lesson" (or "Lesson complete") and its
+/// - The floating bar's words, always out: "Finish this lesson" (or "Lesson complete") and its
 ///   one action, with the same words as the bar.
 /// - Read aloud, with pause, resume and stop.
 /// - On this page: the headings, to move the page above.
@@ -64,15 +64,15 @@ struct LessonFlexDeck: View {
                     .padding(.leading, margins.leading)
                     .padding(.trailing, margins.trailing)
                     .padding(.vertical, 12)
-                    .background(LF.Palette.paper)
-                    .overlay(alignment: .top) { DashedRule() }
+                    .background(LF.Palette.ground)
+                    .overlay(alignment: .top) { Rule() }
                     .transition(.opacity)
             }
         }
         // A fade is not motion, so it stays under Reduce Motion.
-        .animation(LF.Motion.hover, value: showsPad)
-        .background(LF.Palette.paper)
-        .overlay(alignment: .top) { InkRule() }
+        .animation(LF.Motion.hoverIn, value: showsPad)
+        .background(LF.Palette.ground)
+        .overlay(alignment: .top) { Rule() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Lesson controls")
     }
@@ -81,58 +81,64 @@ struct LessonFlexDeck: View {
 
     private var tools: some View {
         VStack(alignment: .leading, spacing: 0) {
-            slip
+            actions
             readAloud
                 .padding(.top, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .top) { DashedRule() }
+                .overlay(alignment: .top) { Rule() }
                 .padding(.top, 14)
             if !headings.isEmpty {
                 contents
                     .padding(.top, 14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .top) { DashedRule() }
+                    .overlay(alignment: .top) { Rule() }
                     .padding(.top, 14)
             }
         }
     }
 
     /// The floating bar's words and action, laid flat.
-    private var slip: some View {
+    private var actions: some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .center, spacing: 16) {
-                slipLabels
+                LED(isCompleted)
+                barLabels
                     .frame(maxWidth: .infinity, alignment: .leading)
-                slipAction
+                barAction
                     .fixedSize()
             }
             VStack(alignment: .leading, spacing: 10) {
-                slipLabels
-                slipAction
+                HStack(alignment: .top, spacing: 12) {
+                    LED(isCompleted)
+                        .padding(.top, 5)
+                    barLabels
+                }
+                barAction
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Lesson actions")
     }
 
-    private var slipLabels: some View {
+    private var barLabels: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(isCompleted ? "Lesson complete" : "Finish this lesson")
-                .font(LF.Fonts.body(17, weight: .bold, relativeTo: .headline))
+                .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                 .foregroundStyle(LF.Palette.ink)
-            SlugText(LessonFloatingBar.subtitle(isCompleted: isCompleted, quizCount: quizCount, signedIn: signedIn))
+            LabelText(LessonFloatingBar.subtitle(isCompleted: isCompleted, quizCount: quizCount, signedIn: signedIn))
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The deck's one green action, in place of the floating bar's.
     @ViewBuilder
-    private var slipAction: some View {
+    private var barAction: some View {
         if isCompleted {
             Button("Next lesson", action: onNext)
-                .buttonStyle(.ink)
+                .buttonStyle(.go)
         } else {
             Button(quizCount > 0 ? "Take the quiz" : "Mark complete", action: onQuiz)
-                .buttonStyle(.ink)
+                .buttonStyle(.go)
         }
     }
 
@@ -140,7 +146,7 @@ struct LessonFlexDeck: View {
 
     private var readAloud: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SlugText("read aloud")
+            LabelText("Read aloud")
                 .accessibilityAddTraits(.isHeader)
             LessonFlowLayout(spacing: 12, lineSpacing: 10, alignment: .center) {
                 switch reader.state {
@@ -148,7 +154,7 @@ struct LessonFlexDeck: View {
                     Button(action: onReadAloud) {
                         Label("Read aloud", systemImage: "speaker.wave.2")
                     }
-                    .buttonStyle(.inkGhost)
+                    .buttonStyle(.line)
                     .disabled(!canReadAloud)
                 case .speaking:
                     Button(action: onReadAloud) {
@@ -171,14 +177,14 @@ struct LessonFlexDeck: View {
         Button(action: onStopReading) {
             Label("Stop reading", systemImage: "stop.fill")
         }
-        .buttonStyle(.inkGhost)
+        .buttonStyle(.line)
     }
 
     // MARK: On this page
 
     private var contents: some View {
         VStack(alignment: .leading, spacing: 6) {
-            SlugText("on this page")
+            LabelText("On this page")
                 .accessibilityAddTraits(.isHeader)
             LessonPairsOrColumn(inPairs: !typeSize.isAccessibilitySize) {
                 ForEach(headings) { heading in
@@ -205,7 +211,7 @@ private struct LessonPairsOrColumn<Content: View>: View {
     }
 }
 
-/// A heading on the deck: a blue hyphen and the title, 44pt to tap.
+/// A heading on the deck: the title, muted, ink under a pointer, 44pt to tap.
 private struct DeckHeadingRow: View {
     let heading: LessonMarkdownHeading
     let action: () -> Void
@@ -213,22 +219,16 @@ private struct DeckHeadingRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: "-")
-                    .font(LF.Fonts.body(15, weight: .bold, relativeTo: .subheadline))
-                    .foregroundStyle(LF.Palette.blue)
-                    .accessibilityHidden(true)
-                Text(heading.title)
-                    .font(LF.Fonts.body(heading.level >= 3 ? 14 : 15, relativeTo: .subheadline))
-                    .foregroundStyle(hovering ? LF.Palette.ink : LF.Palette.graphite)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.leading, heading.level >= 3 ? 10 : 0)
-            .padding(.vertical, 5)
-            .frame(minHeight: LF.Metrics.tap)
-            .contentShape(Rectangle())
+            Text(heading.title)
+                .font(LF.Fonts.body(heading.level >= 3 ? 14 : 15, relativeTo: .subheadline))
+                .foregroundStyle(hovering ? LF.Palette.ink : LF.Palette.muted)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, heading.level >= 3 ? 12 : 0)
+                .padding(.vertical, 5)
+                .frame(minHeight: LF.Metrics.tap)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }

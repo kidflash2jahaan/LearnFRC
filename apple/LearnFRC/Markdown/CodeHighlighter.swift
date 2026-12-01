@@ -5,9 +5,9 @@ import Foundation
 // single forward scan per block, run once when a document is parsed.
 //
 // The token classes follow the site's two-colour highlight theme
-// (`.hljs-*` in `src/app/globals.css`): keywords and literals blue bold,
-// strings blue, numbers / annotations / declared names ink bold, comments
-// graphite italic, punctuation graphite, everything else ink.
+// (`.hljs-*` in `src/app/globals.css`): keywords and literals green (goInk)
+// and semibold, strings green, numbers / annotations / declared names ink
+// semibold, comments muted italic, punctuation muted, everything else ink.
 
 enum CodeHighlighter {
     enum Language: Hashable, Sendable {

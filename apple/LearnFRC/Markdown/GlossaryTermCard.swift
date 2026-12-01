@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The definition card a glossary auto-link opens: a popover on iPad and Mac,
-/// a sheet sized to the card on iPhone.
+/// a sheet sized to the card on iPhone. On the surface colour: the term as an h3, its
+/// short form and category as chips, the definition, and a link into the glossary.
 struct GlossaryTermCard: View {
     let term: GlossaryTerm
     let openEntry: () -> Void
@@ -20,7 +21,7 @@ struct GlossaryTermCard: View {
             }
         }
         .frame(idealWidth: idealWidth, maxWidth: 440)
-        .presentationBackground(LF.Palette.card)
+        .presentationBackground(LF.Palette.surface)
         .presentationCompactAdaptation(.sheet)
         .presentationDetents(detents)
         .presentationDragIndicator(.visible)
@@ -34,30 +35,34 @@ struct GlossaryTermCard: View {
 
     private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SlugText("glossary / \(term.category.lowercased())")
+            Text(term.term)
+                .font(LF.Fonts.display(LF.TextRole.h3.compact, relativeTo: .title2))
+                .tracking(LF.TextRole.h3.compact * LF.TextRole.h3.tracking)
+                .foregroundStyle(LF.Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text(term.term)
-                    .font(LF.Fonts.display(22, relativeTo: .title2))
-                    .tracking(22 * -0.02)
-                    .foregroundStyle(LF.Palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                if let abbr = term.abbr, !abbr.isEmpty, abbr != term.term {
-                    SlugText(abbr, color: LF.Palette.ink, size: 13, weight: .bold)
-                        .accessibilityLabel("Short form: \(abbr)")
+            if hasAbbreviation || !term.category.isEmpty {
+                HStack(spacing: 8) {
+                    if let abbr = term.abbr, hasAbbreviation {
+                        PitChip(abbr, tone: .line)
+                            .accessibilityLabel("Short form: \(abbr)")
+                    }
+                    if !term.category.isEmpty {
+                        PitChip(term.category)
+                    }
                 }
             }
 
             Text(term.definition)
-                .font(LF.Fonts.body(16, relativeTo: .callout))
-                .lineSpacing(5)
+                .font(LF.Fonts.body(17, relativeTo: .body))
+                .lineSpacing(17 * 0.3)
                 .foregroundStyle(LF.Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
 
-            Button("Open glossary entry", action: openEntry)
-                .buttonStyle(.inkSmall)
-                .padding(.top, 4)
+            Button("Open in the glossary", action: openEntry)
+                .buttonStyle(.textLinkGo)
                 .accessibilityHint("Shows the full entry for \(term.term)")
         }
         .padding(padding)
@@ -66,17 +71,22 @@ struct GlossaryTermCard: View {
         .fixedSize(horizontal: false, vertical: true)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
     }
+
+    private var hasAbbreviation: Bool {
+        guard let abbr = term.abbr else { return false }
+        return !abbr.isEmpty && abbr != term.term
+    }
 }
 
 #Preview("Glossary card", traits: .sizeThatFitsLayout) {
     GlossaryTermCard(term: PreviewData.term) {}
         .frame(width: 360)
-        .background(LF.Palette.card)
+        .background(LF.Palette.surface)
 }
 
 #Preview("Glossary card, dark", traits: .sizeThatFitsLayout) {
     GlossaryTermCard(term: PreviewData.glossary[3]) {}
         .frame(width: 360)
-        .background(LF.Palette.card)
+        .background(LF.Palette.surface)
         .preferredColorScheme(.dark)
 }

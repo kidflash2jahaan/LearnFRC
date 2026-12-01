@@ -106,7 +106,7 @@ struct InlineMarkGeometry: Equatable {
     /// The run's box, less the kerning added after its last character, with
     /// even padding on both sides and a little trimmed off the tall mono ascent.
     private static func chipRect(_ run: CGRect) -> CGRect {
-        let padding: CGFloat = 2.5
+        let padding: CGFloat = 3
         var rect = run
         rect.origin.x -= padding
         rect.size.width += padding * 2 - MarkdownStyler.chipKern
@@ -125,14 +125,13 @@ struct MarkdownInlineMarks: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if !marks.chips.isEmpty {
+                // The site's inline code chip: sunk, radius 6, no border.
                 let path = Path { path in
                     for rect in marks.chips {
-                        path.addRoundedRect(in: rect, cornerSize: CGSize(width: 3, height: 3), style: .continuous)
+                        path.addRoundedRect(in: rect, cornerSize: CGSize(width: LF.Radius.micro, height: LF.Radius.micro), style: .continuous)
                     }
                 }
-                path.fill(context.surface == .card ? LF.Palette.paper : LF.Palette.card)
-                    .accessibilityHidden(true)
-                path.stroke(LF.Palette.rule, lineWidth: LF.Metrics.hairline)
+                path.fill(LF.Palette.sunk)
                     .accessibilityHidden(true)
             }
             ForEach(marks.anchors) { anchor in

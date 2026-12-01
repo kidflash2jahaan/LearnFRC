@@ -1,28 +1,30 @@
 import SwiftUI
 import YouTubePlayerKit
 
-/// One lesson, as one page of the binder.
+/// One lesson.
 ///
 ///     LessonView(lessonID: id)                         // from AppRouteDestination
 ///     LessonView(lessonID: id) { route in path.append(route) }
 ///
-/// Top to bottom, in the website's order: the file path, title, summary and the ruled fact
-/// row; the video (a poster until pressed); the lesson; key takeaways; "Keep going";
-/// sources and corrections; articles clipped to the lesson; the quiz and its
-/// sign-off (`QuizView`); the guest's ask; progress through the department; the lesson
-/// before and after; every lesson in the department, folded away.
+/// Top to bottom, in the website's order: the breadcrumb, title, meta row and summary; the
+/// video (a poster until pressed); the lesson; key takeaways; the next lesson; sources and
+/// corrections; articles that go further; the quiz and its done card (`QuizView`); the
+/// guest's ask; progress through the department; the lesson before and after; every lesson
+/// in the department, folded away.
 ///
-/// On a wide window (iPad, Mac) the text keeps a comfortable measure (about 72 characters)
-/// and the margin holds "on this page", the key takeaways and the department meter, pinned
-/// beside the text as it scrolls. The layout is worked out from the window's width in the
-/// same pass that lays the page out, so the first layout is already the final one.
+/// On a wide window (iPad, Mac) the text keeps the prose measure (640pt) and the reading rail
+/// beside it holds the module's lessons, the department meter, the week and "On this page",
+/// pinned as the text scrolls. The layout is worked out from the window's width in the same
+/// pass that lays the page out, so the first layout is already the final one. Each column
+/// says how wide it is (`.pitWidth(_:)`), so the type in it takes its compact or regular
+/// sizes by that column, not by the window.
 ///
 /// iPhone Duo's open screen gets two more (`FoldReader`, Design/Fold.swift):
 /// - Held upright (book, or open flat): a spread. The header and the text take the left page
 ///   and the margin takes the right one, with the gutter exactly on the crease. The same
 ///   layout flat and bent, so nothing reflows as the hinge moves.
 /// - Held sideways and bent (laptop): the page reads in the top half and the bottom half holds
-///   the controls (`LessonFlexDeck`): the floating bar's slip, read aloud, the headings, and
+///   the controls (`LessonFlexDeck`): the floating bar's words, read aloud, the headings, and
 ///   the quiz's answers while the quiz is on screen. A video that's playing pins to the top
 ///   half instead, with the lesson scrolling in the bottom half.
 ///
@@ -46,8 +48,10 @@ import YouTubePlayerKit
 struct LessonView: View {
     /// The `NSUserActivity` type for Handoff (also listed in Info.plist).
     static let activityType = "com.learnfrc.app.lesson"
-    /// The quiz or sign-off card's scroll anchor.
+    /// The quiz or done card's scroll anchor.
     static let quizAnchor = "lesson-quiz"
+    /// The video's scroll anchor ("Watch it narrated").
+    static let videoAnchor = "lesson-video"
     /// Two columns from this window width up...
     static let wideFrom: CGFloat = 960
     /// ...and back to one column only below this, so a width hovering at the line (a resize,
@@ -93,6 +97,8 @@ struct LessonView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The window's column is regular: the next lesson is prepared at that prose size.
+    @Environment(\.pitRegular) private var regular
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
@@ -121,8 +127,8 @@ struct LessonView: View {
     /// The missing lesson the catalogue was last fetched for, so it's fetched once per lesson.
     @State private var catalogCheckedFor: UUID?
 
-    /// The reading measure: about 72 characters of the body face, like the site's `68ch`.
-    @ScaledMetric(relativeTo: .body) private var measure: CGFloat = 568
+    /// The reading measure: the site's `66ch` prose column, fixed (`LF.Metrics.measure`).
+    private var measure: CGFloat { LF.Metrics.measure }
     @ScaledMetric(relativeTo: .footnote) private var railWidth: CGFloat = 248
 
     private struct ScrollRequest: Equatable {
@@ -212,7 +218,7 @@ struct LessonView: View {
                 loadingCatalog
             }
         }
-        .background(LF.Palette.paper.ignoresSafeArea())
+        .background(LF.Palette.ground.ignoresSafeArea())
         .navigationTitle(location?.lesson.title ?? "Lesson")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -223,7 +229,7 @@ struct LessonView: View {
         .modifier(LessonHandoff(location: location, lessonID: lessonID))
         // Everything inside knows the tab, even where the environment didn't bring it.
         .environment(\.navigationTab, screenTab)
-        // The share sheet (toolbar, menu, the sign-off card) closes when the window navigates
+        // The share sheet (toolbar, menu, the done card) closes when the window navigates
         // anywhere, like the glossary card does (`LessonMarkdownView`).
         .closesShareSheetsOnNavigation()
         .task(id: currentID) { await loadBody() }
@@ -259,7 +265,7 @@ struct LessonView: View {
         let deck = layout.halves != nil && !watching
         return VStack(spacing: 0) {
             if let halves = layout.halves, watching, let videoID {
-                LessonPinnedVideo(videoID: videoID, lessonTitle: location.lesson.title, player: $videoPlayer)
+                LessonPinnedVideo(videoID: videoID, lessonTitle: location.lesson.title, departmentSlug: location.department.slug, player: $videoPlayer)
                     .padding(.leading, layout.margins.leading)
                     .padding(.trailing, layout.margins.trailing)
                     .padding(.vertical, 10)
@@ -284,8 +290,8 @@ struct LessonView: View {
                     .frame(height: halves.bottom)
             }
         }
-        .animation(reduceMotion ? nil : LF.Motion.settle, value: layout.halves != nil)
-        .animation(reduceMotion ? nil : LF.Motion.settle, value: watching)
+        .animation(reduceMotion ? nil : LF.Motion.accordion, value: layout.halves != nil)
+        .animation(reduceMotion ? nil : LF.Motion.accordion, value: watching)
     }
 
     private func flexDeck(_ location: LessonLocation, pad: QuizPadModel?, margins: LF.PageMargins) -> some View {
@@ -317,6 +323,8 @@ struct LessonView: View {
                         .padding(.trailing, layout.margins.trailing)
                         .padding(.top, layout.isWide || layout.book != nil ? 28 : 18)
                         .padding(.bottom, 56)
+                        // The body's headings report where they sit, for the rail's "On this page".
+                        .environment(\.lessonScrollMetrics, metrics)
                 }
                 // Where the page was left, for a rebuilt page to scroll back to. An overlay,
                 // so it never changes the sheet's size.
@@ -344,9 +352,9 @@ struct LessonView: View {
             // App Store screenshots: `-LFShotScroll` opens the lesson at the quiz or a heading.
             .task(id: location.id) { await ScreenshotScript.scroll(proxy) }
             #endif
-            .paperBackground()
+            .groundBackground()
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                // In laptop posture the deck below has the bar's slip instead.
+                // In laptop posture the deck below has the bar's words and action instead.
                 if showsBar {
                     LessonFloatingBar(
                         metrics: metrics,
@@ -357,7 +365,7 @@ struct LessonView: View {
                         dismissed: $barDismissed,
                         // On a spread the bar stays on the left page, clear of the crease.
                         leadingInset: layout.book == nil ? LF.Metrics.gutter : layout.margins.leading,
-                        // The gutter, plus the slip's 3pt shadow, short of the band.
+                        // The gutter, plus a little more, short of the band.
                         trailingInset: layout.book == nil ? LF.Metrics.gutter : LF.Metrics.gutter + 4,
                         onQuiz: { scroll(to: Self.quizAnchor) },
                         onNext: { continueOn(from: location) }
@@ -368,7 +376,7 @@ struct LessonView: View {
             }
             .onChange(of: scrollRequest) { _, request in
                 guard let request else { return }
-                LF.Motion.perform(LF.Motion.settle) {
+                LF.Motion.perform(LF.Motion.accordion) {
                     proxy.scrollTo(request.target, anchor: .top)
                 }
             }
@@ -382,45 +390,51 @@ struct LessonView: View {
             // The spread: header and text on the left page, the margin on the right one.
             LessonBookRow(columns: book, metrics: metrics) {
                 VStack(alignment: .leading, spacing: 0) {
-                    header(location, body: lessonBody, isWide: false, factsInPairs: true)
+                    header(location, body: lessonBody, isWide: false)
                     article(location, body: lessonBody, layout: layout, videoElsewhere: videoElsewhere)
                         .padding(.top, 34)
                 }
+                .pitWidth(book.leading)
             } rail: {
                 rail(location, body: lessonBody)
+                    .pitWidth(book.trailing)
             }
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                header(location, body: lessonBody, isWide: layout.isWide, factsInPairs: false)
+                header(location, body: lessonBody, isWide: layout.isWide)
+                    .pitWidth(layout.sheetWidth)
 
                 if layout.isWide {
                     LessonWideRow(metrics: metrics, railWidth: railWidth) {
                         rail(location, body: lessonBody)
+                            .pitWidth(railWidth)
                     } article: {
                         article(location, body: lessonBody, layout: layout, videoElsewhere: videoElsewhere)
+                            .pitWidth(min(measure, layout.sheetWidth - railWidth - LessonWideRow<EmptyView, EmptyView>.railSpace))
                     }
                     .padding(.top, 44)
                 } else {
                     article(location, body: lessonBody, layout: layout, videoElsewhere: videoElsewhere)
+                        .pitWidth(min(measure, layout.sheetWidth))
                         .padding(.top, 34)
                 }
             }
         }
     }
 
-    private func header(_ location: LessonLocation, body lessonBody: LessonBody?, isWide: Bool, factsInPairs: Bool) -> some View {
+    private func header(_ location: LessonLocation, body lessonBody: LessonBody?, isWide: Bool) -> some View {
         LessonHeaderView(
             location: location,
-            position: catalog.position(of: location.id),
             readingMinutes: lessonBody.map { LessonText.readingMinutes($0.content) },
             isCompleted: progress.isCompleted(location.id),
             isPending: progress.isPending(location.id),
             hasQuiz: !(lessonBody?.quiz.isEmpty ?? false),
+            hasVideo: (lessonBody?.youtubeID ?? location.lesson.youtubeID) != nil,
             isWide: isWide,
-            factsInPairs: factsInPairs,
             metrics: metrics,
             onOpen: open,
-            onFinish: { scroll(to: Self.quizAnchor) }
+            onFinish: { scroll(to: Self.quizAnchor) },
+            onWatch: { scroll(to: Self.videoAnchor) }
         )
     }
 
@@ -433,7 +447,7 @@ struct LessonView: View {
         let signedIn = account.isSignedIn
         let isGuest = account.isGuest
         let videoID = body?.youtubeID ?? location.lesson.youtubeID
-        // The margin has the takeaways and the department meter, so the text doesn't repeat them.
+        // The margin has the department meter, so the text doesn't repeat it.
         let isWide = layout.hasRail
         // What the column decisions below read: the window, or the left page of a spread.
         let width = layout.columnWidth
@@ -444,17 +458,23 @@ struct LessonView: View {
                 LessonVideoFacade(
                     videoID: videoID,
                     lessonTitle: location.lesson.title,
+                    departmentSlug: department.slug,
                     player: $videoPlayer,
                     isPlayingElsewhere: videoElsewhere,
                     onPlay: { reader.stop() }
                 )
-                .padding(.bottom, 34)
+                .id(Self.videoAnchor)
+                .padding(.bottom, 32)
             }
 
             if let body {
+                // One rule between the head (and the video) and the text.
+                Rule()
+                    .padding(.bottom, 28)
+
                 LessonMarkdownView(markdown: body.content, glossary: reference.glossary, onOpen: open)
 
-                if !isWide, !body.keyTakeaways.isEmpty {
+                if !body.keyTakeaways.isEmpty {
                     LessonTakeawaysView(takeaways: body.keyTakeaways)
                         .padding(.top, gap)
                 }
@@ -462,17 +482,17 @@ struct LessonView: View {
                 nextStep(location, next: next, signedIn: signedIn, columns: width >= 700 ? 2 : 1)
                     .padding(.top, gap)
 
-                LessonProvenanceView(sources: body.resources, lessonURL: location.webURL, isWide: width >= 700)
+                LessonProvenanceView(sources: body.resources, lessonURL: location.webURL)
                     .padding(.top, gap)
 
                 let articles = Array(reference.relatedArticles(for: location.id).prefix(3))
                 if !articles.isEmpty {
-                    LessonReadNextView(articles: articles, columns: width >= 700 ? 2 : 1, onOpen: open)
+                    LessonReadNextView(articles: articles, onOpen: open)
                         .padding(.top, gap + 8)
                 }
 
                 #if DEBUG
-                // App Store screenshots: blank paper under the bar, not the faded cards above.
+                // App Store screenshots: blank ground under the bar, not the faded cards above.
                 // Its own view: padding on the quiz would count as part of the anchor.
                 Color.clear.frame(height: ScreenshotScript.room(above: Self.quizAnchor))
                 #endif
@@ -493,8 +513,8 @@ struct LessonView: View {
                     guard location.id == currentID else { return }
                     metrics.setQuizFrame(frame)
                 }
-                // A little headroom above the card when the page scrolls to it, so the sign-off's
-                // band and stamp land clear of the bar.
+                // A little headroom above the card when the page scrolls to it, so the done
+                // card's ring lands clear of the bar.
                 .padding(.top, Self.scrollHeadroom)
                 .id(Self.quizAnchor)
                 .padding(.top, gap - Self.scrollHeadroom)
@@ -568,8 +588,7 @@ struct LessonView: View {
             signedIn: signedIn,
             columns: columns,
             onLesson: { go(to: $0.id) },
-            onOpen: open,
-            onQuiz: { scroll(to: Self.quizAnchor) }
+            onOpen: open
         )
     }
 
@@ -578,12 +597,14 @@ struct LessonView: View {
         return LessonMarginRail(
             location: location,
             headings: body.map { LessonMarkdownView.headings(in: $0.content) } ?? [],
-            takeaways: body?.keyTakeaways ?? [],
+            completed: progress.completedLessonIDs,
             done: deptProgress.done,
             total: deptProgress.total,
             signedIn: account.isSignedIn,
             isGuestWithProgress: account.isGuest && deptProgress.done > 0,
+            week: progress.rhythm,
             metrics: metrics,
+            onLesson: { go(to: $0) },
             onJump: { scroll(to: $0) },
             onOpen: open,
             onAccount: { requestAccount($0, location: location, ref: "reading-rail") }
@@ -605,22 +626,22 @@ struct LessonView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Loading the lesson")
-        } else {
-            NoteCallout {
-                SlugText(connectivity.isOnline ? "couldn't load" : "offline")
-                Text("This lesson hasn't downloaded yet.")
-                    .font(LF.Fonts.body(17, weight: .bold, relativeTo: .headline))
-                    .foregroundStyle(LF.Palette.ink)
-                Text(connectivity.isOnline
-                     ? "Something went wrong fetching it. Try again in a moment."
-                     : "Lessons save for offline reading once the app has been online. Connect and it'll be here.")
-                    .font(LF.Fonts.body(15.5, relativeTo: .callout))
-                    .foregroundStyle(LF.Palette.graphite)
-                    .fixedSize(horizontal: false, vertical: true)
+        } else if connectivity.isOnline {
+            PitNotice(
+                kind: .error,
+                title: "This lesson didn't load",
+                message: "Something went wrong fetching it. Try again in a moment."
+            ) {
                 Button("Try again") { Task { await loadBody() } }
-                    .buttonStyle(.inkGhostSmall)
-                    .disabled(!connectivity.isOnline)
-                    .padding(.top, 6)
+            }
+        } else {
+            PitNotice(
+                kind: .offline,
+                title: "You're offline",
+                message: "This lesson hasn't downloaded yet. Lessons save for offline reading once the app has been online. Connect and it'll be here."
+            ) {
+                Button("Try again") { Task { await loadBody() } }
+                    .disabled(true)
             }
         }
     }
@@ -639,35 +660,29 @@ struct LessonView: View {
             .frame(maxWidth: 720, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .paperBackground()
+        .groundBackground()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Loading the lesson")
     }
 
     private var missing: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SlugText("lesson / not found")
-            Text("This lesson isn't in the catalogue")
-                .lessonHeading(28)
-            Text("It may have moved or been taken down. Every current lesson is in the guides.")
-                .font(LF.Fonts.body(17, relativeTo: .body))
-                .foregroundStyle(LF.Palette.graphite)
-                .fixedSize(horizontal: false, vertical: true)
-            if catalog.isRefreshing, catalogCheckedFor == currentID {
-                SlugText("checking for a newer catalogue")
-            }
+        let checking = catalog.isRefreshing && catalogCheckedFor == currentID
+        let message = checking
+            ? "It may have moved. Checking for newer lessons."
+            : "It may have moved. Every current lesson is in the guides."
+        return Group {
             if let navigation = navigation ?? app?.activeNavigation {
-                Button("Browse the guides") {
+                PitEmptyState(title: "This lesson isn't here", message: message, actionTitle: "Browse the guides") {
                     navigation.show(.learn)
                 }
-                .buttonStyle(.ink)
-                .padding(.top, 6)
+            } else {
+                PitEmptyState(title: "This lesson isn't here", message: message)
             }
         }
         .padding(LF.Metrics.gutter)
         .frame(maxWidth: 560, maxHeight: .infinity, alignment: .center)
         .frame(maxWidth: .infinity)
-        .paperBackground()
+        .groundBackground()
     }
 
     // MARK: Toolbar
@@ -785,7 +800,7 @@ struct LessonView: View {
                 scroll(to: Self.quizAnchor)
             } label: {
                 // Not a checkmark symbol: a menu item showing one reports the Selected trait.
-                Label(progress.isCompleted(location.id) ? "Go to the sign-off" : "Go to the quiz", systemImage: "arrow.down.to.line")
+                Label(progress.isCompleted(location.id) ? "Go to the end" : "Go to the quiz", systemImage: "arrow.down.to.line")
             }
             Divider()
             Button {
@@ -854,7 +869,7 @@ struct LessonView: View {
         resume.maxOffset = 0
         barDismissed = false
         scrollRequest = nil
-        LF.Motion.perform(LF.Motion.arrive) {
+        LF.Motion.perform(LF.Motion.reveal) {
             currentID = id
         }
     }
@@ -973,8 +988,8 @@ struct LessonView: View {
             return
         }
         guard let next = catalog.nextLesson(after: id), let nextBody = catalog.lessonBody(next.id) else { return }
-        // At the reader's text size, so the next lesson opens without parsing on the main thread.
-        await LessonMarkdownView.prepare(nextBody.content, glossary: reference.glossary, dynamicTypeSize: typeSize)
+        // At the page's prose size, so the next lesson opens without parsing on the main thread.
+        await LessonMarkdownView.prepare(nextBody.content, glossary: reference.glossary, regular: regular)
     }
 
     /// A lesson this device's catalogue doesn't have, usually one published since it was
@@ -1014,6 +1029,8 @@ private struct PageLayout {
 
     /// The margin is on screen (beside the text, or on the right page).
     var hasRail: Bool { isWide || book != nil }
+    /// The sheet's width: the window less its margins, no wider than the page frame.
+    var sheetWidth: CGFloat { max(0, min(width - margins.total, LF.Metrics.maxContentWidth)) }
     /// The width the text's column decisions read (two columns of links, the wide footer):
     /// the window's, or on a spread the left page's.
     var columnWidth: CGFloat { book?.leading ?? width }
@@ -1048,27 +1065,23 @@ private struct LessonHandoff: ViewModifier {
 
 // MARK: - The two-column row
 
-/// The text and the margin on a wide window. The margin stays pinned while the text
-/// scrolls (`LessonStickyColumn`); the 2pt ink margin rule runs the full height of the text,
-/// like the site's `border-l-2`.
+/// The text and the reading rail on a wide window. The rail stays pinned while the text
+/// scrolls (`LessonStickyColumn`); the space between them is all that separates them.
 private struct LessonWideRow<Rail: View, Article: View>: View {
     let metrics: LessonScrollMetrics
     let railWidth: CGFloat
     @ViewBuilder var rail: Rail
     @ViewBuilder var article: Article
 
-    private let ruleGap: CGFloat = 36
+    private static var railGap: CGFloat { 30 }
+    private static var textInset: CGFloat { 36 }
+    /// Everything between the rail and the text.
+    static var railSpace: CGFloat { railGap + textInset }
 
     var body: some View {
-        LessonColumnsLayout(railWidth: railWidth, railGap: 30) {
+        LessonColumnsLayout(railWidth: railWidth, railGap: Self.railGap) {
             article
-                .padding(.leading, ruleGap)
-                .overlay(alignment: .leading) {
-                    Rectangle()
-                        .fill(LF.Palette.ink)
-                        .frame(width: LF.Metrics.stroke)
-                        .accessibilityHidden(true)
-                }
+                .padding(.leading, Self.textInset)
             LessonStickyColumn(metrics: metrics) {
                 rail
             }
@@ -1113,9 +1126,9 @@ private struct LessonColumnsLayout: Layout {
 // MARK: - The spread
 
 /// iPhone Duo's open screen held upright: the header and text on the left page, the crease,
-/// and the margin on the right page, pinned as the text scrolls (`LessonStickyColumn`). The
-/// site's 2pt ink margin rule runs down the right page's inner edge, between the two, for the
-/// full height of the row.
+/// and the margin on the right page, pinned as the text scrolls (`LessonStickyColumn`). A 1pt
+/// rule runs down the right page's inner edge, between the two, for the full height of the
+/// row.
 private struct LessonBookRow<Page: View, Rail: View>: View {
     let columns: FoldColumns
     let metrics: LessonScrollMetrics
@@ -1132,10 +1145,7 @@ private struct LessonBookRow<Page: View, Rail: View>: View {
             }
             .padding(.leading, ruleGap)
             .overlay(alignment: .leading) {
-                Rectangle()
-                    .fill(LF.Palette.ink)
-                    .frame(width: LF.Metrics.stroke)
-                    .accessibilityHidden(true)
+                Rule(.vertical)
             }
         }
     }

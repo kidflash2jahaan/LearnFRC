@@ -4,8 +4,8 @@ import Observation
 /// Where the reader is on the lesson sheet, updated as it scrolls.
 ///
 /// Kept in its own observable object so only the small views that read a value redraw on
-/// scroll (the margin's pen line, the sticky margin, the floating bar, the bar title),
-/// never the lesson body. Flags are assigned only when they flip.
+/// scroll (the margin's scroll readout and "On this page", the sticky margin, the floating
+/// bar, the bar title), never the lesson body. Flags are assigned only when they flip.
 @Observable
 @MainActor
 final class LessonScrollMetrics {
@@ -16,18 +16,22 @@ final class LessonScrollMetrics {
     private(set) var scrolledY: CGFloat = 0
     /// The scroll view's visible height between its bars.
     private(set) var visibleHeight: CGFloat = 0
-    /// 0...1, how far down the sheet the reader has got (the margin's pen line).
+    /// 0...1, how far down the sheet the reader has got (the margin's scroll readout).
     private(set) var readFraction: CGFloat = 0
+    /// The anchor of the heading being read: the last one whose top has come up into the
+    /// top third of the screen, or the first heading before any has. The margin's "On this
+    /// page" marks it.
+    private(set) var activeHeading: String?
 
     /// Past the first screen of the sheet (the site's 720px), so the floating bar may show.
     private(set) var isPastOpening = false
-    /// The reader has reached the quiz or sign-off card: its top is on screen, or above it.
+    /// The reader has reached the quiz or done card: its top is on screen, or above it.
     /// The floating bar is a shortcut to that card, so from here down it stays away, off the
     /// card itself and off the guest's ask, the pagination and the contents under it.
     private(set) var hasReachedQuiz = false
     /// The lesson's title has scrolled under the bar, so the bar shows it instead.
     private(set) var showsBarTitle = false
-    /// Some of the quiz or sign-off card is on screen right now (not above it, not below it).
+    /// Some of the quiz or done card is on screen right now (not above it, not below it).
     /// In laptop posture the answer pad in the bottom half shows only while it is.
     private(set) var isQuizOnScreen = false
 
@@ -39,6 +43,8 @@ final class LessonScrollMetrics {
     /// From the top bar down to the scroll view's bottom edge, under the floating bar and the
     /// tab bar too. Unlike `visibleHeight` it doesn't change when the floating bar comes and goes.
     @ObservationIgnored private var screenHeight: CGFloat = 0
+    /// Each anchored heading's top in content coordinates (`setHeading(_:top:)`).
+    @ObservationIgnored private var headingTops: [String: CGFloat] = [:]
 
     /// The site shows its floating bar after this much scrolling.
     static let openingDistance: CGFloat = 720
@@ -79,6 +85,13 @@ final class LessonScrollMetrics {
         recompute()
     }
 
+    /// Where an anchored heading of the body sits (`MarkdownBlockView` reports each one).
+    func setHeading(_ anchor: String, top: CGFloat) {
+        guard headingTops[anchor] != top else { return }
+        headingTops[anchor] = top
+        recompute()
+    }
+
     /// Back to the top (a different lesson opened in place).
     func reset() {
         scrolledY = 0
@@ -87,13 +100,22 @@ final class LessonScrollMetrics {
         hasReachedQuiz = false
         showsBarTitle = false
         isQuizOnScreen = false
+        activeHeading = nil
         titleBottom = .greatestFiniteMagnitude
         quizFrame = .null
+        headingTops = [:]
     }
 
     private func recompute() {
         set(\.isPastOpening, scrolledY > Self.openingDistance)
         set(\.showsBarTitle, scrolledY > titleBottom - 8)
+        if !headingTops.isEmpty {
+            // The site's reading line: a third of the way down the screen.
+            let line = scrolledY + max(120, visibleHeight * 0.3)
+            let ordered = headingTops.sorted { $0.value < $1.value }
+            let passed = ordered.last { $0.value <= line }
+            set(\.activeHeading, (passed ?? ordered.first)?.key)
+        }
         if quizFrame.isNull || screenHeight == 0 {
             set(\.hasReachedQuiz, false)
             set(\.isQuizOnScreen, false)
@@ -183,16 +205,17 @@ struct LessonBarTitle: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // Bar titles stay in the system face, like every other navigation bar title.
         VStack(spacing: 1) {
             Text(title)
-                .font(LF.Fonts.body(compact ? 14 : 15, weight: .bold, relativeTo: .headline))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(LF.Palette.ink)
                 .lineLimit(compact ? 2 : 1)
                 .multilineTextAlignment(.center)
             if !compact {
                 Text(crumb)
-                    .font(LF.Fonts.mono(11, relativeTo: .caption2))
-                    .foregroundStyle(LF.Palette.graphite)
+                    .font(.caption)
+                    .foregroundStyle(LF.Palette.muted)
                     .lineLimit(1)
             }
         }
@@ -204,32 +227,42 @@ struct LessonBarTitle: View {
         // Bar text stops growing where the system's own bar titles do; the sheet's title keeps scaling.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .opacity(metrics.showsBarTitle ? 1 : 0)
-        .animation(reduceMotion ? nil : LF.Motion.hover, value: metrics.showsBarTitle)
+        .animation(reduceMotion ? nil : LF.Motion.hoverIn, value: metrics.showsBarTitle)
         .accessibilityHidden(!metrics.showsBarTitle)
         .accessibilityAddTraits(.isHeader)
     }
 }
 
-// MARK: - The margin's pen line
+// MARK: - The scroll readout
 
-/// The margin rule beside "on this page", overprinted in ballpoint as far as the reader has
-/// got down the sheet (the site's `.nb-progress-y`). Decorative: the headings say the same.
-struct LessonPenLine: View {
+/// The 1pt line beside "On this page", with a 2pt `go` readout down it as far as the reader
+/// has got (the site's `.nb-progress-y`). A readout, not an animation: it answers the scroll
+/// and stays under Reduce Motion. Decorative: the headings say the same.
+struct LessonScrollReadout: View {
     let metrics: LessonScrollMetrics
 
     var body: some View {
         GeometryReader { proxy in
-            ZStack(alignment: .top) {
-                Rectangle().fill(LF.Palette.ink)
+            ZStack(alignment: .topLeading) {
                 Rectangle()
-                    .fill(LF.Palette.blue)
-                    .frame(height: proxy.size.height * metrics.readFraction)
-                    .frame(maxHeight: .infinity, alignment: .top)
+                    .fill(LF.Palette.line)
+                    .frame(width: 1)
+                    .frame(maxHeight: .infinity)
+                RoundedRectangle(cornerRadius: LF.Radius.bar, style: .continuous)
+                    .fill(LF.Palette.go)
+                    .frame(width: 2, height: proxy.size.height * metrics.readFraction)
+                    .offset(x: -0.5)
             }
         }
-        .frame(width: 2)
+        .frame(width: 1)
         .accessibilityHidden(true)
     }
+}
+
+extension EnvironmentValues {
+    /// The lesson's scroll readouts, for the body's headings to report where they sit
+    /// (`LessonScrollMetrics.setHeading(_:top:)`). Nil outside a lesson.
+    @Entry var lessonScrollMetrics: LessonScrollMetrics? = nil
 }
 
 /// Bringing a rebuilt lesson page back to where it was left (`LessonView.resumeScroll`).

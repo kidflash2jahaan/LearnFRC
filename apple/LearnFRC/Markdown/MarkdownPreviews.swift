@@ -95,7 +95,7 @@ private struct MarkdownPreviewPage: View {
             .padding(.vertical, padding)
             .frame(maxWidth: .infinity)
         }
-        .paperBackground()
+        .groundBackground()
     }
 }
 

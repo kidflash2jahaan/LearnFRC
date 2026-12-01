@@ -9,7 +9,7 @@ import SwiftUI
 ///                                          heading's slug, `tool-field-<field>`; `@0.3` lands it
 ///                                          30% down the screen instead of at the top. Headings,
 ///                                          the quiz and `tool-verdict` (gear ratio) get blank
-///                                          paper above them, so nothing shows faded under the
+///                                          ground above them, so nothing shows faded under the
 ///                                          toolbar
 ///     -LFShotQuiz 2,3                      tick these answers on the quiz, in question order
 ///
@@ -31,7 +31,7 @@ enum ScreenshotScript {
     }
 
     /// Extra space above the anchor the screenshot scrolls to, so what sits under the
-    /// toolbar is empty paper instead of the faded text of the section above it.
+    /// toolbar is empty ground instead of the faded text of the section above it.
     static func room(above id: String) -> CGFloat {
         scrollTarget?.id == id ? 320 : 0
     }

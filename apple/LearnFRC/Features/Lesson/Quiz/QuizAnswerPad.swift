@@ -3,7 +3,7 @@ import SwiftUI
 // The quiz's answers in the bottom half of iPhone Duo in laptop posture.
 //
 // Held sideways and half open on a table, the top half is the screen to read and the bottom
-// half is the one under your thumbs. The lesson keeps the answer sheet where it always is, in
+// half is the one under your thumbs. The lesson keeps the quiz card where it always is, in
 // the page in the top half, scrolled to the question being answered, and puts that question's
 // options in the bottom half as well, on the pad. Both show the one `QuizSheet` that
 // `QuizView` keeps: a pick on either side shows on the other, and the sheet's rules (banked
@@ -15,9 +15,9 @@ import SwiftUI
 /// Everything the pad shows and does, from `QuizView`.
 struct QuizPadModel {
     enum Content {
-        /// The answer sheet: the question being answered and its options.
+        /// The quiz: the question being answered and its options.
         case questions(QuizQuestion)
-        /// A lesson with no quiz: "Read it all?" and "Mark complete".
+        /// A lesson with no quiz: "Nothing to answer on this one" and "Mark complete".
         case markComplete
     }
 
@@ -63,15 +63,12 @@ extension EnvironmentValues {
     @Entry var lessonQuizPadRequested = false
 }
 
-/// The pad: which question this is, its options as big targets, and the sheet's own submit
+/// The pad: which question this is, its options as big targets, and the quiz's own check
 /// and retry controls with the same words (`QuizPadFooter`, which the deck pins at its foot so
 /// it's in reach however far the options run; pass `showsFooter: false` then).
 struct QuizAnswerPad: View {
     let model: QuizPadModel
     var showsFooter = true
-
-    @ScaledMetric(relativeTo: .body) private var badgeSize: CGFloat = 26
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -96,9 +93,9 @@ struct QuizAnswerPad: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                SlugText("answer sheet")
+                LabelText("Quiz")
                 Text("Question \(model.index + 1) of \(model.count)")
-                    .lessonHeading(19)
+                    .lfText(.h4)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             stepButton("Previous question", systemImage: "chevron.backward", target: model.previous)
@@ -111,15 +108,8 @@ struct QuizAnswerPad: View {
             if let target { model.show(target) }
         } label: {
             Image(systemName: systemImage)
-                .font(.body.weight(.bold))
-                .foregroundStyle(target == nil ? LF.Palette.rule : LF.Palette.ink)
-                .frame(width: LF.Metrics.tap, height: LF.Metrics.tap)
-                .background {
-                    HandShape(.s).strokeBorder(target == nil ? LF.Palette.rule : LF.Palette.ink, lineWidth: LF.Metrics.stroke)
-                }
-                .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.iconLine)
         .disabled(target == nil)
         .accessibilityLabel(title)
     }
@@ -128,13 +118,12 @@ struct QuizAnswerPad: View {
         let index = model.index
         return VStack(spacing: 8) {
             ForEach(Array(question.options.enumerated()), id: \.offset) { option, text in
-                QuizOptionRow(
+                QuizOptionButton(
                     letter: QuizQuestionView.letter(option),
                     text: text,
-                    state: model.sheet.state(question: index, option: option),
-                    enabled: model.sheet.canSelect(index),
-                    badgeSize: badgeSize,
-                    stacked: typeSize.isAccessibilitySize
+                    state: QuizQuestionView.optionState(sheet: model.sheet, question: index, option: option, revealed: true),
+                    raw: model.sheet.state(question: index, option: option),
+                    enabled: model.sheet.canSelect(index)
                 ) {
                     model.select(option)
                 }
@@ -148,12 +137,11 @@ struct QuizAnswerPad: View {
 
     private var markComplete: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SlugText("nothing to answer on this one")
-            Text("Read it all?")
-                .lessonHeading(21)
-            Text("Mark it complete and it counts toward the department, signed in or not.")
-                .font(LF.Fonts.body(16, relativeTo: .callout))
-                .foregroundStyle(LF.Palette.graphite)
+            Text("Nothing to answer on this one")
+                .lfText(.h4)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Read it all? Mark it done and it counts toward the department, signed in or not.")
+                .lfText(.small)
                 .fixedSize(horizontal: false, vertical: true)
             Button(model.isSaving ? "Saving…" : "Mark complete") { model.markComplete() }
                 .buttonStyle(.ink)
@@ -166,8 +154,9 @@ struct QuizAnswerPad: View {
     }
 }
 
-/// The answer sheet's submit, or after misses its status and retry, with the sheet's words.
-/// Nothing for a lesson with no quiz (its pad has its own "Mark complete").
+/// The quiz's check, or after misses its status and retry, with the quiz card's words. Ink
+/// buttons: the card's green one is on the page above. Nothing for a lesson with no quiz (its
+/// pad has its own "Mark complete").
 struct QuizPadFooter: View {
     let model: QuizPadModel
 
@@ -184,9 +173,8 @@ struct QuizPadFooter: View {
             if sheet.graded && !sheet.passed {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(model.gradedStatus)
-                        .font(LF.Fonts.body(16, relativeTo: .callout))
-                        .foregroundStyle(LF.Palette.graphite)
-                        .lineSpacing(2)
+                        .font(LF.Fonts.body(15, relativeTo: .subheadline))
+                        .foregroundStyle(LF.Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(model.retryLabel) { model.retry() }
                         .buttonStyle(.ink)
@@ -197,13 +185,15 @@ struct QuizPadFooter: View {
                     Button {
                         model.submit()
                     } label: {
-                        Text(model.isSaving ? "Saving…" : "Submit and complete")
+                        Text(model.isSaving ? "Saving…" : "Check my answers")
                     }
                     .buttonStyle(.ink)
                     .disabled(!sheet.allAnswered || model.isSaving || !model.ready)
-                    .accessibilityHint(sheet.allAnswered ? "Grades every answer. All right completes the lesson." : "Answer every question first.")
+                    .accessibilityHint(sheet.allAnswered ? "Marks every answer. All right completes the lesson." : "Answer every question first.")
                     if !sheet.allAnswered {
-                        SlugText("Answer every question to submit.")
+                        Text("Answer every question to check them.")
+                            .lfText(.small)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if let message = model.message {
                         QuizPadErrorLine(message: message)
@@ -215,19 +205,13 @@ struct QuizPadFooter: View {
     }
 }
 
-/// "Couldn't save" under a pad's button: the sheet's heavy ink bar and the server's words.
+/// "Couldn't save" under a pad's button: the error box with the server's words.
 private struct QuizPadErrorLine: View {
     let message: String
 
     var body: some View {
-        Text(message)
-            .font(LF.Fonts.body(15, relativeTo: .callout))
-            .foregroundStyle(LF.Palette.ink)
-            .padding(.leading, 12)
-            .overlay(alignment: .leading) {
-                Rectangle().fill(LF.Palette.ink).frame(width: LF.Metrics.heavyStroke)
-            }
-            .fixedSize(horizontal: false, vertical: true)
+        PitNotice(kind: .error, title: "Couldn't save", message: message)
+            .accessibilityElement(children: .combine)
             .accessibilityLabel("Couldn't save. \(message)")
     }
 }
@@ -262,6 +246,6 @@ private enum QuizPadPreview {
         QuizAnswerPad(model: QuizPadPreview.model(sheet))
             .padding(26)
     }
-    .paperBackground()
+    .groundBackground()
 }
 #endif
