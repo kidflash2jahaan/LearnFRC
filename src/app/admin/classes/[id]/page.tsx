@@ -304,7 +304,7 @@ export default async function ClassReviewPage({
                                 {a.parentEmail}
                               </a>
                             ) : a.role === "student" ? (
-                              "none on file"
+                              a.parentAttested ? "none on file, confirmed a parent knows" : "none on file"
                             ) : (
                               ""
                             )}

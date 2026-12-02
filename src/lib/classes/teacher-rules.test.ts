@@ -423,4 +423,9 @@ test("parent steps", () => {
     ),
     "agreed"
   );
+  // The box: standing, it doesn't count for teaching; revoked, it reads as a no.
+  assert.equal(parentStepFromRows([], now, [{ revoked_at: null }]), "not_asked");
+  assert.equal(parentStepFromRows([{ status: "sent", expires_at: later }], now, [{ revoked_at: null }]), "waiting");
+  assert.equal(parentStepFromRows([], now, [{ revoked_at: earlier }]), "declined");
+  assert.equal(parentStepFromRows([{ status: "agreed", expires_at: earlier }], now, [{ revoked_at: earlier }]), "agreed");
 });

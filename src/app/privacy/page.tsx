@@ -78,7 +78,7 @@ const CLASS_RETENTION: { what: string; where: string; kept: string }[] = [
     kept: "Turned down or withdrawn: 180 days after that. Accepted: while your account exists. An adult reference’s name and email: until the application is decided or withdrawn",
   },
   {
-    what: "A parent’s email and answer, and the recording notices you accepted",
+    what: "Your confirmation that a parent knows, a parent’s email and answer, and the recording notices you accepted",
     where: "Our database",
     kept: "While your account exists, then until 1 year after it’s deleted or the end of the year you turn 19, whichever is later",
   },
@@ -111,7 +111,7 @@ const CLASSES_BODY: ReactNode = (
       students. They&rsquo;re only for people 13 to 17, as teachers and as
       students. This section adds to the rest of the policy, and it only
       matters if you sign up for a class, teach one, or are the parent or
-      guardian who says OK.
+      guardian who says OK to a teacher.
     </p>
     <p>
       <strong>What we collect for classes.</strong>
@@ -119,13 +119,20 @@ const CLASSES_BODY: ReactNode = (
     <ul>
       <li>
         Your birth month and year, asked once before your first class, so we
-        know whether you can take part and whether a parent or guardian needs
-        to say OK.
+        know whether you can take part.
       </li>
       <li>
-        Your parent or guardian&rsquo;s email address. When they answer: their
-        answer, the name they type, the time, their browser, and a scrambled
-        code made from their network address.
+        If you&rsquo;re a student: that you confirmed a parent or guardian
+        knows you&rsquo;re taking live classes and that every class is
+        recorded and reviewed, with the time, the wording you saw, your
+        browser, and a scrambled code made from your network address. We
+        don&rsquo;t ask students for a parent&rsquo;s email.
+      </li>
+      <li>
+        If you teach: your parent or guardian&rsquo;s email address, because
+        teachers need their OK by email before they schedule a class. When
+        they answer: their answer, the name they type, the time, their
+        browser, and a scrambled code made from their network address.
       </li>
       <li>
         If you apply to teach: your answers on the application, including your
@@ -146,8 +153,9 @@ const CLASSES_BODY: ReactNode = (
         recording notice, and when you joined and left each class.
       </li>
       <li>
-        Scrambled codes made from your network (IP) address when you ask for
-        a parent&rsquo;s OK and each time you accept the notice, never the
+        Scrambled codes made from your network (IP) address when you confirm
+        a parent knows, ask for a parent&rsquo;s OK, and each time you accept
+        the notice, never the
         address itself. They show us when two people join from the same
         network.
       </li>
@@ -179,9 +187,9 @@ const CLASSES_BODY: ReactNode = (
       </li>
     </ul>
     <p>
-      We use it to run classes, get a parent&rsquo;s OK, check that every
-      class was safe and on topic, count teachers&rsquo; minutes, issue hours
-      letters, and act on reports.
+      We use it to run classes, record that a parent knows or said OK, check
+      that every class was safe and on topic, count teachers&rsquo; minutes,
+      issue hours letters, and act on reports.
     </p>
     <p>
       <strong>Who sees it.</strong>
@@ -204,8 +212,9 @@ const CLASSES_BODY: ReactNode = (
         grooming or exploitation is seen only by Dhiren.
       </li>
       <li>
-        Your parent or guardian gets one email from us about classes, and you
-        get an email when they answer.
+        If you teach, your parent or guardian gets one email from us about
+        classes, and you get an email when they answer. Students&rsquo;
+        parents don&rsquo;t get an email from us.
       </li>
       <li>
         Anyone with an hours letter&rsquo;s verify code can see the name on
@@ -267,8 +276,9 @@ const CLASSES_BODY: ReactNode = (
     </div>
     <p>
       <strong>After an account is deleted.</strong>{" "}Its classes data goes
-      with it, except for three things: the recording notices it accepted and
-      its parent&rsquo;s OK, kept with its username as proof for the time in
+      with it, except for three things: the recording notices it accepted,
+      its confirmation that a parent knows and its parent&rsquo;s OK, kept
+      with its username as proof for the time in
       the table; evidence holds, for their year; and attendance, no longer
       linked to the account, so a teacher&rsquo;s minutes keep their proof.
       Deleting a teacher&rsquo;s account cancels their upcoming classes and
@@ -400,7 +410,8 @@ function sectionsFor(classes: boolean): Section[] {
             </li>
             {classes ? (
               <li>
-                Run live classes: get a parent&rsquo;s OK, record and transcribe
+                Run live classes: record that a parent knows or get a
+                parent&rsquo;s OK, record and transcribe
                 every class, have an AI write notes on it, review it for safety,
                 and count teachers&rsquo; minutes for hours letters. See{" "}
                 <a href={`#${CLASSES_ID}`}>Live classes</a>.
@@ -603,8 +614,9 @@ function sectionsFor(classes: boolean): Section[] {
               teaches a class, we ask their birth month and year once. If the
               answer is under 13, we delete the account straight away and
               don&rsquo;t keep the answer, and a cookie stops classes being
-              offered on that device. Anyone 13 to 17 needs a parent or
-              guardian&rsquo;s OK by email before they join or teach. See{" "}
+              offered on that device. Students 13 to 17 confirm that a parent
+              or guardian knows before they join, and teachers need a parent
+              or guardian&rsquo;s OK by email before they teach. See{" "}
               <a href={`#${CLASSES_ID}`}>Live classes</a>.
             </p>
           ) : null}
@@ -646,8 +658,9 @@ function sectionsFor(classes: boolean): Section[] {
             </li>
             {classes ? (
               <li>
-                From live classes: the recording notices you accepted and your
-                parent&rsquo;s OK, kept as proof; evidence holds, for their
+                From live classes: the recording notices you accepted, your
+                confirmation that a parent knows and your parent&rsquo;s OK,
+                kept as proof; evidence holds, for their
                 year; and attendance, no longer linked to you, so a
                 teacher&rsquo;s minutes keep their proof. How long each is kept
                 is under <a href={`#${CLASSES_ID}`}>Live classes</a>, and safety

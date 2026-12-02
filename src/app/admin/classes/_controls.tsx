@@ -263,7 +263,23 @@ export function SafetyLeadForm({ current }: { current: string | null }) {
   );
 }
 
-/** Parent OK lookup by @handle, with Revoke. */
+type LookupRow = NonNullable<NonNullable<ClassAdminState>["rows"]>[number];
+
+/** Whether the same student also has a parent's OK by email, which still clears them. */
+function hasParentOk(rows: readonly LookupRow[], box: LookupRow): boolean {
+  return rows.some(
+    (r) =>
+      r.kind === "email" &&
+      r.status === "agreed" &&
+      (box.studentId ? r.studentId === box.studentId : r.studentHandle === box.studentHandle)
+  );
+}
+
+/**
+ * Parent OK lookup by @handle, with Revoke: parent OK requests by email, and
+ * the box a student ticks saying a parent knows (with when and which
+ * wording). Revoking either blocks the student's next join at once.
+ */
 export function ConsentLookup() {
   const [state, action, pending] = useActionState<ClassAdminState, FormData>(consentLookupAction, undefined);
   const uid = React.useId();
@@ -295,35 +311,68 @@ export function ConsentLookup() {
         {state?.message ? <p className="hint mt-3">{state.message}</p> : null}
         {state?.rows?.length ? (
           <ul className="mt-5 divide-y divide-line border-t border-line">
-            {state.rows.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
-                <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
-                    @{c.studentHandle}
-                    <span className={c.status === "agreed" ? "chip chip--go" : "chip"}>
-                      {c.status === "agreed" ? <Led on size="sm" /> : null}
-                      {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
-                    </span>
-                    {c.sameNetwork ? <span className="chip chip--line">Same network</span> : null}
-                  </p>
-                  <p className="small mt-1 break-all">
-                    {c.parentEmail}
-                    {c.parentName ? ` / ${c.parentName}` : ""} / sent {c.sentAt.slice(0, 10)}
-                    {c.decidedAt ? ` / decided ${c.decidedAt.slice(0, 10)}` : ""}
-                  </p>
-                </div>
-                {c.status === "agreed" || c.status === "sent" ? (
-                  <ToolButton
-                    tool="revoke"
-                    extra={{ consentId: c.id }}
-                    label="Revoke"
-                    pendingLabel="Revoking"
-                    danger
-                    armedText={`One more click revokes @${c.studentHandle}'s parent OK. They can't join a class until a parent says OK again.`}
-                  />
-                ) : null}
-              </li>
-            ))}
+            {state.rows.map((c) =>
+              c.kind === "attestation" ? (
+                <li key={c.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      @{c.studentHandle}
+                      <span className={c.status === "agreed" ? "chip chip--go" : "chip"}>
+                        {c.status === "agreed" ? <Led on size="sm" /> : null}
+                        {c.status === "agreed" ? "Confirmed by student" : "Revoked"}
+                      </span>
+                    </p>
+                    <p className="small mt-1">
+                      Ticked {c.sentAt.slice(0, 10)} / wording {c.version}
+                      {c.revokedAt ? ` / revoked ${c.revokedAt.slice(0, 10)}` : ""}
+                    </p>
+                    {c.wording ? <p className="hint mt-1 max-w-[60ch]">&ldquo;{c.wording}&rdquo;</p> : null}
+                  </div>
+                  {c.status === "agreed" ? (
+                    <ToolButton
+                      tool="revoke"
+                      extra={{ consentId: c.id, consentKind: "attestation" }}
+                      label="Revoke"
+                      pendingLabel="Revoking"
+                      danger
+                      armedText={
+                        hasParentOk(state.rows ?? [], c)
+                          ? `One more click revokes @${c.studentHandle}'s confirmation. They still have a parent's OK by email, so classes stay open until you revoke that too.`
+                          : `One more click revokes @${c.studentHandle}'s confirmation. They can't join a class, or tick the box again.`
+                      }
+                    />
+                  ) : null}
+                </li>
+              ) : (
+                <li key={c.id} className="flex flex-wrap items-start justify-between gap-4 py-4">
+                  <div className="min-w-0">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      @{c.studentHandle}
+                      <span className={c.status === "agreed" ? "chip chip--go" : "chip"}>
+                        {c.status === "agreed" ? <Led on size="sm" /> : null}
+                        {c.status.charAt(0).toUpperCase() + c.status.slice(1)}
+                      </span>
+                      {c.sameNetwork ? <span className="chip chip--line">Same network</span> : null}
+                    </p>
+                    <p className="small mt-1 break-all">
+                      {c.parentEmail}
+                      {c.parentName ? ` / ${c.parentName}` : ""} / sent {c.sentAt.slice(0, 10)}
+                      {c.decidedAt ? ` / decided ${c.decidedAt.slice(0, 10)}` : ""}
+                    </p>
+                  </div>
+                  {c.status === "agreed" || c.status === "sent" ? (
+                    <ToolButton
+                      tool="revoke"
+                      extra={{ consentId: c.id, consentKind: "email" }}
+                      label="Revoke"
+                      pendingLabel="Revoking"
+                      danger
+                      armedText={`One more click revokes @${c.studentHandle}'s parent OK. They can't join a class until a parent says OK again.`}
+                    />
+                  ) : null}
+                </li>
+              )
+            )}
           </ul>
         ) : null}
       </div>

@@ -100,7 +100,7 @@ export default async function ParentOkPage({ searchParams }: { searchParams: Pro
             <Receipt title="This link has been used, or it has expired.">
               <p>
                 Each email&rsquo;s button works once, for {PARENT_LIMITS.tokenDays} days. If your teen still wants
-                to join live classes, they can send a new request from LearnFRC.
+                your OK for live classes, they can send a new request from LearnFRC.
               </p>
               <p>Questions? Write to {contact}.</p>
             </Receipt>
@@ -127,9 +127,9 @@ export default async function ParentOkPage({ searchParams }: { searchParams: Pro
     <div className="wrap page">
       <div className="max-w-[720px]">
         <header>
-          <h1 className="h1 break-words">@{view.studentHandle} asked to join live classes.</h1>
+          <h1 className="h1 break-words">@{view.studentHandle} asked for your OK for live classes.</h1>
           <p className="lead mt-6">
-            Classes on LearnFRC open for them only if you say OK. Here&rsquo;s what that means, then your
+            On LearnFRC they can only teach a live class if you say OK. Here&rsquo;s what that means, then your
             answer.
           </p>
         </header>
@@ -167,8 +167,9 @@ export default async function ParentOkPage({ searchParams }: { searchParams: Pro
             Your answer
           </h2>
           <p className="mt-3 max-w-[60ch] text-[16px] leading-[1.6] text-muted">
-            This link works once. Whichever you choose, we&rsquo;ll email your teen to let them know, and you can
-            change your mind later by writing to {contact}.
+            This link works once. If you say no, your teen can&rsquo;t teach or take live classes. Whichever you
+            choose, we&rsquo;ll email your teen to let them know, and you can change your mind later by writing to{" "}
+            {contact}.
           </p>
           <DecideForm />
         </section>

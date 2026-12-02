@@ -222,7 +222,7 @@ async function main() {
     ["not a teacher", "nt", {}, S.notTeacher],
     ["suspended teacher", "t8", {}, S.suspended],
     ["old teacher code", "t9", {}, S.codeUpdate],
-    ["teacher still waiting on a parent", "t7", {}, classes.CLASS_SENTENCES.waitingParent],
+    ["teacher still waiting on a parent", "t7", {}, classes.CLASS_SENTENCES.teachWaitingParent],
     ["too soon", "t3", { startsAt: new Date(now + 90 * MIN).toISOString() }, S.tooSoon],
     ["too far", "t3", { startsAt: new Date(now + 31 * 86_400_000).toISOString() }, S.tooFar],
     ["in the past", "t3", { startsAt: new Date(now - 10 * MIN).toISOString() }, S.tooSoon],

@@ -33,7 +33,8 @@ export type ClassEndReason =
 export type EnrollmentStatus = "enrolled" | "canceled" | "removed";
 export type TeacherApplicationStatus = "pending" | "accepted" | "rejected" | "withdrawn";
 export type ParentConsentStatus = "sent" | "agreed" | "declined" | "expired" | "revoked";
-export type ConsentKind = "recording_notice" | "teacher_code";
+/** `parent_attestation`: a student's box saying a parent or guardian knows (since Dec 1). */
+export type ConsentKind = "recording_notice" | "teacher_code" | "parent_attestation";
 export type TranscriptStatus = "waiting" | "stored" | "missing" | "failed";
 export type ReviewStatus = "pending" | "ready" | "refused" | "failed" | "no_transcript";
 export type ReviewVerdict = "looks_fine" | "needs_review" | "urgent";
@@ -272,6 +273,9 @@ export type ClassConsentRow = {
   ip_hash: string | null;
   user_agent: string | null;
   account_deleted_at: string | null;
+  /** Only on `parent_attestation` rows: when staff revoked it, and who. */
+  revoked_at: string | null;
+  revoked_by: string | null;
 };
 
 export type ClassChatMessageRow = {

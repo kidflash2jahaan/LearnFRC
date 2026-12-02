@@ -38,6 +38,7 @@ export async function mailTeacher(what: string, message: ClassMail): Promise<voi
 
 const greet = (username: string | null) => (username ? `Hey @${username},` : "Hey,");
 const teachingUrl = () => `${SITE_URL}/classes/teaching`;
+/** The parent email step: /classes/ready shows it to applicants and teachers (students tick a box instead). */
 const readyUrl = () => `${SITE_URL}/classes/ready`;
 const teachUrl = () => `${SITE_URL}/apply/teach`;
 const deskUrl = () => `${SITE_URL}/admin/classes/teachers`;

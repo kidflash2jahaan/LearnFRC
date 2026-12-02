@@ -4,13 +4,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { CLASS_SENTENCES, classEligibilityDetail } from "@/lib/app/classes";
-import { latestParentRequest } from "@/lib/app/class-consent";
+import { latestParentRequest, type StudentParentRequest } from "@/lib/app/class-consent";
+import { teachesOrApplied } from "@/lib/app/class-teachers";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { PARENT_LIMITS } from "@/lib/classes/config";
 import { birthYearOptions, roughWait, safeClassesNext } from "@/lib/classes/consent-rules";
 import { usernameStepHref } from "@/lib/usernames";
 import { Arrow } from "@/components/ui/icons";
 import { AgeForm } from "./_age-form";
+import { AttestForm } from "./_attest-form";
 import { ParentForm } from "./_parent-form";
 
 export const metadata: Metadata = {
@@ -21,9 +23,16 @@ export const metadata: Metadata = {
 
 /**
  * The steps before a first live class (classes-design.md sections 4, 5 and
- * 5.1): the one question, then the parent or guardian email, then ready. The
- * class page, /apply/teach and the room send people here with ?next= when
+ * 5.1): the one question, then the parent step, then ready. The class page,
+ * /apply/teach and the room send people here with ?next= when
  * classEligibility says a step is missing, and it sends them back.
+ *
+ * THE PARENT STEP (since Dec 1). Students tick one box saying a parent or
+ * guardian knows (AttestForm), which opens classes for them at once.
+ * Teachers still need the parent's OK by email before they schedule, so the
+ * email form (ParentForm) shows under "Teaching a class?" for anyone who
+ * teaches, has applied, or came here from a teaching page, until that OK is
+ * in. A pending email never blocks the box.
  *
  * THE AGE STEP SAYS NOTHING ABOUT AGES. Per the FTC's COPPA FAQ the question
  * is neutral: two empty selects, no default, no cutoff and no hint of what
@@ -46,6 +55,57 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** Where the next link points to a teaching page, so the parent email step is the one they came for. */
+function teachingNext(next: string | null): boolean {
+  return !!next && /^\/(?:apply\/teach|classes\/teaching)(?:[/?#]|$)/.test(next);
+}
+
+/**
+ * The teacher's parent step: the email, or the wait on it. Only for someone
+ * who teaches or wants to, while the parent's OK by email isn't in.
+ */
+function TeachingParentStep({
+  waiting,
+  username,
+}: {
+  waiting: StudentParentRequest | null;
+  username: string | null;
+}) {
+  return (
+    <div className="mt-10 border-t border-line pt-8">
+      <h2 className="h3">Teaching a class?</h2>
+      <div className="mt-3 flex max-w-[58ch] flex-col gap-3 text-[16px] leading-[1.6]">
+        {waiting ? (
+          <>
+            <p>
+              We emailed {waiting.parentEmail}. The button in it works for {PARENT_LIMITS.tokenDays} days. You can
+              schedule a class once they say OK.
+            </p>
+            <p className="text-muted">
+              {waiting.resendWaitMs > 0
+                ? `You can send it to the same address again in ${roughWait(waiting.resendWaitMs)}, or use a different address now.`
+                : "If it didn't arrive, ask them to check their spam folder, then send it again."}
+            </p>
+          </>
+        ) : (
+          <p className="text-muted">
+            Teachers need a parent or guardian&rsquo;s OK by email before they can schedule a class. They get one
+            email that explains it, with a button to decide.
+            {username ? (
+              <>
+                {" "}
+                The email to them will name you as{" "}
+                <span className="font-semibold text-[var(--text)]">@{username}</span>.
+              </>
+            ) : null}
+          </p>
+        )}
+      </div>
+      <ParentForm again={!!waiting} initialEmail={waiting?.parentEmail ?? ""} />
+    </div>
+  );
+}
+
 export default async function ClassesReadyPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { next: rawNext } = await searchParams;
   const next = safeClassesNext(rawNext);
@@ -58,15 +118,25 @@ export default async function ClassesReadyPage({ searchParams }: { searchParams:
   const detail = await classEligibilityDetail(user);
   if (detail.state === "hidden") notFound();
 
-  const waiting = detail.state === "waiting_parent" && user ? await latestParentRequest(user) : null;
+  // The parent email is the teacher's step now: shown to anyone who teaches,
+  // has applied, or came here from a teaching page, until the OK is in.
+  const teacherNeedsParent = detail.teacherState === "needs_parent" || detail.teacherState === "waiting_parent";
+  const [waiting, teaching] = await Promise.all([
+    detail.teacherState === "waiting_parent" && user ? latestParentRequest(user) : Promise.resolve(null),
+    teacherNeedsParent && user ? (teachingNext(next) ? Promise.resolve(true) : teachesOrApplied(user.id)) : Promise.resolve(false),
+  ]);
+  // Came from a teaching page, cleared as a student but still waiting on the
+  // parent's OK by email: going back would only ask for that OK again.
+  const teachStepLeft = detail.state === "ready" && teacherNeedsParent && teachingNext(next);
   const heading =
     detail.state === "needs_age"
       ? "One quick question"
-      : detail.state === "needs_parent" || detail.state === "waiting_parent"
-        ? "A parent or guardian’s OK"
+      : detail.state === "needs_parent" || detail.state === "waiting_parent" || teachStepLeft
+        ? "One more step"
         : detail.state === "ready"
           ? "You’re all set"
           : "Live classes";
+  const backTo = next && !teachStepLeft ? next : null;
 
   return (
     <div className="wrap page">
@@ -130,43 +200,22 @@ export default async function ClassesReadyPage({ searchParams }: { searchParams:
               </Card>
             )}
 
-            {detail.state === "needs_parent" && (
+            {(detail.state === "needs_parent" || detail.state === "waiting_parent") && (
               <div className="card">
-                <p className="max-w-[58ch] text-[16px] leading-[1.6] text-muted">
-                  Every class is recorded and reviewed, so a parent or guardian says OK once before your first
-                  one. They get one email that explains it, with a button to decide.
-                  {detail.username ? (
-                    <>
-                      {" "}
-                      The email to them will name you as{" "}
-                      <span className="font-semibold text-[var(--text)]">@{detail.username}</span>.
-                    </>
-                  ) : null}
+                <h2 className="h3">Your parent or guardian knows</h2>
+                <p className="mt-3 max-w-[58ch] text-[16px] leading-[1.6] text-muted">
+                  Every class is recorded on video and reviewed by LearnFRC. Before your first one, make sure a
+                  parent or guardian knows you&rsquo;re taking live classes, then tick the box. Classes open for
+                  you right away.
                 </p>
-                <ParentForm />
+                <AttestForm />
+                {waiting && !teaching ? (
+                  <p className="hint mt-6">
+                    We also emailed {waiting.parentEmail}. You don&rsquo;t have to wait for their answer to join a
+                    class.
+                  </p>
+                ) : null}
               </div>
-            )}
-
-            {detail.state === "waiting_parent" && (
-              <>
-                <Card title="Waiting for your parent or guardian">
-                  <p>
-                    We emailed {waiting?.parentEmail ?? "them"}. The button in it works for{" "}
-                    {PARENT_LIMITS.tokenDays} days.
-                  </p>
-                  <p>
-                    {waiting && waiting.resendWaitMs > 0
-                      ? `You can send it to the same address again in ${roughWait(waiting.resendWaitMs)}, or use a different address now.`
-                      : "If it didn't arrive, ask them to check their spam folder, then send it again."}
-                  </p>
-                  <p className="text-muted">
-                    You can sign up for a class already. Joining one opens once they say OK.
-                  </p>
-                </Card>
-                <div className="mt-6 border-t border-line pt-6">
-                  <ParentForm again initialEmail={waiting?.parentEmail ?? ""} />
-                </div>
-              </>
             )}
 
             {detail.state === "parent_declined" && (
@@ -179,13 +228,27 @@ export default async function ClassesReadyPage({ searchParams }: { searchParams:
             )}
 
             {detail.state === "ready" && (
-              <Card title="Your parent or guardian said OK">
+              <Card
+                title={
+                  detail.clearedBy === "parent" ? "Your parent or guardian said OK" : "You’re set for live classes"
+                }
+              >
                 <p>You can sign up for live classes and join them. Before every class you&rsquo;ll see the recording notice.</p>
-                <Link href={next ?? "/classes"} className="btn btn--go mt-3 self-start">
-                  {next ? "Back to where you were" : "Find a class"}
+                {teachStepLeft ? (
+                  <p className="text-muted">To teach, you still need a parent or guardian&rsquo;s OK by email, below.</p>
+                ) : null}
+                <Link
+                  href={backTo ?? "/classes"}
+                  className={`btn ${teachStepLeft ? "btn--line" : "btn--go"} mt-3 self-start`}
+                >
+                  {backTo ? "Back to where you were" : "Find a class"}
                   <Arrow />
                 </Link>
               </Card>
+            )}
+
+            {teaching && (detail.state === "ready" || detail.state === "needs_parent" || detail.state === "waiting_parent") && (
+              <TeachingParentStep waiting={waiting} username={detail.username} />
             )}
           </section>
 

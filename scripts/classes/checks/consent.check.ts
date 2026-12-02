@@ -93,7 +93,7 @@ const textOf = (html: string) =>
     // React's text-node separators, so "@{handle}" reads as one word.
     .replace(/<!-- -->/g, "")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&#39;|&rsquo;|’/g, "'")
+    .replace(/&#39;|&#x27;|&rsquo;|’/g, "'")
     .replace(/&quot;/g, '"')
     .replace(/&amp;/g, "&")
     .replace(/\s+/g, " ");
@@ -617,7 +617,7 @@ async function main() {
     const page = await http(`${BASE}/classes/parent`, { headers: { cookie: `lf_parent=${token}` } });
     const html = await page.text();
     assert.equal(page.status, 200);
-    assert.ok(textOf(html).includes(`@${acc.p4.username} asked to join live classes.`), "names the student");
+    assert.ok(textOf(html).includes(`@${acc.p4.username} asked for your OK for live classes.`), "names the student");
     assert.ok(textOf(html).includes("recorded on video"));
     assert.ok(html.includes('name="robots" content="noindex, nofollow"'));
     assert.ok(!html.includes(token), "no token in the page");
@@ -753,9 +753,9 @@ async function main() {
     for (const [k, state, phrase] of [
       ["nohandle", "needs_handle", "Choose the username your classmates will see"],
       ["adult", "adult", "Live classes are for students 13 to 17."],
-      ["teen", "needs_parent", "Your parent or guardian's email"],
-      ["own", "waiting_parent", `We emailed ${parentAddr("own", 2)}.`],
-      ["p2", "parent_declined", "Your parent or guardian didn't OK live classes."],
+      ["teen", "needs_parent", "My parent or guardian knows I'm taking live LearnFRC classes"],
+      ["own", "waiting_parent", `emailed ${parentAddr("own", 2)}.`],
+      ["p2", "parent_declined", "Live classes are closed for this account."],
       ["p1", "ready", "Your parent or guardian said OK"],
     ] as const) {
       const res = await http(`${BASE}/classes/ready?next=${encodeURIComponent("/classes/4f8a0e9e-6a39-4bbb-8a51-1d6b8a6c2f10")}`, {

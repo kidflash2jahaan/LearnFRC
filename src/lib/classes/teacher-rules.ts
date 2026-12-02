@@ -10,6 +10,7 @@
  * server side is src/lib/app/class-teachers.ts.
  */
 
+import { parentStanding, type AttestationFact } from "./eligibility-rules.ts";
 import type { Eligibility } from "./types.ts";
 
 export const TEACHER_APPLY_LIMITS = {
@@ -688,7 +689,9 @@ export type TeacherApplicationStatus = "pending" | "accepted" | "rejected" | "wi
  * version, or teaching). Then a parent who said no. Then the application.
  *
  * Applying is open in needs_parent, waiting_parent and ready: the parent OK
- * can come after the application, but scheduling waits for it. The full-season
+ * can come after the application, but scheduling waits for it. The
+ * eligibility here is the teacher's (EligibilityDetail.teacherState), where
+ * only a parent's OK by email counts, never the box students tick. The full-season
  * rule isn't a mode: the form asks it first and the server refuses without it.
  */
 export function teachApplyMode(input: {
@@ -744,17 +747,18 @@ export function parentStepFor(eligibility: Eligibility): ParentStep | null {
   }
 }
 
-/** The latest parent OK row's status, as a step (for the desk, which reads rows). */
+/**
+ * The teacher's parent step from the rows (for the desk, which reads rows):
+ * parentStanding's teacher answer, so it matches classEligibility. Parent OK
+ * rows newest first; a box staff revoked reads as declined, and a standing
+ * box doesn't count for teaching.
+ */
 export function parentStepFromRows(
   rows: { status: string; expires_at: string }[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  attestations: readonly AttestationFact[] = []
 ): ParentStep {
-  if (rows.some((r) => r.status === "agreed")) return "agreed";
-  const latest = rows[0];
-  if (!latest) return "not_asked";
-  if (latest.status === "sent" && Date.parse(latest.expires_at) > now.getTime()) return "waiting";
-  if (latest.status === "declined" || latest.status === "revoked") return "declined";
-  return "not_asked";
+  return parentStepFor(parentStanding({ parentRows: rows, attestations, now }).teacher) ?? "not_asked";
 }
 
 export const PARENT_STEP_WORDS: Record<ParentStep, string> = {

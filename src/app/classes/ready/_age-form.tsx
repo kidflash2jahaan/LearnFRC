@@ -68,7 +68,7 @@ export function AgeForm({ years }: { years: number[] }) {
             What&rsquo;s your birth month and year?
           </legend>
           <p id={hintId} className="mt-3 max-w-[54ch] text-[16px] leading-[1.6] text-muted">
-            We ask once, so we know whether a parent or guardian needs to say OK.
+            We ask once, so we know which steps come next.
           </p>
 
           <div className="mt-6 grid gap-5 sm:grid-cols-2">

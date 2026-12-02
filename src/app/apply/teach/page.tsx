@@ -84,7 +84,7 @@ const HEADS: Record<TeachApplyMode, { title: string; slug?: string }> = {
   "needs-age": { title: "One quick question first" },
   "device-blocked": { title: "Not available here" },
   adult: { title: "Live classes are for students" },
-  "parent-declined": { title: "Your parent or guardian said no" },
+  "parent-declined": { title: "Live classes are closed for this account" },
   suspended: { title: "Your teaching is paused" },
   "code-outdated": { title: "The teacher code changed" },
   teacher: { title: "You’re a teacher", slug: "nothing to apply for" },
@@ -123,7 +123,7 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
         {state.parentStep === "waiting" ? (
           "You've asked; it's waiting on their answer."
         ) : (
-          <Link href="/classes/ready" className="link">
+          <Link href="/classes/ready?next=/apply/teach" className="link">
             Ask them
           </Link>
         )}
@@ -133,8 +133,8 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
   if (state.parentStep === "declined") {
     items.push(
       <li key="declined">
-        Your parent or guardian didn&rsquo;t OK live classes, so you can&rsquo;t schedule one. If that&rsquo;s
-        changed, write to{" "}
+        Live classes are closed for this account, so you can&rsquo;t schedule one. If your parent or guardian
+        has changed their mind, or you think it&rsquo;s a mistake, write to{" "}
         <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
           {PUBLIC_CONTACT_EMAIL}
         </a>
@@ -312,8 +312,7 @@ export default async function TeachApplyPage() {
           {mode === "needs-age" && (
             <StateCard>
               <p className={body}>
-                Before you apply, answer one quick question. We ask once, so we know whether a parent or
-                guardian needs to say OK.
+                Before you apply, answer one quick question. We ask once.
               </p>
               <Link href="/classes/ready?next=/apply/teach" className="btn btn--go mt-6">
                 Answer it
@@ -345,8 +344,8 @@ export default async function TeachApplyPage() {
           {mode === "parent-declined" && (
             <StateCard>
               <p className={body}>
-                Your parent or guardian didn&rsquo;t OK live classes, so you can&rsquo;t apply to teach. If
-                that&rsquo;s changed, write to{" "}
+                Live classes are closed for this account, so you can&rsquo;t apply to teach. If your parent or
+                guardian has changed their mind, or you think it&rsquo;s a mistake, write to{" "}
                 <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
                   {PUBLIC_CONTACT_EMAIL}
                 </a>

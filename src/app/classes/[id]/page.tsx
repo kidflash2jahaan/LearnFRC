@@ -99,6 +99,7 @@ function stepFor(state: Eligibility, classId: string): { href: string; label: st
       return { href: usernameStepHref(`/classes/${classId}`), label: "Choose your username" };
     case "needs_age":
     case "needs_parent":
+    case "waiting_parent":
       return { href: `/classes/ready?next=${back}`, label: "Get set up" };
     default:
       return null;
@@ -353,6 +354,7 @@ function NextStep({
 
   if (enrolled) {
     const ready = state === "ready";
+    const setup = ready ? null : stepFor(state, c.id);
     return (
       <>
         {/* "you’re in" stays lowercase: the classes pages check looks for it. */}
@@ -369,6 +371,11 @@ function NextStep({
               : eligibilitySentence(state)}
           </p>
         )}
+        {setup ? (
+          <Link href={setup.href} className="btn btn--line btn--sm mt-4">
+            {setup.label}
+          </Link>
+        ) : null}
         <p className="hint mt-4">
           You&rsquo;ll show as your LearnFRC username to everyone in the class. Your camera stays off.
         </p>

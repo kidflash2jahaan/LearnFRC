@@ -40,7 +40,7 @@ export const PLAYBOOK_SECTIONS: readonly PlaybookSection[] = [
     title: "If someone may be in danger right now",
     examples: "A threat to hurt someone, a self-harm plan, someone saying they're being hurt.",
     paragraphs: [
-      "Call 911. Tell them what you know: the class time, what was said, and the student's parent email from the review page and the city from the hold, if it helps them find the person.",
+      "Call 911. Tell them what you know: the class time, what was said, and the student's parent email from the review page (when a parent said OK by email) and the city from the hold, if it helps them find the person.",
       "Then pause classes from /admin/classes if it could happen again.",
     ],
   },
@@ -48,7 +48,7 @@ export const PLAYBOOK_SECTIONS: readonly PlaybookSection[] = [
     id: "self-harm",
     title: "Self-harm or suicide talk, not imminent",
     paragraphs: [
-      "Contact the student's parent or guardian (their email is on the review page) unless the parent may be the danger.",
+      "Contact the student's parent or guardian unless the parent may be the danger. Their email is on the review page when a parent said OK by email. Most students only confirm a parent knows, so if there's none on file, write to the student's own account email and ask for a parent or guardian to contact you.",
       "The 988 Suicide & Crisis Lifeline (call or text 988) advises adults on what to do, and the student can use it too.",
       "Don't promise secrecy.",
     ],
@@ -63,7 +63,7 @@ export const PLAYBOOK_SECTIONS: readonly PlaybookSection[] = [
       "The site has already kept a copy in the restricted holds bucket. Press \"Hold this class\" on the review page if it hasn't. That copy is the preservation.",
       "Report to the NCMEC CyberTipline at report.cybertip.org (the site also lists its phone line) as soon as you can. Give the class date, the person's handle and email, the IP and city from the hold, and what happened. Don't attach the material; NCMEC will ask for it through law enforcement if they need it. Write the report number into the hold.",
       "Remove the person: end the class from /admin/classes, suspend them on /admin/classes/teachers if they teach, and ask a super admin to ban the account from /admin/reports. The ban takes its own hold first. Don't pass on the material or what it showed; \"a safety ban\" is enough.",
-      "Tell the affected student's parent what happened in plain words, without the material.",
+      "Tell the affected student's parent what happened in plain words, without the material. If there's no parent email on file (most students only confirm a parent knows), write to the student's own account email and ask for a parent or guardian to contact you.",
       "If a child is in immediate danger, call 911 first.",
     ],
   },
@@ -73,7 +73,7 @@ export const PLAYBOOK_SECTIONS: readonly PlaybookSection[] = [
     examples:
       "Asking a student's age, location or school, \"are you alone\", gifts, secrecy, offers to meet one-on-one.",
     paragraphs: [
-      "End the teacher's teaching (suspend them on /admin/classes/teachers), hold the class, tell the student's parent, and decide on a ban.",
+      "End the teacher's teaching (suspend them on /admin/classes/teachers), hold the class, tell the student's parent, and decide on a ban. If there's no parent email on file, write to the student's own account email and ask for a parent or guardian to contact you.",
       "If it's an adult or the signs are strong, also report it to the CyberTipline at report.cybertip.org (online enticement is reportable).",
     ],
   },
@@ -81,7 +81,7 @@ export const PLAYBOOK_SECTIONS: readonly PlaybookSection[] = [
     id: "bullying",
     title: "Bullying, slurs, personal info shared",
     paragraphs: [
-      "Remove or suspend, reject the class if needed, and let the affected student's parent know if it was serious.",
+      "Remove or suspend, reject the class if needed, and let the affected student's parent know if it was serious. If there's no parent email on file, write to the student's own account email and ask for a parent or guardian to contact you.",
     ],
   },
   {

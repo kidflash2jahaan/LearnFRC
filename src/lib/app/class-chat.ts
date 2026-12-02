@@ -121,7 +121,8 @@ export async function sendClassChat(
   if (!part) return fail("forbidden", CHAT_SENTENCES.notMember);
   if (part.revoked_at) return fail("forbidden", CHAT_SENTENCES.removed);
   // A student who left the class, or who isn't cleared for classes any more
-  // (a parent withdrew their OK), is out of the chat as well as the video.
+  // (a parent withdrew their OK, or staff revoked the box they ticked), is
+  // out of the chat as well as the video.
   if (part.role === "student" && cls.teacher_id !== user.id) {
     const [{ data: enr }, state] = await Promise.all([
       admin.from("class_enrollments").select("status").eq("class_id", classId).eq("user_id", user.id).maybeSingle(),

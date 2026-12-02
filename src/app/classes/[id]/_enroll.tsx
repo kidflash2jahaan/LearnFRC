@@ -32,7 +32,7 @@ export function EnrollButton({ classId, waitingParent }: { classId: string; wait
       </button>
       {waitingParent && !state?.error && (
         <p className="hint">
-          You can sign up now. Joining the class waits for your parent or guardian&rsquo;s OK.
+          You can sign up now. Before you join, confirm on the setup page that your parent or guardian knows.
         </p>
       )}
       {state?.error && (

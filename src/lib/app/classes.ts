@@ -17,6 +17,7 @@ import {
   scheduledEndFor,
 } from "@/lib/classes/config";
 import { ageBandOn, ageOn } from "@/lib/classes/age";
+import { eligibilityFor, type ClearedBy } from "@/lib/classes/eligibility-rules";
 import { CLASS_SENTENCES } from "@/lib/classes/sentences";
 import { findContactPatterns, usernameHasContact } from "@/lib/classes/contact-patterns";
 import { dropParticipant, releaseParticipant } from "@/lib/app/class-participants";
@@ -88,20 +89,49 @@ export function eligibilitySentence(state: Eligibility): string {
   }
 }
 
+/**
+ * The refusal for a teacher's state (EligibilityDetail.teacherState) that
+ * can't teach: the same as eligibilitySentence, except that the parent step
+ * asks for the parent's OK by email, which only teachers still need.
+ */
+export function teachingSentence(state: Eligibility): string {
+  switch (state) {
+    case "needs_handle":
+      return CLASS_SENTENCES.teachNeedsHandle;
+    case "needs_parent":
+      return CLASS_SENTENCES.teachNeedsParent;
+    case "waiting_parent":
+      return CLASS_SENTENCES.teachWaitingParent;
+    default:
+      return eligibilitySentence(state);
+  }
+}
+
 /* ── Eligibility (section 4) ───────────────────────────────────────── */
 
 export type EligibilityDetail = {
+  /** As a student: joining, enrolling, the room and the chat. */
   state: Eligibility;
+  /**
+   * As a teacher: scheduling, and joining your own class as its teacher.
+   * The same as `state` except that the box a student ticks on /classes/ready
+   * doesn't count, only a parent's OK by email (eligibility-rules.ts).
+   */
+  teacherState: Eligibility;
+  /** What made `state` ready: a parent's OK by email, or the student's box. */
+  clearedBy: ClearedBy | null;
   username: string | null;
   /** Conservative age (src/lib/classes/age.ts), null without an age answer. */
   age: number | null;
   ageBand: AgeBand | null;
   birthYear: number | null;
-  /** The latest parent OK request, if any. */
+  /** The agreed parent OK, else the latest parent OK request, if any. */
   consent: Pick<
     ClassParentConsentRow,
     "id" | "status" | "sent_at" | "expires_at" | "decided_at" | "same_network"
   > | null;
+  /** The student's standing attestation (the box), if any. */
+  attestation: { id: string; acceptedAt: string; version: string } | null;
 };
 
 /** Whether this device carries the under-13 cookie. False outside a request. */
@@ -125,64 +155,100 @@ async function deviceBlockedCookie(): Promise<boolean> {
  * or knowingly kept. handleReadyForClasses decides, and `username` here is
  * only ever that ready handle.
  *
+ * The parent step (eligibilityFor in src/lib/classes/eligibility-rules.ts):
+ * a student is `ready` with a parent's OK by email or with a standing
+ * attestation (the box on /classes/ready); `teacherState` counts only the
+ * parent's OK. A parent's no, a withdrawn OK or a revoked attestation closes
+ * both (`parent_declined`).
+ *
  * `opts.deviceBlocked` overrides the cookie (the app has no cookie; tests).
  */
 export async function classEligibilityDetail(
   user: AppUser | null,
   opts: { deviceBlocked?: boolean; now?: Date } = {}
 ): Promise<EligibilityDetail> {
-  const empty = { username: null, age: null, ageBand: null, birthYear: null, consent: null };
-  if (!(await classesVisible())) return { state: "hidden", ...empty };
-  if (!user) return { state: "signed_out", ...empty };
+  const empty = {
+    clearedBy: null,
+    username: null,
+    age: null,
+    ageBand: null,
+    birthYear: null,
+    consent: null,
+    attestation: null,
+  };
+  const closed = (state: Eligibility) => ({ state, teacherState: state });
+  if (!(await classesVisible())) return { ...closed("hidden"), ...empty };
+  if (!user) return { ...closed("signed_out"), ...empty };
   const now = opts.now ?? new Date();
   const admin = createAdminClient();
 
-  const [{ data: profile, error: profileError }, { data: ageRow }, { data: consents }] = await Promise.all([
-    admin.from("profiles").select("username, username_generated").eq("id", user.id).maybeSingle(),
-    admin.from("class_age_checks").select("birth_year, birth_month").eq("user_id", user.id).maybeSingle(),
-    admin
-      .from("class_parent_consents")
-      .select("id, status, sent_at, expires_at, decided_at, same_network")
-      .eq("student_id", user.id)
-      .order("sent_at", { ascending: false })
-      .limit(20),
-  ]);
+  const [{ data: profile, error: profileError }, { data: ageRow }, { data: consents }, { data: attestations, error: attestError }] =
+    await Promise.all([
+      admin.from("profiles").select("username, username_generated").eq("id", user.id).maybeSingle(),
+      admin.from("class_age_checks").select("birth_year, birth_month").eq("user_id", user.id).maybeSingle(),
+      admin
+        .from("class_parent_consents")
+        .select("id, status, sent_at, expires_at, decided_at, same_network")
+        .eq("student_id", user.id)
+        .order("sent_at", { ascending: false })
+        .limit(20),
+      admin
+        .from("class_consents")
+        .select("id, accepted_at, version, revoked_at")
+        .eq("user_id", user.id)
+        .eq("kind", "parent_attestation")
+        .order("accepted_at", { ascending: false })
+        .limit(20),
+    ]);
 
   // A failed read (before the 2026-11-11 migration adds username_generated,
   // say) leaves no handle, so classes stay shut rather than open to a
   // generated one.
   if (profileError) console.error("classEligibilityDetail:", profileError.message);
+  // A failed attestation read (before the 2026-12-01 migration, say) counts
+  // as no attestation: the student is asked again rather than let in.
+  if (attestError) console.error("classEligibilityDetail: attestations:", attestError.message);
   const username = handleReadyForClasses(
     profile as { username: string | null; username_generated: boolean | null } | null
   );
-  if (!username) return { state: "needs_handle", ...empty };
+  if (!username) return { ...closed("needs_handle"), ...empty };
 
   if (!ageRow) {
     const blocked = opts.deviceBlocked ?? (await deviceBlockedCookie());
-    return { state: blocked ? "device_blocked" : "needs_age", ...empty, username };
+    return { ...closed(blocked ? "device_blocked" : "needs_age"), ...empty, username };
   }
 
   const birthYear = ageRow.birth_year as number;
   const age = ageOn(now, birthYear, ageRow.birth_month as number);
   // 18+ from the first day of the 18th birth month, so nobody who may
-  // already be an adult is in a class of 13 year olds (age.ts).
+  // already be an adult is in a class of 13 year olds (age.ts). An under-13
+  // answer deletes the account, so that row shouldn't exist; if it ever
+  // does, classes stay closed (device_blocked).
   const band = ageBandOn(now, birthYear, ageRow.birth_month as number);
+  const rows = (consents ?? []) as NonNullable<EligibilityDetail["consent"]>[];
+  const atts = attestError
+    ? []
+    : ((attestations ?? []) as { id: string; accepted_at: string; version: string; revoked_at: string | null }[]);
+  const answer = eligibilityFor({
+    handle: username,
+    ageBand: band,
+    deviceBlocked: false,
+    parentRows: rows,
+    attestations: atts,
+    now,
+  });
   const facts = { username, age, ageBand: band, birthYear };
-  // An under-13 answer deletes the account, so this row shouldn't exist.
-  // If it ever does, classes stay closed.
-  if (band === "under13") return { state: "device_blocked", ...facts, consent: null };
-  if (band === "18+") return { state: "adult", ...facts, consent: null };
+  if (band === "under13" || band === "18+") {
+    return { ...answer, ...facts, consent: null, attestation: null };
+  }
 
-  const rows = (consents ?? []) as EligibilityDetail["consent"][];
-  const agreed = rows.find((r) => r?.status === "agreed");
-  const latest = rows[0] ?? null;
-  if (agreed) return { state: "ready", ...facts, consent: agreed };
-  if (!latest) return { state: "needs_parent", ...facts, consent: null };
-  if (latest.status === "sent" && Date.parse(latest.expires_at) > now.getTime())
-    return { state: "waiting_parent", ...facts, consent: latest };
-  if (latest.status === "declined" || latest.status === "revoked")
-    return { state: "parent_declined", ...facts, consent: latest };
-  return { state: "needs_parent", ...facts, consent: latest };
+  const standing = atts.find((a) => !a.revoked_at) ?? null;
+  return {
+    ...answer,
+    ...facts,
+    consent: rows.find((r) => r.status === "agreed") ?? rows[0] ?? null,
+    attestation: standing ? { id: standing.id, acceptedAt: standing.accepted_at, version: standing.version } : null,
+  };
 }
 
 /** Where someone stands with classes (section 4's table). */
@@ -445,8 +511,9 @@ export async function getClassDetail(
 /* ── Enroll and leave ──────────────────────────────────────────────── */
 
 /**
- * Enrolls a student (section 4): eligible (`ready`, or `waiting_parent`,
- * since joining waits for the parent OK anyway), not the teacher, no block
+ * Enrolls a student (section 4): eligible as a student (`ready`, by a
+ * parent's OK or the box on /classes/ready, or `waiting_parent`, since
+ * joining waits for one of them anyway), not the teacher, no block
  * either way, a username and bio free of contact details, and a seat taken
  * safely by class_enroll (which locks the class row and closes 10 minutes
  * after start).

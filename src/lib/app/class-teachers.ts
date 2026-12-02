@@ -138,7 +138,9 @@ export const TEACHER_SENTENCES = {
   notTeacher: "Apply to teach first.",
   teachSuspended: `Your teaching is paused. If you have questions, write to ${PUBLIC_CONTACT_EMAIL}.`,
   codeOutdated: "The teacher code changed. Read it and agree again on the teaching application page.",
-  teachNeedsParent: "Your parent or guardian needs to say OK before you teach a class.",
+  get teachNeedsParent() {
+    return CLASS_SENTENCES.teachNeedsParent;
+  },
   noLongerTeacher: "That account isn't a teacher.",
   notStaff: "Only LearnFRC's super admins and the safety lead can do that.",
 } as const;
@@ -260,10 +262,29 @@ export async function getTeacher(userId: string): Promise<ClassTeacherRow | null
 }
 
 /**
- * Whether someone can teach right now (section 4): classes visible, `ready`
- * (13 to 17 with a parent OK), and a class_teachers row that isn't suspended
- * and has the current teacher code. Scheduling and joining as the teacher
- * check this; the sentence is what the page shows.
+ * Whether the account teaches, or has an application waiting or accepted.
+ * /classes/ready shows them the parent email step, which only teachers need
+ * since students confirm with a box (Dec 1).
+ */
+export async function teachesOrApplied(userId: string): Promise<boolean> {
+  const [teacher, { count }] = await Promise.all([
+    getTeacher(userId),
+    createAdminClient()
+      .from("teacher_applications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .in("status", ["pending", "accepted"]),
+  ]);
+  return !!teacher || (count ?? 0) > 0;
+}
+
+/**
+ * Whether someone can teach right now (section 4): classes visible,
+ * `teacherState` `ready` (13 to 17 with a parent's OK by email: the box a
+ * student ticks on /classes/ready doesn't count for teaching), and a
+ * class_teachers row that isn't suspended and has the current teacher code.
+ * Scheduling and joining as the teacher check this; the sentence is what the
+ * page shows.
  */
 export async function teachingGate(
   user: AppUser | null
@@ -285,8 +306,8 @@ export async function teachingGate(
   if (!teacher) return fail("forbidden", TEACHER_SENTENCES.notTeacher);
   if (teacher.suspended_at) return fail("forbidden", TEACHER_SENTENCES.teachSuspended);
   if (teacher.code_version !== TEACHER_CODE_VERSION) return fail("forbidden", TEACHER_SENTENCES.codeOutdated);
-  if (detail.state === "parent_declined") return fail("forbidden", CLASS_SENTENCES.parentDeclined);
-  if (detail.state !== "ready") return fail("forbidden", TEACHER_SENTENCES.teachNeedsParent);
+  if (detail.teacherState === "parent_declined") return fail("forbidden", CLASS_SENTENCES.parentDeclined);
+  if (detail.teacherState !== "ready") return fail("forbidden", TEACHER_SENTENCES.teachNeedsParent);
   return { ok: true, teacher, eligibility: detail };
 }
 
@@ -333,7 +354,7 @@ async function teachFacts(user: AppUser | null, opts: { deviceBlocked?: boolean 
       .maybeSingle(),
   ]);
   const mode = teachApplyMode({
-    eligibility: detail.state,
+    eligibility: detail.teacherState,
     teacher: teacher
       ? { suspended: !!teacher.suspended_at, codeCurrent: teacher.code_version === TEACHER_CODE_VERSION }
       : null,
@@ -439,7 +460,7 @@ export async function loadTeachApplyState(
     teamNumber: f.profile?.team_number ?? null,
     teamRoleLabel: f.profile?.role ? teamRoleLabel(f.profile.role) : null,
     ageBand: f.detail.ageBand,
-    parentStep: parentStepFor(f.detail.state),
+    parentStep: parentStepFor(f.detail.teacherState),
     application: f.teacher ? null : application,
     teacher: f.teacher
       ? {
@@ -619,7 +640,7 @@ export async function submitTeacherApplication(
     return fail("server", TEACHER_SENTENCES.save);
   }
 
-  const parentStep = parentStepFor(f.detail.state);
+  const parentStep = parentStepFor(f.detail.teacherState);
   if (user.email) {
     await mailTeacher(
       "teacher application receipt",
@@ -934,7 +955,7 @@ export async function loadTeacherDesk(user: AppUser): Promise<Result<TeacherDesk
     ...new Set(pending.map((r) => r.sample_lesson_id as string | null).filter((id): id is string => !!id)),
   ];
 
-  const [profiles, ages, consents, classRows, titles, sampleRows] = await Promise.all([
+  const [profiles, ages, consents, classRows, titles, sampleRows, boxes] = await Promise.all([
     userIds.length
       ? admin
           .from("profiles")
@@ -972,6 +993,15 @@ export async function loadTeacherDesk(user: AppUser): Promise<Result<TeacherDesk
           .in("id", sampleIds)
           .then((r) => r.data ?? [])
       : Promise.resolve([]),
+    // The boxes students ticked: a revoked one reads as a parent's no.
+    applicantIds.length
+      ? admin
+          .from("class_consents")
+          .select("user_id, revoked_at")
+          .eq("kind", "parent_attestation")
+          .in("user_id", applicantIds)
+          .then((r) => r.data ?? [])
+      : Promise.resolve([]),
   ]);
 
   const profileById = new Map(profiles.map((p) => [p.id as string, p]));
@@ -984,6 +1014,11 @@ export async function loadTeacherDesk(user: AppUser): Promise<Result<TeacherDesk
     const list = consentsById.get(id) ?? [];
     list.push({ status: c.status as string, expires_at: c.expires_at as string, same_network: !!c.same_network });
     consentsById.set(id, list);
+  }
+  const boxesById = new Map<string, { revoked_at: string | null }[]>();
+  for (const b of boxes) {
+    const id = b.user_id as string;
+    boxesById.set(id, [...(boxesById.get(id) ?? []), { revoked_at: (b.revoked_at as string | null) ?? null }]);
   }
   const classStats = new Map<string, { upcoming: number; total: number; approved: number; minutes: number }>();
   for (const c of classRows) {
@@ -1033,7 +1068,7 @@ export async function loadTeacherDesk(user: AppUser): Promise<Result<TeacherDesk
         teamNumber: (r.team_number as number | null) ?? null,
         teamRoleLabel: teamRoleLabel(r.team_role as string | null),
         ageBand: ageBandFrom(ageById.get(uid), now),
-        parentStep: parentStepFromRows(rows, now),
+        parentStep: parentStepFromRows(rows, now, boxesById.get(uid) ?? []),
         parentSameNetwork: rows.some((c) => c.status === "agreed" && c.same_network),
         legalName: r.legal_name as string,
         topics: r.topics as string,
@@ -1160,7 +1195,7 @@ export async function decideTeacherApplication(
   let band: AgeBand | null = null;
   let parentStep: ParentStep | null = null;
   if (accepted) {
-    const [{ data: ageRow }, { data: consentRows }, existing] = await Promise.all([
+    const [{ data: ageRow }, { data: consentRows }, existing, { data: boxRows }] = await Promise.all([
       admin.from("class_age_checks").select("birth_year, birth_month").eq("user_id", applicantId).maybeSingle(),
       admin
         .from("class_parent_consents")
@@ -1169,6 +1204,7 @@ export async function decideTeacherApplication(
         .order("sent_at", { ascending: false })
         .limit(20),
       getTeacher(applicantId),
+      admin.from("class_consents").select("revoked_at").eq("user_id", applicantId).eq("kind", "parent_attestation"),
     ]);
     band = ageBandFrom(ageRow as { birth_year: number; birth_month: number } | null);
     if (band === "18+")
@@ -1176,7 +1212,11 @@ export async function decideTeacherApplication(
     if (band !== "13-15" && band !== "16-17")
       return fail("conflict", "They haven't answered the age question, so they can't be accepted.");
     if (existing) return fail("conflict", "They're already a teacher. Reject this one with a note.");
-    parentStep = parentStepFromRows((consentRows ?? []) as { status: string; expires_at: string }[]);
+    parentStep = parentStepFromRows(
+      (consentRows ?? []) as { status: string; expires_at: string }[],
+      new Date(),
+      (boxRows ?? []) as { revoked_at: string | null }[]
+    );
   }
 
   const now = new Date().toISOString();
