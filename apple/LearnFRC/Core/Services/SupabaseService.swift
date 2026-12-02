@@ -22,6 +22,7 @@ final class SupabaseService: Sendable {
             supabaseKey: key,
             options: SupabaseClientOptions(
                 auth: .init(
+                    storage: Self.sessionStorage,
                     // Continue with Google comes back with a one-time code that only this
                     // device can trade for a session (the verifier never leaves it).
                     flowType: .pkce,
@@ -35,6 +36,15 @@ final class SupabaseService: Sendable {
     }
 
     var auth: AuthClient { client.auth }
+
+    /// Where the session is kept: the Keychain, except for a `-LFShotGuest` screenshot run.
+    private static var sessionStorage: any AuthLocalStorage {
+        #if DEBUG
+        // a guest for screenshots, the saved sign-in left alone
+        if ScreenshotScript.guest { return MemorySessionStorage() }
+        #endif
+        return AuthClient.Configuration.defaultLocalStorage
+    }
 
     // MARK: Catalog (public reads)
 

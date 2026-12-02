@@ -25,6 +25,12 @@ The shot list is at the top of the script. For 1.1 (the Pit Lane look) every 1.0
 
 The simulators must be in light appearance (`xcrun simctl ui <udid> appearance light`) before a run. Everything comes from the live site, so look at every PNG before uploading: no spinners, errors, empty states or keyboards, and no other people (leaderboards, team pages, profiles). Live classes are left out while `/api/app/classes` isn't on learnfrc.com.
 
-The Mac isn't scripted: capturing a Mac window needs a visible window and Screen Recording permission. The same launch arguments work in the Mac app (Product > Scheme > Edit Scheme > Arguments). Size the window to 1440 x 900 points, in light appearance, and capture the same five or six screens for 2880 x 1800.
+The Mac isn't scripted, but it runs headless enough that nobody has to drive it (1.1 was shot this way). The window can sit on another Space, behind a full-screen app:
+
+- Quit the Debug Mac app, then set its saved frame to 1440 x 900 points (it rewrites this on every quit, so set it before each launch): `defaults write ~/Library/Containers/com.learnfrc.LearnFRC/Data/Library/Preferences/com.learnfrc.LearnFRC "NSWindow Frame main-AppWindow-1" "140 92 1440 900 0 0 1728 1084 "`.
+- Launch it with `open -n LearnFRC.app --args -NSRequiresAquaSystemAppearance YES -LFShotGuest YES -ApplePersistenceIgnoreState YES`, plus the same `-LFShot*` arguments as the iPhone list. `-NSRequiresAquaSystemAppearance` forces light even on a dark Mac, `-LFShotGuest` starts a guest on a Mac that's signed in (the saved sign-in is never read), and `-ApplePersistenceIgnoreState` stops window restoration from overriding the frame.
+- Screens without scroll or quiz arguments can be opened in the running app with `open -a /full/path/LearnFRC.app learnfrc://guides` (the app takes the link in its own window).
+- Capture the window alone, without its shadow: `screencapture -x -o -l <window id> 0N-name.png` gives 2880 x 1800. Find the window id with `CGWindowListCopyWindowInfo` (owner `LearnFRC`, width 1440). It needs Screen Recording permission for whatever runs the command.
+- The capture has transparent rounded corners. Fill them with the window's own colour and save without alpha before uploading.
 
 Before uploading, also check the App Store description and promotional text for notebook wording ("binder", "notebook", "hand-drawn"). The App Store icon comes from the build's `AppIcon`.

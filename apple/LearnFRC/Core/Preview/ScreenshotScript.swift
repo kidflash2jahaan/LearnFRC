@@ -1,5 +1,7 @@
 #if DEBUG
+import Supabase
 import SwiftUI
+import Synchronization
 
 /// Debug-only launch arguments for the App Store screenshots
 /// (`scripts/app-store-screenshots.sh`, docs/SCREENSHOTS.md). Release builds don't have them.
@@ -13,6 +15,9 @@ import SwiftUI
 ///                                          toolbar
 ///     -LFShotQuiz 2,3                      tick these answers on the quiz, in question order
 ///     -LFShotTab community                 start on this tab (a tab with no link of its own)
+///     -LFShotGuest YES                     start as a guest on a Mac that's signed in: the session
+///                                          lives in memory for this run, and the sign-in saved in
+///                                          the Keychain is never read or changed
 ///
 /// `simctl openurl` would open the same links, but iOS asks "Open in LearnFRC?" first and
 /// nothing headless can tap Open.
@@ -20,6 +25,11 @@ enum ScreenshotScript {
     /// The link to open at launch.
     static var link: URL? {
         UserDefaults.standard.string(forKey: "LFShotLink").flatMap { URL(string: $0) }
+    }
+
+    /// Start as a guest, whatever sign-in is saved.
+    static var guest: Bool {
+        UserDefaults.standard.bool(forKey: "LFShotGuest")
     }
 
     /// The tab to start on.
@@ -65,6 +75,26 @@ enum ScreenshotScript {
             sheet.select(option, for: question)
         }
         return sheet
+    }
+}
+
+/// A session store that forgets everything on quit, for `-LFShotGuest`.
+final class MemorySessionStorage: AuthLocalStorage {
+    private let values = Mutex<[String: Data]>([:])
+
+    /// Saves one value.
+    func store(key: String, value: Data) throws {
+        values.withLock { $0[key] = value }
+    }
+
+    /// Reads one value.
+    func retrieve(key: String) throws -> Data? {
+        values.withLock { $0[key] }
+    }
+
+    /// Drops one value.
+    func remove(key: String) throws {
+        values.withLock { $0[key] = nil }
     }
 }
 #endif
