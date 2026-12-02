@@ -39,8 +39,7 @@ struct DeflectionView: View {
         ], keypadSummary: "\(stamps[0].value) in · \(stamps[1].value)", verdict: verdict) { layout in
             ToolHeader(title: "How far does it bend, and does it come back?",
                        lede: "Deflection, bending stress and safety factor for an arm tube, an elevator rail or a plate. Pick a support, a load case, a material and a stock section, and every number recomputes as you type.",
-                       note: "Moduli are physical constants from primary datasheets, so they do not change by season. This is an ideal single-piece beam: real parts with bolted joints deflect more.",
-                       still: .robotMechanism, stillRatio: 16 / 10, layout: layout)
+                       note: "Moduli are physical constants from primary datasheets, so they do not change by season. This is an ideal single-piece beam: real parts with bolted joints deflect more.")
                 .learnColumn(layout)
                 .padding(.top, 20)
 

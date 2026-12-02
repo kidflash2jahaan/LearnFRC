@@ -34,8 +34,7 @@ struct WireGaugeView: View {
         ], keypadSummary: "\(stamps[0].value) V · \(stamps[1].value)", verdict: verdict) { layout in
             ToolHeader(title: "Is this wire thick enough, and is it legal?",
                        lede: "Round-trip voltage drop from Ohm’s law, checked against the minimum gauge the manual sets for your breaker size. Copper physics in, honest numbers out.",
-                       note: "Figures track the 2026 REBUILT Game Manual (TU22) and the AWG/IACS copper constants. Verify against the current manual before an event.",
-                       still: .canWiring, stillRatio: 16 / 10, layout: layout)
+                       note: "Figures track the 2026 REBUILT Game Manual (TU22) and the AWG/IACS copper constants. Verify against the current manual before an event.")
                 .learnColumn(layout)
                 .padding(.top, 20)
 

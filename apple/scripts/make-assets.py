@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the app's bundled pictures: the five trailer stills, the app icon fallback PNGs and the
+"""Makes the app's bundled pictures: the two trailer stills, the app icon fallback PNGs and the
 Icon Composer bundle's one layer.
 
     /usr/bin/python3 apple/scripts/make-assets.py [--stills DIR]
@@ -26,13 +26,10 @@ INK = (0x14, 0x20, 0x1A, 255)
 NIGHT = (0x14, 0x20, 0x1A, 255)
 
 # asset name, source file, crop box or None
+# only the stills a screen keeps (docs/DESIGN.md section 5); none needs a crop
 STILLS = [
     ("StillRobotOnField", "robot-on-field.jpg", None),
     ("StillRobotMechanism", "robot-mechanism.jpg", None),
-    ("StillRobotWithPhone", "robot-with-phone.jpg", None),
-    ("StillFieldWide", "field-wide.jpg", None),
-    # removes the burned-in "can bus" label
-    ("StillCanWiring", "can-wiring.jpg", (248, 279, 1352, 900)),
 ]
 
 # the font F from .claude-scratch/redesign/brand/opt/apple-A.svg, scaled 1024/180

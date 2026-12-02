@@ -31,37 +31,33 @@ enum ToolCopy {
 
 /// The top of every calculator: the way back to the tools when they aren't underneath, the
 /// question as a plain h1 (never broken inside a word), the lede, the sourcing line and, where
-/// it's a real tip, one more short sentence. From regular width a still can sit beside it.
+/// it's a real tip, one more short sentence. Type-led, like the site's calculators: no still.
 struct ToolHeader: View {
     let title: String
     let lede: String
     let note: String
     var tip: String?
-    var still: Still?
-    var stillRatio: CGFloat = 16 / 10
-    let layout: LearnLayout
 
     var body: some View {
-        ToolHero(layout: layout, still: still, ratio: stillRatio) {
-            VStack(alignment: .leading, spacing: 0) {
-                ToolBackToTools()
-                ToolTitle(text: title)
-                    .frame(maxWidth: 640, alignment: .leading)
-                    .padding(.top, 4)
-                ToolLead(text: lede)
-                Text(note)
+        VStack(alignment: .leading, spacing: 0) {
+            ToolBackToTools()
+            ToolTitle(text: title)
+                .frame(maxWidth: 640, alignment: .leading)
+                .padding(.top, 4)
+            ToolLead(text: lede)
+            Text(note)
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 560, alignment: .leading)
+                .padding(.top, 20)
+            if let tip {
+                Text(tip)
                     .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 560, alignment: .leading)
-                    .padding(.top, 20)
-                if let tip {
-                    Text(tip)
-                        .lfText(.small)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
-                }
+                    .padding(.top, 8)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -132,55 +128,6 @@ private struct ToolBackToTools: View {
     }
 }
 
-/// A hero's words with a still beside them (the site's 7 and 5 columns) once the column is
-/// 1024pt wide, the still under the words from regular width, and no still on a phone.
-struct ToolHero<Words: View>: View {
-    let layout: LearnLayout
-    var still: Still?
-    var ratio: CGFloat
-    /// The caller laid this section across both of iPhone Duo's pages
-    /// (`learnColumn(layout, spread: true)`), so the still can take the second page.
-    var spreads: Bool
-    @ViewBuilder var words: Words
-
-    init(layout: LearnLayout, still: Still?, ratio: CGFloat, spreads: Bool = false, @ViewBuilder words: () -> Words) {
-        self.layout = layout
-        self.still = still
-        self.ratio = ratio
-        self.spreads = spreads
-        self.words = words()
-    }
-
-    var body: some View {
-        if let pages = layout.pages {
-            if let still, spreads {
-                // iPhone Duo's two pages: the words on one, the still on the other.
-                LearnSpread(pages: pages, alignment: .center) {
-                    words
-                } trailing: {
-                    StillView(still, ratio: ratio)
-                }
-            } else {
-                // One of the two pages is a phone's column: words only.
-                words
-            }
-        } else if let still, layout.toolSplits {
-            ToolGridRow(spans: [7, 5], spacing: 24, alignment: .center) {
-                words.frame(maxWidth: .infinity, alignment: .leading)
-                StillView(still, ratio: ratio)
-            }
-        } else if let still, layout.isRegular {
-            VStack(alignment: .leading, spacing: 40) {
-                words
-                StillView(still, ratio: ratio)
-                    .frame(maxWidth: 560, alignment: .leading)
-            }
-        } else {
-            words
-        }
-    }
-}
-
 /// A section's h2 with its lead: beside it from 1024pt (the site's `sechead`, 7 and 5,
 /// bottom-aligned), under it below that.
 struct ToolSectionHead: View {
@@ -231,7 +178,7 @@ struct ToolSectionHead: View {
 
 extension LearnLayout {
     /// The column is wide enough for the site's 7 and 5 split: a calculator's inputs beside
-    /// its result, a header beside its still (1024pt and up; below that they stack).
+    /// its result (1024pt and up; below that they stack).
     var toolSplits: Bool { column.contentWidth >= 1024 }
 
     /// The layout for what sits inside the inputs frame of a split (`ToolInputsAndResult`):

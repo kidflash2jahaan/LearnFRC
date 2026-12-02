@@ -290,7 +290,7 @@ private struct BandSamples: View {
             }
             HStack(alignment: .top, spacing: 12) {
                 StillView(.robotMechanism, ratio: 4 / 3)
-                StillView(.canWiring, ratio: 16 / 10)
+                StillView(.robotOnField, ratio: 16 / 10)
             }
         }
     }

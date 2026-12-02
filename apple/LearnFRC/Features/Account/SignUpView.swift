@@ -9,9 +9,8 @@ import SwiftUI
 /// is in at once, and picks its username next (the gate, or the profile setup step for a
 /// made-up handle).
 ///
-/// The site's page: a heading and one line, the form, and at 900pt and up the robot on the
-/// field beside it (`robotOnField`, 4:5). On a regular column, three figures from the catalog
-/// under it.
+/// The site's page: a heading and one line and the form, one column centred at every width (no
+/// picture beside it). On a regular column, three figures from the catalog under it.
 ///
 ///     SignUpView()                                        // in any NavigationStack
 ///     SignUpView(referrer: "maya_builds", via: "team-invite")
@@ -101,7 +100,7 @@ struct SignUpView: View {
                     }
                 }
             } else {
-                formSingle(width: page.width)
+                formSingle
             }
         }
         #if os(macOS)
@@ -109,32 +108,16 @@ struct SignUpView: View {
         #endif
     }
 
-    /// The form column, with the still beside it once the sheet is wide enough to give the
-    /// photo room; below that, the form alone, centred. The figures go under either.
-    @ViewBuilder
-    private func formSingle(width: CGFloat) -> some View {
-        let column = VStack(alignment: .leading, spacing: 0) {
+    /// The form column, centred at every width, with the figures under it.
+    private var formSingle: some View {
+        VStack(alignment: .leading, spacing: 0) {
             header
             fields.padding(.top, 28)
             lookFirst.padding(.top, 28)
+            figures(always: false).padding(.top, 48)
         }
-        if width >= AccountForm.stillWidth {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: AccountForm.stillGap) {
-                    column.frame(width: AccountForm.width)
-                    StillView(.robotOnField, ratio: 4 / 5)
-                        .frame(maxWidth: 480)
-                }
-                figures(always: false).padding(.top, 56)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 0) {
-                column
-                figures(always: false).padding(.top, 48)
-            }
-            .frame(maxWidth: AccountForm.width, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
+        .frame(maxWidth: AccountForm.width, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     @ViewBuilder

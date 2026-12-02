@@ -17,7 +17,7 @@ The shot list is at the top of the script. For 1.1 (the Pit Lane look) every 1.0
 | # | iPhone 6.9" | iPad 13" |
 |---|---|---|
 | 01 | Home | Home |
-| 02 | Guides (`learnfrc://guides`): the title, the robot still and the first department tiles | Guides |
+| 02 | Guides (`learnfrc://guides`): the title, the two ways in and the first department tiles | Guides |
 | 03 | The swerve drive lesson at the top, unscrolled: the title and the video poster | The same |
 | 04 | The quiz checked (`-LFShotScroll lesson-quiz -LFShotQuiz 2,3`) | The same |
 | 05 | The gear ratio calculator (`learnfrc://tools/frc-gear-ratio-calculator`) | Scrolled to `tool-verdict@0.083` |

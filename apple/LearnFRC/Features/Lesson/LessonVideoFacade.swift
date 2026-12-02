@@ -4,8 +4,8 @@ import YouTubePlayerKit
 /// A lesson's narrated video as a poster until someone asks for it.
 ///
 /// Nothing from YouTube loads until play is pressed (no thumbnail, no player, no cookies),
-/// like the site's `YouTubeFacade`: the poster is the department's still (or an ink frame
-/// for a department with none). Pressing play swaps in the YouTube player and starts that
+/// like the site's `YouTubeFacade`: the poster is the ink frame and the play badge, never a
+/// still (as on the site). Pressing play swaps in the YouTube player and starts that
 /// one video, so one press is all it takes; it never starts on its own, never plays in the
 /// background, and nothing is drawn over a playing video. Any link inside the player opens
 /// outside the app. The player keeps YouTube's cookies in
@@ -13,8 +13,6 @@ import YouTubePlayerKit
 struct LessonVideoFacade: View {
     let videoID: String
     let lessonTitle: String
-    /// The department's slug, which picks the poster (`Still.lessonPoster(department:)`).
-    let departmentSlug: String
     /// The live player once play was pressed, owned by the lesson so read-aloud can pause it.
     @Binding var player: YouTubePlayer?
     /// The playing video is shown somewhere else on the screen (pinned to the top half of
@@ -31,7 +29,6 @@ struct LessonVideoFacade: View {
             LessonVideoScreen(
                 videoID: videoID,
                 lessonTitle: lessonTitle,
-                departmentSlug: departmentSlug,
                 player: $player,
                 showsPlayer: !isPlayingElsewhere,
                 onPlay: onPlay
@@ -50,8 +47,6 @@ struct LessonVideoFacade: View {
 struct LessonVideoScreen: View {
     let videoID: String
     let lessonTitle: String
-    /// The department's slug for the poster; nil gives the ink frame.
-    var departmentSlug: String?
     @Binding var player: YouTubePlayer?
     /// False while the playing video is shown somewhere else: this frame says so instead.
     var showsPlayer = true
@@ -133,7 +128,7 @@ struct LessonVideoScreen: View {
 
     private func poster(loading: Bool) -> some View {
         ZStack {
-            LessonVideoPoster(departmentSlug: departmentSlug)
+            LessonVideoPoster()
 
             if loading {
                 ProgressView()
@@ -167,28 +162,21 @@ struct LessonVideoScreen: View {
     }
 }
 
-/// The poster under the play badge: the department's still (the wiring and phone departments
-/// use the robot on the field), or an ink frame for a department with no still (ink in light,
-/// night with a 1pt night line in dark). Decorative: the button says what it does.
+/// The poster under the play badge: an ink frame (ink in light, night with a 1pt night line in
+/// dark), the site's `poster={null}`. Decorative: the button says what it does.
 private struct LessonVideoPoster: View {
-    let departmentSlug: String?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        if let slug = departmentSlug, let still = Still.lessonPoster(department: slug) {
-            StillFill(still: still)
-                .accessibilityHidden(true)
-        } else {
-            Rectangle()
-                .fill(colorScheme == .dark ? LF.Palette.night : LF.Palette.ink)
-                .overlay {
-                    if colorScheme == .dark {
-                        RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous)
-                            .strokeBorder(LF.Palette.nightLine, lineWidth: 1)
-                    }
+        Rectangle()
+            .fill(colorScheme == .dark ? LF.Palette.night : LF.Palette.ink)
+            .overlay {
+                if colorScheme == .dark {
+                    RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous)
+                        .strokeBorder(LF.Palette.nightLine, lineWidth: 1)
                 }
-                .accessibilityHidden(true)
-        }
+            }
+            .accessibilityHidden(true)
     }
 }
 
@@ -197,12 +185,11 @@ private struct LessonVideoPoster: View {
 struct LessonPinnedVideo: View {
     let videoID: String
     let lessonTitle: String
-    var departmentSlug: String?
     @Binding var player: YouTubePlayer?
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            LessonVideoScreen(videoID: videoID, lessonTitle: lessonTitle, departmentSlug: departmentSlug, player: $player)
+            LessonVideoScreen(videoID: videoID, lessonTitle: lessonTitle, player: $player)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             Button {
                 player = nil
@@ -256,15 +243,15 @@ private struct PosterButton: View {
 
 #Preview("Video facade, iPhone", traits: .fixedLayout(width: 393, height: 420)) {
     @Previewable @State var player: YouTubePlayer?
-    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", departmentSlug: "getting-started", player: $player)
+    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", player: $player)
         .padding(LF.Metrics.gutter)
         .frame(maxHeight: .infinity, alignment: .top)
         .groundBackground()
 }
 
-#Preview("Video facade, iPad dark, no still", traits: .fixedLayout(width: 760, height: 560)) {
+#Preview("Video facade, iPad dark", traits: .fixedLayout(width: 760, height: 560)) {
     @Previewable @State var player: YouTubePlayer?
-    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", departmentSlug: "business-operations", player: $player)
+    LessonVideoFacade(videoID: "jdGy4OUM2EY", lessonTitle: "What FRC Actually Costs", player: $player)
         .padding(32)
         .frame(maxHeight: .infinity, alignment: .top)
         .groundBackground()

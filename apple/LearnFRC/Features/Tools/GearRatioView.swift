@@ -54,8 +54,7 @@ struct GearRatioView: View {
             ToolHeader(title: "Is this ratio fast enough, and can it still push?",
                        lede: "Stack your reductions, pick the motor, set the current limit. Out comes speed, torque at the wheel, pushing force against the traction limit, and whether the draw browns you out.",
                        note: "Motor figures are each manufacturer’s own published spec at 12 V, cited under sources and assumptions. Every formula is printed with your numbers substituted in.",
-                       tip: "Start from a gearbox that exists.",
-                       layout: layout)
+                       tip: "Start from a gearbox that exists.")
                 .learnColumn(layout)
                 .padding(.top, 20)
 

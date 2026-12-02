@@ -134,8 +134,7 @@ struct ArticlesView: View {
         }
     }
 
-    /// Type-led on a phone; from 1024pt the phone-on-the-drivetrain still sits beside the
-    /// words at 4:3.
+    /// Type-led at every width, like the site's blog index: eight columns from 1024pt.
     @ViewBuilder
     private func masthead(count: Int, minutes: Int, layout: LearnLayout) -> some View {
         let words = VStack(alignment: .leading, spacing: 0) {
@@ -147,12 +146,7 @@ struct ArticlesView: View {
                 .padding(.top, metrics.leadBelowH1)
         }
         if layout.isSplit {
-            let gap = metrics.cardGap
-            HStack(alignment: .center, spacing: gap) {
-                words.frame(width: layout.split(7, gap: gap), alignment: .leading)
-                StillView(.robotWithPhone, ratio: 4 / 3)
-                    .frame(width: layout.split(5, gap: gap))
-            }
+            words.frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
         } else {
             words
         }

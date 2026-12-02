@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The FRC calculators, like learnfrc.com/tools: a type-led hero with the robot still beside it
-/// from regular width, then the six as full-width rows (the tool's name, the question it
+/// The FRC calculators, like learnfrc.com/tools: a type-led hero (no still, as on the site),
+/// then the six as full-width rows (the tool's name, the question it
 /// answers, what falls out the other end), and the note on how far to trust a number.
 struct ToolsView: View {
     private var webURL: URL { AppConfig.webBase.appending(path: "tools") }
@@ -9,8 +9,8 @@ struct ToolsView: View {
     var body: some View {
         LearnScrollPage(title: "Tools", place: .route(.tools)) { layout, _ in
             Group {
-                header(layout)
-                    .learnColumn(layout, spread: true)
+                header
+                    .learnColumn(layout)
                     .padding(.top, 20)
 
                 list(layout)
@@ -34,18 +34,17 @@ struct ToolsView: View {
         .learnHandoff(webURL, place: .route(.tools))
     }
 
-    private func header(_ layout: LearnLayout) -> some View {
-        ToolHero(layout: layout, still: .robotMechanism, ratio: 4 / 3, spreads: true) {
-            VStack(alignment: .leading, spacing: 0) {
-                ToolTitle(text: "Six calculators for robot math")
-                    .frame(maxWidth: 560, alignment: .leading)
-                ToolLead(text: "Put in your own numbers and get the answer at the build table. Every default comes from an official FIRST page or a vendor spec sheet, and the source is printed next to the number.")
-                Text("Nothing here needs an account.")
-                    .lfText(.small)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 20)
-            }
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ToolTitle(text: "Six calculators for robot math")
+                .frame(maxWidth: 560, alignment: .leading)
+            ToolLead(text: "Put in your own numbers and get the answer at the build table. Every default comes from an official FIRST page or a vendor spec sheet, and the source is printed next to the number.")
+            Text("Nothing here needs an account.")
+                .lfText(.small)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 20)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     @ViewBuilder

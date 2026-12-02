@@ -2,20 +2,22 @@ import SwiftUI
 
 // MARK: - Stills
 
-/// The five trailer stills bundled with the app (`src/components/ui/stills.ts`), 3D renders from
-/// LearnFRC's own trailer. A still appears only where it shows what the screen is about, never
-/// twice on one screen, and never with a caption under it.
+/// The two trailer stills bundled with the app (`src/components/ui/stills.ts`), 3D renders from
+/// LearnFRC's own trailer. The site's rule, and it is strict: a still stays only where it clearly
+/// shows what the screen is about AND helps. No decorative bands, no generic robot on a screen
+/// about something else, nothing that needs a crop to hide burned-in words; when in doubt, none.
+/// Never twice on one screen, never with a caption under it.
+///
+/// Where they go: the home start plan's path card (the robot on the field, or the mechanism for
+/// the build path) and the Mechanical department's hero. Every other screen is type-led.
 enum Still: String, CaseIterable, Sendable, Hashable {
-    case robotOnField, robotMechanism, robotWithPhone, fieldWide, canWiring
+    case robotOnField, robotMechanism
 
     /// The image set in `Assets.xcassets/Stills`.
     var assetName: String {
         switch self {
         case .robotOnField: "StillRobotOnField"
         case .robotMechanism: "StillRobotMechanism"
-        case .robotWithPhone: "StillRobotWithPhone"
-        case .fieldWide: "StillFieldWide"
-        case .canWiring: "StillCanWiring"
         }
     }
 
@@ -24,9 +26,6 @@ enum Still: String, CaseIterable, Sendable, Hashable {
         switch self {
         case .robotOnField: "Team 5835's robot lit up on a dark practice field"
         case .robotMechanism: "Close-up of a robot's aluminium frame, motors and blue pneumatic tubing"
-        case .robotWithPhone: "A phone open on a LearnFRC article about swerve module offsets, leaning on a robot's drivetrain"
-        case .fieldWide: "Team 5835's robot small at the edge of a wide, empty FRC field"
-        case .canWiring: "Close-up of yellow and green CAN wires clamped into a lever connector"
         }
     }
 
@@ -35,9 +34,6 @@ enum Still: String, CaseIterable, Sendable, Hashable {
         switch self {
         case .robotOnField: UnitPoint(x: 0.32, y: 0.5)
         case .robotMechanism: UnitPoint(x: 0.45, y: 0.5)
-        case .robotWithPhone: UnitPoint(x: 0.56, y: 0.64)
-        case .fieldWide: UnitPoint(x: 0.18, y: 0.7)
-        case .canWiring: UnitPoint(x: 0.45, y: 0.5)
         }
     }
 
@@ -45,25 +41,15 @@ enum Still: String, CaseIterable, Sendable, Hashable {
     var aspectRatio: CGFloat { 16 / 9 }
 
     /// The still that leads a department's page, or nil when none shows the job (the site's
-    /// `deptStill`).
+    /// `deptStill`: only Mechanical has one).
     static func department(_ slug: String) -> Still? {
-        switch slug {
-        case "getting-started": .robotOnField
-        case "mechanical-build", "cad-design": .robotMechanism
-        case "programming-software": .robotWithPhone
-        case "electrical-wiring": .canWiring
-        case "scouting-strategy", "drive-team": .fieldWide
-        default: nil
-        }
+        slug == "mechanical-build" ? .robotMechanism : nil
     }
 
-    /// A lesson video's poster: the department still, except that the wiring and phone
-    /// departments use the robot on the field. Nil gives an ink frame.
-    static func lessonPoster(department slug: String) -> Still? {
-        switch department(slug) {
-        case .canWiring?, .robotWithPhone?: .robotOnField
-        case let still: still
-        }
+    /// The still on the home start plan's path card (the site's hero path cards): the
+    /// mechanism for the build path, the robot on the field for every other route.
+    static func startPlan(path slug: String) -> Still {
+        slug == "build-and-design-track" ? .robotMechanism : .robotOnField
     }
 }
 

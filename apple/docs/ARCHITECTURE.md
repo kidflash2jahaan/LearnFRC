@@ -30,7 +30,7 @@ This is the contract every part of the app is built against. If you're adding to
 | `LearnFRC/Core/Preview/` | `PreviewData` sample content for SwiftUI previews. |
 | `LearnFRC/Markdown/` | `LessonMarkdownView` renderer (section 5.1). |
 | `LearnFRC/Features/<Name>/` | One folder per feature (section 5). A feature agent only edits its own folder. |
-| `LearnFRC/Resources/` | `Assets.xcassets` (`AccentColor`, `LaunchBackground`, the fallback `AppIcon`, the five `Stills`), `AppIcon.icon` (Icon Composer), `Fonts/`, `PrivacyInfo.xcprivacy` (section 6.9). |
+| `LearnFRC/Resources/` | `Assets.xcassets` (`AccentColor`, `LaunchBackground`, the fallback `AppIcon`, the two `Stills`), `AppIcon.icon` (Icon Composer), `Fonts/`, `PrivacyInfo.xcprivacy` (section 6.9). |
 | `Shared/` | Compiled into the app AND the widget extension: `AppGroup`, `WidgetSnapshot`, the generated `PitTokens` and `BrandPaths` (section 4.4). |
 | `LearnFRCWidgets/` | The widget extension. |
 | `scripts/` | `gen-tokens.py`, `gen-brand-paths.py`, `make-fonts.py` (with its `fonts/brotli.py` shim), `make-assets.py`, `xcode-mcp.py`. |
@@ -115,7 +115,7 @@ Components, by file:
 | `Progress.swift` | `MeterView(value:label:valueText:style:)` (`.slim` 6, `.regular` 8, `.large` 12), `MeterBar`, `PitRing(value:max:size:stroke:label:fresh:) { center }`, `PitPips(count:on:columns:)`, `QuizPips(states:)`, `PitLane(steps:)` |
 | `Status.swift` | `LED(_ on:size:tone:pulse:)`, `CheckGlyph(size:)`, `DoneMark(title:caption:)`, `PitEmptyState`, `PitNotice(kind: .error/.offline/.info, ...)`, `SkeletonBlock(height:width:)`, `PitConfetti(trigger:)` |
 | `Text.swift` | `LabelText(_:color:)`, `CountText(_:unit:size:)`, `Figure(value:unit:label:size:)`, `FigureStrip(figures:size:)`, `Rule(_ axis:color:)`, `PitBreadcrumb` |
-| `Media.swift` | `Still` (five bundled renders with `alt`, `focus`, `Still.department(_:)`, `Still.lessonPoster(department:)`), `StillView(_:ratio:decorative:)`, `StillFill`, `RemotePoster(url:)`, `PlayBadge(size:)` |
+| `Media.swift` | `Still` (two bundled renders with `alt`, `focus`, `Still.department(_:)`, `Still.startPlan(path:)`), `StillView(_:ratio:decorative:)`, `StillFill`, `RemotePoster(url:)`, `PlayBadge(size:)` |
 | `Brand.swift` | `Wordmark(height:onNight:label:linked:)`, `DeptPictogram(slug:size:)`, `InitialsAvatar(name:seed:imageURL:size:)`, all drawn from `BrandPaths` |
 | `Icons.swift` | `PitIcon` (the site's small icons as SF Symbols), `PitArrow(_ kind: .forward/.back/.out, size:)` (nudges 3pt under a pointer through `pitHovered`) |
 | `QuizParts.swift` | `QuizOptionStyle(letter:state:)` (`QuizOptionState`: `.idle`, `.picked`, `.right`, `.wrong`, `.dimmed`), `QuizOptionKey`, `QuizMark` |
@@ -123,6 +123,8 @@ Components, by file:
 | `DesignGalleryView.swift` | DEBUG: every primitive on one page, the kit's QA surface. Launch with `-LFDesignGallery all` (or one page: `colour`, `type`, `surfaces`, `bands`, `buttons`, `actions`, `segmented`, `fields`, `toggles`, `meters`, `rings`, `status`, `quiz`, `brand`) and `-LFGalleryAppearance light`, `dark` or `both` |
 
 Interaction states are drawn by the kit, not by features: pointer hover (iPad and Mac; `.hoverEffectDisabled()` on iOS so the system highlight doesn't double it), press (down 1pt and 0.985 for 90ms), a 2pt `goInk` keyboard focus ring (`.focusEffectDisabled()` on the control), disabled, and the matching VoiceOver traits (`.isSelected`, `.isHeader`, switches and toggles through `accessibilityRepresentation`). LEDs are always hidden from VoiceOver; the words beside them carry the state.
+
+Stills follow the site's rule (`docs/DESIGN.md` section 5), and it is strict: a trailer still stays only where it clearly shows what the screen is about AND helps. No decorative bands, no generic robot on a screen about something else, nothing that needs a crop to hide words burned into it; when in doubt, none. The app keeps two, in two places: the home start plan's path card on regular width (`Still.startPlan(path:)`: `robotMechanism` for the build path, `robotOnField` for every other route; phones drop it) and the Mechanical department's hero (`Still.department(_:)`, `robotMechanism`). Every other screen is type-led: the Guides index, the other ten departments, every module and path, the articles index, classes, the tools index and all six calculators, sign in and sign up (one centred form column), and every lesson video poster (the ink frame and play badge). Night bands are plain ink; `NightBand(still:)` stays in the kit, like the site's `PhotoBand`, but nothing passes one. `robotWithPhone`, `fieldWide` and `canWiring` are gone from the asset catalog; the site's only `fieldWide` (the home close's trailer link) has no app screen.
 
 Page margins and the fold (section 6.11 has the rules):
 
@@ -148,7 +150,7 @@ Generators (run only by the integrator; each takes `--check`, which writes nothi
 - `scripts/gen-tokens.py`: reads only the Pit Lane custom properties from the first `:root` block of `src/app/globals.css` (colours, radii, shadows, curves, durations, `--tap`) and writes `Shared/PitTokens.generated.swift`, the app's `AccentColor` (universal `tint`, Mac `sidebarTint`) and `LaunchBackground` (`ground`), and the widget's `Pit/` colour sets, `WidgetBackground` and `AccentColor`.
 - `scripts/gen-brand-paths.py`: reads the wordmark from `src/components/wordmark.tsx` and the eleven department pictograms from `src/components/guides/dept-visuals.tsx` and writes `Shared/BrandPaths.generated.swift` (SwiftUI `Path`s in source units).
 - `scripts/make-fonts.py` (with `scripts/fonts/brotli.py`, a shim that lets fontTools read woff2 through node): cuts the six static Funnel faces from the site's `next/font` files in the main checkout's `.next/dev/static/media`.
-- `scripts/make-assets.py`: copies the five trailer stills (cropping the CAN wiring still), draws the fallback `AppIcon` PNGs and writes the Icon Composer layer `AppIcon.icon/Assets/f.svg`.
+- `scripts/make-assets.py`: copies the two trailer stills the app keeps, draws the fallback `AppIcon` PNGs and writes the Icon Composer layer `AppIcon.icon/Assets/f.svg`.
 
 App icon and launch screen: `AppIcon.icon` is one F layer (ink on a `go` square in light, `go` on `night` in dark, white and tintable in the tinted and clear styles; no glass, no shadow); `AppIcon.appiconset` holds the same as PNGs for the fallback. The launch screen is the `LaunchBackground` colour alone (`UILaunchScreen.UIColorName`), so launching into Home on the same ground is seamless.
 

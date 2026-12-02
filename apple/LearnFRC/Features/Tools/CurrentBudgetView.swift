@@ -51,8 +51,7 @@ struct CurrentBudgetView: View {
             VStack(alignment: .leading, spacing: 0) {
                 ToolHeader(title: "Can it all run at once, or does the robot go dark?",
                            lede: "List every motor, set the smart-current limits you actually configured, and see the total against the 120 A main breaker and the roboRIO brownout line before a match finds it for you.",
-                           note: "Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and brownout figures come from WPILib. Bus-voltage sag is a first-order estimate, not a promise.",
-                           layout: layout)
+                           note: "Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and brownout figures come from WPILib. Bus-voltage sag is a first-order estimate, not a promise.")
                 scenarios
                     .padding(.top, 32)
             }

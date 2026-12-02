@@ -154,8 +154,9 @@ struct DepartmentView: View {
     // MARK: Hero
 
     /// The words (trail, h1, lead, the way in, the figures) with the department's still on
-    /// the right five columns from 1024pt, or under the figures at 16:10 below that. A
-    /// department no still shows gets its words on eight columns and no picture.
+    /// the right five columns from 1024pt, or under the figures at 16:10 below that. Only
+    /// Mechanical has one (`Still.department(_:)`); every other department gets its words on
+    /// eight columns and no picture.
     @ViewBuilder
     private func hero(_ department: Department, standing: Standing, layout: LearnLayout) -> some View {
         let still = Still.department(department.slug)

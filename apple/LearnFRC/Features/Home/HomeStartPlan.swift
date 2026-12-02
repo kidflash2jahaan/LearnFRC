@@ -387,8 +387,9 @@ struct HomeStartPlanSection: View {
 }
 
 /// The path card itself (the site's `FirstRunPlan` on the hero's path card): the route's
-/// name, its steps on a lane, the one go button into the next lesson. On regular width the
-/// lit robot sits across its top, as on the site (phones drop the photo).
+/// name, its steps on a lane, the one go button into the next lesson. On regular width a still
+/// sits across its top, as on the site: the mechanism for the build path, the lit robot for any
+/// other route (`Still.startPlan(path:)`). Phones drop the photo.
 struct HomeStartPlanCard: View {
     let model: HomeStartPlanModel
     var wide = false
@@ -411,7 +412,7 @@ struct HomeStartPlanCard: View {
     var body: some View {
         PitCard(padding: 0) {
             if wide {
-                StillView(.robotOnField, ratio: 16 / 7.2, radius: 0)
+                StillView(Still.startPlan(path: model.pathSlug), ratio: 16 / 7.2, radius: 0)
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: LF.Radius.l, topTrailingRadius: LF.Radius.l, style: .continuous))
             }
             VStack(alignment: .leading, spacing: 0) {

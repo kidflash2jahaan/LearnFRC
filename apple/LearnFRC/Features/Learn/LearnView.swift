@@ -3,11 +3,10 @@ import SwiftUI
 /// The Guides tab (learnfrc.com/guides), plus the paths, the video library, the articles, the
 /// calculators and the resources.
 ///
-/// Read top to bottom it answers one question, which department to open: the hero with two
-/// ways in and the robot's mechanism beside it, the eleven department tiles with each
-/// person's progress and the ink tile for anyone who doesn't know their job yet, the five
-/// paths for anyone who'd rather be told an order, the other ways in as rows, and the closing
-/// photo band with the totals.
+/// Read top to bottom it answers one question, which department to open: the type-led hero
+/// with two ways in, the eleven department tiles with each person's progress and the ink tile
+/// for anyone who doesn't know their job yet, the five paths for anyone who'd rather be told
+/// an order, the other ways in as rows, and the closing night band with the totals.
 struct LearnView: View {
     @Environment(AppModel.self) private var model
     @Environment(CatalogStore.self) private var catalog
@@ -78,7 +77,7 @@ struct LearnView: View {
 
     /// iPhone Duo's inner screen held upright: the hero and the paths on the leading page, the
     /// department tiles on the trailing page, so the whole screen is used and nothing sits on
-    /// the crease. The photo band still runs edge to edge.
+    /// the crease. The night band still runs edge to edge.
     @ViewBuilder
     private func twoPages(_ layout: LearnLayout, pages: FoldColumns, proxy: ScrollViewProxy) -> some View {
         let leading = LearnLayout.page(pages.leading)
@@ -109,26 +108,15 @@ struct LearnView: View {
 
     // MARK: Hero
 
-    /// The h1, the lead with the live counts, the two ways in, and the mechanism close-up: on
-    /// the right five columns from 1024pt, under the actions below that.
+    /// The h1, the lead with the live counts and the two ways in. Type-led, like the site's: the
+    /// department wall right under it is the page. Eight columns from 1024pt.
     @ViewBuilder
     private func hero(_ layout: LearnLayout, _ proxy: ScrollViewProxy) -> some View {
         if layout.isSplit {
-            let gap = metrics.cardGap
-            HStack(alignment: .center, spacing: gap) {
-                heroWords(layout, proxy)
-                    .frame(width: layout.split(7, gap: gap), alignment: .leading)
-                StillView(.robotMechanism, ratio: 4 / 3)
-                    .frame(width: layout.split(5, gap: gap))
-            }
+            heroWords(layout, proxy)
+                .frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
         } else {
-            VStack(alignment: .leading, spacing: 0) {
-                heroWords(layout, proxy)
-                if !departments.isEmpty {
-                    StillView(.robotMechanism, ratio: layout.stackedStillRatio)
-                        .padding(.top, 32)
-                }
-            }
+            heroWords(layout, proxy)
         }
     }
 
@@ -384,15 +372,17 @@ struct LearnView: View {
 
     // MARK: The close
 
-    /// The lit robot as the page's one photo band: free to read, and the totals.
+    /// The page's one night band, plain ink: free to read, and the totals.
     private func closingBand(_ layout: LearnLayout) -> some View {
-        NightBand(still: .robotOnField, tint: 0.4, bleed: layout.bleed) {
+        NightBand(bleed: layout.bleed) {
             Text("Free to read, all of it")
                 .lfText(.h2)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 640, alignment: .leading)
             Text(tallyLine)
                 .lfText(.lead)
                 .fixedSize(horizontal: false, vertical: true)
+                .learnMeasure(52)
             let figures = Group {
                 Figure(value: departments.count.formatted(), label: "Departments", size: .l)
                 Figure(value: totalModules.formatted(), label: "Modules", size: .l)

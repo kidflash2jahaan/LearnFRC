@@ -32,8 +32,7 @@ struct TippingView: View {
         ], keypadSummary: "\(stamps[0].value) g · \(stamps[2].value)", verdict: verdict) { layout in
             ToolHeader(title: "How hard can you turn before it goes over?",
                        lede: "Rigid-body statics for a drivetrain: the sideways acceleration that lifts two wheels, the cross-slope and ramp angles that do the same, whether it slides or tips first, and how hard it can push.",
-                       note: "Geometry and weight defaults track the 2026 REBUILT manual, R103, R104 and R408. Friction figures are community estimates, not vendor specs, and they are yours to overwrite.",
-                       layout: layout)
+                       note: "Geometry and weight defaults track the 2026 REBUILT manual, R103, R104 and R408. Friction figures are community estimates, not vendor specs, and they are yours to overwrite.")
                 .learnColumn(layout)
                 .padding(.top, 20)
 

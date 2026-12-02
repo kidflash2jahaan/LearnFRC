@@ -128,18 +128,12 @@ struct ClassesListView: View {
 
     // MARK: Hero
 
-    /// The words, with the wide dark field at 4:3 on the right five columns from 1024pt (none
-    /// on a narrower page).
+    /// The words, type-led like the site's classes page: eight columns from 1024pt.
     @ViewBuilder
     private func masthead(_ layout: LearnLayout, proxy: ScrollViewProxy) -> some View {
         let words = heroWords(layout, proxy: proxy)
         if layout.isSplit {
-            let gap = metrics.cardGap
-            HStack(alignment: .center, spacing: gap) {
-                words.frame(width: layout.split(7, gap: gap), alignment: .leading)
-                StillView(.fieldWide, ratio: 4 / 3)
-                    .frame(width: layout.split(5, gap: gap))
-            }
+            words.frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
         } else {
             words
         }

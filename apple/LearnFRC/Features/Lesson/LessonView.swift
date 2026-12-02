@@ -265,7 +265,7 @@ struct LessonView: View {
         let deck = layout.halves != nil && !watching
         return VStack(spacing: 0) {
             if let halves = layout.halves, watching, let videoID {
-                LessonPinnedVideo(videoID: videoID, lessonTitle: location.lesson.title, departmentSlug: location.department.slug, player: $videoPlayer)
+                LessonPinnedVideo(videoID: videoID, lessonTitle: location.lesson.title, player: $videoPlayer)
                     .padding(.leading, layout.margins.leading)
                     .padding(.trailing, layout.margins.trailing)
                     .padding(.vertical, 10)
@@ -458,7 +458,6 @@ struct LessonView: View {
                 LessonVideoFacade(
                     videoID: videoID,
                     lessonTitle: location.lesson.title,
-                    departmentSlug: department.slug,
                     player: $videoPlayer,
                     isPlayingElsewhere: videoElsewhere,
                     onPlay: { reader.stop() }

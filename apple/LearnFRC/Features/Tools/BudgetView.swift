@@ -120,8 +120,7 @@ struct BudgetView: View {
         let words = VStack(alignment: .leading, spacing: 0) {
             ToolHeader(title: "What will the season actually cost?",
                        lede: "Registration, the drive base, the control system, motors, tools and travel, itemised into a sheet you can hand to a booster club without apologising for it.",
-                       note: "\(Math.season) season fees, hardware \(Math.asListed). Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.",
-                       layout: layout)
+                       note: "\(Math.season) season fees, hardware \(Math.asListed). Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.")
         }
         return Group {
             if layout.isRegular {

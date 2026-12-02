@@ -3,10 +3,10 @@ import SwiftUI
 /// Sign in with Apple or Google, or with an email or a username and a password (the site's
 /// `/login`).
 ///
-/// The site's page: a heading and one line, the form, and at 900pt and up the phone leaning on
-/// the robot beside it (`robotWithPhone`, 4:5). Under the form, one well says reading never
-/// needs an account. Sign in with Apple and Continue with Google sit at the top of the form,
-/// like the site's (`ProviderSignInButtons`); usernames go through
+/// The site's page: a heading and one line and the form, one column centred at every width (no
+/// picture: a robot next to a password field tells nobody anything). Under the form, one well
+/// says reading never needs an account. Sign in with Apple and Continue with Google sit at the
+/// top of the form, like the site's (`ProviderSignInButtons`); usernames go through
 /// `POST /api/app/auth/sign-in`; emails sign in with Supabase directly.
 ///
 ///     SignInView()                                         // in any NavigationStack
@@ -74,7 +74,7 @@ struct SignInView: View {
                     aside
                 }
             } else {
-                single(width: page.width)
+                single
             }
         }
         .navigationTitle("Sign in")
@@ -94,26 +94,15 @@ struct SignInView: View {
         )
     }
 
-    /// The form column, and the still beside it once the sheet is wide enough to give the
-    /// photo room. Below that, the form alone, centred.
-    @ViewBuilder
-    private func single(width: CGFloat) -> some View {
-        let column = VStack(alignment: .leading, spacing: 0) {
+    /// The form column, centred at every width.
+    private var single: some View {
+        VStack(alignment: .leading, spacing: 0) {
             header
             form.padding(.top, 28)
             aside.padding(.top, 28)
         }
-        if width >= AccountForm.stillWidth {
-            HStack(alignment: .top, spacing: AccountForm.stillGap) {
-                column.frame(width: AccountForm.width)
-                StillView(.robotWithPhone, ratio: 4 / 5)
-                    .frame(maxWidth: 480)
-            }
-        } else {
-            column
-                .frame(maxWidth: AccountForm.width, alignment: .leading)
-                .frame(maxWidth: .infinity)
-        }
+        .frame(maxWidth: AccountForm.width, alignment: .leading)
+        .frame(maxWidth: .infinity)
     }
 
     // MARK: The form

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// One module (learnfrc.com/guides/{department}/{module}).
 ///
-/// The hero says where the module sits, what it is and the way in, with the department's
-/// still beside it on a wide page. Then the lessons as rows, the module before and after, and
+/// The hero says where the module sits, what it is and the way in, type-led with no picture
+/// (as on the site). Then the lessons as rows, the module before and after, and
 /// the extras the site prints: the glossary terms this module leans on, other departments
 /// with a module of the same name, articles that go deeper, and every module in the
 /// department with "You're here" on this one.
@@ -176,30 +176,13 @@ struct ModuleView: View {
 
     // MARK: Hero
 
-    /// The words, with the department's still at 4:3 on the right five columns from 1024pt,
-    /// as a 21:9 strip under the words on a regular column below that (iPad portrait), and
-    /// none on a phone or for a department no still shows.
+    /// The words, type-led like the site's module page (no still on a module): eight columns
+    /// from 1024pt, the full column below that.
     @ViewBuilder
     private func hero(_ module: Module, _ department: Department, label: String, layout: LearnLayout) -> some View {
         let words = heroWords(module, department, label: label, layout: layout)
-        let still = Still.department(department.slug)
         if layout.isSplit {
-            let gap = metrics.cardGap
-            if let still {
-                HStack(alignment: .center, spacing: gap) {
-                    words.frame(width: layout.split(7, gap: gap), alignment: .leading)
-                    StillView(still, ratio: 4 / 3)
-                        .frame(width: layout.split(5, gap: gap))
-                }
-            } else {
-                words.frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
-            }
-        } else if layout.isRegular, let still {
-            VStack(alignment: .leading, spacing: 0) {
-                words
-                StillView(still, ratio: layout.stackedStillRatio)
-                    .padding(.top, 32)
-            }
+            words.frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
         } else {
             words
         }

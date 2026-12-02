@@ -205,10 +205,6 @@ struct AccountPage<Content: View>: View {
 enum AccountForm {
     /// The widest a form column gets (the site's form pages).
     static let width: CGFloat = 460
-    /// From this content width up, the auth pages put a still beside the form (spec 5.9).
-    static let stillWidth: CGFloat = 900
-    /// Between the form column and the still.
-    static let stillGap: CGFloat = 56
 }
 
 /// What `AccountPage` measures of itself: its width, its margins, and where a fold crosses it.

@@ -2,8 +2,8 @@ import SwiftUI
 
 /// One learning path, opened (learnfrc.com/paths/{slug}).
 ///
-/// It does one job: show the order, and get the reader into step one. A hero that names the
-/// path and its size, with the wide field beside it; the steps on a lane, each a card with the
+/// It does one job: show the order, and get the reader into step one. A type-led hero that
+/// names the path and its size; the steps on a lane, each a card with the
 /// reader's progress in it; what you can do at the end; and the way in on a night band. For
 /// someone already partway along, the next unfinished lesson on the path is named up top.
 struct PathView: View {
@@ -109,25 +109,16 @@ struct PathView: View {
 
     // MARK: Hero
 
-    /// The words, with the wide field at 4:3 on the right five columns from 1024pt, or at
-    /// 16:10 under the words below that.
+    /// The words, type-led like the site's path page: a path is a list of departments, and no
+    /// one picture shows that. Eight columns from 1024pt, the full column below that.
     @ViewBuilder
     private func hero(_ path: LearningPath, hours: Int, first: Department?, layout: LearnLayout,
                       proxy: ScrollViewProxy, resume: LessonLocation?) -> some View {
         let words = heroWords(path, hours: hours, first: first, layout: layout, proxy: proxy, resume: resume)
         if layout.isSplit {
-            let gap = metrics.cardGap
-            HStack(alignment: .center, spacing: gap) {
-                words.frame(width: layout.split(7, gap: gap), alignment: .leading)
-                StillView(.fieldWide, ratio: 4 / 3)
-                    .frame(width: layout.split(5, gap: gap))
-            }
+            words.frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
         } else {
-            VStack(alignment: .leading, spacing: 0) {
-                words
-                StillView(.fieldWide, ratio: layout.stackedStillRatio)
-                    .padding(.top, 32)
-            }
+            words
         }
     }
 
@@ -273,11 +264,11 @@ struct PathView: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
         if layout.contentWidth >= LF.Metrics.regularColumn && !dynamicTypeSize.isAccessibilitySize {
-            HStack(alignment: .top, spacing: 24) {
+            // Real five and seven columns: layout priorities gave the note the whole row and
+            // squeezed the name to nothing.
+            ToolGridRow(spans: [5, 7], spacing: 24) {
                 left.frame(maxWidth: .infinity, alignment: .leading)
-                    .layoutPriority(5)
                 right.frame(maxWidth: .infinity, alignment: .leading)
-                    .layoutPriority(7)
             }
         } else {
             VStack(alignment: .leading, spacing: 12) {
