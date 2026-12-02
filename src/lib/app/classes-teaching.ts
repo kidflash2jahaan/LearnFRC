@@ -156,8 +156,7 @@ async function topicFor(lessonId: string | null, moduleId: string | null): Promi
 export type TopicGroup = CatalogGroup;
 
 /**
- * Every lesson and module, by department, for the schedule form's picker and
- * the teacher application's module and sample-lesson pickers (/apply/teach).
+ * Every lesson and module, by department, for the schedule form's picker.
  */
 export async function scheduleTopicOptions(): Promise<TopicGroup[]> {
   const { data, error } = await createAdminClient()

@@ -6,8 +6,9 @@ import Link from "next/link";
 import { applyToTeach, type TeachFormState } from "@/app/actions/class-teachers";
 import { TEACHER_CODE } from "@/lib/classes/notice";
 import { TEACH_DRAFT_MAX_AGE_MS } from "@/lib/classes/teach-draft";
+import { readTeachDraft } from "@/lib/classes/teach-draft-read";
 import { useArmed } from "@/components/use-armed";
-import { Arrow, Caret, PlusIcon } from "@/components/ui/icons";
+import { Arrow, PlusIcon } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import {
   EARLIEST_LISTED_YEAR,
@@ -16,19 +17,20 @@ import {
   MAX_SEASONS,
   TEACHER_APPLY_LIMITS,
   TEACH_ANSWERS,
-  TEACH_OFTEN,
+  TEACH_ANSWER_KEYS,
   wordCount,
-  type CatalogGroup,
+  type FormAnswerKey,
   type PreviousTeachAnswers,
-  type TeachAnswerKey,
 } from "@/lib/classes/teacher-rules";
 
 /**
- * The teacher application (the second form, decided Nov 9:
- * teacher-application-spec.md section 3). It asks first whether they've
- * finished a full FRC season; "Not yet" stops it before any writing. Then
- * five sections: FRC experience, what they'd teach, one lesson taught on
- * paper, two situations, and the practical bits and the code.
+ * The teacher application (the short form, Dec 1: teacher-application-spec.md
+ * section 10, about 10 minutes). It asks first whether they've finished a
+ * full FRC season; "Not yet" stops it before any writing. Then four
+ * sections: FRC experience (seasons and what they worked on), one idea
+ * explained to a rookie, one safety situation, and signing it (the name, the
+ * code). Nothing asks for a lesson or a module: an accepted teacher can
+ * schedule any of them.
  *
  * Every question, limit and word floor comes from teacher-rules.ts, the same
  * table submitTeacherApplication checks against, and the server sends every
@@ -40,7 +42,7 @@ import {
  * after every action it runs, and a reset puts checkboxes, radios and selects
  * back to how they were when they mounted (React keeps only text values in
  * sync with the DOM's defaults), so a refusal would look like it wiped the
- * ticks, the years and the lesson, and a second Send would post the reset
+ * ticks and the years, and a second Send would post the reset
  * DOM. onSubmit calls preventDefault, so React never runs or resets anything;
  * the `action` prop stays only so the form never falls back to a plain GET
  * with the answers in the URL before it hydrates. Enter in a one-line field
@@ -48,7 +50,10 @@ import {
  * season rows included.
  *
  * THE DRAFT stays on this device (localStorage, per account), saved 800 ms
- * after a change. Never the name, the reference or the two ticked boxes:
+ * after a change. A draft saved by the longer form before Dec 1 restores
+ * what this form still asks (seasons, roles, the explanation, the situation)
+ * and its other answers are dropped on the next save. Never the name, the
+ * reference or the two ticked boxes:
  * family computers are shared, and the boxes are ticked fresh each time. It's
  * read after mount, never during render, so the server's HTML and the first
  * client render match. Storage can be blocked; the form works the same. It's
@@ -66,17 +71,10 @@ type Fields = {
   fullSeason: "" | "yes" | "no";
   seasons: SeasonRow[];
   frcRoles: string[];
-  experience: string;
   otherPrograms: string;
-  topicIds: string[];
-  sampleLessonId: string;
+  teachingIdea: string;
   teachingSample: string;
-  samplePlan: string;
   scenarioSafety: string;
-  scenarioTeaching: string;
-  motivation: string;
-  teachOften: string;
-  availability: string;
   referenceName: string;
   referenceEmail: string;
   legalName: string;
@@ -85,7 +83,7 @@ type Fields = {
   ownWords: boolean;
 };
 
-type TextField = Exclude<keyof Fields, "fullSeason" | "seasons" | "frcRoles" | "topicIds" | "code" | "ownWords">;
+type TextField = Exclude<keyof Fields, "fullSeason" | "seasons" | "frcRoles" | "code" | "ownWords">;
 
 /** What never goes into the draft. */
 const NOT_SAVED = ["legalName", "referenceName", "referenceEmail", "code", "ownWords"] as const;
@@ -105,72 +103,54 @@ type Action =
   | { type: "text"; name: TextField; value: string }
   | { type: "fullSeason"; value: "yes" | "no" }
   | { type: "box"; name: "code" | "ownWords"; value: boolean }
-  | { type: "toggle"; name: "frcRoles" | "topicIds"; id: string; on: boolean }
+  | { type: "toggle"; name: "frcRoles"; id: string; on: boolean }
   | { type: "season"; index: number; part: "year" | "earlier" | "team" | "events"; value: string }
   | { type: "addSeason" }
   | { type: "removeSeason"; index: number }
   | { type: "replace"; fields: Fields; nextKey: number; saved: boolean; cleared?: boolean }
   | { type: "saved" };
 
-/** The module each lesson belongs to, and every module id, from the catalog. */
-function catalogIndex(groups: CatalogGroup[]) {
-  const lessonModule = new Map<string, string>();
-  const modules = new Map<string, { title: string; lessons: { id: string; title: string }[] }>();
-  for (const g of groups)
-    for (const m of g.modules) {
-      modules.set(m.id, { title: m.title, lessons: m.lessons });
-      for (const l of m.lessons) lessonModule.set(l.id, m.id);
+function reducer(state: Form, a: Action): Form {
+  const f = state.fields;
+  const next = (fields: Fields, extra: Partial<Form> = {}): Form => ({
+    ...state,
+    ...extra,
+    fields,
+    rev: state.rev + 1,
+    cleared: false,
+  });
+  switch (a.type) {
+    case "text":
+      return next({ ...f, [a.name]: a.value });
+    case "fullSeason":
+      return next({ ...f, fullSeason: a.value });
+    case "box":
+      return next({ ...f, [a.name]: a.value });
+    case "toggle": {
+      const list = f[a.name];
+      const updated = a.on ? (list.includes(a.id) ? list : [...list, a.id]) : list.filter((x) => x !== a.id);
+      return next({ ...f, [a.name]: updated });
     }
-  return { lessonModule, modules };
-}
-
-function reducer(index: ReturnType<typeof catalogIndex>) {
-  return (state: Form, a: Action): Form => {
-    const f = state.fields;
-    const next = (fields: Fields, extra: Partial<Form> = {}): Form => ({
-      ...state,
-      ...extra,
-      fields,
-      rev: state.rev + 1,
-      cleared: false,
-    });
-    switch (a.type) {
-      case "text":
-        return next({ ...f, [a.name]: a.value });
-      case "fullSeason":
-        return next({ ...f, fullSeason: a.value });
-      case "box":
-        return next({ ...f, [a.name]: a.value });
-      case "toggle": {
-        const list = f[a.name];
-        if (a.on && a.name === "topicIds" && !list.includes(a.id) && list.length >= L.maxTopicIds) return state;
-        const updated = a.on ? (list.includes(a.id) ? list : [...list, a.id]) : list.filter((x) => x !== a.id);
-        // Unpicking the sample lesson's module clears the lesson.
-        const keepLesson =
-          a.name !== "topicIds" || !f.sampleLessonId || updated.includes(index.lessonModule.get(f.sampleLessonId) ?? "");
-        return next({ ...f, [a.name]: updated, sampleLessonId: keepLesson ? f.sampleLessonId : "" });
-      }
-      case "season":
-        return next({
-          ...f,
-          seasons: f.seasons.map((s, i) => (i === a.index ? { ...s, [a.part]: a.value } : s)),
-        });
-      case "addSeason":
-        if (f.seasons.length >= MAX_SEASONS) return state;
-        return next(
-          { ...f, seasons: [...f.seasons, { key: state.nextKey, year: "", earlier: "", team: "", events: "" }] },
-          { nextKey: state.nextKey + 1 }
-        );
-      case "removeSeason":
-        if (f.seasons.length <= 1) return state;
-        return next({ ...f, seasons: f.seasons.filter((_, i) => i !== a.index) });
-      case "replace":
-        // A restore or a clear: not an edit, so it doesn't trigger a save.
-        return { fields: a.fields, nextKey: a.nextKey, rev: 0, saved: a.saved, cleared: a.cleared ?? false };
-      case "saved":
-        return state.saved ? state : { ...state, saved: true };
-    }
-  };
+    case "season":
+      return next({
+        ...f,
+        seasons: f.seasons.map((s, i) => (i === a.index ? { ...s, [a.part]: a.value } : s)),
+      });
+    case "addSeason":
+      if (f.seasons.length >= MAX_SEASONS) return state;
+      return next(
+        { ...f, seasons: [...f.seasons, { key: state.nextKey, year: "", earlier: "", team: "", events: "" }] },
+        { nextKey: state.nextKey + 1 }
+      );
+    case "removeSeason":
+      if (f.seasons.length <= 1) return state;
+      return next({ ...f, seasons: f.seasons.filter((_, i) => i !== a.index) });
+    case "replace":
+      // A restore or a clear: not an edit, so it doesn't trigger a save.
+      return { fields: a.fields, nextKey: a.nextKey, rev: 0, saved: a.saved, cleared: a.cleared ?? false };
+    case "saved":
+      return state.saved ? state : { ...state, saved: true };
+  }
 }
 
 /** A season as the row's two year controls hold it. */
@@ -184,16 +164,11 @@ function yearParts(year: number): { year: string; earlier: string } {
  * answered the full-season question, so its answers show straight away (the
  * server still needs fullSeason=yes on send).
  */
-function prefill(
-  props: { teamNumber: number | null; previous: PreviousTeachAnswers | null },
-  index: ReturnType<typeof catalogIndex>
-): Form {
+function prefill(props: { teamNumber: number | null; previous: PreviousTeachAnswers | null }): Form {
   const p = props.previous;
   const seasons: SeasonRow[] = p?.seasons.length
     ? p.seasons.slice(0, MAX_SEASONS).map((s, i) => ({ key: i, ...yearParts(s.year), team: String(s.team), events: s.events }))
     : [{ key: 0, year: "", earlier: "", team: props.teamNumber ? String(props.teamNumber) : "", events: "" }];
-  const topicIds = (p?.topicIds ?? []).filter((id) => index.modules.has(id)).slice(0, L.maxTopicIds);
-  const lessonModule = p?.sampleLessonId ? index.lessonModule.get(p.sampleLessonId) : undefined;
   return {
     nextKey: seasons.length,
     rev: 0,
@@ -203,17 +178,10 @@ function prefill(
       fullSeason: p?.seasons.length ? "yes" : "",
       seasons,
       frcRoles: (p?.roles ?? []).filter((id) => FRC_ROLES.some((r) => r.id === id)),
-      experience: p?.experience ?? "",
       otherPrograms: p?.otherPrograms ?? "",
-      topicIds,
-      sampleLessonId: p?.sampleLessonId && lessonModule && topicIds.includes(lessonModule) ? p.sampleLessonId : "",
+      teachingIdea: p?.teachingIdea ?? "",
       teachingSample: p?.teachingSample ?? "",
-      samplePlan: p?.samplePlan ?? "",
       scenarioSafety: p?.scenarioSafety ?? "",
-      scenarioTeaching: p?.scenarioTeaching ?? "",
-      motivation: p?.motivation ?? "",
-      teachOften: TEACH_OFTEN.some((t) => t.id === p?.teachOften) ? (p?.teachOften as string) : "",
-      availability: p?.availability ?? "",
       referenceName: "",
       referenceEmail: "",
       legalName: "",
@@ -224,47 +192,16 @@ function prefill(
   };
 }
 
-/** The saved draft over the prefill. Anything malformed is ignored, field by field. */
-function withDraft(base: Form, raw: unknown, index: ReturnType<typeof catalogIndex>): Form | null {
-  if (!raw || typeof raw !== "object") return null;
-  const d = (raw as { fields?: unknown }).fields;
-  if (!d || typeof d !== "object") return null;
-  const r = d as Record<string, unknown>;
-  const s = (k: string, max = 5000) => (typeof r[k] === "string" ? (r[k] as string).slice(0, max) : undefined);
-  const ids = (k: string) => (Array.isArray(r[k]) ? (r[k] as unknown[]).filter((x): x is string => typeof x === "string") : undefined);
-  const f: Fields = { ...base.fields };
-  const fullSeason = s("fullSeason");
-  if (fullSeason === "yes" || fullSeason === "no" || fullSeason === "") f.fullSeason = fullSeason;
-  if (Array.isArray(r.seasons) && r.seasons.length) {
-    f.seasons = (r.seasons as unknown[]).slice(0, MAX_SEASONS).map((row, i) => {
-      const o = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
-      const t = (k: string) => (typeof o[k] === "string" ? (o[k] as string).slice(0, 300) : "");
-      return { key: i, year: t("year"), earlier: t("earlier"), team: t("team"), events: t("events") };
-    });
-  }
-  const roles = ids("frcRoles");
-  if (roles) f.frcRoles = roles.filter((id) => FRC_ROLES.some((x) => x.id === id));
-  const topics = ids("topicIds");
-  if (topics) f.topicIds = topics.filter((id) => index.modules.has(id)).slice(0, L.maxTopicIds);
-  const lesson = s("sampleLessonId");
-  if (lesson !== undefined)
-    f.sampleLessonId = f.topicIds.includes(index.lessonModule.get(lesson) ?? "") ? lesson : "";
-  for (const k of [
-    "experience",
-    "otherPrograms",
-    "teachingSample",
-    "samplePlan",
-    "scenarioSafety",
-    "scenarioTeaching",
-    "motivation",
-    "availability",
-    "codeQuestions",
-  ] as const) {
-    const v = s(k);
-    if (v !== undefined) f[k] = v;
-  }
-  const often = s("teachOften");
-  if (often !== undefined && (often === "" || TEACH_OFTEN.some((t) => t.id === often))) f.teachOften = often;
+/**
+ * The saved draft over the prefill (readTeachDraft in teach-draft-read.ts, which
+ * drops anything malformed and anything this form doesn't ask any more).
+ */
+function withDraft(base: Form, raw: unknown): Form | null {
+  const d = readTeachDraft(raw);
+  if (!d) return null;
+  const { seasons, ...rest } = d;
+  const f: Fields = { ...base.fields, ...rest };
+  if (seasons) f.seasons = seasons.map((row, i) => ({ key: i, ...row }));
   return { fields: f, nextKey: f.seasons.length, rev: 0, saved: true, cleared: false };
 }
 
@@ -320,10 +257,7 @@ const SUMMARY_LABELS: Record<string, string> = {
   seasons: "Your FRC seasons",
   frcRoles: "What you worked on",
   otherPrograms: "Other robotics programs",
-  topicIds: "Modules you could teach",
-  sampleLessonId: "The lesson you’d teach",
-  teachOften: "How often you could teach",
-  availability: "When you’re usually free",
+  teachingIdea: "The idea you’ll explain",
   referenceName: "Mentor or coach",
   referenceEmail: "Their email",
   legalName: "Name as your school knows it",
@@ -331,35 +265,28 @@ const SUMMARY_LABELS: Record<string, string> = {
   code: "The teacher code",
   ownWords: "Your own words",
   // The written answers by the question the form prints, not the desk's label.
-  ...Object.fromEntries(Object.entries(TEACH_ANSWERS).map(([k, a]) => [k, a.question.replace(/\?$/, "")])),
+  ...Object.fromEntries(TEACH_ANSWER_KEYS.map((k) => [k, TEACH_ANSWERS[k].question.replace(/\?$/, "")])),
 };
 
 /** "Season 2: pick the year." already says where it is. */
 const summaryLine = (p: { field: string; error: string }) =>
   p.field.startsWith("season-") || !SUMMARY_LABELS[p.field] ? p.error : `${SUMMARY_LABELS[p.field]}: ${p.error}`;
 
-/** What can take focus inside a group: the module picker's first department, or the first live control. */
-const FOCUSABLE_IN_GROUP =
-  "summary, input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])";
+/** What can take focus inside a group: its first live control. */
+const FOCUSABLE_IN_GROUP = "input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
 /**
  * Focuses a field from the summary: the control itself, or a group's first
- * focusable part (for the module picker, its first department). The lesson
- * select stays disabled until a module is picked, so its link goes to the
- * module picker. A control in a closed drawer can't take focus, so the drawer
- * opens first, and if focus still doesn't land, the group itself takes it.
+ * focusable part. If focus still doesn't land, the group itself takes it.
  */
 function jumpTo(e: React.MouseEvent, id: string) {
-  let el = document.getElementById(id);
+  const el = document.getElementById(id);
   if (!el) return;
   e.preventDefault();
-  if (id === fieldId("sampleLessonId") && el.matches(":disabled")) el = document.getElementById(fieldId("topicIds")) ?? el;
   const target =
     el.matches("input, select, textarea, button") && !el.matches(":disabled")
       ? el
       : (el.querySelector<HTMLElement>(FOCUSABLE_IN_GROUP) ?? el);
-  const drawer = target.tagName === "SUMMARY" ? null : target.closest("details");
-  if (drawer && !drawer.open) drawer.open = true;
   el.scrollIntoView({ block: "center" });
   target.focus({ preventScroll: true });
   if (document.activeElement !== target) el.focus({ preventScroll: true });
@@ -414,7 +341,7 @@ function LongAnswer({
   left,
   serverError,
 }: {
-  name: TeachAnswerKey;
+  name: FormAnswerKey;
   value: string;
   onChange: (v: string) => void;
   onBlur: () => void;
@@ -535,7 +462,6 @@ export function TeachForm({
   teamNumber,
   teamRole,
   again,
-  groups,
   codeVersion,
   draftKey,
   previous,
@@ -545,7 +471,6 @@ export function TeachForm({
   teamNumber: number | null;
   teamRole: string | null;
   again: boolean;
-  groups: CatalogGroup[];
   codeVersion: string;
   /** `lf-teach-draft:v2:<user id>`, so two accounts on one computer don't share a draft. */
   draftKey: string;
@@ -554,10 +479,8 @@ export function TeachForm({
   /** The server's year, so the year list renders the same on both sides. */
   thisYear: number;
 }) {
-  const index = React.useMemo(() => catalogIndex(groups), [groups]);
-  const reduce = React.useMemo(() => reducer(index), [index]);
-  const initial = React.useCallback(() => prefill({ teamNumber, previous }, index), [teamNumber, previous, index]);
-  const [form, dispatch] = React.useReducer(reduce, undefined, initial);
+  const initial = React.useCallback(() => prefill({ teamNumber, previous }), [teamNumber, previous]);
+  const [form, dispatch] = React.useReducer(reducer, undefined, initial);
   const f = form.fields;
 
   // Set once the server accepts it, so a save timer still pending can't
@@ -608,7 +531,8 @@ export function TeachForm({
     touch(name);
   };
 
-  // The draft, read once after mount (once per account), never again on a re-render.
+  // The draft, read once after mount (once per account), never again on a
+  // re-render. A draft this form can't read is dropped, never a crash.
   const restoredFor = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (restoredFor.current === draftKey) return;
@@ -618,11 +542,16 @@ export function TeachForm({
       store.remove(draftKey);
       return;
     }
-    const restored = withDraft(initial(), raw, index);
+    let restored: Form | null = null;
+    try {
+      restored = withDraft(initial(), raw);
+    } catch {
+      store.remove(draftKey);
+    }
     if (restored) {
       dispatch({ type: "replace", fields: restored.fields, nextKey: restored.nextKey, saved: true });
     }
-  }, [draftKey, index, initial]);
+  }, [draftKey, initial]);
 
   // Saved 800 ms after an edit, while the form is open.
   React.useEffect(() => {
@@ -661,10 +590,6 @@ export function TeachForm({
 
   const record = [teamNumber ? `Team ${teamNumber}` : "Team not set", teamRole || null].filter(Boolean).join(", ");
   const years = Array.from({ length: thisYear - EARLIEST_LISTED_YEAR + 1 }, (_, i) => String(thisYear - i));
-  const pickedModules = f.topicIds
-    .map((id) => ({ id, ...index.modules.get(id) }))
-    .filter((m): m is { id: string; title: string; lessons: { id: string; title: string }[] } => !!m.title);
-  const full = f.topicIds.length >= L.maxTopicIds;
   const generalError = state?.error && problems.length === 0 ? state.error : null;
 
   const clearDraft = () => {
@@ -692,8 +617,9 @@ export function TeachForm({
       <div className="card">
         <h3 className="h4">Before you start</h3>
         <p className="mt-3 max-w-[64ch] text-[16px] leading-[1.6]">
-          This takes about 30 to 45 minutes. Most of it is writing, and that&rsquo;s on purpose: it&rsquo;s how we
-          see how you&rsquo;d teach. Your answers save on this device as you go, so you can stop and come back.
+          This takes about 10 minutes. You list your FRC seasons, explain one idea the way you&rsquo;d teach it, and
+          say what you&rsquo;d do in one situation. Your answers save on this device as you go, so you can stop and
+          come back.
         </p>
         <p className="mt-2 max-w-[64ch] text-[16px] leading-[1.6]">
           Nothing you write here is shown to students or on your profile. Only LearnFRC&rsquo;s reviewers read it.
@@ -702,7 +628,7 @@ export function TeachForm({
         <div className="prose mt-2 text-[16px]">
           <ul>
             <li>The FRC seasons you&rsquo;ve done, your team number each year, and the official events you went to.</li>
-            <li>One LearnFRC lesson you know well enough to teach.</li>
+            <li>One FRC idea you know well enough to explain to someone brand new.</li>
             <li>If you like, the name and email of a mentor or coach on your team.</li>
           </ul>
         </div>
@@ -1002,15 +928,6 @@ export function TeachForm({
                     <FieldError id={fieldId("frcRoles")} text={serverError("frcRoles")} />
                   </fieldset>
 
-                  <LongAnswer
-                    name="experience"
-                    value={f.experience}
-                    onChange={text("experience")}
-                    onBlur={() => leave("experience")}
-                    left={left.includes("experience")}
-                    serverError={serverError("experience")}
-                  />
-
                   <ShortField
                     name="otherPrograms"
                     label="Other robotics programs, optional"
@@ -1023,119 +940,20 @@ export function TeachForm({
                 </fieldset>
               </div>
 
-              {/* ── 2. What you'd teach ── */}
+              {/* ── 2. One idea, explained ── */}
               <div className={SECTION}>
                 <fieldset className={SECTION_SET}>
-                  <SectionLegend title="What you’d teach" />
-                  <fieldset
-                    id={fieldId("topicIds")}
-                    tabIndex={-1}
-                    className="field m-0 min-w-0 border-0 p-0"
-                    aria-describedby={describedBy(
-                      `${fieldId("topicIds")}-hint`,
-                      `${fieldId("topicIds")}-count`,
-                      serverError("topicIds") && `${fieldId("topicIds")}-error`
-                    )}
-                  >
-                    <legend className="field-label mb-1.5 p-0">Pick 1 to {L.maxTopicIds} LearnFRC modules you could teach</legend>
-                    <p id={`${fieldId("topicIds")}-hint`} className="hint">
-                      Pick what you know well enough to answer questions on, not everything you&rsquo;ve read.
-                    </p>
-                    <p id={`${fieldId("topicIds")}-count`} className="label mt-1 flex items-center gap-2.5 tabular-nums">
-                      <Led on={f.topicIds.length > 0} size="sm" />
-                      {f.topicIds.length} of {L.maxTopicIds} picked{full ? ", untick one to pick another" : ""}
-                    </p>
-                    <div className="mt-3 rounded-m border border-line">
-                      {groups.map((g) => {
-                        const inGroup = g.modules.filter((m) => f.topicIds.includes(m.id)).length;
-                        return (
-                          <details key={g.department} className="group border-t border-line first:border-t-0">
-                            <summary className="disclosure min-h-12 gap-3 px-4 text-[15px] focus-visible:outline-offset-[-3px]">
-                              <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-                                {g.department}
-                                {inGroup ? (
-                                  <span className="chip chip--go">
-                                    <Led on size="sm" />
-                                    {inGroup} picked
-                                  </span>
-                                ) : null}
-                              </span>
-                              <Caret />
-                            </summary>
-                            <ul className="grid list-none gap-x-6 px-4 pb-3 sm:grid-cols-2">
-                              {g.modules.map((m) => {
-                                const on = f.topicIds.includes(m.id);
-                                return (
-                                  <li key={m.id} className="min-w-0">
-                                    <label className="choice">
-                                      <input
-                                        type="checkbox"
-                                        name="topicIds"
-                                        value={m.id}
-                                        className="check"
-                                        checked={on}
-                                        disabled={!on && full}
-                                        onChange={(e) => {
-                                          dispatch({ type: "toggle", name: "topicIds", id: m.id, on: e.target.checked });
-                                          touch("topicIds", "sampleLessonId");
-                                        }}
-                                      />
-                                      <span className="min-w-0">{m.title}</span>
-                                    </label>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          </details>
-                        );
-                      })}
-                    </div>
-                    <FieldError id={fieldId("topicIds")} text={serverError("topicIds")} />
-                  </fieldset>
-                </fieldset>
-              </div>
-
-              {/* ── 3. Teach one lesson ── */}
-              <div className={SECTION}>
-                <fieldset className={SECTION_SET}>
-                  <SectionLegend title="Teach one lesson" />
-                  <div className="field">
-                    <label htmlFor={fieldId("sampleLessonId")} className="field-label">
-                      The lesson you&rsquo;d teach
-                    </label>
-                    <select
-                      id={fieldId("sampleLessonId")}
-                      name="sampleLessonId"
-                      value={f.sampleLessonId}
-                      disabled={pickedModules.length === 0}
-                      onChange={(e) => {
-                        dispatch({ type: "text", name: "sampleLessonId", value: e.target.value });
-                        touch("sampleLessonId");
-                      }}
-                      aria-invalid={serverError("sampleLessonId") ? true : undefined}
-                      aria-describedby={describedBy(
-                        `${fieldId("sampleLessonId")}-hint`,
-                        serverError("sampleLessonId") && `${fieldId("sampleLessonId")}-error`
-                      )}
-                      className="input select"
-                    >
-                      <option value="">{pickedModules.length ? "Pick a lesson" : "Pick a module above first"}</option>
-                      {pickedModules.map((m) => (
-                        <optgroup key={m.id} label={m.title}>
-                          {m.lessons.map((l) => (
-                            <option key={l.id} value={l.id}>
-                              {l.title}
-                            </option>
-                          ))}
-                        </optgroup>
-                      ))}
-                    </select>
-                    <p id={`${fieldId("sampleLessonId")}-hint`} className="hint">
-                      One lesson from a module you picked. The next two answers are about this lesson.
-                    </p>
-                    <FieldError id={fieldId("sampleLessonId")} text={serverError("sampleLessonId")} />
-                  </div>
-
+                  <SectionLegend title="Explain one idea" />
+                  <ShortField
+                    name="teachingIdea"
+                    label="Which FRC idea will you explain?"
+                    hint="One you know well, in a few words. It doesn’t have to be from a LearnFRC lesson."
+                    placeholder="how a CAN bus works"
+                    maxLength={L.teachingIdeaMax}
+                    value={f.teachingIdea}
+                    onChange={text("teachingIdea")}
+                    error={serverError("teachingIdea")}
+                  />
                   <LongAnswer
                     name="teachingSample"
                     value={f.teachingSample}
@@ -1144,21 +962,13 @@ export function TeachForm({
                     left={left.includes("teachingSample")}
                     serverError={serverError("teachingSample")}
                   />
-                  <LongAnswer
-                    name="samplePlan"
-                    value={f.samplePlan}
-                    onChange={text("samplePlan")}
-                    onBlur={() => leave("samplePlan")}
-                    left={left.includes("samplePlan")}
-                    serverError={serverError("samplePlan")}
-                  />
                 </fieldset>
               </div>
 
-              {/* ── 4. Two situations ── */}
+              {/* ── 3. One situation ── */}
               <div className={SECTION}>
                 <fieldset className={SECTION_SET}>
-                  <SectionLegend title="Two situations" />
+                  <SectionLegend title="One situation" />
                   <div className="well">
                     <p className="font-medium">The teacher code</p>
                     <div className="prose mt-2.5 text-[15px]">
@@ -1180,74 +990,13 @@ export function TeachForm({
                     left={left.includes("scenarioSafety")}
                     serverError={serverError("scenarioSafety")}
                   />
-                  <LongAnswer
-                    name="scenarioTeaching"
-                    value={f.scenarioTeaching}
-                    onChange={text("scenarioTeaching")}
-                    onBlur={() => leave("scenarioTeaching")}
-                    left={left.includes("scenarioTeaching")}
-                    serverError={serverError("scenarioTeaching")}
-                  />
                 </fieldset>
               </div>
 
-              {/* ── 5. Why, when, and sign it ── */}
+              {/* ── 4. Sign it ── */}
               <div className={SECTION}>
                 <fieldset className={SECTION_SET}>
-                  <SectionLegend title="Why, when, and sign it" />
-                  <LongAnswer
-                    name="motivation"
-                    value={f.motivation}
-                    onChange={text("motivation")}
-                    onBlur={() => leave("motivation")}
-                    left={left.includes("motivation")}
-                    serverError={serverError("motivation")}
-                  />
-
-                  <fieldset
-                    id={fieldId("teachOften")}
-                    tabIndex={-1}
-                    className="field m-0 min-w-0 border-0 p-0"
-                    aria-describedby={describedBy(
-                      `${fieldId("teachOften")}-hint`,
-                      serverError("teachOften") && `${fieldId("teachOften")}-error`
-                    )}
-                  >
-                    <legend className="field-label mb-1.5 p-0">About how often could you teach?</legend>
-                    <p id={`${fieldId("teachOften")}-hint`} className="hint">
-                      You pick your own class times. This just helps us plan.
-                    </p>
-                    <div className="mt-1 flex flex-col">
-                      {TEACH_OFTEN.map((t) => (
-                        <label key={t.id} className="choice">
-                          <input
-                            type="radio"
-                            name="teachOften"
-                            value={t.id}
-                            className="check"
-                            checked={f.teachOften === t.id}
-                            onChange={() => {
-                              dispatch({ type: "text", name: "teachOften", value: t.id });
-                              touch("teachOften");
-                            }}
-                          />
-                          {t.label}
-                        </label>
-                      ))}
-                    </div>
-                    <FieldError id={fieldId("teachOften")} text={serverError("teachOften")} />
-                  </fieldset>
-
-                  <ShortField
-                    name="availability"
-                    label="When you’re usually free, optional"
-                    placeholder="weekday evenings, Pacific time"
-                    maxLength={L.availabilityMax}
-                    value={f.availability}
-                    onChange={text("availability")}
-                    error={serverError("availability")}
-                  />
-
+                  <SectionLegend title="Sign it" />
                   <div className="flex flex-col gap-2">
                     <div className="grid gap-5 sm:grid-cols-2">
                       <ShortField

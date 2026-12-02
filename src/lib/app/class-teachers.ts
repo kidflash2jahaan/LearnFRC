@@ -28,9 +28,11 @@ import { handleReadyForClasses } from "@/lib/usernames";
 import { findContactPatterns } from "@/lib/classes/contact-patterns";
 import { TEACHER_CODE_VERSION } from "@/lib/classes/notice";
 import {
+  ALL_ANSWER_KEYS,
   TEACHER_APPLY_LIMITS,
   TEACHER_CODE_SENTENCE,
   TEACH_ANSWER_KEYS,
+  TEACH_FORM_VERSION,
   applicationFlags,
   checkTeacherApplication,
   frcRoleLabel,
@@ -78,12 +80,14 @@ import type { AgeBand, ClassStatus, ClassTeacherRow, SystemActor } from "@/lib/c
  * - Applying: a signed-in account with a handle, an age answer of 13 to 17,
  *   not on an under-13 device, whose parent hasn't said no, that has
  *   finished at least one full FRC season (FULL_SEASON_SENTENCE in
- *   teacher-rules.ts), answers the second form's questions properly and
+ *   teacher-rules.ts), answers the short form's questions properly and
  *   agrees to the current teacher code. The parent OK can come later;
  *   scheduling waits for it (teachingGate).
  * - Accept, reject and "Change letter name": super admins (Jahaan decides).
  *   Accepting needs the reviewer's "I checked their seasons" tick, and an
  *   application from the first form (no seasons) can only be turned down.
+ *   Being accepted lets a teacher schedule any LearnFRC lesson or module:
+ *   nothing they wrote on the application limits what they can teach.
  * - Suspend and unsuspend: super admins and the safety lead, plus the system
  *   (the room's auto-end on two reports).
  *
@@ -125,8 +129,8 @@ export const TEACHER_SENTENCES = {
   noPending: "There's no open application to withdraw.",
   rate: "That's a lot of applications today. Try again tomorrow.",
   save: "Couldn't save that. Please try again.",
-  topics: "One of the picked modules isn’t on LearnFRC.",
-  sampleLesson: "Pick a lesson from one of the modules you picked.",
+  /** A page opened before the short form (Dec 1) sending the long form's boxes. */
+  stalePage: "The application got shorter since you opened this page. Reload it, and most of your answers come back from this device.",
   firstForm:
     "This came in on the first form, which didn’t ask about FRC seasons. Turn it down with a note asking them to apply again.",
   seasonsChecked: "Tick that you checked their seasons first.",
@@ -197,29 +201,7 @@ async function topicTitles(ids: string[]): Promise<Map<string, { title: string; 
   return out;
 }
 
-/**
- * The second form's one catalog read: the picked modules (by id, unknown
- * ids left out) and the sample lesson with its module.
- */
-async function applicationCatalog(
-  moduleIds: string[],
-  lessonId: string
-): Promise<{ modules: Map<string, string>; lesson: { title: string; moduleId: string } | null }> {
-  const admin = createAdminClient();
-  const ids = [...new Set(moduleIds.filter(isUuid))];
-  const [{ data: modules }, { data: lesson }] = await Promise.all([
-    ids.length ? admin.from("modules").select("id, title").in("id", ids) : Promise.resolve({ data: [] }),
-    isUuid(lessonId)
-      ? admin.from("lessons").select("id, title, module_id").eq("id", lessonId).maybeSingle()
-      : Promise.resolve({ data: null }),
-  ]);
-  return {
-    modules: new Map(((modules ?? []) as { id: string; title: string }[]).map((m) => [m.id, m.title])),
-    lesson: lesson ? { title: lesson.title as string, moduleId: lesson.module_id as string } : null,
-  };
-}
-
-/** The answer columns of the second form, by TEACH_ANSWERS key. */
+/** The written answers' columns, by TEACH_ANSWERS key (every form's). */
 const ANSWER_COLUMNS: Record<TeachAnswerKey, string> = {
   experience: "experience",
   teachingSample: "teaching_sample",
@@ -402,13 +384,15 @@ export type TeachApplyState = {
   previousAnswers: PreviousTeachAnswers | null;
 };
 
-/** The latest closed application's answers, for `again` mode. Null when it holds nothing usable. */
+/**
+ * The latest closed application's answers, for `again` mode: the ones the
+ * short form still asks. An older form's other answers stay on its row but
+ * don't fill this form. Null when it holds nothing usable.
+ */
 async function previousAnswersFor(applicationId: string): Promise<PreviousTeachAnswers | null> {
   const { data, error } = await createAdminClient()
     .from("teacher_applications")
-    .select(
-      "topic_ids, experience, sample_plan, availability, form_version, frc_seasons, frc_roles, other_programs, sample_lesson_id, teaching_sample, scenario_safety, scenario_teaching, motivation, teach_often, code_questions"
-    )
+    .select("topics, form_version, frc_seasons, frc_roles, other_programs, teaching_sample, scenario_safety, code_questions")
     .eq("id", applicationId)
     .maybeSingle();
   if (error || !data) return null;
@@ -417,26 +401,18 @@ async function previousAnswersFor(applicationId: string): Promise<PreviousTeachA
   const out: PreviousTeachAnswers = {
     seasons: seasonsFrom(r.frc_seasons),
     roles: Array.isArray(r.frc_roles) ? (r.frc_roles as string[]) : [],
-    experience: text(r.experience),
     otherPrograms: text(r.other_programs),
-    topicIds: Array.isArray(r.topic_ids) ? (r.topic_ids as string[]) : [],
-    sampleLessonId: typeof r.sample_lesson_id === "string" ? r.sample_lesson_id : null,
+    // Older forms kept module titles or topics in words here, not an idea.
+    teachingIdea: typeof r.form_version === "number" && r.form_version >= 3 ? text(r.topics) : "",
     teachingSample: text(r.teaching_sample),
-    samplePlan: text(r.sample_plan),
     scenarioSafety: text(r.scenario_safety),
-    scenarioTeaching: text(r.scenario_teaching),
-    motivation: text(r.motivation),
-    teachOften: typeof r.teach_often === "string" ? r.teach_often : null,
-    availability: text(r.availability),
     codeQuestions: text(r.code_questions),
   };
   const usable =
     out.seasons.length ||
     out.roles.length ||
-    out.topicIds.length ||
-    out.sampleLessonId ||
-    TEACH_ANSWER_KEYS.some((k) => out[k].trim()) ||
-    out.availability.trim();
+    out.teachingIdea.trim() ||
+    TEACH_ANSWER_KEYS.some((k) => out[k].trim());
   return usable ? out : null;
 }
 
@@ -534,9 +510,10 @@ function modeRefusal(mode: TeachApplyMode): Failure | null {
 
 /**
  * What the form sends (TeacherApplicationRaw in teacher-rules.ts): the
- * season rows as three parallel lists, the ticked roles and modules as
- * lists, the six written answers, the practical fields, the code version
- * (sent only when its box is ticked) and `ownWords`.
+ * season rows as three parallel lists, the ticked roles as a list, the idea
+ * and the two written answers, the optional reference and code question,
+ * the name, the code version (sent only when its box is ticked) and
+ * `ownWords`.
  */
 export type TeacherApplicationFields = TeacherApplicationRaw;
 
@@ -553,12 +530,11 @@ const validation = (problems: FieldProblem[]): TeacherApplicationRefusal => ({
  * Files a teacher application: the account's state first (a handle, an age
  * answer of 13 to 17, no parent refusal, not already a teacher, one pending
  * at a time), then every field at once (checkTeacherApplication: the full
- * season, the seasons, the written answers and their effort checks, the code
- * and the "own words" box), then the name's profanity check, then the one
- * catalog read (the picked ids are modules, the sample lesson is in one of
- * them), then the rate limits, so a refusal never burns one. Writes the
- * application and a `teacher_code` consent row, emails the applicant and the
- * owner.
+ * season, the seasons, the idea, the two written answers and their effort
+ * checks, the code and the "own words" box), then the name's profanity
+ * check, then the rate limits, so a refusal never burns one. Writes the
+ * application (form_version 3) and a `teacher_code` consent row, emails the
+ * applicant and the owner.
  *
  * Website only (/apply/teach): no /api/app route takes this form.
  */
@@ -578,15 +554,6 @@ export async function submitTeacherApplication(
   if (firstProfaneField({ legalName: v.legalName }))
     return validation([{ field: "legalName", error: TEACHER_SENTENCES.profaneName }]);
 
-  const catalog = await applicationCatalog(v.topicIds, v.sampleLessonId);
-  const catalogProblems: FieldProblem[] = [];
-  if (catalog.modules.size !== v.topicIds.length)
-    catalogProblems.push({ field: "topicIds", error: TEACHER_SENTENCES.topics });
-  if (!catalog.lesson || !v.topicIds.includes(catalog.lesson.moduleId))
-    catalogProblems.push({ field: "sampleLessonId", error: TEACHER_SENTENCES.sampleLesson });
-  if (catalogProblems.length) return validation(catalogProblems);
-  const moduleTitles = v.topicIds.map((id) => catalog.modules.get(id)!);
-
   // Per account first (it follows them onto any network), then a looser one
   // per network against someone cycling throwaway accounts.
   if (
@@ -605,26 +572,22 @@ export async function submitTeacherApplication(
       team_number: v.seasons[0].team,
       team_role: f.profile?.role ?? null,
       legal_name: v.legalName,
-      // NOT NULL from the first form, which asked for topics in words.
-      topics: moduleTitles.join(", ").slice(0, TEACHER_APPLY_LIMITS.topicsMax),
-      topic_ids: v.topicIds,
-      experience: v.experience,
-      sample_plan: v.samplePlan,
-      availability: v.availability,
+      // NOT NULL since the first form, which asked for topics in words. The
+      // short form fills it with the idea they explain. topic_ids keeps its
+      // '{}' default; experience, sample_plan, sample_lesson_id,
+      // scenario_teaching, motivation, teach_often and availability stay
+      // null: the short form doesn't ask them.
+      topics: v.teachingIdea.slice(0, TEACHER_APPLY_LIMITS.topicsMax),
       reference_name: v.referenceName,
       reference_email: v.referenceEmail,
       code_version: TEACHER_CODE_VERSION,
-      form_version: 2,
+      form_version: TEACH_FORM_VERSION,
       // Built here from the checked values, never from client JSON.
       frc_seasons: v.seasons.map((s) => ({ year: s.year, team: s.team, events: s.events })),
       frc_roles: v.roles,
       other_programs: v.otherPrograms,
-      sample_lesson_id: v.sampleLessonId,
       teaching_sample: v.teachingSample,
       scenario_safety: v.scenarioSafety,
-      scenario_teaching: v.scenarioTeaching,
-      motivation: v.motivation,
-      teach_often: v.teachOften,
       code_questions: v.codeQuestions,
       own_words: true,
     })
@@ -681,8 +644,6 @@ export async function submitTeacherApplication(
         teamNumber: v.seasons[0].team,
         seasonYears: v.seasons.map((s) => s.year).sort((a, b) => a - b),
         teamRoleLabel: teamRoleLabel(f.profile?.role),
-        topicTitles: moduleTitles,
-        sampleLessonTitle: catalog.lesson!.title,
       })
     );
   }
@@ -776,10 +737,18 @@ export type DeskTeacherApplication = {
   parentSameNetwork: boolean;
   /** "Name as your school knows it": copied to the letter name on accept. */
   legalName: string;
+  /**
+   * The `topics` column as stored: the first form's topics in words, the
+   * second form's module titles, or the short form's idea (also in
+   * `teachingIdea`).
+   */
   topics: string;
+  /** First and second form: the lessons or modules they picked. Empty on the short form. */
   pickedTopics: { id: string; title: string; kind: "lesson" | "module" }[];
-  experience: string;
-  samplePlan: string;
+  /** First and second form. Null on the short form, which doesn't ask it. */
+  experience: string | null;
+  /** First and second form. Null on the short form, which doesn't ask it. */
+  samplePlan: string | null;
   availability: string | null;
   referenceName: string | null;
   referenceEmail: string | null;
@@ -789,8 +758,9 @@ export type DeskTeacherApplication = {
   bioHasContact: boolean;
   createdAt: string;
   /**
-   * 2 for the second form. Null for the first form, which didn't ask about
-   * FRC seasons: those can only be turned down.
+   * 3 for the short form (since Dec 1), 2 for the long second form. Null for
+   * the first form, which didn't ask about FRC seasons: those can only be
+   * turned down.
    */
   formVersion: number | null;
   /** Newest first, each with the pages to check it on. */
@@ -798,9 +768,13 @@ export type DeskTeacherApplication = {
   /** What they worked on, as labels. */
   roles: string[];
   otherPrograms: string | null;
+  /** The short form's "Which idea will you explain?". Null on older forms. */
+  teachingIdea: string | null;
+  /** The second form's sample lesson. Null on the short form. */
   sampleLesson: { id: string; title: string; moduleTitle: string; url: string } | null;
   teachingSample: string | null;
   scenarioSafety: string | null;
+  /** Second form only, like `motivation` and `teachOften`. */
   scenarioTeaching: string | null;
   motivation: string | null;
   /** How often they could teach, as a label. */
@@ -854,7 +828,10 @@ export type TeacherDesk = {
 
 const isoOr = (v: string) => toIso(v) ?? v;
 
-/** The second form's answers on a pending row, with the reviewer's links, word counts and flags. */
+/**
+ * The answers from the second form on (2 and 3) on a pending row, with the
+ * reviewer's links, word counts and flags. Whatever a form didn't ask is null.
+ */
 function secondFormFields(
   r: Record<string, unknown>,
   ctx: {
@@ -868,6 +845,7 @@ function secondFormFields(
   | "seasons"
   | "roles"
   | "otherPrograms"
+  | "teachingIdea"
   | "sampleLesson"
   | "teachingSample"
   | "scenarioSafety"
@@ -885,7 +863,7 @@ function secondFormFields(
   const seasons = seasonsFrom(r.frc_seasons);
   const answers: Partial<Record<TeachAnswerKey, string | null>> = {};
   const wordCounts: Partial<Record<TeachAnswerKey, number>> = {};
-  for (const k of TEACH_ANSWER_KEYS) {
+  for (const k of ALL_ANSWER_KEYS) {
     const v = text(r[ANSWER_COLUMNS[k]]);
     answers[k] = v;
     if (v) wordCounts[k] = wordCount(v);
@@ -896,6 +874,7 @@ function secondFormFields(
     seasons: seasons.map((s) => ({ ...s, ...seasonLinks(s) })),
     roles: (Array.isArray(r.frc_roles) ? (r.frc_roles as string[]) : []).map(frcRoleLabel),
     otherPrograms: text(r.other_programs),
+    teachingIdea: formVersion != null && formVersion >= 3 ? text(r.topics) : null,
     sampleLesson: sampleId ? (ctx.sample.get(sampleId) ?? null) : null,
     teachingSample: answers.teachingSample ?? null,
     scenarioSafety: answers.scenarioSafety ?? null,
@@ -1061,8 +1040,9 @@ export async function loadTeacherDesk(user: AppUser): Promise<Result<TeacherDesk
         pickedTopics: ((r.topic_ids as string[] | null) ?? [])
           .map((id) => ({ id, ...(titles.get(id) ?? { title: "", kind: "lesson" as const }) }))
           .filter((t) => t.title),
-        experience: r.experience as string,
-        samplePlan: r.sample_plan as string,
+        // Null on short-form rows (the columns are nullable since Dec 1).
+        experience: (r.experience as string | null) || null,
+        samplePlan: (r.sample_plan as string | null) || null,
         availability: (r.availability as string | null) ?? null,
         referenceName: (r.reference_name as string | null) ?? null,
         referenceEmail: (r.reference_email as string | null) ?? null,

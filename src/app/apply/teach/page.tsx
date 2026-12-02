@@ -11,7 +11,6 @@ import { TEACHER_CODE } from "@/lib/classes/notice";
 import { canApplyIn, type TeachApplyMode } from "@/lib/classes/teacher-rules";
 import { teachDraftKey } from "@/lib/classes/teach-draft";
 import { loadTeachApplyState, type TeachApplyState } from "@/lib/app/class-teachers";
-import { scheduleTopicOptions } from "@/lib/app/classes-teaching";
 import { SIGNED_IN_VERSION_IN_PAGE } from "@/lib/signed-in-routes";
 import { usernameStepHref } from "@/lib/usernames";
 import { BioContactLine } from "@/components/classes/bio-contact-line";
@@ -56,7 +55,10 @@ export const dynamic = "force-dynamic";
  *
  * Teachers need at least one full FRC season (FULL_SEASON_SENTENCE in
  * src/lib/classes/teacher-rules.ts): the form asks it first, and the server
- * refuses without it.
+ * refuses without it. The form is the short one (Dec 1, about 10 minutes):
+ * seasons, what they worked on, one idea explained, one situation, the name
+ * and the code. It doesn't ask what they'd teach: an accepted teacher
+ * schedules any lesson or module.
  *
  * Nothing here promises that an adult sits in on a first class. Every class,
  * the first included, is recorded on video and reviewed afterwards.
@@ -88,8 +90,8 @@ const HEADS: Record<TeachApplyMode, { title: string; slug?: string }> = {
   "code-outdated": { title: "The teacher code changed" },
   teacher: { title: "You’re a teacher", slug: "nothing to apply for" },
   pending: { title: "Your application" },
-  again: { title: "Apply again", slug: "about 30 to 45 minutes, saves as you go" },
-  new: { title: "Apply", slug: "about 30 to 45 minutes, saves as you go" },
+  again: { title: "Apply again", slug: "about 10 minutes, saves as you go" },
+  new: { title: "Apply", slug: "about 10 minutes, saves as you go" },
 };
 
 /** One state card: a sentence or two, and its controls. */
@@ -175,8 +177,6 @@ export default async function TeachApplyPage() {
   const head = HEADS[mode];
   // The age range and the code are printed only once the age is known.
   const ageKnown = state.ageBand !== null;
-  // Modules and their lessons, for the module picker and the sample lesson.
-  const groups = canApplyIn(mode) ? await scheduleTopicOptions() : [];
   const closed =
     state.application?.status === "rejected" || state.application?.status === "withdrawn"
       ? state.application
@@ -264,7 +264,7 @@ export default async function TeachApplyPage() {
               : "To answer one quick question about your age. We ask once.",
             "A parent or guardian’s OK, once, by email. You can apply before they answer; you can’t schedule a class until they say OK.",
             `To agree to the teacher code${ageKnown ? ", below" : ""}.`,
-            "About 30 to 45 minutes for the application. It saves on this device as you go.",
+            "About 10 minutes for the application. It saves on this device as you go.",
           ].map((line) => (
             <li key={line} className="flex items-start gap-3 text-[16px] leading-[1.55]">
               <CheckCircle className="mt-0.5 size-5 shrink-0 text-go-ink" />
@@ -434,7 +434,6 @@ export default async function TeachApplyPage() {
                   teamNumber={state.teamNumber}
                   teamRole={state.teamRoleLabel}
                   again={!!closed}
-                  groups={groups}
                   codeVersion={state.codeVersion}
                   draftKey={teachDraftKey(user?.id ?? "")}
                   previous={state.previousAnswers}

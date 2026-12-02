@@ -9,6 +9,11 @@
  * Pure (no `@/` imports): the page builds the key on the server, and the
  * browser-only helpers are called from effects and event handlers, never
  * during render. Blocked storage just means there's no draft.
+ *
+ * The key stayed `v2` when the form got shorter on Dec 1, so a draft started
+ * on the longer form still restores what the short form asks
+ * (readTeachDraft in teach-draft-read.ts) and nobody loses their seasons or
+ * their explanation.
  */
 
 export const TEACH_DRAFT_PREFIX = "lf-teach-draft:";

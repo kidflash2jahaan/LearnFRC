@@ -1,14 +1,17 @@
 // The teachers package's checks against production with throwaway accounts
-// (classes-design.md 15.2, the teachers row, and the second form decided Nov 9:
-// teacher-application-spec.md section 7):
+// (classes-design.md 15.2, the teachers row, the second form decided Nov 9,
+// and the short form that replaced it Dec 1: teacher-application-spec.md
+// sections 7 and 10):
 //   - applying needs a handle (one the person chose or kept, never a
 //     generated one), an age answer of 13 to 17, a full FRC season
-//     and the code; the second form's answers are checked all at once (every
-//     problem listed), against the catalog (modules picked, the sample lesson
-//     inside one of them) and for effort (the same answer twice); one pending
-//     at a time; an 18+ account and a parent's refusal are turned away;
-//   - a good application stores every second-form column, form_version 2,
-//     `topics` from the module titles and team_number from the newest season;
+//     and the code; the short form's answers are checked all at once (every
+//     problem listed) and for effort (the same answer twice); nothing asks
+//     for a module or a lesson; one pending at a time; an 18+ account and a
+//     parent's refusal are turned away;
+//   - a good application stores the short form's columns, form_version 3,
+//     `topics` from the idea, null in experience and sample_plan, and
+//     team_number from the newest season;
+//   - an older long-form row still shows on the desk with every answer;
 //   - accept needs the "I checked their seasons" tick and refuses a
 //     first-form row; it copies the name and locks it; the teacher can't
 //     change it; a super admin can, with a note;
@@ -18,8 +21,9 @@
 //     only the teacher role (none while hidden); POST is refused as closed;
 //   - the emails land in the dev outbox and promise no host at a first class.
 // Everything it makes is deleted at the end (test-data.mjs cleanup teachers).
-// Needs supabase/migrations/20261109121800_teacher_application_answers.sql
-// and 20261111120000_usernames_always_set.sql applied first.
+// Needs supabase/migrations/20261109121800_teacher_application_answers.sql,
+// 20261111120000_usernames_always_set.sql and
+// 20261201140000_teacher_application_short_form.sql applied first.
 //
 //   node --import ./scripts/classes/register.mjs scripts/classes/checks/teachers.check.ts
 
@@ -107,21 +111,17 @@ async function main() {
   const apply = await import("../../../src/lib/app/admin-apply.ts");
   const { TEACHER_CODE_VERSION } = await import("../../../src/lib/classes/notice.ts");
   const { NOT_YET_SENTENCE } = await import("../../../src/lib/classes/teacher-rules.ts");
-  const { GOOD_ANSWERS, goodTeacherApplication } = await import(
+  const { GOOD_ANSWERS, LONG_FORM_ANSWERS, goodTeacherApplication } = await import(
     "../../../src/lib/classes/teacher-application.fixture.ts"
   );
 
-  // A module with a lesson, and a second module (for "a lesson outside the
-  // picked modules").
-  const { data: lessons } = await admin.from("lessons").select("id, module_id").limit(50);
+  // A module with a lesson: for an older long-form row on the desk, and for
+  // a1's upcoming class.
+  const { data: lessons } = await admin.from("lessons").select("id, module_id").limit(1);
   const lessonId = lessons![0].id as string;
   const moduleId = lessons![0].module_id as string;
-  const otherModuleId = lessons!.find((l) => l.module_id !== moduleId)?.module_id as string;
-  assert.ok(otherModuleId, "the catalog has two modules with lessons");
-  const { data: mod } = await admin.from("modules").select("title").eq("id", moduleId).single();
-  const moduleTitle = mod!.title as string;
   const form = (patch: Record<string, unknown> = {}) => ({
-    ...goodTeacherApplication({ moduleId, lessonId, codeVersion: TEACHER_CODE_VERSION }),
+    ...goodTeacherApplication({ codeVersion: TEACHER_CODE_VERSION }),
     legalName: "Lftest Teacher Applicant",
     ...patch,
   });
@@ -161,8 +161,8 @@ async function main() {
     assert.equal(!oldCode.ok && oldCode.field, "code");
     const badName = await submit("a1", { legalName: "Agent 5835" });
     assert.equal(!badName.ok && badName.field, "legalName");
-    const badTopic = await submit("a1", { topicIds: ["00000000-0000-4000-8000-000000000000"] });
-    assert.equal(!badTopic.ok && badTopic.field, "topicIds");
+    const noIdea = await submit("a1", { teachingIdea: "" });
+    assert.equal(!noIdea.ok && noIdea.field, "teachingIdea");
     const { count } = await admin
       .from("teacher_applications")
       .select("id", { count: "exact", head: true })
@@ -170,23 +170,14 @@ async function main() {
     assert.equal(count, 0, "no refused application was stored");
   });
 
-  await step("the second form: a full season, the catalog, effort, and every problem at once", async () => {
+  await step("the short form: a full season, effort, and every problem at once", async () => {
     const notYet = await submit("a1", { fullSeason: "no" });
     assert.equal(!notYet.ok && notYet.field, "fullSeason");
     assert.equal(!notYet.ok && notYet.error, NOT_YET_SENTENCE);
 
-    // A lesson id where a module should be.
-    const lessonAsModule = await submit("a1", { topicIds: [lessonId] });
-    assert.equal(!lessonAsModule.ok && lessonAsModule.field, "topicIds");
-    assert.equal(!lessonAsModule.ok && lessonAsModule.error, teachers.TEACHER_SENTENCES.topics);
-
-    // A real lesson, but not in the picked module.
-    const outside = await submit("a1", { topicIds: [otherModuleId] });
-    assert.equal(!outside.ok && outside.field, "sampleLessonId");
-    assert.equal(!outside.ok && outside.error, teachers.TEACHER_SENTENCES.sampleLesson);
-
-    const twice = await submit("a1", { scenarioTeaching: GOOD_ANSWERS.scenarioSafety });
-    assert.equal(!twice.ok && twice.field, "scenarioTeaching");
+    const lifted = GOOD_ANSWERS.teachingSample.split(" ").slice(0, 60).join(" ");
+    const twice = await submit("a1", { scenarioSafety: lifted });
+    assert.equal(!twice.ok && twice.field, "scenarioSafety");
     assert.ok(!twice.ok && /This repeats your answer to/.test(twice.error));
 
     const everything = await submit("a1", {
@@ -194,8 +185,8 @@ async function main() {
       seasonTeam: [],
       seasonEvents: [],
       frcRoles: [],
-      experience: "too short",
-      teachingSample: "",
+      teachingIdea: "",
+      teachingSample: "too short",
       ownWords: "",
       code: "",
     });
@@ -203,7 +194,7 @@ async function main() {
     const problems = !everything.ok && "problems" in everything ? (everything.problems ?? []) : [];
     assert.deepEqual(
       problems.map((p) => p.field),
-      ["seasons", "frcRoles", "experience", "teachingSample", "code", "ownWords"],
+      ["seasons", "frcRoles", "teachingIdea", "teachingSample", "code", "ownWords"],
       "every problem, in form order"
     );
     assert.equal(!everything.ok && everything.field, "seasons", "field is the first problem");
@@ -239,25 +230,22 @@ async function main() {
       .single();
     assert.equal(row!.status, "pending");
     assert.equal(row!.legal_name, "Lftest Maya Chen");
-    assert.deepEqual(row!.topic_ids, [moduleId]);
+    assert.deepEqual(row!.topic_ids, [], "no modules picked");
     assert.equal(row!.code_version, TEACHER_CODE_VERSION);
-    // The second form's columns.
-    assert.equal(row!.form_version, 2);
+    // The short form's columns.
+    assert.equal(row!.form_version, 3);
     assert.deepEqual(row!.frc_seasons, [
       { year: 2026, team: 5835, events: "Los Angeles Regional, Orange County Regional" },
       { year: 2025, team: 5835, events: "Orange County Regional" },
     ]);
     assert.deepEqual(row!.frc_roles, ["electrical", "programming"]);
     assert.equal(row!.team_number, 5835, "the newest season's team");
-    assert.equal(row!.topics, moduleTitle, "topics filled from the module titles");
-    assert.equal(row!.experience, GOOD_ANSWERS.experience);
-    assert.equal(row!.sample_plan, GOOD_ANSWERS.samplePlan);
+    assert.equal(row!.topics, "how a CAN bus works", "topics holds the idea");
     assert.equal(row!.teaching_sample, GOOD_ANSWERS.teachingSample);
     assert.equal(row!.scenario_safety, GOOD_ANSWERS.scenarioSafety);
-    assert.equal(row!.scenario_teaching, GOOD_ANSWERS.scenarioTeaching);
-    assert.equal(row!.motivation, GOOD_ANSWERS.motivation);
-    assert.equal(row!.sample_lesson_id, lessonId);
-    assert.equal(row!.teach_often, "weekly");
+    // What the short form doesn't ask stays empty.
+    for (const col of ["experience", "sample_plan", "scenario_teaching", "motivation", "sample_lesson_id", "teach_often", "availability"])
+      assert.equal(row![col], null, col);
     assert.equal(row!.other_programs, "Two years of FLL in middle school");
     assert.equal(row!.code_questions, null);
     assert.equal(row!.own_words, true);
@@ -330,21 +318,68 @@ async function main() {
     assert.equal(a1!.ageBand, "16-17");
     assert.equal(a1!.parentStep, "agreed");
     assert.equal(a1!.legalName, "Lftest Maya Chen");
-    assert.equal(a1!.pickedTopics[0]?.id, moduleId);
-    assert.equal(a1!.formVersion, 2);
+    assert.deepEqual(a1!.pickedTopics, []);
+    assert.equal(a1!.formVersion, 3);
+    assert.equal(a1!.teachingIdea, "how a CAN bus works");
+    assert.equal(a1!.experience, null);
+    assert.equal(a1!.samplePlan, null);
     assert.equal(a1!.seasons.length, 2);
     assert.equal(a1!.seasons[0].tbaUrl, "https://www.thebluealliance.com/team/5835/2026");
     assert.equal(a1!.seasons[0].frcEventsUrl, "https://frc-events.firstinspires.org/2026/team/5835");
     assert.deepEqual(a1!.roles, ["Electrical", "Programming"]);
-    assert.equal(a1!.sampleLesson?.id, lessonId);
-    assert.ok(a1!.sampleLesson?.url.startsWith("/guides/"), "the sample lesson links to the guide");
-    assert.equal(a1!.teachOften, "Once a week or more");
+    assert.equal(a1!.sampleLesson, null);
+    assert.equal(a1!.teachOften, null);
     assert.equal(a1!.ownWords, true);
-    assert.ok((a1!.wordCounts.teachingSample ?? 0) >= 150, "word counts");
+    assert.ok((a1!.wordCounts.teachingSample ?? 0) >= 80, "word counts");
+    assert.ok((a1!.wordCounts.scenarioSafety ?? 0) >= 40, "word counts");
     assert.ok(Array.isArray(a1!.flags));
     const a2 = desk.pending.find((p) => p.userId === acc.a2.id);
     assert.equal(a2!.ageBand, "13-15");
     assert.equal(a2!.parentStep, "not_asked");
+  });
+
+  await step("an older long-form application still shows every answer on the desk", async () => {
+    const { data: old, error } = await admin
+      .from("teacher_applications")
+      .insert({
+        user_id: acc.member.id,
+        legal_name: "Lftest Long Form",
+        topics: "a module title",
+        topic_ids: [moduleId],
+        experience: LONG_FORM_ANSWERS.experience,
+        sample_plan: LONG_FORM_ANSWERS.samplePlan,
+        availability: "weekends",
+        code_version: TEACHER_CODE_VERSION,
+        form_version: 2,
+        frc_seasons: [{ year: 2026, team: 5835, events: "Orange County Regional" }],
+        frc_roles: ["electrical"],
+        sample_lesson_id: lessonId,
+        teaching_sample: GOOD_ANSWERS.teachingSample,
+        scenario_safety: GOOD_ANSWERS.scenarioSafety,
+        scenario_teaching: LONG_FORM_ANSWERS.scenarioTeaching,
+        motivation: LONG_FORM_ANSWERS.motivation,
+        teach_often: "weekly",
+        own_words: true,
+      })
+      .select("id")
+      .single();
+    assert.ok(old, error?.message);
+    const desk = await teachers.loadTeacherDesk(user("sa"));
+    const entry = desk.ok ? desk.pending.find((p) => p.id === old!.id) : null;
+    assert.ok(entry, "the long-form row is on the desk");
+    assert.equal(entry!.formVersion, 2);
+    assert.equal(entry!.experience, LONG_FORM_ANSWERS.experience);
+    assert.equal(entry!.samplePlan, LONG_FORM_ANSWERS.samplePlan);
+    assert.equal(entry!.scenarioTeaching, LONG_FORM_ANSWERS.scenarioTeaching);
+    assert.equal(entry!.motivation, LONG_FORM_ANSWERS.motivation);
+    assert.equal(entry!.teachOften, "Once a week or more");
+    assert.equal(entry!.availability, "weekends");
+    assert.equal(entry!.pickedTopics[0]?.id, moduleId);
+    assert.equal(entry!.sampleLesson?.id, lessonId);
+    assert.ok(entry!.sampleLesson?.url.startsWith("/guides/"), "the sample lesson links to the guide");
+    assert.equal(entry!.teachingIdea, null, "a long-form row's topics aren't an idea");
+    const reject = await teachers.decideTeacherApplication(user("sa"), { id: old!.id, decision: "reject" });
+    assert.equal(reject.ok, true, !reject.ok ? reject.error : "");
   });
 
   await step("a first-form application can only be turned down", async () => {

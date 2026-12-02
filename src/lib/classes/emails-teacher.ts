@@ -94,7 +94,8 @@ export function teacherApplicationReceivedMail(input: {
 
 /**
  * To the owner (the first ADMIN_EMAILS entry), who decides. Facts only: no
- * written answers, no name for the letters and no reference in the email.
+ * written answers (the idea they explain included), no name for the letters
+ * and no reference in the email.
  */
 export function teacherApplicationNotifyMail(input: {
   to: string;
@@ -107,8 +108,6 @@ export function teacherApplicationNotifyMail(input: {
   /** Oldest first. */
   seasonYears: number[];
   teamRoleLabel: string;
-  topicTitles: string[];
-  sampleLessonTitle: string;
 }): ClassMail {
   const rows = [
     { label: "Handle", value: `@${input.username}` },
@@ -120,8 +119,6 @@ export function teacherApplicationNotifyMail(input: {
     { label: "Team", value: input.teamNumber ? String(input.teamNumber) : "not given" },
     { label: "Seasons", value: input.seasonYears.join(", ") },
     { label: "Team role", value: input.teamRoleLabel },
-    { label: "Picked", value: input.topicTitles.join(", ") },
-    { label: "Sample lesson", value: input.sampleLessonTitle },
   ];
   return {
     to: input.to,

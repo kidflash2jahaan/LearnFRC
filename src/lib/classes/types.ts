@@ -109,10 +109,13 @@ export type TeacherApplicationRow = {
   team_number: number | null;
   team_role: string | null;
   legal_name: string;
+  /** Topics in words (first form), module titles (second) or the idea explained (short form, since Dec 1). */
   topics: string;
   topic_ids: string[];
-  experience: string;
-  sample_plan: string;
+  /** Null on short-form rows (form_version 3), which don't ask it. */
+  experience: string | null;
+  /** Null on short-form rows (form_version 3), which don't ask it. */
+  sample_plan: string | null;
   availability: string | null;
   reference_name: string | null;
   reference_email: string | null;
