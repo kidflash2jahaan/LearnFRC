@@ -70,7 +70,7 @@ extension SearchScope {
 extension SearchDocument {
     /// Where it sits ("Programming, Commands"), with commas rather than slashes.
     var subtitle: String? {
-        crumb.map { $0.replacingOccurrences(of: " / ", with: ", ") }
+        crumb.map { $0.undashed.replacingOccurrences(of: " / ", with: ", ") }
     }
 }
 
@@ -442,9 +442,9 @@ nonisolated enum SearchAccessibility {
     static func label(for hit: SearchHit, isCompleted: Bool, prefix: String? = nil) -> String {
         var parts: [String] = []
         if let prefix { parts.append(prefix) }
-        parts.append("\(hit.document.kind.spokenName): \(hit.document.title)")
+        parts.append("\(hit.document.kind.spokenName): \(hit.document.title.undashed)")
         if let badge = hit.document.badge { parts.append("short form \(badge)") }
-        if let crumb = hit.document.crumb { parts.append(crumb.replacingOccurrences(of: " / ", with: ", ")) }
+        if let crumb = hit.document.crumb { parts.append(crumb.undashed.replacingOccurrences(of: " / ", with: ", ")) }
         if let minutes = hit.document.minutes, hit.document.kind == .lesson { parts.append("\(minutes) minutes") }
         if hit.document.hasVideo { parts.append("has a video") }
         if isCompleted { parts.append("completed") }

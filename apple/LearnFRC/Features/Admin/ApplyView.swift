@@ -25,7 +25,7 @@ struct ApplyView: View {
                         title: "Teach a live class",
                         lede: "Experienced FRC students teach short, free live classes on LearnFRC lessons. You apply on learnfrc.com, and it takes about 30 to 45 minutes."
                     )
-                    ClassesTeachCard(topPadding: 28)
+                    ClassesTeachCard(topPadding: 28, title: "Who can teach")
                 } else if classes.feed == nil, classes.lastError == nil {
                     // Asking the site whether classes are open; nothing is said either way yet.
                     AdminLoadingBlock(lines: 3)

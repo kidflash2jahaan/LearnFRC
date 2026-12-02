@@ -30,7 +30,7 @@ struct LessonHeaderView: View {
         VStack(alignment: .leading, spacing: 0) {
             crumb
 
-            Text(location.lesson.title)
+            Text(location.lesson.title.undashed)
                 .lfText(.lessonTitle)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: isWide ? 760 : .infinity, alignment: .leading)
@@ -46,7 +46,7 @@ struct LessonHeaderView: View {
                 .padding(.top, 12)
 
             if let summary = location.lesson.summary, !summary.isEmpty {
-                Text(summary)
+                Text(summary.undashed)
                     .lfText(.lessonLede)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: LF.Metrics.measure, alignment: .leading)
@@ -62,20 +62,25 @@ struct LessonHeaderView: View {
     // MARK: The breadcrumb
 
     private var crumb: some View {
+        // Each "/" travels with the crumb after it, so a wrap never leaves one at a line's end.
         LessonFlowLayout(spacing: 8, lineSpacing: 0, alignment: .center) {
             Text("Guides")
                 .lfText(.small)
                 .frame(minHeight: LF.Metrics.tap)
-            divider
-            LessonCrumbButton(text: location.department.name) {
-                onOpen(.department(location.department.id))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                divider
+                LessonCrumbButton(text: location.department.name.undashed) {
+                    onOpen(.department(location.department.id))
+                }
+                .accessibilityLabel("Department: \(location.department.name)")
             }
-            .accessibilityLabel("Department: \(location.department.name)")
-            divider
-            LessonCrumbButton(text: location.module.title) {
-                onOpen(.module(location.module.id))
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                divider
+                LessonCrumbButton(text: location.module.title.undashed) {
+                    onOpen(.module(location.module.id))
+                }
+                .accessibilityLabel("Module: \(location.module.title)")
             }
-            .accessibilityLabel("Module: \(location.module.title)")
         }
         .padding(.vertical, -12)
         .accessibilityElement(children: .contain)

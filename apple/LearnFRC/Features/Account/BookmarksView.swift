@@ -87,11 +87,14 @@ struct BookmarksView: View {
                 level: .h1
             )
 
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 12) { headButtons(total: total) }
-                VStack(alignment: .leading, spacing: 12) { headButtons(total: total) }
+            // With nothing saved, the empty list below has the one way to the guides.
+            if total > 0 {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) { headButtons(total: total) }
+                    VStack(alignment: .leading, spacing: 12) { headButtons(total: total) }
+                }
+                .padding(.top, 28)
             }
-            .padding(.top, 28)
 
             if account.isGuest {
                 AccountNote("Bookmarks are saved on this device. Sign in or make an account and they move onto it, so they follow you to learnfrc.com.")
@@ -102,8 +105,8 @@ struct BookmarksView: View {
     }
 
     /// Side by side when both fit (`ViewThatFits` checks their full width); stacked
-    /// otherwise, where a label too long for the line wraps instead of running off it. With
-    /// nothing saved, the empty list below has the way to the guides, so it isn't here twice.
+    /// otherwise, where a label too long for the line wraps instead of running off it. Only
+    /// with bookmarks saved: the empty list has the way to the guides, so it isn't here twice.
     @ViewBuilder
     private func headButtons(total: Int) -> some View {
         if total > 0 {

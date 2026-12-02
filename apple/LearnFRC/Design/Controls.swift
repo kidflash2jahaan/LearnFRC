@@ -104,23 +104,29 @@ extension ToggleStyle where Self == PitFilterChipStyle {
 }
 
 /// A `Button` drawn as a filter chip (jump chips, category chips). `isOn` draws the selected
-/// state and adds `.isSelected`.
+/// state and adds `.isSelected`. `light: false` drops the LED, for chips that never switch on
+/// (a suggested search, a jump to a section), where an unlit light reads as a radio button.
 struct PitFilterChipButtonStyle: ButtonStyle {
     var isOn: Bool
+    var light = true
 
     func makeBody(configuration: Configuration) -> some View {
-        PitFilterChip(configuration: configuration, isOn: isOn)
+        PitFilterChip(configuration: configuration, isOn: isOn, light: light)
     }
 }
 
 extension ButtonStyle where Self == PitFilterChipButtonStyle {
     /// A button drawn as a filter chip, selected when `isOn`.
     static func filterChip(isOn: Bool) -> PitFilterChipButtonStyle { PitFilterChipButtonStyle(isOn: isOn) }
+
+    /// A chip that only acts (a suggestion, a jump): no LED, never selected.
+    static var actionChip: PitFilterChipButtonStyle { PitFilterChipButtonStyle(isOn: false, light: false) }
 }
 
 private struct PitFilterChip: View {
     let configuration: ButtonStyleConfiguration
     let isOn: Bool
+    var light = true
 
     @Environment(\.isFocused) private var isFocused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -129,7 +135,9 @@ private struct PitFilterChip: View {
     var body: some View {
         let shape = Capsule()
         HStack(spacing: 8) {
-            LED(isOn, size: .small)
+            if light {
+                LED(isOn, size: .small)
+            }
             configuration.label
         }
         .lfText(.chipButton, color: LF.Palette.ink)

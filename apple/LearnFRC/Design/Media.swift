@@ -130,10 +130,13 @@ struct StillView: View {
 struct RemotePoster: View {
     let url: URL?
     var ratio: CGFloat
+    /// 22 on a tile; a small poster in a row takes the 14 of a box its size.
+    var radius: CGFloat
 
-    init(url: URL?, ratio: CGFloat = 16 / 9) {
+    init(url: URL?, ratio: CGFloat = 16 / 9, radius: CGFloat = LF.Radius.l) {
         self.url = url
         self.ratio = ratio
+        self.radius = radius
     }
 
     var body: some View {
@@ -146,7 +149,7 @@ struct RemotePoster: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: LF.Radius.l, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }
 

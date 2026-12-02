@@ -119,7 +119,7 @@ struct LearnDepartmentCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
                 if regular, let tagline = department.tagline, !tagline.isEmpty {
-                    Text(HomeCopy.plain(tagline))
+                    Text(Undash.plain(tagline))
                         .lfText(.small)
                         .multilineTextAlignment(.leading)
                         .lineLimit(2)

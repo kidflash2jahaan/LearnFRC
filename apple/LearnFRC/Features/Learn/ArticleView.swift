@@ -189,7 +189,7 @@ struct ArticleView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 16)
             if !article.description.isEmpty {
-                Text(HomeCopy.plain(article.description))
+                Text(Undash.plain(article.description))
                     .lfText(.lessonLede)
                     .fixedSize(horizontal: false, vertical: true)
                     .learnMeasure(64)
@@ -270,7 +270,7 @@ struct ArticleView: View {
                         NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
                             HStack(alignment: .top, spacing: 16) {
                                 LearnRowText(title: location.lesson.title,
-                                             summary: location.lesson.summary.map { HomeCopy.plain($0) },
+                                             summary: location.lesson.summary.map { Undash.plain($0) },
                                              summaryLines: 2)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                 PitArrow(.forward)
@@ -299,7 +299,7 @@ struct ArticleView: View {
                 ForEach(related) { article in
                     NavigationLink(value: AppRoute.article(article.slug)) {
                         HStack(alignment: .top, spacing: 16) {
-                            LearnRowText(title: article.title, summary: HomeCopy.plain(article.description), summaryLines: 3)
+                            LearnRowText(title: article.title, summary: Undash.plain(article.description), summaryLines: 3)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             HStack(spacing: 16) {
                                 if !dynamicTypeSize.isAccessibilitySize {

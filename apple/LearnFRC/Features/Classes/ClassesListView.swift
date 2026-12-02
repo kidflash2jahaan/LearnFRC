@@ -176,33 +176,20 @@ struct ClassesListView: View {
                 }
                 .frame(maxWidth: 544, alignment: .leading)
                 .padding(.top, 28)
-            } else if feed != nil {
-                let buttons = Group {
-                    if hasUpcoming {
-                        Button {
-                            LF.Motion.perform(LF.Motion.accordion) {
-                                proxy.scrollTo(ClassesAnchor.upcoming, anchor: .top)
-                            }
-                        } label: {
-                            HStack(spacing: 10) {
-                                Text("See upcoming classes")
-                                PitArrow(.forward, size: 18)
-                            }
-                        }
-                        .buttonStyle(PitButtonStyle(.go, fullWidth: !wide))
+            } else if feed != nil, hasUpcoming {
+                // Teaching has its own card at the foot of the list, so the header keeps
+                // only the way to the classes.
+                Button {
+                    LF.Motion.perform(LF.Motion.accordion) {
+                        proxy.scrollTo(ClassesAnchor.upcoming, anchor: .top)
                     }
-                    if let teach = feed?.teachURL {
-                        Button("Apply to teach") { openClassesPageInSafari(teach) }
-                            .buttonStyle(PitButtonStyle(.line, fullWidth: !wide))
-                            .accessibilityHint("Opens learnfrc.com in Safari")
+                } label: {
+                    HStack(spacing: 10) {
+                        Text("See upcoming classes")
+                        PitArrow(.forward, size: 18)
                     }
                 }
-                ViewThatFits(in: .horizontal) {
-                    if wide {
-                        HStack(spacing: 12) { buttons }
-                    }
-                    VStack(alignment: .leading, spacing: 12) { buttons }
-                }
+                .buttonStyle(PitButtonStyle(.go, fullWidth: !wide))
                 .padding(.top, metrics.actionsBelowLead)
             }
         }

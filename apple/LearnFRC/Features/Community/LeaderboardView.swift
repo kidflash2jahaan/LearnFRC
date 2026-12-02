@@ -748,16 +748,21 @@ struct LeaderboardLearnerBoard: View {
                 HStack(spacing: 12) {
                     CommunityAvatar(name: entry.displayName, imageURL: entry.avatarURL, isYou: you, size: 48)
                     VStack(alignment: .leading, spacing: 2) {
-                        // A username is one word: it shrinks to fit rather than breaking.
-                        Text(entry.displayName)
-                            .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
-                            .foregroundStyle(LF.Palette.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
+                        // A username is one word: full size whenever it fits, and only a name
+                        // too long for the cell shrinks rather than breaking. The member line
+                        // under it truncates instead.
+                        ViewThatFits(in: .horizontal) {
+                            podiumCellName(entry)
+                                .fixedSize()
+                            podiumCellName(entry)
+                                .minimumScaleFactor(0.5)
+                        }
                         Text(entry.memberLine)
                             .lfText(.small)
                             .lineLimit(1)
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(1)
                 }
                 .padding(.top, 20)
                 CountText(entry.xp, unit: "XP", size: 30)
@@ -773,6 +778,13 @@ struct LeaderboardLearnerBoard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(accessibilityText(entry, you: you, leader: entry.rank == 1))
         }
+    }
+
+    private func podiumCellName(_ entry: BoardLearner) -> some View {
+        Text(entry.displayName)
+            .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
+            .foregroundStyle(LF.Palette.ink)
+            .lineLimit(1)
     }
 
     private func podiumRow(_ entry: BoardLearner) -> some View {

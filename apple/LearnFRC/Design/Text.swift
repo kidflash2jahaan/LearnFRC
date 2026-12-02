@@ -218,21 +218,24 @@ struct PitBreadcrumb: View {
     var body: some View {
         HStack(spacing: 8) {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                if index > 0 {
-                    Text("/")
-                        .lfText(.small, color: LF.Palette.lineStrong)
-                        .accessibilityHidden(true)
-                }
-                if let action = item.action {
-                    Button(item.title, action: action)
-                        .buttonStyle(.plain)
-                        .lfText(.small)
-                        .frame(minHeight: LF.Metrics.tap)
-                        .contentShape(Rectangle())
-                } else {
-                    Text(item.title)
-                        .lfText(.small, color: LF.Palette.ink)
-                        .frame(minHeight: LF.Metrics.tap)
+                // Each "/" sits with the crumb after it.
+                HStack(spacing: 8) {
+                    if index > 0 {
+                        Text("/")
+                            .lfText(.small, color: LF.Palette.lineStrong)
+                            .accessibilityHidden(true)
+                    }
+                    if let action = item.action {
+                        Button(item.title, action: action)
+                            .buttonStyle(.plain)
+                            .lfText(.small)
+                            .frame(minHeight: LF.Metrics.tap)
+                            .contentShape(Rectangle())
+                    } else {
+                        Text(item.title)
+                            .lfText(.small, color: LF.Palette.ink)
+                            .frame(minHeight: LF.Metrics.tap)
+                    }
                 }
             }
         }

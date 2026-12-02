@@ -109,8 +109,12 @@ struct MeterBar: View {
                 .animation(reduceMotion ? nil : LF.Motion.meter, value: fraction)
         }
         .frame(height: height)
-        .background(roles.sunk, in: Capsule())
-        .overlay { Capsule().strokeBorder(roles.line, lineWidth: 1) }
+        // The track's border sits under the fill, so the fill's own edge (goInk in high
+        // contrast) shows all the way round instead of running into the grey.
+        .background {
+            Capsule().fill(roles.sunk)
+                .overlay { Capsule().strokeBorder(roles.line, lineWidth: 1) }
+        }
         .clipShape(Capsule())
         .accessibilityHidden(true)
     }
@@ -316,7 +320,10 @@ private struct QuizPip: View {
         let pip = shape
             .fill(fill)
             .overlay {
-                if state == .right && contrast == .increased {
+                if state == .idle {
+                    // Unanswered: outlined, or it's the card's own grey and disappears.
+                    shape.strokeBorder(LF.Palette.lineStrong, lineWidth: 1)
+                } else if state == .right && contrast == .increased {
                     shape.strokeBorder(LF.Palette.goInk, lineWidth: 1)
                 }
             }

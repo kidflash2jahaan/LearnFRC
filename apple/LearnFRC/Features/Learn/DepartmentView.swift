@@ -175,7 +175,7 @@ struct DepartmentView: View {
             VStack(alignment: .leading, spacing: 0) {
                 words
                 if let still {
-                    StillView(still, ratio: 16 / 10)
+                    StillView(still, ratio: layout.stackedStillRatio)
                         .padding(.top, 32)
                 }
             }
@@ -186,26 +186,33 @@ struct DepartmentView: View {
         let hours = LearnFormat.hours(fromMinutes: department.totalMinutes)
         return VStack(alignment: .leading, spacing: 0) {
             LearnTrail(parts: ["Guides", department.name])
-            Text(department.name)
-                .lfText(.h1)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: 640, alignment: .leading)
-                .padding(.top, 8)
+            // Never split mid-word: at the largest sizes "Mechanical," alone is wider than a
+            // phone, so the name steps down a size until its longest word fits.
+            LearnWholeWords(text: department.name.undashed) { string in
+                Text(string)
+                    .lfText(.h1)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: 640, alignment: .leading)
+            .padding(.top, 8)
             if let tagline = department.tagline, !tagline.isEmpty {
-                LearnLede(HomeCopy.plain(tagline))
+                LearnLede(Undash.plain(tagline))
                     .padding(.top, metrics.leadBelowH1)
             }
             ctaRow(department, standing: standing, layout: layout)
                 .padding(.top, metrics.actionsBelowLead)
-            // Every figure on this page, printed once.
+            // Every figure on this page, printed once: at 30 on a wide column, where 20 under
+            // a 52pt heading read like table text.
             LearnFigureRule(figures: [
                 ("Modules", department.modules.count.formatted(), nil),
                 ("Lessons", department.lessonCount.formatted(), nil),
                 ("Reading time", hours.formatted(), hours == 1 ? "hour" : "hours"),
                 ("Done", "\(standing.percent)%", nil),
-            ], layout: layout)
+            ], layout: layout, size: layout.isRegular ? .l : .m)
             .padding(.top, metrics.sectionGap / 1.4)
         }
+        // Held to the column: nothing in the words may widen it past the screen.
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The way in (the screen's one go) and, for an account, the certificate.
@@ -231,10 +238,12 @@ struct DepartmentView: View {
                 .buttonStyle(PitButtonStyle(.line, fullWidth: !wide))
             }
         }
-        ViewThatFits(in: .horizontal) {
-            if wide {
+        if wide {
+            ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) { buttons }
+                VStack(alignment: .leading, spacing: 12) { buttons }
             }
+        } else {
             VStack(alignment: .leading, spacing: 12) { buttons }
         }
     }
@@ -366,7 +375,7 @@ struct DepartmentView: View {
                 .lfText(.h2)
                 .fixedSize(horizontal: false, vertical: true)
             if let description = department.description, !description.isEmpty {
-                Text(HomeCopy.plain(description))
+                Text(Undash.plain(description))
                     .lfText(.lead)
                     .fixedSize(horizontal: false, vertical: true)
                     .learnMeasure(62)
@@ -405,7 +414,7 @@ struct LearnFieldNotes: View {
                                     .foregroundStyle(LF.Palette.goInk)
                                     .accessibilityHidden(true)
                                     .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
-                                line(HomeCopy.plain(point), color: LF.Palette.ink)
+                                line(Undash.plain(point), color: LF.Palette.ink)
                             }
                         }
                     }
@@ -417,7 +426,7 @@ struct LearnFieldNotes: View {
                 section("Tools you'll touch") {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(department.tools.enumerated()), id: \.offset) { _, tool in
-                            line(HomeCopy.plain(tool), color: LF.Palette.muted)
+                            line(Undash.plain(tool), color: LF.Palette.muted)
                         }
                     }
                 }
@@ -429,7 +438,7 @@ struct LearnFieldNotes: View {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
                                 LED(false, size: .small)
                                     .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
-                                line(HomeCopy.plain(prerequisite), color: LF.Palette.ink)
+                                line(Undash.plain(prerequisite), color: LF.Palette.ink)
                             }
                         }
                     }
@@ -466,6 +475,8 @@ struct LearnFieldNotes: View {
 struct LearnDepartmentSources: View {
     let department: Department
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Where this comes from")
@@ -474,19 +485,32 @@ struct LearnDepartmentSources: View {
             PitRows {
                 ForEach(Array(department.sources.prefix(8).enumerated()), id: \.element.id) { _, source in
                     Link(destination: source.url) {
+                        let title = LearnWholeWords(text: Undash.plain(source.title)) { string in
+                            Text(string)
+                                .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
+                                .lineHeight(.multiple(factor: 1.35))
+                                .foregroundStyle(LF.Palette.ink)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         HStack(alignment: .firstTextBaseline, spacing: 16) {
-                            LearnWholeWords(text: HomeCopy.plain(source.title)) { string in
-                                Text(string)
-                                    .font(LF.Fonts.body(15, weight: .medium, relativeTo: .subheadline))
-                                    .lineHeight(.multiple(factor: 1.35))
-                                    .foregroundStyle(LF.Palette.ink)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            if let host = Self.host(source.url) {
-                                LabelText(host)
-                                    .fixedSize()
+                            if dynamicTypeSize.isAccessibilitySize {
+                                // The host under the title: beside it, a host held to one line
+                                // was wider than a phone and pushed the whole page off screen.
+                                VStack(alignment: .leading, spacing: 4) {
+                                    title
+                                    if let host = Self.host(source.url) {
+                                        LearnWholeWordLabel(text: host)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            } else {
+                                title
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                if let host = Self.host(source.url) {
+                                    LabelText(host)
+                                        .fixedSize()
+                                }
                             }
                             PitArrow(.out, size: 16)
                                 .foregroundStyle(LF.Palette.muted)

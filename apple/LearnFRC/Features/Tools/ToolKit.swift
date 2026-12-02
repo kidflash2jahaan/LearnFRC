@@ -1191,13 +1191,21 @@ struct ToolReadout: Hashable, Sendable {
 struct ToolReadoutBar: View {
     let figures: [ToolReadout]
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Every figure, or only the main one at the largest text sizes, where three would stack
+    /// into a bar that covers a third of a phone.
+    private var shown: [ToolReadout] {
+        typeSize >= .xxxLarge ? Array(figures.prefix(1)) : figures
+    }
+
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
             LabelText("Result")
                 .fixedSize()
             ToolFlowLayout(spacing: 18, lineSpacing: 6) {
-                ForEach(figures.indices, id: \.self) { index in
-                    CountText(figures[index].value, unit: figures[index].unit, size: 18)
+                ForEach(shown.indices, id: \.self) { index in
+                    CountText(shown[index].value, unit: shown[index].unit, size: 18)
                 }
             }
         }

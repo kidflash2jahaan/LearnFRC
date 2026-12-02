@@ -109,6 +109,7 @@ struct RootView: View {
                 await model.loadCache()
                 #if DEBUG
                 // App Store screenshots: `-LFShotLink` (ScreenshotScript).
+                if let tab = ScreenshotScript.tab { navigation.selectedTab = tab }
                 if let link = ScreenshotScript.link { SystemServices.open(link) }
                 #endif
                 async let index: Void = SearchIndexStore.shared.prepare(catalog: model.catalog, reference: model.reference)

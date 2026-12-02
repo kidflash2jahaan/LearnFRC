@@ -38,7 +38,7 @@ struct LessonTakeawaysView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         CheckGlyph(size: inMargin ? 13 : 15)
                             .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + checkRise }
-                        Text(LessonText.inline(takeaway, size: inMargin ? 15 : 17, relativeTo: inMargin ? .subheadline : .body))
+                        Text(LessonText.inline(takeaway.undashed, size: inMargin ? 15 : 17, relativeTo: inMargin ? .subheadline : .body))
                             .foregroundStyle(LF.Palette.ink)
                             .lineSpacing((inMargin ? 15 : 17) * 0.35)
                             .fixedSize(horizontal: false, vertical: true)
@@ -222,7 +222,7 @@ private struct LessonSourceRow: View {
         Button { openURL(source.url) } label: {
             HStack(alignment: .center, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(source.title)
+                    Text(source.title.undashed)
                         .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
                         .foregroundStyle(LF.Palette.ink)
                         .multilineTextAlignment(.leading)

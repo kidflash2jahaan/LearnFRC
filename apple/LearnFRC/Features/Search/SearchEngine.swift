@@ -108,20 +108,24 @@ nonisolated struct SearchDocument: Sendable, Hashable, Identifiable {
     let systemImage: String?
 }
 
-/// A piece of text with the parts that matched the query, as UTF-8 byte ranges.
+/// A piece of text with the parts that matched the query, as UTF-8 byte ranges. The text is
+/// what the screen shows, so its dashes are already rewritten (`undashed`, as the site does);
+/// matching and scoring still read the stored text.
 nonisolated struct SearchHighlight: Sendable, Hashable {
     let text: String
     let ranges: [Range<Int>]
 
+    /// Ranges must index `text` as given; with none, the text is shown undashed.
     init(text: String, ranges: [Range<Int>]) {
-        self.text = text
+        self.text = ranges.isEmpty ? text.undashed : text
         self.ranges = ranges
     }
 
-    /// Highlights every word of `query` in `text`.
+    /// Highlights every word of `query` in `text`, after the dashes come out.
     init(_ text: String, query: SearchQuery) {
-        self.text = text
-        self.ranges = SearchMatcher.highlightRanges(in: text, tokens: query.tokens)
+        let shown = text.undashed
+        self.text = shown
+        self.ranges = SearchMatcher.highlightRanges(in: shown, tokens: query.tokens)
     }
 }
 

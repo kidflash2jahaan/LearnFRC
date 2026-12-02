@@ -176,14 +176,16 @@ struct ModuleView: View {
 
     // MARK: Hero
 
-    /// The words, with the department's still at 4:3 on the right five columns from 1024pt
-    /// (none on a narrower page, and none for a department no still shows).
+    /// The words, with the department's still at 4:3 on the right five columns from 1024pt,
+    /// as a 21:9 strip under the words on a regular column below that (iPad portrait), and
+    /// none on a phone or for a department no still shows.
     @ViewBuilder
     private func hero(_ module: Module, _ department: Department, label: String, layout: LearnLayout) -> some View {
         let words = heroWords(module, department, label: label, layout: layout)
+        let still = Still.department(department.slug)
         if layout.isSplit {
             let gap = metrics.cardGap
-            if let still = Still.department(department.slug) {
+            if let still {
                 HStack(alignment: .center, spacing: gap) {
                     words.frame(width: layout.split(7, gap: gap), alignment: .leading)
                     StillView(still, ratio: 4 / 3)
@@ -191,6 +193,12 @@ struct ModuleView: View {
                 }
             } else {
                 words.frame(width: layout.contentWidth * 8 / 12, alignment: .leading)
+            }
+        } else if layout.isRegular, let still {
+            VStack(alignment: .leading, spacing: 0) {
+                words
+                StillView(still, ratio: layout.stackedStillRatio)
+                    .padding(.top, 32)
             }
         } else {
             words
@@ -253,9 +261,12 @@ struct ModuleView: View {
                 .padding(.top, metrics.actionsBelowLead)
             }
         }
+        // Held to the column: nothing in the words may widen it past the screen.
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// "Module 2 of 6, 5 lessons, About 40 min", with a small LED lit for a prerequisite.
+    /// "Module 2 of 6, 5 lessons, About 40 min", with a small lit LED for a prerequisite (and
+    /// none otherwise: an unlit light that can never switch on reads as a radio button).
     private func meta(_ module: Module, _ department: Department, label: String) -> some View {
         let place = module.isPrerequisite
             ? "Start here, before the numbered modules"
@@ -264,7 +275,9 @@ struct ModuleView: View {
         let minutes = module.totalMinutes > 0 ? "About \(module.totalMinutes) min" : nil
         let parts = Group {
             HStack(spacing: 8) {
-                LED(module.isPrerequisite, size: .small)
+                if module.isPrerequisite {
+                    LED(true, size: .small)
+                }
                 Text(place)
             }
             Text(lessons)
@@ -438,7 +451,7 @@ struct ModuleView: View {
                         .accessibilityHidden(true)
                 }
             }
-            Text(HomeCopy.plain(ModuleInsights.shortDefinition(term.definition)))
+            Text(Undash.plain(ModuleInsights.shortDefinition(term.definition)))
                 .lfText(.small)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

@@ -249,13 +249,9 @@ struct CommunityBadgeCard: View {
         }
         .padding(metrics.cardPadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background {
-            if isEarned {
-                PitBoxBackground(radius: LF.Radius.l)
-            } else {
-                PitBoxBackground(radius: LF.Radius.l, border: LF.Palette.lineStrong, dashed: true)
-            }
-        }
+        // Earned and locked share the box: "Not yet", the grey tile and the meter carry the
+        // state, so a guest's grid reads as a set to work through, not an unfinished page.
+        .background { PitBoxBackground(radius: LF.Radius.l) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }

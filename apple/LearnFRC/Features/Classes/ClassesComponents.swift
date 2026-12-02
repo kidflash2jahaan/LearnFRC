@@ -410,7 +410,7 @@ struct HomeLiveClassesCard: View {
                 NavigationLink(value: AppRoute.classes) {
                     Text(classes.isEmpty ? "About classes" : "See all classes")
                 }
-                .buttonStyle(.inkSmall)
+                .buttonStyle(.lineSmall)
                 if let teach = feed.teachURL {
                     Button("Teach a class") { openClassesPageInSafari(teach) }
                         .buttonStyle(.lineSmall)
@@ -448,6 +448,9 @@ enum ClassesTeachCopy {
 /// Applying happens on learnfrc.com/apply/teach, in Safari.
 struct ClassesTeachCard: View {
     var topPadding: CGFloat = 28
+    /// The card's heading. The Apply screen's own title is "Teach a live class", so there the
+    /// card says who can.
+    var title = "Teach a live class"
 
     @Environment(ClassesStore.self) private var injected: ClassesStore?
     @Environment(AccountStore.self) private var account
@@ -458,7 +461,7 @@ struct ClassesTeachCard: View {
         VStack(alignment: .leading, spacing: 0) {
             if store.isVisible, let teach = store.feed?.teachURL {
                 PitCard {
-                    Text("Teach a live class")
+                    Text(title)
                         .lfText(.h3)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(ClassesTeachCopy.eligibility)

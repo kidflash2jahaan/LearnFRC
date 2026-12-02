@@ -24,6 +24,9 @@ struct ToolPage<Content: View>: View {
     @ViewBuilder let content: (LearnLayout) -> Content
 
     @State private var headline = ToolHeadlineTracker()
+    /// Set once a figure changes: the readout waits for the reader's first edit, so it never
+    /// sits over the intro and the inputs of a page that has only just opened.
+    @State private var edited = false
     /// Where the inputs are: the whole screen, or one pane beside the readout's own.
     @State private var inputsRole = LearnLayout.Role.page
     @Environment(AppModel.self) private var model
@@ -47,14 +50,15 @@ struct ToolPage<Content: View>: View {
     }
 
     private var webURL: URL { AppConfig.webBase.appending(path: tool.webPath) }
-    /// The floating readout shows while the result is out of sight. On iPhone and iPad it
-    /// steps aside while a field is being typed in (the keypad bar carries the result then),
-    /// so it never covers the field; on iPhone Duo's split screen the readout has its own pane.
+    /// The floating readout shows once an input has changed and while the result is out of
+    /// sight. On iPhone and iPad it steps aside while a field is being typed in (the keypad bar
+    /// carries the result then), so it never covers the field; on iPhone Duo's split screen
+    /// the readout has its own pane.
     private var showsReadout: Bool {
         #if os(iOS)
-        inputsRole == .page && !headline.isOnScreen && !readout.isEmpty && focus.wrappedValue == nil
+        edited && inputsRole == .page && !headline.isOnScreen && !readout.isEmpty && focus.wrappedValue == nil
         #else
-        !headline.isOnScreen && !readout.isEmpty
+        edited && !headline.isOnScreen && !readout.isEmpty
         #endif
     }
 
@@ -94,6 +98,7 @@ struct ToolPage<Content: View>: View {
         .onPreferenceChange(ToolInputsRoleKey.self) { role in
             inputsRole = role ?? .page
         }
+        .onChange(of: readout) { edited = true }
         .scrollDismissesKeyboard(.interactively)
         .environment(headline)
         .safeAreaInset(edge: .bottom, spacing: 0) {

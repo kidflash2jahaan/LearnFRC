@@ -56,7 +56,7 @@ enum MarkdownParser {
             let n = seen[id, default: 0]
             seen[id] = n + 1
             if n > 0 { id = "\(id)-\(n)" }
-            out.append(LessonMarkdownHeading(id: id, title: text, level: hashes <= 2 ? 2 : 3))
+            out.append(LessonMarkdownHeading(id: id, title: text.undashed, level: hashes <= 2 ? 2 : 3))
         }
         return out
     }
@@ -344,7 +344,7 @@ private struct Builder {
     private mutating func inline(_ container: some Markup, role: MarkdownInlineRole) -> MarkdownInline {
         var spans: [MarkdownSpan] = []
         appendInlines(of: container, traits: [], link: nil, into: &spans)
-        return MarkdownInline(spans: Autolinks.apply(to: spans), role: role)
+        return MarkdownInline(spans: Undash.spans(Autolinks.apply(to: spans)), role: role)
     }
 
     /// Adjacent text and soft breaks under one parent become a single span,

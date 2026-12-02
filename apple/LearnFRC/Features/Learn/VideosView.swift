@@ -139,7 +139,7 @@ struct VideosView: View {
                     Text("\(shelf.department.name)  \(shelf.videos.count)")
                         .multilineTextAlignment(.leading)
                 }
-                .buttonStyle(.filterChip(isOn: false))
+                .buttonStyle(.actionChip)
                 .accessibilityLabel("Jump to \(shelf.department.name)")
                 .accessibilityValue(LearnFormat.plural(shelf.videos.count, "video", "videos"))
             }
@@ -188,6 +188,19 @@ struct VideosView: View {
                     }
                 }
                 .padding(.top, 24)
+            } else if columns == 1 && !dynamicTypeSize.isAccessibilitySize {
+                // A phone: rows with a small poster, so YouTube's thumbnails (still in the old
+                // look) don't each fill the screen. The accessibility sizes keep the tiles,
+                // where a row would leave the words a sliver.
+                Rule()
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(videos.enumerated()), id: \.element.id) { index, location in
+                        LearnVideoRow(location: location, number: index + 1) {
+                            playing = location
+                        }
+                        Rule()
+                    }
+                }
             } else {
                 Rule()
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: metrics.cardGap, alignment: .top), count: columns),
@@ -237,6 +250,52 @@ struct LearnVideoTile: View {
             .buttonStyle(.textLinkGo)
             .accessibilityLabel("Open the lesson: \(location.lesson.title)")
         }
+    }
+}
+
+/// A video as a row on a phone: a small poster (the press that plays it) beside the module,
+/// the title and the way into the lesson.
+struct LearnVideoRow: View {
+    let location: LessonLocation
+    let number: Int
+    let play: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Button(action: play) {
+                RemotePoster(url: location.lesson.thumbnailURL, ratio: 16 / 9, radius: LF.Radius.m)
+                    .overlay(alignment: .bottomLeading) {
+                        Image(systemName: "play.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(LF.Palette.onInk)
+                            .frame(width: 26, height: 26)
+                            .background(LF.Palette.ink, in: Circle())
+                            .padding(6)
+                    }
+                    .accessibilityHidden(true)
+            }
+            .buttonStyle(LearnPosterButtonStyle())
+            .frame(width: 136)
+            .accessibilityLabel("Play \(location.lesson.title)")
+            .accessibilityHint("Opens the video player")
+
+            VStack(alignment: .leading, spacing: 4) {
+                LearnWholeWordLabel(text: "\(number). \(location.module.title.undashed)")
+                LearnWholeWords(text: location.lesson.title.undashed) { string in
+                    Text(string)
+                        .font(LF.Fonts.body(16, weight: .medium, relativeTo: .callout))
+                        .foregroundStyle(LF.Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                NavigationLink(value: AppRoute.lesson(location.lesson.id)) {
+                    Text("Open the lesson")
+                }
+                .buttonStyle(.textLinkGo)
+                .accessibilityLabel("Open the lesson: \(location.lesson.title)")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 14)
     }
 }
 

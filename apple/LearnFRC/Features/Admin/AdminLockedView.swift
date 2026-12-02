@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What a signed-in account sees on an admin screen it doesn't hold the role for: the site's
-/// words, as an empty state with one way out. Nothing is wrong with the account and it stays
+/// words, as an empty state with one way out (a small line button, as every empty state has). Nothing is wrong with the account and it stays
 /// signed in.
 struct AdminLockedView<Action: View>: View {
     let title: String
@@ -45,7 +45,7 @@ struct AdminLockedTeamCard: View {
 struct AdminBackToPanelButton: View {
     var body: some View {
         AdminLink(to: .dashboard) { Text("Back to the admin panel") }
-            .buttonStyle(.inkSmall)
+            .buttonStyle(.lineSmall)
     }
 }
 
@@ -63,7 +63,7 @@ struct AdminBackToDashboardButton: View {
                 dismiss()
             }
         }
-        .buttonStyle(.inkSmall)
+        .buttonStyle(.lineSmall)
     }
 }
 
@@ -79,7 +79,7 @@ struct AdminSignedOutCard: View {
             message: "The admin panel is open to administrators only, so it needs you signed in first."
         ) {
             Button("Sign in") { authScreen = .signIn }
-                .buttonStyle(.inkSmall)
+                .buttonStyle(.lineSmall)
         }
         .frame(maxWidth: 560, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .leading)

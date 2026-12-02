@@ -12,6 +12,7 @@ import SwiftUI
 ///                                          ground above them, so nothing shows faded under the
 ///                                          toolbar
 ///     -LFShotQuiz 2,3                      tick these answers on the quiz, in question order
+///     -LFShotTab community                 start on this tab (a tab with no link of its own)
 ///
 /// `simctl openurl` would open the same links, but iOS asks "Open in LearnFRC?" first and
 /// nothing headless can tap Open.
@@ -19,6 +20,11 @@ enum ScreenshotScript {
     /// The link to open at launch.
     static var link: URL? {
         UserDefaults.standard.string(forKey: "LFShotLink").flatMap { URL(string: $0) }
+    }
+
+    /// The tab to start on.
+    static var tab: AppTab? {
+        UserDefaults.standard.string(forKey: "LFShotTab").flatMap(AppTab.init(rawValue:))
     }
 
     /// The anchor a lesson or calculator scrolls to once it's laid out, and where on the

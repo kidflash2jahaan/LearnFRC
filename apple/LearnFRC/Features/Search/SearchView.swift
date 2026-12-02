@@ -448,7 +448,7 @@ struct SearchView: View {
                     Button(suggestion) {
                         use(suggestion)
                     }
-                    .buttonStyle(.filterChip(isOn: false))
+                    .buttonStyle(.actionChip)
                     .accessibilityLabel("Search for \(suggestion)")
                 }
             }
@@ -482,7 +482,7 @@ struct SearchView: View {
                                     .accessibilityLabel("Short form \(abbr)")
                             }
                         }
-                        Text(term.definition)
+                        Text(term.definition.undashed)
                             .lfProse(17, lineHeight: 1.55)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 10)
@@ -520,9 +520,9 @@ struct SearchView: View {
                     SearchList(items: reference.paths) { path in
                         NavigationLink(value: AppRoute.path(path.slug)) {
                             SearchResultRow(
-                                title: AttributedString(path.title),
+                                title: AttributedString(path.title.undashed),
                                 meta: path.steps.count == 1 ? "1 step" : "\(path.steps.count) steps",
-                                snippet: AttributedString(path.description)
+                                snippet: AttributedString(path.description.undashed)
                             )
                         }
                         .buttonStyle(.searchRow)

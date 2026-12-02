@@ -121,7 +121,7 @@ struct SearchPreviewCard: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Where you\u{2019}ll meet it")
                         .lfText(.h5)
-                    Text(inMatch)
+                    Text(inMatch.undashed)
                         .lfText(.small)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -176,7 +176,7 @@ struct SearchPreviewCard: View {
     @ViewBuilder
     private func prose(_ text: String, size: CGFloat = 16) -> some View {
         if !text.isEmpty {
-            Text(text)
+            Text(text.undashed)
                 .lfProse(size, lineHeight: 1.55)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
@@ -195,7 +195,7 @@ struct SearchPreviewCard: View {
                         .frame(width: 7, height: 7)
                         .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 3 }
                         .accessibilityHidden(true)
-                    Text(item)
+                    Text(item.undashed)
                         .font(LF.Fonts.body(15, relativeTo: .callout))
                         .lineHeight(.multiple(factor: 1.5))
                         .foregroundStyle(LF.Palette.ink)

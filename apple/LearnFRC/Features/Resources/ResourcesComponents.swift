@@ -65,7 +65,7 @@ struct ResourcesShelfBin: View {
                 .padding(.top, 6)
 
             if !shelf.blurb.isEmpty {
-                Text(HomeCopy.plain(shelf.blurb))
+                Text(Undash.plain(shelf.blurb))
                     .lfText(.small)
                     .fixedSize(horizontal: false, vertical: true)
                     .learnMeasure(54)
@@ -134,7 +134,7 @@ struct ResourcesLinkRow: View {
     }
 
     private var title: some View {
-        Text(HomeCopy.plain(link.title))
+        Text(Undash.plain(link.title))
             .font(LF.Fonts.body(16, weight: titleWeight, relativeTo: .callout))
             .lineHeight(.multiple(factor: 1.35))
             .foregroundStyle(LF.Palette.ink)

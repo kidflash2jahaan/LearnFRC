@@ -212,7 +212,7 @@ struct ArticlesView: View {
                     }
                     .padding(.top, 8)
                     .padding(.trailing, 8)
-                    Text(HomeCopy.plain(article.description))
+                    Text(Undash.plain(article.description))
                         .lfText(.small)
                         .multilineTextAlignment(.leading)
                         .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 3)
@@ -250,7 +250,7 @@ struct ArticlesView: View {
                         Text("\(desk.label)  \(desk.articles.count)")
                             .multilineTextAlignment(.leading)
                     }
-                    .buttonStyle(.filterChip(isOn: false))
+                    .buttonStyle(.actionChip)
                     .accessibilityLabel("Jump to \(desk.label)")
                     .accessibilityValue(LearnFormat.plural(desk.articles.count, "article", "articles"))
                 }
@@ -310,7 +310,7 @@ struct ArticlesView: View {
         return NavigationLink(value: AppRoute.article(article.slug)) {
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
-                    LearnRowText(title: article.title, summary: HomeCopy.plain(article.description))
+                    LearnRowText(title: article.title, summary: Undash.plain(article.description))
                     if !wide { meta }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -176,7 +176,7 @@ private struct GlossaryEntryPage: View {
                 }
             }
             .padding(.top, 20)
-            GlossaryDefinitionText(text: term.definition)
+            GlossaryDefinitionText(text: term.definition.undashed)
                 .padding(.top, 24)
             if !term.alsoCalled.isEmpty {
                 SearchFlowLayout(spacing: 8, lineSpacing: 8) {
@@ -201,7 +201,7 @@ private struct GlossaryEntryPage: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Where you actually meet \(GlossaryRules.shortName(term))")
                             .lfText(.h4)
-                        Text(inMatch)
+                        Text(inMatch.undashed)
                             .lfProse(16, lineHeight: 1.65)
                             .fixedSize(horizontal: false, vertical: true)
                             .textSelection(.enabled)
@@ -304,9 +304,9 @@ private struct GlossaryEntryPage: View {
     }
 
     private func lessonLabel(_ location: LessonLocation, done: Bool) -> String {
-        var parts = ["Lesson: \(location.lesson.title)", "\(location.department.name), \(location.module.title)", "\(location.lesson.estimatedMinutes) minutes"]
+        var parts = ["Lesson: \(location.lesson.title.undashed)", "\(location.department.name.undashed), \(location.module.title.undashed)", "\(location.lesson.estimatedMinutes) minutes"]
         if done { parts.append("completed") }
-        if let summary = location.lesson.summary { parts.append(summary) }
+        if let summary = location.lesson.summary { parts.append(summary.undashed) }
         return parts.joined(separator: ". ")
     }
 
@@ -324,7 +324,7 @@ private struct GlossaryEntryPage: View {
                         GlossaryTermRow(term: neighbour.term, category: neighbour.category, compact: true)
                     }
                     .buttonStyle(.row)
-                    .accessibilityLabel("\(neighbour.displayTitle). \(neighbour.category). \(neighbour.definition)")
+                    .accessibilityLabel("\(neighbour.displayTitle). \(neighbour.category). \(neighbour.definition.undashed)")
                     .accessibilityHint("Opens the entry")
                 }
             }
@@ -427,15 +427,15 @@ private struct GlossaryLessonRow: View {
             LED(isCompleted)
                 .padding(.top, 4)
             VStack(alignment: .leading, spacing: 4) {
-                LabelText("\(location.department.name), \(location.module.title)")
+                LabelText("\(location.department.name.undashed), \(location.module.title.undashed)")
                     .fixedSize(horizontal: false, vertical: true)
-                Text(location.lesson.title)
+                Text(location.lesson.title.undashed)
                     .underline(hovered, color: LF.Palette.ink)
                     .font(LF.Fonts.body(17, weight: .medium, relativeTo: .body))
                     .foregroundStyle(LF.Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let summary = location.lesson.summary {
-                    Text(summary)
+                    Text(summary.undashed)
                         .font(LF.Fonts.body(15, relativeTo: .subheadline))
                         .lineHeight(.multiple(factor: 1.5))
                         .foregroundStyle(LF.Palette.muted)

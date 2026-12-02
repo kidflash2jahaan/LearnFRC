@@ -125,7 +125,7 @@ struct LearnView: View {
             VStack(alignment: .leading, spacing: 0) {
                 heroWords(layout, proxy)
                 if !departments.isEmpty {
-                    StillView(.robotMechanism, ratio: 16 / 10)
+                    StillView(.robotMechanism, ratio: layout.stackedStillRatio)
                         .padding(.top, 32)
                 }
             }

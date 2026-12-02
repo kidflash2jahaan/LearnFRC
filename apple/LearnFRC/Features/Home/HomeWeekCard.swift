@@ -253,7 +253,8 @@ private struct HomeDayCellView: View {
             shape.fill(LF.Palette.go)
                 .overlay { shape.strokeBorder(LF.Palette.goInk, lineWidth: 1.5) }
         } else if day.isFuture {
-            shape.strokeBorder(LF.Palette.lineStrong, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+            // Still to come: an empty outline, where a day gone by is filled.
+            shape.strokeBorder(LF.Palette.line, lineWidth: 1)
         } else {
             shape.fill(LF.Palette.sunk)
                 .overlay { shape.strokeBorder(LF.Palette.line, lineWidth: 1) }

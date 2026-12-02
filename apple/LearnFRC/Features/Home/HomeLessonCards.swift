@@ -181,10 +181,11 @@ struct HomeFirstRunCard: View {
                         PitArrow(.forward, size: 18)
                     }
                 }
-                .buttonStyle(.ink)
+                .buttonStyle(.go)
                 .padding(.top, 24)
                 .accessibilityHint("Opens \(location.lesson.title)")
-                LearnWholeWords(text: "\(location.lesson.title), \(location.department.name)") { string in
+                // Department first, so a title that ends in "?" ends the line.
+                LearnWholeWords(text: "\(location.department.name.undashed), \(location.lesson.title.undashed)") { string in
                     Text(string)
                         .lfText(.small)
                         .multilineTextAlignment(.leading)

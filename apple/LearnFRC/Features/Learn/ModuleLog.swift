@@ -156,7 +156,7 @@ struct LearnModuleLog: View {
     private func panel(_ module: Module, number: String, isPre: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if let overview = module.overview, !overview.isEmpty {
-                Text(HomeCopy.plain(overview))
+                Text(Undash.plain(overview))
                     .font(LF.Fonts.body(15, relativeTo: .subheadline))
                     .lineHeight(.multiple(factor: 1.45))
                     .foregroundStyle(LF.Palette.muted)
@@ -354,7 +354,7 @@ struct LearnModulePage: View {
                       valueText: "\(counts.done) of \(counts.total) done")
                 .padding(.top, 16)
             if let overview = module.overview, !overview.isEmpty {
-                Text(HomeCopy.plain(overview))
+                Text(Undash.plain(overview))
                     .font(LF.Fonts.body(15, relativeTo: .subheadline))
                     .lineHeight(.multiple(factor: 1.45))
                     .foregroundStyle(LF.Palette.muted)

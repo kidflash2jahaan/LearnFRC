@@ -230,6 +230,7 @@ extension View {
             .font(LF.Fonts.display(size, relativeTo: style))
             .tracking(size * (size >= 28 ? -0.025 : -0.012))
             .lineHeight(.multiple(factor: size >= 28 ? 1.08 : 1.2))
+            .lfDescenderRoom(factor: size >= 28 ? 1.08 : 1.2, size: size, relativeTo: style)
             .foregroundStyle(color)
             .accessibilityAddTraits(.isHeader)
     }

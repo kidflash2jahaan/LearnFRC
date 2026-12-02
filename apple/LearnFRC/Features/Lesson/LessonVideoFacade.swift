@@ -7,8 +7,8 @@ import YouTubePlayerKit
 /// like the site's `YouTubeFacade`: the poster is the department's still (or an ink frame
 /// for a department with none). Pressing play swaps in the YouTube player and starts that
 /// one video, so one press is all it takes; it never starts on its own, never plays in the
-/// background, and nothing is drawn over a playing video. Any link inside the player, and
-/// "Watch it on YouTube", opens outside the app. The player keeps YouTube's cookies in
+/// background, and nothing is drawn over a playing video. Any link inside the player opens
+/// outside the app. The player keeps YouTube's cookies in
 /// memory only, so none outlast the player.
 struct LessonVideoFacade: View {
     let videoID: String
@@ -25,12 +25,9 @@ struct LessonVideoFacade: View {
     var onPlay: () -> Void = {}
 
     var body: some View {
+        // No line above it: "Watch it narrated" in the header, the poster's play badge and its
+        // chip already say what this is, and a fourth way in was one too many.
         VStack(alignment: .leading, spacing: 12) {
-            // Said above the video, never as a caption under it.
-            Text(caption)
-                .lfText(.small)
-                .tint(LF.Palette.goInk)
-                .fixedSize(horizontal: false, vertical: true)
             LessonVideoScreen(
                 videoID: videoID,
                 lessonTitle: lessonTitle,
@@ -44,15 +41,6 @@ struct LessonVideoFacade: View {
         .accessibilityLabel("Video version of this lesson")
     }
 
-    private var caption: AttributedString {
-        var text = AttributedString("The same lesson as a narrated video. ")
-        var link = AttributedString("Watch it on YouTube")
-        link.link = LessonLinks.youTube(videoID)
-        link.foregroundColor = LF.Palette.goInk
-        link.underlineStyle = Text.LineStyle(pattern: .solid, color: LF.Palette.goInk.opacity(0.32))
-        text.append(link)
-        return text
-    }
 }
 
 /// A 16:9 frame that the poster and the player both fill exactly, so pressing play swaps

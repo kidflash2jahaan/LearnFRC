@@ -125,7 +125,7 @@ struct PathView: View {
         } else {
             VStack(alignment: .leading, spacing: 0) {
                 words
-                StillView(.fieldWide, ratio: 16 / 10)
+                StillView(.fieldWide, ratio: layout.stackedStillRatio)
                     .padding(.top, 32)
             }
         }
@@ -135,15 +135,16 @@ struct PathView: View {
                            proxy: ScrollViewProxy, resume: LessonLocation?) -> some View {
         let wide = layout.contentWidth >= LF.Metrics.regularColumn
         return VStack(alignment: .leading, spacing: 0) {
-            LabelText("\(LearnFormat.plural(path.steps.count, "step", "steps")), about \(LearnFormat.plural(hours, "hour", "hours")) of reading")
-                .fixedSize(horizontal: false, vertical: true)
             Text(path.title)
                 .lfText(.h1)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 600, alignment: .leading)
-                .padding(.top, 12)
-            LearnLede(HomeCopy.plain(path.description))
+            LearnLede(Undash.plain(path.description))
                 .padding(.top, metrics.leadBelowH1)
+            // The size of the path, under the intro: nothing sits above the h1.
+            LabelText("\(LearnFormat.plural(path.steps.count, "step", "steps")), about \(LearnFormat.plural(hours, "hour", "hours")) of reading")
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
 
             let buttons = Group {
                 if let first {
@@ -267,7 +268,7 @@ struct PathView: View {
                     .padding(.top, 8)
             }
         }
-        let right = Text(HomeCopy.plain(step.note))
+        let right = Text(Undash.plain(step.note))
             .lfText(.small)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -302,7 +303,7 @@ struct PathView: View {
                             .foregroundStyle(LF.Palette.goInk)
                             .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 5 }
                             .accessibilityHidden(true)
-                        Text(HomeCopy.plain(outcome))
+                        Text(Undash.plain(outcome))
                             .font(LF.Fonts.body(17, relativeTo: .body))
                             .lineHeight(.multiple(factor: 1.5))
                             .foregroundStyle(LF.Palette.ink)
@@ -321,7 +322,7 @@ struct PathView: View {
     /// The way in, on the screen's one night band: where the path starts and ends, the go
     /// to step one (the hero's go is off screen by now), and the way back to the guides.
     private func payoff(_ path: LearningPath, first: Department, last: Department, layout: LearnLayout) -> some View {
-        let note = path.steps.first.map { HomeCopy.plain($0.note) } ?? ""
+        let note = path.steps.first.map { Undash.plain($0.note) } ?? ""
         return NightBand(bleed: layout.bleed) {
             Text("It starts in \(first.name)")
                 .lfText(.h2)

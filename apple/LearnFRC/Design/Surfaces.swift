@@ -150,14 +150,23 @@ struct PitFrame<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(title)
-                    .lfText(.label, color: LF.Palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                if let note {
-                    Text(note).lfText(.label)
+            // Title and note on one line while both fit whole; at large text sizes the note
+            // goes under the title instead of squeezing it.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    barTitle.fixedSize()
+                    Spacer(minLength: 0)
+                    if let note {
+                        Text(note).lfText(.label).fixedSize()
+                    }
                 }
+                VStack(alignment: .leading, spacing: 2) {
+                    barTitle.fixedSize(horizontal: false, vertical: true)
+                    if let note {
+                        Text(note).lfText(.label).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.horizontal, LF.Metrics.frameBarPadding)
             .padding(.vertical, 12)
@@ -182,6 +191,14 @@ struct PitFrame<Content: View, Footer: View>: View {
                 .strokeBorder(LF.Palette.line, lineWidth: 1)
         }
         .accessibilityElement(children: .contain)
+    }
+}
+
+extension PitFrame {
+    fileprivate var barTitle: some View {
+        Text(title)
+            .lfText(.label, color: LF.Palette.ink)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

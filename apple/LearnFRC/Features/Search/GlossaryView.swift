@@ -402,7 +402,7 @@ struct GlossaryView: View {
                                 )
                             }
                             .buttonStyle(.row)
-                            .accessibilityLabel("\(term.displayTitle). \(term.category). \(term.definition)")
+                            .accessibilityLabel("\(term.displayTitle). \(term.category). \(term.definition.undashed)")
                             .accessibilityHint("Opens the entry")
                             Spacer(minLength: 0)
                             Rule()

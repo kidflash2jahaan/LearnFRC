@@ -74,6 +74,10 @@ struct LearnLayout: Equatable, Sendable {
     /// 1024pt of content and stack, words first, below it.
     var isSplit: Bool { contentWidth >= 1024 }
 
+    /// A hero still stacked under the words: 16:10 on a phone, and a 21:9 strip on a wider
+    /// column that isn't split yet (iPad portrait), where 16:10 at full width takes the screen.
+    var stackedStillRatio: CGFloat { isRegular ? 21 / 9 : 16 / 10 }
+
     /// `columns` of twelve, out of a row split in two with `gap` between the halves: the
     /// hero split is `split(7, gap:)` beside `split(5, gap:)`.
     func split(_ columns: CGFloat, gap: CGFloat) -> CGFloat {
@@ -646,10 +650,12 @@ struct LearnTrail: View {
 
     var body: some View {
         let head = parts.dropLast()
-        let last = Text(parts.last ?? "").foregroundStyle(LF.Palette.ink)
-        let slash = Text(" / ").foregroundStyle(LF.Palette.lineStrong)
+        let last = Text((parts.last ?? "").undashed).foregroundStyle(LF.Palette.ink)
+        // A line may never start with "/" (UAX 14), so a zero-width space opens a break before
+        // it and a no-break space after keeps it with the crumb that follows.
+        let slash = Text(verbatim: " \u{200B}/\u{00A0}").foregroundStyle(LF.Palette.lineStrong)
         let lead = head.reduce(Text(verbatim: "")) { line, part in
-            Text("\(line)\(Text(part).foregroundStyle(LF.Palette.muted))\(slash)")
+            Text("\(line)\(Text(part.undashed).foregroundStyle(LF.Palette.muted))\(slash)")
         }
         Text("\(lead)\(last)")
             .lfText(.small)

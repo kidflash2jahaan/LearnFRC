@@ -780,10 +780,114 @@ private struct PitTextModifier: ViewModifier {
             .font(role.font(size: size))
             .tracking(size * role.tracking)
             .lineHeight(.multiple(factor: role.lineHeight))
+            .modifier(DescenderRoom(factor: role.lineHeight, size: size, style: role.textStyle,
+                                    reserve: role.isHeading, active: role.needsDescenderRoom))
             .foregroundStyle(color ?? (role.mutedByDefault ? roles.muted : roles.ink))
             .accessibilityAddTraits(role.isHeading ? .isHeader : [])
     }
 }
+
+extension LF.TextRole {
+    /// Roles set tighter than the face's descenders (h1 at 1.04, buttons at 1.1): their last
+    /// line needs room below the line box or its g, j, p, q and y are cut off.
+    var needsDescenderRoom: Bool {
+        guard face != .system, face != .mono, !isFigure else { return false }
+        return DescenderRoom.overflow(factor: lineHeight) > 0.02
+    }
+}
+
+extension View {
+    /// Tight leading without clipped descenders, for Funnel text set below 1.21 (see
+    /// `DescenderRoom`). `reserve` adds the room to the layout too (headings).
+    func lfDescenderRoom(factor: CGFloat, size: CGFloat, relativeTo style: Font.TextStyle, reserve: Bool = true) -> some View {
+        modifier(DescenderRoom(factor: factor, size: size, style: style, reserve: reserve,
+                               active: DescenderRoom.overflow(factor: factor) > 0.02))
+    }
+}
+
+/// Room for the last line's descenders when the line height is tighter than the font.
+/// Funnel's baseline sits 1.0em into each line box and its descenders reach 0.21em below
+/// it, so at 1.04 the last line's descenders hang 0.17em past the text's frame, which iOS
+/// clips. The lines keep their tight spacing; the drawing area always grows to fit, and with
+/// `reserve` the layout grows by the overhang too, so nothing below can touch it.
+private struct DescenderRoom: ViewModifier {
+    let factor: CGFloat
+    let size: CGFloat
+    let style: Font.TextStyle
+    let reserve: Bool
+    let active: Bool
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Funnel's ascent and deepest descender, in em.
+    nonisolated private static let ascent: CGFloat = 1.0
+    nonisolated private static let descender: CGFloat = 0.21
+
+    /// How far, in em, the descenders reach past a line box of `factor`.
+    nonisolated static func overflow(factor: CGFloat) -> CGFloat {
+        max(0, ascent + descender - factor)
+    }
+
+    func body(content: Content) -> some View {
+        if active {
+            let room = (Self.overflow(factor: factor) * scaledSize).rounded(.up)
+            content.textRenderer(Renderer(layoutRoom: reserve ? room : 0, drawRoom: room + 4))
+        } else {
+            content
+        }
+    }
+
+    /// The point size after Dynamic Type, as `Font.custom(_:size:relativeTo:)` scales it.
+    private var scaledSize: CGFloat {
+        #if canImport(UIKit)
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        return UIFontMetrics(forTextStyle: style.uiKit).scaledValue(for: size, compatibleWith: traits)
+        #else
+        return size
+        #endif
+    }
+
+    private struct Renderer: TextRenderer {
+        var layoutRoom: CGFloat
+        var drawRoom: CGFloat
+
+        /// Above and below only: side padding widens the layout and moves centred lines.
+        var displayPadding: EdgeInsets {
+            EdgeInsets(top: drawRoom, leading: 0, bottom: drawRoom, trailing: 0)
+        }
+
+        func sizeThatFits(proposal: ProposedViewSize, text: TextProxy) -> CGSize {
+            var fitted = text.sizeThatFits(proposal)
+            fitted.height += layoutRoom
+            return fitted
+        }
+
+        func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+            for line in layout { context.draw(line) }
+        }
+    }
+}
+
+#if canImport(UIKit)
+private extension Font.TextStyle {
+    var uiKit: UIFont.TextStyle {
+        switch self {
+        case .largeTitle: .largeTitle
+        case .title: .title1
+        case .title2: .title2
+        case .title3: .title3
+        case .headline: .headline
+        case .subheadline: .subheadline
+        case .callout: .callout
+        case .footnote: .footnote
+        case .caption: .caption1
+        case .caption2: .caption2
+        case .body: .body
+        @unknown default: .body
+        }
+    }
+}
+#endif
 
 private struct PitRootWidth: ViewModifier {
     @State private var regular = false
