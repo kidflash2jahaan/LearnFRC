@@ -267,7 +267,8 @@ final class AdminStore {
                 let now = board.now
                 dashboard.value = board.replacing(now: .init(
                     onlineNow: now.onlineNow, openFeedback: max(0, now.openFeedback - 1), feedbackTotal: now.feedbackTotal,
-                    pendingApplications: now.pendingApplications, pendingEdits: now.pendingEdits, pendingSubmissions: now.pendingSubmissions))
+                    pendingApplications: now.pendingApplications, pendingEdits: now.pendingEdits, pendingSubmissions: now.pendingSubmissions,
+                    pendingTeacherApplications: now.pendingTeacherApplications, classEmailFailures: now.classEmailFailures))
             }
             return item
         } catch {
@@ -335,7 +336,8 @@ final class AdminStore {
                 let now = board.now
                 dashboard.value = board.replacing(now: .init(
                     onlineNow: now.onlineNow, openFeedback: now.openFeedback, feedbackTotal: now.feedbackTotal,
-                    pendingApplications: max(0, waiting - 1), pendingEdits: now.pendingEdits, pendingSubmissions: now.pendingSubmissions))
+                    pendingApplications: max(0, waiting - 1), pendingEdits: now.pendingEdits, pendingSubmissions: now.pendingSubmissions,
+                    pendingTeacherApplications: now.pendingTeacherApplications, classEmailFailures: now.classEmailFailures))
             }
         } catch {
             if error.isForbidden, owner == ownerID { team.locked = error.message }

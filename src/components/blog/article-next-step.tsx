@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { getArticleBridge } from "@/lib/article-bridge";
 import { Arrow } from "@/components/ui/icons";
-import { Still } from "@/components/ui/still";
-import type { StillName } from "@/components/ui/stills";
 
 /**
  * The bridge out of an article and into the lessons.
@@ -21,10 +19,8 @@ import type { StillName } from "@/components/ui/stills";
  *
  * It is the page's one dark band, because this is where the page changes
  * subject: everything above it is the article, everything below it is what
- * to read next. The lessons on the left, a trailer still that fits the
- * department on the right, the way the home page closes. A department no
- * still shows (Business, Media, Impact Award, Safety) gets no picture: the
- * words on the left and the lessons on the right instead.
+ * to read next. The words on the left, the lessons on the right. No trailer
+ * still: an article's ending is no place for a picture of the robot.
  *
  * Server component on purpose. It renders from a generated static map, so it
  * costs no query, adds no client JS, and is in the HTML for crawlers.
@@ -34,65 +30,18 @@ import type { StillName } from "@/components/ui/stills";
  * which is deliberate: a dead end beats a confident wrong turn.
  */
 
-/** The still that fits each department, cropped square. canWiring is
-    cropped to the right so its burned-in label stays out of frame. A
-    department missing here has no still that shows its job. */
-const DEPT_STILL: Record<string, { name: StillName; focus?: string }> = {
-  "getting-started": { name: "robotOnField" },
-  "mechanical-build": { name: "robotMechanism" },
-  "cad-design": { name: "robotMechanism" },
-  "programming-software": { name: "robotWithPhone" },
-  "electrical-wiring": { name: "canWiring", focus: "86% 55%" },
-  "scouting-strategy": { name: "fieldWide", focus: "18% 78%" },
-  "drive-team": { name: "fieldWide", focus: "18% 78%" },
-};
-
 export function ArticleNextStep({ slug }: { slug: string }) {
   const bridge = getArticleBridge(slug);
   if (!bridge || bridge.lessons.length === 0) return null;
 
   const { deptName, deptCount, dept, lessons } = bridge;
-  const still = DEPT_STILL[dept];
-
-  const lessonList = (
-    <ol className={still ? "mt-8 border-t border-line" : "border-t border-line"}>
-      {lessons.map((l) => (
-        <li key={l.href}>
-          <Link
-            href={l.href}
-            className="group flex items-start justify-between gap-6 border-b border-line py-4 text-[var(--text)] no-underline"
-          >
-            <span className="min-w-0">
-              <span className="block text-[17px] font-medium leading-snug">
-                <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
-                  {l.title}
-                </span>
-              </span>
-              {l.summary ? (
-                <span className="mt-1 block text-[15px] leading-[1.5] text-muted">
-                  {l.summary}
-                </span>
-              ) : null}
-            </span>
-            <Arrow className="mt-1 text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
-          </Link>
-        </li>
-      ))}
-    </ol>
-  );
-  const openAll = (
-    <Link href={`/guides/${dept}`} className="btn btn--go mt-9">
-      Open all {deptCount} lessons
-      <Arrow />
-    </Link>
-  );
 
   return (
     <section
       className="band-night mt-[clamp(64px,8vw,104px)] py-[clamp(72px,9vw,120px)]"
       aria-labelledby="bridge-h"
     >
-      <div className={still ? "wrap split items-center" : "wrap split split--wide items-start"}>
+      <div className="wrap split split--wide items-start">
         <div className="split__text">
           <h2 id="bridge-h" className="h2">
             This article is one page of {deptName}
@@ -102,31 +51,38 @@ export function ArticleNextStep({ slug }: { slug: string }) {
             the order a team actually learns it. All {deptCount} lessons are
             free, and none of them need an account.
           </p>
-
-          {still ? (
-            <>
-              {lessonList}
-              {openAll}
-            </>
-          ) : null}
         </div>
 
-        {still ? (
-          <div className="split__ui max-lg:max-w-[420px]">
-            <Still
-              name={still.name}
-              focus={still.focus}
-              ratio="1 / 1"
-              // cover overflows a square frame by 16/9, so ask for that much more
-              sizes="(min-width: 1024px) 64vw, 750px"
-            />
-          </div>
-        ) : (
-          <div className="split__ui">
-            {lessonList}
-            {openAll}
-          </div>
-        )}
+        <div className="split__ui">
+          <ol className="border-t border-line">
+            {lessons.map((l) => (
+              <li key={l.href}>
+                <Link
+                  href={l.href}
+                  className="group flex items-start justify-between gap-6 border-b border-line py-4 text-[var(--text)] no-underline"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[17px] font-medium leading-snug">
+                      <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                        {l.title}
+                      </span>
+                    </span>
+                    {l.summary ? (
+                      <span className="mt-1 block text-[15px] leading-[1.5] text-muted">
+                        {l.summary}
+                      </span>
+                    ) : null}
+                  </span>
+                  <Arrow className="mt-1 text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+          <Link href={`/guides/${dept}`} className="btn btn--go mt-9">
+            Open all {deptCount} lessons
+            <Arrow />
+          </Link>
+        </div>
       </div>
     </section>
   );

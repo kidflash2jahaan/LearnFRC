@@ -78,7 +78,6 @@ export default async function SignupPage({
           </p>
         )
       }
-      still="robotOnField"
     >
       <AuthForm mode="signup" next={safeNext} referrer={refValue} via={via} />
 

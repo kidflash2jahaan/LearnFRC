@@ -391,7 +391,12 @@ async function main() {
     await expectRefusal("s1", pastId, "over", S.over);
     await expectRefusal("s1", endedId, "closed", S.closed);
     await expectRefusal("notenr", nowId, "not_enrolled", S.notEnrolled);
-    await expectRefusal("waitp", nowId, "eligibility", "Waiting for your parent or guardian. Resend in 24 hours.");
+    await expectRefusal(
+      "waitp",
+      nowId,
+      "eligibility",
+      "Confirm your parent or guardian knows before you join a class. You don't have to wait for their email."
+    );
     await expectRefusal("bio", nowId, "bio", S.bio);
     await expectRefusal("t2", suspendedId, "suspended", S.suspended);
     await expectRefusal("s1", nowId, "notice", S.noticeMissing, "");

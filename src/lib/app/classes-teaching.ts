@@ -8,7 +8,7 @@ import { emailFor } from "@/lib/app/admin-notify";
 import { getTeacher } from "@/lib/app/class-teachers";
 import { requireClassReviewer } from "@/lib/app/class-reviewers";
 import { endClass } from "@/lib/app/classes-room";
-import { CLASS_SENTENCES, classEligibility, eligibilitySentence } from "@/lib/app/classes";
+import { CLASS_SENTENCES, classEligibilityDetail, teachingSentence } from "@/lib/app/classes";
 import {
   CLASS_LIMITS,
   classesConfigured,
@@ -101,7 +101,9 @@ function isSystem(actor: AppUser | SystemActor): actor is SystemActor {
 
 /**
  * Teaching needs a class_teachers row that isn't suspended and has agreed to
- * the current teacher code, plus `ready` (13 to 17 with a parent's OK).
+ * the current teacher code, plus `teacherState` `ready` (13 to 17 with a
+ * parent's OK by email; the box a student ticks on /classes/ready doesn't
+ * count for teaching).
  */
 async function teachingGate(user: AppUser, known?: ClassTeacherRow | null): Promise<Gate> {
   const teacher = known === undefined ? await getTeacher(user.id) : known;
@@ -109,7 +111,7 @@ async function teachingGate(user: AppUser, known?: ClassTeacherRow | null): Prom
   if (teacher.suspended_at) return { ...fail("forbidden", SCHEDULE_SENTENCES.suspended), next: "contact" };
   if (teacher.code_version !== TEACHER_CODE_VERSION)
     return { ...fail("forbidden", SCHEDULE_SENTENCES.codeUpdate), next: "apply" };
-  const state = await classEligibility(user);
+  const state = (await classEligibilityDetail(user)).teacherState;
   if (state !== "ready") {
     const next: TeachingNext =
       state === "needs_handle"
@@ -117,7 +119,7 @@ async function teachingGate(user: AppUser, known?: ClassTeacherRow | null): Prom
         : state === "needs_age" || state === "needs_parent" || state === "waiting_parent"
           ? "ready"
           : null;
-    const sentence = state === "needs_handle" ? CLASS_SENTENCES.teachNeedsHandle : eligibilitySentence(state);
+    const sentence = teachingSentence(state);
     return {
       ...fail(state === "signed_out" ? "unauthorized" : "forbidden", sentence || CLASS_SENTENCES.hidden),
       next,
@@ -156,8 +158,7 @@ async function topicFor(lessonId: string | null, moduleId: string | null): Promi
 export type TopicGroup = CatalogGroup;
 
 /**
- * Every lesson and module, by department, for the schedule form's picker and
- * the teacher application's module and sample-lesson pickers (/apply/teach).
+ * Every lesson and module, by department, for the schedule form's picker.
  */
 export async function scheduleTopicOptions(): Promise<TopicGroup[]> {
   const { data, error } = await createAdminClient()

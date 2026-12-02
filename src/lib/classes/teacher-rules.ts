@@ -1,7 +1,8 @@
 /**
  * Teacher applications and the teacher record: the limits and the pure rules
- * (classes-design.md sections 3.1, 9.1 and 11, and the second form decided on
- * Nov 9: teacher-application-spec.md sections 2 and 3).
+ * (classes-design.md sections 3.1, 9.1 and 11, the second form decided on
+ * Nov 9 (teacher-application-spec.md sections 2 and 3), and the short form
+ * that replaced it on Dec 1, spec section 10).
  *
  * No `@/` imports and no `server-only`, so /apply/teach's form shows the same
  * questions, limits and word counts the server enforces, the desk reads the
@@ -9,6 +10,7 @@
  * server side is src/lib/app/class-teachers.ts.
  */
 
+import { parentStanding, type AttestationFact } from "./eligibility-rules.ts";
 import type { Eligibility } from "./types.ts";
 
 export const TEACHER_APPLY_LIMITS = {
@@ -16,17 +18,15 @@ export const TEACHER_APPLY_LIMITS = {
   legalNameMin: 2,
   legalNameMax: 80,
   /**
-   * The NOT NULL `topics` column. The second form doesn't ask for topics in
-   * words any more; the server fills it with the picked modules' titles,
-   * cut to this.
+   * The NOT NULL `topics` column: the first form's topics in words, the
+   * second form's picked module titles, and the short form's idea.
    */
   topicsMax: 300,
-  /** Picked modules (teacher_applications.topic_ids). */
-  minTopicIds: 1,
-  maxTopicIds: 5,
+  /** The short form's "Which idea will you explain?" line, stored in `topics`. */
+  teachingIdeaMin: 3,
+  teachingIdeaMax: 100,
   /** The first form's long answers. Kept for any old reader. */
   longMax: 3000,
-  availabilityMax: 200,
   referenceNameMax: 80,
   referenceEmailMax: 254,
   /** One season row's "official events you competed at". */
@@ -57,6 +57,13 @@ export const FULL_SEASON_SENTENCE =
 export const NOT_YET_SENTENCE =
   "Teaching opens after your first full FRC season: a build season and at least one official event. Come back after your first official event.";
 
+/**
+ * teacher_applications.form_version for what this form sends. Null is the
+ * first form (no seasons), 2 the long second form (Nov 9 to Dec 1), 3 this
+ * short one. The desk shows each row by what its form asked.
+ */
+export const TEACH_FORM_VERSION = 3;
+
 /** The first FRC season. */
 export const FIRST_FRC_YEAR = 1992;
 /** Season rows on one application. */
@@ -75,6 +82,7 @@ export const FRC_ROLES = [
   { id: "other", label: "Something else" },
 ] as const;
 
+/** "About how often could you teach?", asked on the second form only. Kept so the desk can label those rows. */
 export const TEACH_OFTEN = [
   { id: "monthly", label: "About once a month" },
   { id: "few_monthly", label: "Two or three times a month" },
@@ -91,18 +99,42 @@ export const teachOftenLabel = (id: string | null | undefined): string | null =>
 /* ── The written answers ───────────────────────────────────────────── */
 
 /**
- * The six written answers. One table the form, the server and the desk all
- * read: `label` is the desk's short name (the desk, its flags and the
- * emails), `question` and `hint` are what the form prints, and `situation`
- * is the scenario printed above the box. Anything the applicant reads (the
- * form's summary, the duplicate refusal) names an answer by its `question`,
- * since that's what's on the form. The copied-prompt check compares an
- * answer with its own question, hint and situation.
+ * Every written answer any form asked. One table the form, the server and
+ * the desk all read: `label` is the desk's short name (the desk, its flags
+ * and the emails), `question` and `hint` are what the form prints, and
+ * `situation` is the scenario printed above the box. Anything the applicant
+ * reads (the form's summary, the duplicate refusal) names an answer by its
+ * `question`, since that's what's on the form. The copied-prompt check
+ * compares an answer with its own question, hint and situation.
  *
- * The floors add up to 440 words. Writing a bit over them takes a serious
- * applicant about 30 to 45 minutes (spec section 3.9).
+ * The short form asks the first two (TEACH_ANSWER_KEYS). Their floors add up
+ * to 120 words and their aims to 230, so the counters never invite more than
+ * about 10 minutes with the seasons and the ticks. The rest were asked on the
+ * second form only and stay so the desk shows those applications in full.
  */
 export const TEACH_ANSWERS = {
+  teachingSample: {
+    label: "Explain one idea to a rookie",
+    question: "Explain it to a rookie",
+    hint: "Write it the way you’d say it out loud to someone who joined your team last week and has never touched a robot. Start from something they already know, and end with one question you’d ask to check they got it (not “does that make sense?”). This is the answer we read most closely.",
+    situation: null,
+    minWords: 80,
+    aimWords: 150,
+    maxChars: 4000,
+    rows: 8,
+  },
+  scenarioSafety: {
+    label: "The student who asks for your Discord",
+    question: "A student asks to keep talking somewhere else",
+    hint: null,
+    situation:
+      "Halfway through your class, a student says in chat that they’re stuck on their team’s code and asks if they can add you on Discord after class. Another student starts saying which school they go to. What do you do and say?",
+    minWords: 40,
+    aimWords: 80,
+    maxChars: 1500,
+    rows: 5,
+  },
+  // Second form only, from here down.
   experience: {
     label: "What you personally worked on",
     question: "What you personally worked on",
@@ -113,16 +145,6 @@ export const TEACH_ANSWERS = {
     maxChars: 3000,
     rows: 7,
   },
-  teachingSample: {
-    label: "Explain one idea to a rookie",
-    question: "Explain one idea from it to a rookie",
-    hint: "Write it the way you’d say it out loud to someone who joined your team last week and has never touched a robot. Start from something they already know, use an example, and end with one question you’d ask to check they got it (not “does that make sense?”). This is the answer we read most closely.",
-    situation: null,
-    minWords: 150,
-    aimWords: 350,
-    maxChars: 4000,
-    rows: 9,
-  },
   samplePlan: {
     label: "Your class plan",
     question: "Plan a 30 to 45 minute class on it",
@@ -132,17 +154,6 @@ export const TEACH_ANSWERS = {
     aimWords: 300,
     maxChars: 3000,
     rows: 8,
-  },
-  scenarioSafety: {
-    label: "The student who asks for your Discord",
-    question: "A student asks to keep talking somewhere else",
-    hint: null,
-    situation:
-      "Halfway through your class, a student says in chat that they’re stuck on their team’s code and asks if they can add you on Discord after class. Another student starts saying which school they go to. What do you do and say?",
-    minWords: 40,
-    aimWords: 150,
-    maxChars: 1500,
-    rows: 5,
   },
   scenarioTeaching: {
     label: "The question you can’t answer",
@@ -169,8 +180,17 @@ export const TEACH_ANSWERS = {
 
 export type TeachAnswerKey = keyof typeof TEACH_ANSWERS;
 
-/** The long answers in form order. */
-export const TEACH_ANSWER_KEYS: TeachAnswerKey[] = [
+/** The written answers this form asks for, in form order. */
+export const TEACH_ANSWER_KEYS = ["teachingSample", "scenarioSafety"] as const satisfies readonly TeachAnswerKey[];
+
+/** One of the written answers this form asks for. */
+export type FormAnswerKey = (typeof TEACH_ANSWER_KEYS)[number];
+
+/**
+ * Every written answer any form asked, in the order the desk shows them
+ * (the second form's order). The desk's word counts and flags read these.
+ */
+export const ALL_ANSWER_KEYS: TeachAnswerKey[] = [
   "experience",
   "teachingSample",
   "samplePlan",
@@ -253,7 +273,7 @@ export const EFFORT_SENTENCES = {
  */
 export function effortProblems(answers: Partial<Record<TeachAnswerKey, string>>): FieldProblem[] {
   const out: FieldProblem[] = [];
-  const keys = TEACH_ANSWER_KEYS.filter((k) => typeof answers[k] === "string" && answers[k]!.trim());
+  const keys = ALL_ANSWER_KEYS.filter((k) => typeof answers[k] === "string" && answers[k]!.trim());
   const sets = new Map(keys.map((k) => [k, shingles(answers[k]!)]));
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
@@ -308,17 +328,11 @@ export type TeacherApplicationInput = {
   seasons: TeacherSeason[];
   /** FRC_ROLES ids, in FRC_ROLES order. */
   roles: FrcRoleId[];
-  experience: string;
   otherPrograms: string | null;
-  topicIds: string[];
-  sampleLessonId: string;
+  /** The idea they explain, in a few words (stored in `topics`). */
+  teachingIdea: string;
   teachingSample: string;
-  samplePlan: string;
   scenarioSafety: string;
-  scenarioTeaching: string;
-  motivation: string;
-  teachOften: TeachOftenId;
-  availability: string | null;
   referenceName: string | null;
   referenceEmail: string | null;
   codeQuestions: string | null;
@@ -331,17 +345,10 @@ export type TeacherApplicationRaw = {
   seasonTeam?: unknown;
   seasonEvents?: unknown;
   frcRoles?: unknown;
-  experience?: unknown;
   otherPrograms?: unknown;
-  topicIds?: unknown;
-  sampleLessonId?: unknown;
+  teachingIdea?: unknown;
   teachingSample?: unknown;
-  samplePlan?: unknown;
   scenarioSafety?: unknown;
-  scenarioTeaching?: unknown;
-  motivation?: unknown;
-  teachOften?: unknown;
-  availability?: unknown;
   referenceName?: unknown;
   referenceEmail?: unknown;
   legalName?: unknown;
@@ -357,7 +364,6 @@ export type FieldCheck<T> =
   | { ok: true; value: T }
   | { ok: false; field: string; error: string; problems: FieldProblem[] };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /**
  * A plain address, for the reference. No `?`, `&`, `,`, `%` or other URL
  * characters: the desk puts it in a mailto link, where those would add a
@@ -438,6 +444,8 @@ function checkSeasons(raw: TeacherApplicationRaw, now: Date, problems: FieldProb
 /**
  * Checks a whole application and returns every problem at once, in form
  * order, so one refusal lists everything (the form's summary prints them).
+ * Fields older forms sent (modules, a sample lesson, the class plan, the
+ * second situation, why, how often, availability) are ignored if they come.
  *
  * Someone who hasn't finished a full FRC season gets only that refusal:
  * nothing else on the form applies to them yet.
@@ -463,7 +471,7 @@ export function checkTeacherApplication(
   const roles = FRC_ROLES.map((r) => r.id).filter((id) => roleIds.includes(id));
 
   const answers: Partial<Record<TeachAnswerKey, string>> = {};
-  const longAnswer = (key: TeachAnswerKey) => {
+  const longAnswer = (key: FormAnswerKey) => {
     const a = TEACH_ANSWERS[key];
     const text = str(raw[key]);
     const n = wordCount(text);
@@ -473,40 +481,25 @@ export function checkTeacherApplication(
     return text;
   };
 
-  const experience = longAnswer("experience");
   const otherPrograms = str(raw.otherPrograms);
   if (otherPrograms.length > L.otherProgramsMax)
     problems.push({ field: "otherPrograms", error: tooLong(L.otherProgramsMax) });
 
-  // Section 2: what you'd teach.
-  const topicIds = [...new Set(list(raw.topicIds).filter(Boolean))];
-  if (topicIds.length < L.minTopicIds)
-    problems.push({ field: "topicIds", error: "Pick at least one module you could teach." });
-  else if (topicIds.length > L.maxTopicIds)
-    problems.push({ field: "topicIds", error: `Pick up to ${L.maxTopicIds} modules.` });
-  else if (topicIds.some((id) => !UUID.test(id)))
-    problems.push({ field: "topicIds", error: "One of the picked modules isn’t on LearnFRC." });
-
-  // Section 3: one lesson.
-  const sampleLessonId = str(raw.sampleLessonId);
-  if (!UUID.test(sampleLessonId)) problems.push({ field: "sampleLessonId", error: "Pick the lesson you’d teach." });
+  // Section 2: one idea, explained. Any FRC idea: no lesson or module to pick.
+  const teachingIdea = str(raw.teachingIdea).replace(/\s+/g, " ");
+  if (teachingIdea.length < L.teachingIdeaMin)
+    problems.push({ field: "teachingIdea", error: "Say which idea you’ll explain, in a few words." });
+  else if (teachingIdea.length > L.teachingIdeaMax)
+    problems.push({
+      field: "teachingIdea",
+      error: `Keep the idea under ${L.teachingIdeaMax} characters. The explanation goes in the box below.`,
+    });
   const teachingSample = longAnswer("teachingSample");
-  const samplePlan = longAnswer("samplePlan");
 
-  // Section 4: two situations.
+  // Section 3: one situation.
   const scenarioSafety = longAnswer("scenarioSafety");
-  const scenarioTeaching = longAnswer("scenarioTeaching");
 
-  // Section 5: why, when, and sign it.
-  const motivation = longAnswer("motivation");
-
-  const teachOften = str(raw.teachOften);
-  if (!TEACH_OFTEN.some((t) => t.id === teachOften))
-    problems.push({ field: "teachOften", error: "Pick about how often you could teach." });
-
-  const availability = str(raw.availability);
-  if (availability.length > L.availabilityMax) problems.push({ field: "availability", error: "Keep availability to a line." });
-
+  // Section 4: sign it.
   const referenceName = normalizeName(str(raw.referenceName));
   const referenceEmail = str(raw.referenceEmail).toLowerCase();
   if (referenceName.length > L.referenceNameMax)
@@ -547,17 +540,10 @@ export function checkTeacherApplication(
       legalName,
       seasons,
       roles,
-      experience,
       otherPrograms: otherPrograms || null,
-      topicIds,
-      sampleLessonId: sampleLessonId.toLowerCase(),
+      teachingIdea,
       teachingSample,
-      samplePlan,
       scenarioSafety,
-      scenarioTeaching,
-      motivation,
-      teachOften: teachOften as TeachOftenId,
-      availability: availability || null,
       referenceName: referenceName || null,
       referenceEmail: referenceEmail || null,
       codeQuestions: codeQuestions || null,
@@ -570,17 +556,10 @@ export const FIELD_ORDER = [
   "fullSeason",
   "seasons",
   "frcRoles",
-  "experience",
   "otherPrograms",
-  "topicIds",
-  "sampleLessonId",
+  "teachingIdea",
   "teachingSample",
-  "samplePlan",
   "scenarioSafety",
-  "scenarioTeaching",
-  "motivation",
-  "teachOften",
-  "availability",
   "referenceName",
   "referenceEmail",
   "legalName",
@@ -607,7 +586,7 @@ export function applicationFlags(
   if (now.getUTCMonth() <= 2 && app.seasons.some((s) => s.year === thisYear))
     flags.push(`A season is ${thisYear}. Check its events have happened.`);
 
-  const present = TEACH_ANSWER_KEYS.filter((k) => app.answers[k]);
+  const present = ALL_ANSWER_KEYS.filter((k) => app.answers[k]);
   for (const k of present) {
     const n = wordCount(app.answers[k]!);
     const min = TEACH_ANSWERS[k].minWords;
@@ -636,12 +615,12 @@ export function seasonLinks(s: { year: number; team: number }): { tbaUrl: string
   };
 }
 
-/* ── The catalog the form picks from ───────────────────────────────── */
+/* ── The catalog ───────────────────────────────────────────────────── */
 
 /**
  * Departments, their modules and each module's lessons, in catalog order
- * (scheduleTopicOptions in src/lib/app/classes-teaching.ts). Here so the
- * client form imports the type from a pure module.
+ * (scheduleTopicOptions in src/lib/app/classes-teaching.ts, for the schedule
+ * form). Here so a client form imports the type from a pure module.
  */
 export type CatalogGroup = {
   department: string;
@@ -656,17 +635,11 @@ export type CatalogGroup = {
 export type PreviousTeachAnswers = {
   seasons: TeacherSeason[];
   roles: string[];
-  experience: string;
   otherPrograms: string;
-  topicIds: string[];
-  sampleLessonId: string | null;
+  /** Empty when the last application came from an older form, which didn't ask it. */
+  teachingIdea: string;
   teachingSample: string;
-  samplePlan: string;
   scenarioSafety: string;
-  scenarioTeaching: string;
-  motivation: string;
-  teachOften: string | null;
-  availability: string;
   codeQuestions: string;
 };
 
@@ -716,7 +689,9 @@ export type TeacherApplicationStatus = "pending" | "accepted" | "rejected" | "wi
  * version, or teaching). Then a parent who said no. Then the application.
  *
  * Applying is open in needs_parent, waiting_parent and ready: the parent OK
- * can come after the application, but scheduling waits for it. The full-season
+ * can come after the application, but scheduling waits for it. The
+ * eligibility here is the teacher's (EligibilityDetail.teacherState), where
+ * only a parent's OK by email counts, never the box students tick. The full-season
  * rule isn't a mode: the form asks it first and the server refuses without it.
  */
 export function teachApplyMode(input: {
@@ -772,17 +747,18 @@ export function parentStepFor(eligibility: Eligibility): ParentStep | null {
   }
 }
 
-/** The latest parent OK row's status, as a step (for the desk, which reads rows). */
+/**
+ * The teacher's parent step from the rows (for the desk, which reads rows):
+ * parentStanding's teacher answer, so it matches classEligibility. Parent OK
+ * rows newest first; a box staff revoked reads as declined, and a standing
+ * box doesn't count for teaching.
+ */
 export function parentStepFromRows(
   rows: { status: string; expires_at: string }[],
-  now: Date = new Date()
+  now: Date = new Date(),
+  attestations: readonly AttestationFact[] = []
 ): ParentStep {
-  if (rows.some((r) => r.status === "agreed")) return "agreed";
-  const latest = rows[0];
-  if (!latest) return "not_asked";
-  if (latest.status === "sent" && Date.parse(latest.expires_at) > now.getTime()) return "waiting";
-  if (latest.status === "declined" || latest.status === "revoked") return "declined";
-  return "not_asked";
+  return parentStepFor(parentStanding({ parentRows: rows, attestations, now }).teacher) ?? "not_asked";
 }
 
 export const PARENT_STEP_WORDS: Record<ParentStep, string> = {

@@ -71,6 +71,8 @@ const done = (
 export async function applyToTeach(_prev: TeachFormState, formData: FormData): Promise<TeachFormState> {
   const user = await sessionUser();
   if (!user) return { error: TEACHER_SENTENCES.signIn };
+  // a page from before the short form: only it had a class plan box
+  if (formData.has("samplePlan") && !formData.has("teachingIdea")) return { error: TEACHER_SENTENCES.stalePage };
   return done(
     await submitTeacherApplication(user, {
       fullSeason: field(formData, "fullSeason"),
@@ -78,17 +80,10 @@ export async function applyToTeach(_prev: TeachFormState, formData: FormData): P
       seasonTeam: all(formData, "seasonTeam"),
       seasonEvents: all(formData, "seasonEvents"),
       frcRoles: all(formData, "frcRoles"),
-      experience: field(formData, "experience"),
       otherPrograms: field(formData, "otherPrograms"),
-      topicIds: all(formData, "topicIds"),
-      sampleLessonId: field(formData, "sampleLessonId"),
+      teachingIdea: field(formData, "teachingIdea"),
       teachingSample: field(formData, "teachingSample"),
-      samplePlan: field(formData, "samplePlan"),
       scenarioSafety: field(formData, "scenarioSafety"),
-      scenarioTeaching: field(formData, "scenarioTeaching"),
-      motivation: field(formData, "motivation"),
-      teachOften: field(formData, "teachOften"),
-      availability: field(formData, "availability"),
       referenceName: field(formData, "referenceName"),
       referenceEmail: field(formData, "referenceEmail"),
       legalName: field(formData, "legalName"),

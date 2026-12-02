@@ -27,8 +27,17 @@ struct AdminNowCard: View {
                     Rule()
                     AdminNowRow(
                         value: waiting,
-                        label: waiting == 1 ? "Application waiting on you" : "Applications waiting on you",
-                        hint: "Only a super admin can answer these"
+                        label: waiting == 1 ? "Admin team application waiting on you" : "Admin team applications waiting on you",
+                        hint: "People asking to help run LearnFRC"
+                    )
+                }
+                // Super admins only, and only while the site sends it (nil while classes are hidden).
+                if isSuperAdmin, let teachers = now.pendingTeacherApplications {
+                    Rule()
+                    AdminNowRow(
+                        value: teachers,
+                        label: teachers == 1 ? "Teacher application to decide" : "Teacher applications to decide",
+                        hint: "Accept or turn down on learnfrc.com"
                     )
                 }
                 Rule()

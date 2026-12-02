@@ -6,7 +6,6 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { JsonLd } from "@/components/json-ld";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
-import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DeskIndex, type DeskCount } from "./_desk-index";
@@ -197,9 +196,9 @@ export default async function BlogPage() {
       <JsonLd data={collectionLd} />
 
       {/* ===================== HERO ===================== */}
-      <section className="enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center" aria-labelledby="blog-h">
-        <div className="g12 items-center gap-y-10">
-          <div className="col-span-12 lg:col-span-6">
+      <section className="enter wrap page" aria-labelledby="blog-h">
+        <div className="g12">
+          <div className="col-span-12 lg:col-span-8">
             <EnterTitle id="blog-h" className="h1">
               Articles on the questions every FRC team ends up googling
             </EnterTitle>
@@ -220,17 +219,6 @@ export default async function BlogPage() {
                 Browse the lessons
               </Link>
             </div>
-          </div>
-
-          {/* Cover overflows a square frame by 16/9, so sizes asks for that
-              much more than the frame, or the phone's screen goes soft. */}
-          <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
-            <Still
-              name="robotWithPhone"
-              ratio="1 / 1"
-              preload
-              sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
-            />
           </div>
         </div>
       </section>

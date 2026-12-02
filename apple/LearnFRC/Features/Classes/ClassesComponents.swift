@@ -441,7 +441,7 @@ struct HomeLiveClassesCard: View {
 
 /// The full-season rule for teaching (FULL_SEASON_SENTENCE in src/lib/classes/teacher-rules.ts).
 enum ClassesTeachCopy {
-    static let eligibility = "Students who've finished at least one full FRC season (a build season and at least one official event) can teach a free live class on a LearnFRC lesson or module. FTC or FLL alone doesn't count. Every class is recorded on video and reviewed, the first one included. You apply on learnfrc.com, where we ask one quick question about your age first, and it takes about 30 to 45 minutes."
+    static let eligibility = "Students who've finished at least one full FRC season (a build season and at least one official event) can teach a free live class on a LearnFRC lesson or module. FTC or FLL alone doesn't count. Every class is recorded on video and reviewed, the first one included. You apply on learnfrc.com, where we ask one quick question about your age first, and it takes about 10 minutes."
 }
 
 /// Teach a live class, on the Apply screen. Nothing until the site says classes are open.

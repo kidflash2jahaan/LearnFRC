@@ -8,7 +8,6 @@ import { EnterTitle } from "@/components/motion/primitives";
 import { JsonLd } from "@/components/json-ld";
 import { Arrow } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
-import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -112,11 +111,12 @@ export default async function GuidesPage() {
       <JsonLd data={catalogLd} />
 
       {/* ===================== HERO =====================
-          What this page is for, one hard fact, two ways in, and the
-          mechanism close-up beside it. Enters once on load. */}
-      <section className="enter wrap page pb-[clamp(48px,6vw,80px)] lg:flex lg:min-h-[min(calc(100svh-var(--nav)),880px)] lg:items-center">
-        <div className="g12 w-full items-center gap-y-10">
-          <div className="col-span-7 max-lg:col-span-12">
+          What this page is for, one hard fact and two ways in. No picture:
+          the department wall right under it is the page. Enters once on
+          load. */}
+      <section className="enter wrap page pb-[clamp(48px,6vw,80px)]">
+        <div className="g12">
+          <div className="col-span-8 max-lg:col-span-12">
             <EnterTitle className="h1 max-w-[14ch]">
               Pick the department you work on
             </EnterTitle>
@@ -153,21 +153,6 @@ export default async function GuidesPage() {
                 </p>
               </div>
             )}
-          </div>
-
-          <div
-            className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
-            data-enter-media
-          >
-            <div data-enter-photo>
-              {/* a 16:9 still cropped to 4:3 is drawn 4/3 wider than its frame */}
-              <Still
-                name="robotMechanism"
-                ratio="4 / 3"
-                preload
-                sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
-              />
-            </div>
           </div>
         </div>
       </section>
@@ -209,12 +194,10 @@ export default async function GuidesPage() {
       </section>
 
       {/* ===================== FREE, ALL OF IT =====================
-          The lit 5835 robot as the page's one dark band, flush with the
-          footer. It says the one thing left worth saying once the reader has
-          seen every department: none of this costs anything. */}
-      {/* tint 0.4: the words and figures sit over the lit floor, and the
-          default 0.2 leaves the small labels under 3:1 there. */}
-      <PhotoBand name="robotOnField" labelledBy="free-h" flushFoot tint={0.4}>
+          The page's one dark band, plain ink, flush with the footer. It says
+          the one thing left worth saying once the reader has seen every
+          department: none of this costs anything. */}
+      <PhotoBand name={null} labelledBy="free-h" flushFoot>
         <h2 className="h2" id="free-h">
           Free to read, all of it
         </h2>

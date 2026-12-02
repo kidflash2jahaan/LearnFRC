@@ -240,16 +240,26 @@ struct AdminDashboard: Decodable, Hashable, Sendable {
         let pendingApplications: Int?
         let pendingEdits: Int
         let pendingSubmissions: Int
+        /// Teacher applications waiting on a decision (learnfrc.com/admin/classes/teachers). Nil
+        /// unless super admin, and nil while classes are hidden and nothing is there.
+        let pendingTeacherApplications: Int?
+        /// Class emails that failed in the last 7 days. Nil unless super admin. Decoded, not shown.
+        let classEmailFailures: Int?
 
         static let empty = Now(onlineNow: 0, openFeedback: 0, feedbackTotal: 0, pendingApplications: nil, pendingEdits: 0, pendingSubmissions: 0)
 
-        init(onlineNow: Int, openFeedback: Int, feedbackTotal: Int, pendingApplications: Int?, pendingEdits: Int, pendingSubmissions: Int) {
+        init(
+            onlineNow: Int, openFeedback: Int, feedbackTotal: Int, pendingApplications: Int?, pendingEdits: Int, pendingSubmissions: Int,
+            pendingTeacherApplications: Int? = nil, classEmailFailures: Int? = nil
+        ) {
             self.onlineNow = onlineNow
             self.openFeedback = openFeedback
             self.feedbackTotal = feedbackTotal
             self.pendingApplications = pendingApplications
             self.pendingEdits = pendingEdits
             self.pendingSubmissions = pendingSubmissions
+            self.pendingTeacherApplications = pendingTeacherApplications
+            self.classEmailFailures = classEmailFailures
         }
 
         init(from decoder: any Decoder) throws {
@@ -260,7 +270,9 @@ struct AdminDashboard: Decodable, Hashable, Sendable {
                 feedbackTotal: max(0, c.flexibleInt(forKey: AnyCodingKey("feedbackTotal")) ?? 0),
                 pendingApplications: c.flexibleInt(forKey: AnyCodingKey("pendingApplications")).map { max(0, $0) },
                 pendingEdits: max(0, c.flexibleInt(forKey: AnyCodingKey("pendingEdits")) ?? 0),
-                pendingSubmissions: max(0, c.flexibleInt(forKey: AnyCodingKey("pendingSubmissions")) ?? 0)
+                pendingSubmissions: max(0, c.flexibleInt(forKey: AnyCodingKey("pendingSubmissions")) ?? 0),
+                pendingTeacherApplications: c.flexibleInt(forKey: AnyCodingKey("pendingTeacherApplications")).map { max(0, $0) },
+                classEmailFailures: c.flexibleInt(forKey: AnyCodingKey("classEmailFailures")).map { max(0, $0) }
             )
         }
     }

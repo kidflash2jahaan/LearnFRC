@@ -18,6 +18,7 @@ import { GearDemo } from "./_home-gears";
 import { DayOne } from "./_home-dashboard";
 import { Pictogram } from "./_home-pictograms";
 import s from "./_home.module.css";
+import { APP_STORE_URL } from "@/lib/app-store";
 
 // Title/description/OG are inherited from the root layout defaults (which are
 // written for the home page); we only pin the self-referential canonical.
@@ -50,8 +51,9 @@ const HERO_PATHS: {
     answer: "I want to code the robot",
     cta: "Start the programmer path",
     first: "5 steps, starting with the FRC basics",
-    still: "robotWithPhone",
-    focus: "50% 72%",
+    // the hero's robot again: no trailer still shows code
+    still: "robotOnField",
+    focus: "32% 12%",
   },
   {
     slug: "build-and-design-track",
@@ -342,7 +344,11 @@ export default async function HomePage() {
               Share it with your team
             </Link>
             <p className="small xl:ml-3">
-              No ads, nothing to buy. iPhone, iPad and Mac apps are in App Store review.
+              No ads, nothing to buy. Also on{" "}
+              <a className="link" href={APP_STORE_URL}>
+                iPhone and iPad
+              </a>
+              .
             </p>
           </div>
           <SocialProof className="mt-6" />

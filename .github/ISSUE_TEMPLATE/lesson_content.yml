@@ -1,0 +1,34 @@
+name: Lesson content
+description: A mistake in a lesson or article, or a topic that's missing.
+title: "[Content] "
+labels: ["content"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **For a fix to one lesson or article, please use "Suggest an edit" instead of an issue.** Open the page, scroll to the bottom and hit "Suggest an edit". You'll need a free account. Your change goes straight to review, it shows on the [contributions page](https://learnfrc.com/contributions), and you keep the credit when it lands.
+
+        Lesson text lives in LearnFRC's database, not in this repo, so a pull request can't change it.
+
+        Use this form only for things "Suggest an edit" can't do, like a topic with no lesson at all, a whole module that's out of date, or a problem across many lessons.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before you file
+      options:
+        - label: This is bigger than one edit to one lesson, or "Suggest an edit" didn't work for me.
+          required: true
+  - type: input
+    id: where
+    attributes:
+      label: Which lessons or articles?
+      description: Links, or "none yet" for a missing topic.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong or missing?
+      description: For a factual mistake, link a source (the game manual, WPILib docs, a vendor page).
+    validations:
+      required: true

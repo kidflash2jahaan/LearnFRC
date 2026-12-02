@@ -42,3 +42,22 @@ export const TEACHER_CODE: readonly string[] = [
   "Don't present classes as FIRST's or your team's official outreach.",
   "Report your hours honestly.",
 ];
+
+/**
+ * The box a student 13 to 17 ticks on /classes/ready instead of giving a
+ * parent or guardian's email (Dec 1). Ticking it is a class_consents row of
+ * kind `parent_attestation` with this version, and it opens classes for
+ * students only: teachers still need a parent's OK by email. Changing the
+ * words means bumping the version (and adding the old words to
+ * PARENT_ATTESTATION_WORDING, so the desk can still show what was ticked);
+ * the form sends the version it showed, and an old one is refused.
+ */
+export const PARENT_ATTESTATION_VERSION = "2026-12-01";
+
+export const PARENT_ATTESTATION_TEXT =
+  "My parent or guardian knows I'm taking live LearnFRC classes, and that every class is recorded and reviewed.";
+
+/** Every version's words, for the Parent OKs desk. */
+export const PARENT_ATTESTATION_WORDING: Readonly<Record<string, string>> = {
+  [PARENT_ATTESTATION_VERSION]: PARENT_ATTESTATION_TEXT,
+};

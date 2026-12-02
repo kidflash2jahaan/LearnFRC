@@ -172,6 +172,7 @@ export default async function ClassesDeskPage() {
       <nav aria-label="Class desks" className="mt-8 flex flex-wrap gap-2">
         <Link href="/admin/classes/teachers" className="chip">
           Teachers
+          {d.teacherApplicationsWaiting > 0 ? ` · ${d.teacherApplicationsWaiting} waiting` : ""}
         </Link>
         <Link href="/admin/classes/holds" className="chip">
           Holds
@@ -188,6 +189,18 @@ export default async function ClassesDeskPage() {
           </Link>
         ) : null}
       </nav>
+
+      {d.teacherApplicationsWaiting > 0 ? (
+        <p className="well mt-6 text-[15px]">
+          {d.teacherApplicationsWaiting === 1
+            ? "A teacher application is waiting for a decision."
+            : `${d.teacherApplicationsWaiting} teacher applications are waiting for a decision.`}{" "}
+          <Link href="/admin/classes/teachers" className="link">
+            {d.teacherApplicationsWaiting === 1 ? "Review it" : "Review them"} on the teachers page
+          </Link>
+          .
+        </p>
+      ) : null}
 
       {d.emailFailures.length ? (
         <section
@@ -358,7 +371,7 @@ export default async function ClassesDeskPage() {
       <DeskSection
         id="consent-h"
         title="Parent OKs"
-        lead="Look up a student's parent requests. Revoking one blocks their next join at once."
+        lead="Look up a student's parent requests and their own confirmations that a parent knows. Revoking either blocks their next join at once."
       >
         <div className="card">
           <ConsentLookup />

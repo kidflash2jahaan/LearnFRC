@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Caret } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { Fact, NoteColumn, RESULT_BAR, RESULT_FRAME, SectionHead, ToolHeader } from "@/components/tools/tool-ui";
+import { SavedScenarios, type ToolScenario } from "@/components/tools/saved-scenarios";
+import { readBoolean, readChoice, readNumber, type ScenarioInputs } from "@/lib/app/tool-scenario-rules";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED CONSTANTS: every value below is primary-sourced.
@@ -324,7 +326,14 @@ function LedgerSection({
  * under it the whole plan is laid out as a ledger, one column of description
  * against one column of money.
  */
-export default function BudgetCalculator({ authed }: { authed: boolean }) {
+export default function BudgetCalculator({
+  authed,
+  scenarios = [],
+}: {
+  authed: boolean;
+  /** This account's saved scenarios for the tool (empty when signed out). */
+  scenarios?: ToolScenario[];
+}) {
   // Team & program
   const [teamType, setTeamType] = useState<TeamType>("rookie");
   const [programModel, setProgramModel] = useState<ProgramModel>("regional");
@@ -623,6 +632,74 @@ export default function BudgetCalculator({ authed }: { authed: boolean }) {
 
   const hasBand = calc.high - calc.low > 1;
 
+  /* ------------------------ saved scenarios ------------------------ */
+  const scenarioInputs: ScenarioInputs = {
+    teamType,
+    programModel,
+    addlRegionals,
+    districtEvents,
+    districtFee,
+    attendDistrictChamps,
+    districtChampsFee,
+    attendFirstChamps,
+    champsFee,
+    grants,
+    drivetrainChoice,
+    swerveCost,
+    electronicsPath,
+    batteryQty,
+    consumables,
+    neoQty,
+    krakenQty,
+    otherMotorQty,
+    otherMotorUnit,
+    toolsCost,
+    travelPerEvent,
+    sparesOther,
+    teamSize,
+  };
+  const scenarioName = `${isRookie ? "Rookie" : "Veteran"}, ${programModel}, ${fmt0.format(calc.grand)}`;
+
+  function applyScenario(src: ScenarioInputs): void {
+    const tt = readChoice(src, "teamType", ["rookie", "veteran"] as const);
+    if (tt) setTeamType(tt);
+    const pm = readChoice(src, "programModel", ["regional", "district"] as const);
+    if (pm) setProgramModel(pm);
+    const dc = readChoice(src, "drivetrainChoice", ["kop", "swerve", "reuse"] as const);
+    if (dc) setDrivetrainChoice(dc);
+    const ep = readChoice(src, "electronicsPath", ["fullNew", "bundle3230", "bundle2750", "own"] as const);
+    if (ep) setElectronicsPath(ep);
+    const adc = readBoolean(src, "attendDistrictChamps");
+    if (adc !== undefined) setAttendDistrictChamps(adc);
+    const afc = readBoolean(src, "attendFirstChamps");
+    if (afc !== undefined) setAttendFirstChamps(afc);
+
+    // Counts, then dollar figures. Nothing here is ever negative.
+    const numbers: [string, number, (v: number) => void][] = [
+      ["addlRegionals", 50, setAddlRegionals],
+      ["districtEvents", 50, setDistrictEvents],
+      ["batteryQty", 200, setBatteryQty],
+      ["neoQty", 200, setNeoQty],
+      ["krakenQty", 200, setKrakenQty],
+      ["otherMotorQty", 200, setOtherMotorQty],
+      ["teamSize", 1000, setTeamSize],
+      ["districtFee", 1e6, setDistrictFee],
+      ["districtChampsFee", 1e6, setDistrictChampsFee],
+      ["champsFee", 1e6, setChampsFee],
+      ["grants", 1e7, setGrants],
+      ["swerveCost", 1e6, setSwerveCost],
+      ["consumables", 1e6, setConsumables],
+      ["otherMotorUnit", 1e5, setOtherMotorUnit],
+      ["toolsCost", 1e6, setToolsCost],
+      ["travelPerEvent", 1e6, setTravelPerEvent],
+      ["sparesOther", 1e6, setSparesOther],
+    ];
+    for (const [key, max, set] of numbers) {
+      const v = readNumber(src, key, 0, max);
+      if (v !== undefined) set(v);
+    }
+  }
+
   return (
     <>
       <ToolHeader
@@ -630,7 +707,6 @@ export default function BudgetCalculator({ authed }: { authed: boolean }) {
         title="FRC team budget calculator"
         lead="What will the season actually cost? Registration, the drive base, the control system, motors, tools and travel, itemized into a sheet you can hand to a booster club."
         note={`${SEASON} season fees, hardware ${AS_LISTED}. Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.`}
-        still="robotOnField"
       />
 
       {/* The calculator: what you told it on the left, the total on the right. */}
@@ -956,15 +1032,14 @@ export default function BudgetCalculator({ authed }: { authed: boolean }) {
                   Print this sheet
                 </button>
                 {authed ? (
-                  <button
-                    type="button"
-                    className="btn btn--line btn--sm"
-                    onClick={() =>
-                      window.alert("Scenario saved. (Persistence is wired to your account soon.)")
-                    }
-                  >
-                    Save scenario
-                  </button>
+                  <SavedScenarios
+                    tool="frc-budget-calculator"
+                    initial={scenarios}
+                    inputs={scenarioInputs}
+                    suggestedName={scenarioName}
+                    onLoad={applyScenario}
+                    variant="line"
+                  />
                 ) : (
                   <Link href="/signup?next=/tools/frc-budget-calculator" className="btn btn--line btn--sm">
                     Save this to an account

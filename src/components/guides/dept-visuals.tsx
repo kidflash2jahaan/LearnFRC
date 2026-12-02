@@ -14,10 +14,9 @@ import type { StillName } from "@/components/ui/stills";
  * carries the meaning.
  *
  * STILLS. Which trailer render suits which department, from docs/DESIGN.md
- * section 5. The page also needs a second, different still for its closing
- * band (never the same still twice on a page), which `deptCloseStill` picks.
- * A department no still shows (Business, Media, Impact Award, Safety) gets
- * none: its pages are type-led and its closing band is plain ink.
+ * section 5. Only two do: the mechanism close-up on Mechanical and the CAN
+ * wiring on Electrical. Every other department gets none: its page is
+ * type-led. The closing band is plain ink on every department.
  */
 
 /** The filled green part: springs on the parent's hover, still under reduced motion. */
@@ -141,46 +140,16 @@ export function DeptPictogram({
 }
 
 /**
- * The still that leads a department's page (and its module pages), only where
- * the picture shows the job. Business, Media, Impact Award and Safety are left
- * out on purpose: no trailer still shows fundraising, outreach, the award or
- * shop safety, and a robot beside them would be decoration.
+ * The still that leads a department's page, only where the picture shows the
+ * job itself. A generic robot, an empty field or a phone beside a department
+ * that it doesn't show is decoration, so every other department is left out.
+ * Module and lesson pages carry no still at all.
  */
 const DEPT_STILL: Record<string, StillName> = {
-  "getting-started": "robotOnField",
   "mechanical-build": "robotMechanism",
-  "cad-design": "robotMechanism",
-  // a phone open on a swerve-offset article beside the drivetrain it calibrates
-  "programming-software": "robotWithPhone",
-  "electrical-wiring": "canWiring",
-  "scouting-strategy": "fieldWide",
-  "drive-team": "fieldWide",
 };
 
-/**
- * Crops for the stills with words burned in or a subject off to one side.
- * canWiring has a "can bus" label at the top left: zooming 1.45 from the
- * bottom edge keeps the top 31% out of frame at 4/5, 4/3 and 16/10 alike.
- */
-const STILL_CROP: Partial<Record<StillName, { focus: string; zoom?: number; origin?: string }>> = {
-  canWiring: { focus: "45% 50%", zoom: 1.45, origin: "50% 100%" },
-  fieldWide: { focus: "18% 70%" },
-};
-
-/** The department's hero still and its crop, or null when no still fits. */
-export function deptStill(
-  slug: string,
-): { name: StillName; focus?: string; zoom?: number; origin?: string } | null {
-  const name = DEPT_STILL[slug];
-  return name ? { name, ...STILL_CROP[name] } : null;
-}
-
-/**
- * The closing band's still: the lit robot, unless the header already uses it.
- * Null when the department has no still, so its band is plain ink.
- */
-export function deptCloseStill(slug: string): StillName | null {
-  const hero = deptStill(slug);
-  if (!hero) return null;
-  return hero.name === "robotOnField" ? "fieldWide" : "robotOnField";
+/** The department's hero still, or null when no still fits. */
+export function deptStill(slug: string): StillName | null {
+  return DEPT_STILL[slug] ?? null;
 }

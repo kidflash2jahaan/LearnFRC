@@ -7,7 +7,11 @@ import { classEmailHtml, emailListHtml, escapeHtml, type ClassMail } from "@/lib
 /**
  * The parent OK emails (classes-design.md section 5.1): the one email a
  * parent or guardian gets, and the note the student gets once they decide
- * (or once staff revoke it).
+ * (or once staff revoke it, or revoke the box a student ticked instead).
+ *
+ * Since Dec 1 students confirm on /classes/ready that a parent or guardian
+ * knows, and this email is mostly for teachers, who still need the OK before
+ * they schedule a class. A parent's OK still opens classes as a student too.
  *
  * The parent's email and the decision page (/classes/parent) show the same
  * facts, PARENT_NOTICE, so what a parent agrees to on the page is what the
@@ -20,7 +24,7 @@ import { classEmailHtml, emailListHtml, escapeHtml, type ClassMail } from "@/lib
 
 export const PARENT_NOTICE_VERSION = "2026-11-09";
 
-export const PARENT_REQUEST_SUBJECT = "Your teen asked to join live classes on LearnFRC";
+export const PARENT_REQUEST_SUBJECT = "Your teen asked for your OK for live classes on LearnFRC";
 
 /** What a parent is agreeing to, one paragraph per fact. */
 export const PARENT_NOTICE: readonly string[] = [
@@ -44,7 +48,7 @@ export function classParentRequestHtml(input: { studentHandle: string; token: st
   return classEmailHtml({
     heading: "A request about live classes",
     bodyHtml:
-      `<p style="margin:0 0 14px"><strong>${handle}</strong> asked to join or teach live classes on LearnFRC and gave this address for a parent or guardian. Classes open for them only if you say OK.</p>` +
+      `<p style="margin:0 0 14px"><strong>${handle}</strong> asked for your OK to teach or take live classes on LearnFRC and gave this address for a parent or guardian. They can only teach a class if you say OK. If you say no, live classes close for them as a student too.</p>` +
       emailListHtml(PARENT_NOTICE.map((p) => escapeHtml(p))),
     buttons: [{ text: "Read it and decide", url: parentOpenUrl(input.token) }],
     note: `The button works for ${PARENT_LIMITS.tokenDays} days. Nothing changes unless you open it and choose. If you don't know who this is, you can ignore this email.`,
@@ -73,7 +77,7 @@ export function studentDecisionMail(input: { to: string; agreed: boolean }): Cla
       html: classEmailHtml({
         heading: "Your parent or guardian said OK",
         intro:
-          "You can sign up for live classes and join them now. Before every class you'll see the recording notice, and you'll show up under your LearnFRC username.",
+          "You can sign up for live classes and join them, and if you're an accepted teacher, you can schedule a class. Before every class you'll see the recording notice, and you'll show up under your LearnFRC username.",
         buttons: [{ text: "Find a class", url: `${SITE_URL}/classes` }],
         note: `Questions? Write to ${PUBLIC_CONTACT_EMAIL}.`,
       }),
@@ -102,6 +106,20 @@ export function studentRevokedMail(input: { to: string }): ClassMail {
       intro:
         "Live classes are closed for your account for now, so you can't join one. Every lesson on LearnFRC is still yours to read.",
       note: `If you think that's a mistake, write to ${PUBLIC_CONTACT_EMAIL}.`,
+    }),
+  };
+}
+
+/** The student's email when LearnFRC staff revoke the box they ticked. */
+export function studentAttestationRevokedMail(input: { to: string }): ClassMail {
+  return {
+    to: input.to,
+    subject: "Live classes are closed for your account on LearnFRC",
+    html: classEmailHtml({
+      heading: "Live classes are closed for your account",
+      intro:
+        "LearnFRC closed live classes for your account for now, so you can't join one. Every lesson on LearnFRC is still yours to read.",
+      note: `If you think that's a mistake, or your parent or guardian wants to talk to us, write to ${PUBLIC_CONTACT_EMAIL}.`,
     }),
   };
 }

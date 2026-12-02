@@ -23,8 +23,9 @@ import { Led } from "@/components/ui/led";
  * and 8 seconds later. Reads and Realtime rows merge by id, so nothing shows
  * twice and the order stays by id. Neither path touches a Vercel function.
  * Someone removed from the class stops getting messages at once, because the
- * policy stops matching (as does a student who left the class or lost their
- * parent's OK). Messages from accounts the viewer blocked are left out here.
+ * policy stops matching (as does a student who left the class, lost their
+ * parent's OK or had the box they ticked revoked). Messages from accounts
+ * the viewer blocked are left out here.
  *
  * Sending: sendClassChatAction, which runs the filter. A blocked message
  * comes back as the note, the text stays in the box so it can be fixed, and

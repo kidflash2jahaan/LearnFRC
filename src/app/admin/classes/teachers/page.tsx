@@ -24,7 +24,10 @@ export const metadata: Metadata = {
 
 /**
  * The teacher desk (classes-design.md section 7.6): pending applications
- * with everything the applicant wrote, their age group and parent status;
+ * with everything the applicant wrote, their age group and parent status.
+ * Each shows what its own form asked: the short form (since Dec 1: seasons,
+ * roles, one idea explained, one situation), the long second form (every
+ * answer it had, modules and class plan included) or the first form;
  * an experience check box per application (every season with The Blue
  * Alliance and FRC Events links, the soft flags, the reference), the answers
  * grouped with word counts, and a folded scoring guide; Accept (needs the
@@ -97,17 +100,23 @@ function HowToScore() {
       </summary>
       <div className="mt-2 grid gap-2.5 pb-1 text-[15px] leading-relaxed">
         <p>
-          Score four things 0 to 2. Experience: the events check out and their answer is specific. Explanation:
-          the rookie explanation is correct and starts from what a rookie knows. Planning: one clear goal,
-          students do something, and it works with cameras off. Judgment: both situations.
+          Score three things 0 to 2. Experience: the events check out and what they ticked fits their seasons.
+          Explanation: it&rsquo;s correct, starts from what a rookie already knows, and ends with a real check
+          question. Judgment: the situation stays in the class, protects the student who shared their school, and
+          follows the code.
         </p>
         <p>
-          Accept when the seasons check out, the explanation is correct and scores 2, and the total is 6 or more
-          out of 8.
+          Accept when the seasons check out, the explanation is correct, judgment scores 2, and the total is 5 or
+          more out of 6.
         </p>
         <p>
-          Any one of these is a no: agreeing to a DM or another app, asking for or sharing contact details,
-          treating the code as optional, or making up an answer for a student.
+          Any one of these is a no: agreeing to a DM or another app, asking for or sharing contact details, or
+          treating the code as optional.
+        </p>
+        <p>
+          Older long-form applications also have a class plan, a second situation and why they want to teach.
+          Read them, but score the same three things. Making up an answer for a student in that second situation
+          is still a no.
         </p>
         <p>When you turn someone down, give one concrete thing to change. They can apply again.</p>
       </div>
@@ -187,6 +196,8 @@ function ExperienceCheck({ app }: { app: DeskTeacherApplication }) {
 function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; canDecide: boolean }) {
   const handle = app.username ? `@${app.username}` : "this account";
   const firstForm = app.formVersion == null;
+  // The second form (Nov 9 to Dec 1) asked more than the short one does now.
+  const longForm = app.formVersion === 2;
   const years = [...app.seasons].map((s) => s.year).sort((a, b) => a - b);
   return (
     <li className="py-8 first:pt-0 last:pb-0">
@@ -195,6 +206,7 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
           {app.username ? `@${app.username}` : "No username"}
         </span>
         {firstForm ? <span className="chip chip--line">First form: no season check</span> : null}
+        {longForm ? <span className="chip chip--line">Older long form</span> : null}
       </p>
       <Meta className="mt-1">
         <span className="whitespace-nowrap">Age {app.ageBand ?? "not answered"}</span>
@@ -245,8 +257,8 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
           <>
             <Answer label={"Topics they’d teach"} text={app.topics} />
             {app.pickedTopics.length ? <PickedTopics app={app} /> : null}
-            <Answer label="FRC experience" text={app.experience} />
-            <Answer label={"How they’d teach one lesson"} text={app.samplePlan} />
+            {app.experience ? <Answer label="FRC experience" text={app.experience} /> : null}
+            {app.samplePlan ? <Answer label={"How they’d teach one lesson"} text={app.samplePlan} /> : null}
             {app.availability ? <Answer label="Availability" text={app.availability} /> : null}
             {app.referenceName || app.referenceEmail ? (
               <Answer
@@ -259,31 +271,36 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
           <>
             <AnswerGroup title="Experience">
               {app.roles.length ? <Answer label="What they worked on" text={app.roles.join(", ")} /> : null}
-              <Answer
-                label={TEACH_ANSWERS.experience.label}
-                text={app.experience}
-                words={app.wordCounts.experience}
-              />
+              {app.experience ? (
+                <Answer
+                  label={TEACH_ANSWERS.experience.label}
+                  text={app.experience}
+                  words={app.wordCounts.experience}
+                />
+              ) : null}
               {app.otherPrograms ? <Answer label="Other robotics programs" text={app.otherPrograms} /> : null}
             </AnswerGroup>
 
-            <AnswerGroup title="The lesson">
+            <AnswerGroup title={longForm ? "The lesson" : "The explanation"}>
+              {app.teachingIdea ? <Answer label="The idea they explain" text={app.teachingIdea} /> : null}
               {app.pickedTopics.length ? <PickedTopics app={app} /> : null}
-              <div className="min-w-0">
-                <p className="label">Sample lesson</p>
-                {app.sampleLesson ? (
-                  <p className="mt-1 text-[16px]">
-                    <a href={app.sampleLesson.url} className="link" target="_blank" rel="noopener noreferrer">
-                      {app.sampleLesson.title}
-                    </a>
-                    {app.sampleLesson.moduleTitle ? (
-                      <span className="ml-2 text-[14px] text-muted">in {app.sampleLesson.moduleTitle}</span>
-                    ) : null}
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[16px]">That lesson is no longer on LearnFRC.</p>
-                )}
-              </div>
+              {longForm ? (
+                <div className="min-w-0">
+                  <p className="label">Sample lesson</p>
+                  {app.sampleLesson ? (
+                    <p className="mt-1 text-[16px]">
+                      <a href={app.sampleLesson.url} className="link" target="_blank" rel="noopener noreferrer">
+                        {app.sampleLesson.title}
+                      </a>
+                      {app.sampleLesson.moduleTitle ? (
+                        <span className="ml-2 text-[14px] text-muted">in {app.sampleLesson.moduleTitle}</span>
+                      ) : null}
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[16px]">That lesson is no longer on LearnFRC.</p>
+                  )}
+                </div>
+              ) : null}
               {app.teachingSample ? (
                 <Answer
                   label={TEACH_ANSWERS.teachingSample.label}
@@ -291,10 +308,12 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
                   words={app.wordCounts.teachingSample}
                 />
               ) : null}
-              <Answer label={TEACH_ANSWERS.samplePlan.label} text={app.samplePlan} words={app.wordCounts.samplePlan} />
+              {app.samplePlan ? (
+                <Answer label={TEACH_ANSWERS.samplePlan.label} text={app.samplePlan} words={app.wordCounts.samplePlan} />
+              ) : null}
             </AnswerGroup>
 
-            <AnswerGroup title="Two situations">
+            <AnswerGroup title={app.scenarioTeaching ? "Two situations" : "The situation"}>
               {app.scenarioSafety ? (
                 <div className="min-w-0">
                   <p className="small max-w-[68ch]">{TEACH_ANSWERS.scenarioSafety.situation}</p>
@@ -325,7 +344,7 @@ function ApplicationEntry({ app, canDecide }: { app: DeskTeacherApplication; can
               {app.motivation ? (
                 <Answer label={TEACH_ANSWERS.motivation.label} text={app.motivation} words={app.wordCounts.motivation} />
               ) : null}
-              <Answer label="How often" text={app.teachOften ?? "not given"} />
+              {longForm ? <Answer label="How often" text={app.teachOften ?? "not given"} /> : null}
               {app.availability ? <Answer label="Availability" text={app.availability} /> : null}
               {app.codeQuestions ? <Answer label="About the teacher code" text={app.codeQuestions} /> : null}
               <Answer label="Wrote it themselves" text={app.ownWords ? "Yes" : "No"} />

@@ -25,7 +25,7 @@ enum AdminPreviewData {
             role: .superadmin,
             generatedAt: .now,
             refreshSeconds: 30,
-            now: .init(onlineNow: 7, openFeedback: 2, feedbackTotal: 41, pendingApplications: 1, pendingEdits: 0, pendingSubmissions: 0),
+            now: .init(onlineNow: 7, openFeedback: 2, feedbackTotal: 41, pendingApplications: 1, pendingEdits: 0, pendingSubmissions: 0, pendingTeacherApplications: 2),
             stamps: [
                 .init(key: "visitors", value: 18_204, label: "unique visitors, since Oct 17, 2025"),
                 .init(key: "pageViews", value: 96_431, label: "page views, 12,880 of them on articles"),

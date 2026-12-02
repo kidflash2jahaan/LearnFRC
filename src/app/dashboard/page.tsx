@@ -5,7 +5,6 @@ import { Avatar } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Led } from "@/components/ui/led";
-import { Still } from "@/components/ui/still";
 import { Arrow } from "@/components/ui/icons";
 import { EnterTitle } from "@/components/motion/primitives";
 import { TeamInvite } from "@/components/team/team-invite";
@@ -452,62 +451,48 @@ export default async function DashboardPage() {
             </div>
           </div>
 
-          <div className="col-span-12 mt-10 lg:col-span-5 lg:col-start-8 lg:mt-0" data-enter-media>
-            {/* Same guard ResumeCard used: nothing without an href and a title. */}
-            {showResume && continueLesson && resumeHref && continueLesson.lessonTitle ? (
-              <div>
-                {/* NEXT UP. The lesson to open, as one linked tile. The hero's
-                    green button already says "Continue", so the tile carries an
-                    arrow rather than a second green button. */}
-                <Link href={resumeHref} className="tile">
-                  <span className="label">Next up in {continueLesson.deptName}</span>
-                  <span className="h3 mt-2 block pr-8">{continueLesson.lessonTitle}</span>
-                  <span className="small mt-1.5 block">{continueLesson.moduleTitle}</span>
-                  <div className="mt-6">
-                    <span className="label flex items-baseline justify-between gap-2">
-                      <span>{continueLesson.deptName}</span>
-                      <span className="text-ink">{continueLesson.pct}%</span>
-                    </span>
-                    <Progress
-                      className="mt-2"
-                      value={continueLesson.pct}
-                      label={`${continueLesson.pct}% of ${continueLesson.deptName} finished`}
-                    />
-                  </div>
-                  <Arrow className="absolute right-6 top-6" />
-                </Link>
+          {/* Same guard ResumeCard used: nothing without an href and a title.
+              On day one there is no next lesson, so the column stays empty and
+              the first-run block below moves up into the space. */}
+          {showResume && continueLesson && resumeHref && continueLesson.lessonTitle ? (
+            <div className="col-span-12 mt-10 lg:col-span-5 lg:col-start-8 lg:mt-0" data-enter-media>
+              {/* NEXT UP. The lesson to open, as one linked tile. The hero's
+                  green button already says "Continue", so the tile carries an
+                  arrow rather than a second green button. */}
+              <Link href={resumeHref} className="tile">
+                <span className="label">Next up in {continueLesson.deptName}</span>
+                <span className="h3 mt-2 block pr-8">{continueLesson.lessonTitle}</span>
+                <span className="small mt-1.5 block">{continueLesson.moduleTitle}</span>
+                <div className="mt-6">
+                  <span className="label flex items-baseline justify-between gap-2">
+                    <span>{continueLesson.deptName}</span>
+                    <span className="text-ink">{continueLesson.pct}%</span>
+                  </span>
+                  <Progress
+                    className="mt-2"
+                    value={continueLesson.pct}
+                    label={`${continueLesson.pct}% of ${continueLesson.deptName} finished`}
+                  />
+                </div>
+                <Arrow className="absolute right-6 top-6" />
+              </Link>
 
-                {/* The streak is a fact about today, so it is a note under the
-                    tile rather than a second card with its own button. No
-                    countdown and no "expires at midnight": a lapsed streak just
-                    starts again. */}
-                {streakAtRisk && (
-                  <p className="well mt-3 flex items-start gap-3">
-                    <Led on className="mt-1.5" />
-                    <span>
-                      <span className="font-medium">{streak} days running.</span>{" "}
-                      A lesson today makes it {streak + 1}, and back-to-back days
-                      pay {xpMultiplier}x XP. One lesson is enough.
-                    </span>
-                  </p>
-                )}
-              </div>
-            ) : (
-              // The phone open on a lesson, leaning on the robot: day one is
-              // about opening that first lesson. (The wide field left two
-              // thirds of this frame as empty dark wall.) A 16:9 still in a
-              // 4:3 frame renders 1.33 times the frame's width. From 640 to
-              // 1023 the frame is the full column, so it goes 16:9 there or
-              // it stands 500px tall under the buttons.
-              <Still
-                name="robotWithPhone"
-                ratio="4 / 3"
-                preload
-                sizes="(min-width: 1280px) 700px, (min-width: 1024px) 54vw, 120vw"
-                className="sm:max-lg:aspect-video"
-              />
-            )}
-          </div>
+              {/* The streak is a fact about today, so it is a note under the
+                  tile rather than a second card with its own button. No
+                  countdown and no "expires at midnight": a lapsed streak just
+                  starts again. */}
+              {streakAtRisk && (
+                <p className="well mt-3 flex items-start gap-3">
+                  <Led on className="mt-1.5" />
+                  <span>
+                    <span className="font-medium">{streak} days running.</span>{" "}
+                    A lesson today makes it {streak + 1}, and back-to-back days
+                    pay {xpMultiplier}x XP. One lesson is enough.
+                  </span>
+                </p>
+              )}
+            </div>
+          ) : null}
         </div>
       </section>
 

@@ -4,7 +4,13 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit, rateLimitKey } from "@/lib/rate-limit";
 import { isUuid } from "@/lib/app/http";
 import { fail, type AppUser, type Failure, type Result, type Success } from "@/lib/app/result";
-import { blockedEitherWay, classEligibilityDetail, classRoster, eligibilitySentence } from "@/lib/app/classes";
+import {
+  blockedEitherWay,
+  classEligibilityDetail,
+  classRoster,
+  eligibilitySentence,
+  teachingSentence,
+} from "@/lib/app/classes";
 // From the leaf module, not classes.ts: ROOM_SENTENCES reads it at load time,
 // and this file is in an import cycle with classes.ts (sentences.ts says why).
 import { CLASS_SENTENCES } from "@/lib/classes/sentences";
@@ -392,8 +398,12 @@ async function checkJoin(user: AppUser, cls: RoomClass, staff: boolean, now: Dat
       role === "teacher" ? ROOM_SENTENCES.teachNeedsHandle : ROOM_SENTENCES.needsHandle
     );
   }
-  if (detail.state !== "ready" || !detail.username) {
-    return refuse("eligibility", eligibilitySentence(detail.state) || ROOM_SENTENCES.notEnrolled);
+  // A student is cleared by a parent's OK or the box they ticked on
+  // /classes/ready; the teacher only by the parent's OK by email.
+  const state = role === "teacher" ? detail.teacherState : detail.state;
+  if (state !== "ready" || !detail.username) {
+    const sentence = role === "teacher" ? teachingSentence(state) : eligibilitySentence(state);
+    return refuse("eligibility", sentence || ROOM_SENTENCES.notEnrolled);
   }
 
   if (role === "student" && cls.teacher_id) {

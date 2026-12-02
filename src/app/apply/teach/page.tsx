@@ -11,7 +11,6 @@ import { TEACHER_CODE } from "@/lib/classes/notice";
 import { canApplyIn, type TeachApplyMode } from "@/lib/classes/teacher-rules";
 import { teachDraftKey } from "@/lib/classes/teach-draft";
 import { loadTeachApplyState, type TeachApplyState } from "@/lib/app/class-teachers";
-import { scheduleTopicOptions } from "@/lib/app/classes-teaching";
 import { SIGNED_IN_VERSION_IN_PAGE } from "@/lib/signed-in-routes";
 import { usernameStepHref } from "@/lib/usernames";
 import { BioContactLine } from "@/components/classes/bio-contact-line";
@@ -22,7 +21,6 @@ import { CodeAgreeForm } from "./_code-form";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow, CheckCircle } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
-import { Still } from "@/components/ui/still";
 
 export const metadata: Metadata = {
   title: "Teach a live class",
@@ -56,7 +54,10 @@ export const dynamic = "force-dynamic";
  *
  * Teachers need at least one full FRC season (FULL_SEASON_SENTENCE in
  * src/lib/classes/teacher-rules.ts): the form asks it first, and the server
- * refuses without it.
+ * refuses without it. The form is the short one (Dec 1, about 10 minutes):
+ * seasons, what they worked on, one idea explained, one situation, the name
+ * and the code. It doesn't ask what they'd teach: an accepted teacher
+ * schedules any lesson or module.
  *
  * Nothing here promises that an adult sits in on a first class. Every class,
  * the first included, is recorded on video and reviewed afterwards.
@@ -83,13 +84,13 @@ const HEADS: Record<TeachApplyMode, { title: string; slug?: string }> = {
   "needs-age": { title: "One quick question first" },
   "device-blocked": { title: "Not available here" },
   adult: { title: "Live classes are for students" },
-  "parent-declined": { title: "Your parent or guardian said no" },
+  "parent-declined": { title: "Live classes are closed for this account" },
   suspended: { title: "Your teaching is paused" },
   "code-outdated": { title: "The teacher code changed" },
   teacher: { title: "You’re a teacher", slug: "nothing to apply for" },
   pending: { title: "Your application" },
-  again: { title: "Apply again", slug: "about 30 to 45 minutes, saves as you go" },
-  new: { title: "Apply", slug: "about 30 to 45 minutes, saves as you go" },
+  again: { title: "Apply again", slug: "about 10 minutes, saves as you go" },
+  new: { title: "Apply", slug: "about 10 minutes, saves as you go" },
 };
 
 /** One state card: a sentence or two, and its controls. */
@@ -122,7 +123,7 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
         {state.parentStep === "waiting" ? (
           "You've asked; it's waiting on their answer."
         ) : (
-          <Link href="/classes/ready" className="link">
+          <Link href="/classes/ready?next=/apply/teach" className="link">
             Ask them
           </Link>
         )}
@@ -132,8 +133,8 @@ function BeforeYouSchedule({ state }: { state: TeachApplyState }) {
   if (state.parentStep === "declined") {
     items.push(
       <li key="declined">
-        Your parent or guardian didn&rsquo;t OK live classes, so you can&rsquo;t schedule one. If that&rsquo;s
-        changed, write to{" "}
+        Live classes are closed for this account, so you can&rsquo;t schedule one. If your parent or guardian
+        has changed their mind, or you think it&rsquo;s a mistake, write to{" "}
         <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
           {PUBLIC_CONTACT_EMAIL}
         </a>
@@ -175,8 +176,6 @@ export default async function TeachApplyPage() {
   const head = HEADS[mode];
   // The age range and the code are printed only once the age is known.
   const ageKnown = state.ageBand !== null;
-  // Modules and their lessons, for the module picker and the sample lesson.
-  const groups = canApplyIn(mode) ? await scheduleTopicOptions() : [];
   const closed =
     state.application?.status === "rejected" || state.application?.status === "withdrawn"
       ? state.application
@@ -184,8 +183,8 @@ export default async function TeachApplyPage() {
 
   return (
     <div className="wrap page">
-      <section className="enter split items-center">
-        <div className="split__text">
+      <section className="enter g12">
+        <div className="col-span-8 max-lg:col-span-12">
           <EnterTitle className="h1">Teach a live class</EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
             Experienced FRC students teach short live classes on LearnFRC lessons, to other FRC students.
@@ -197,11 +196,6 @@ export default async function TeachApplyPage() {
               Go to the application
               <Arrow />
             </a>
-          </div>
-        </div>
-        <div className="split__ui" data-enter-media>
-          <div data-enter-photo>
-            <Still name="robotWithPhone" ratio="4 / 3" preload sizes="(min-width: 1024px) 40vw, 100vw" />
           </div>
         </div>
       </section>
@@ -264,7 +258,7 @@ export default async function TeachApplyPage() {
               : "To answer one quick question about your age. We ask once.",
             "A parent or guardian’s OK, once, by email. You can apply before they answer; you can’t schedule a class until they say OK.",
             `To agree to the teacher code${ageKnown ? ", below" : ""}.`,
-            "About 30 to 45 minutes for the application. It saves on this device as you go.",
+            "About 10 minutes for the application. It saves on this device as you go.",
           ].map((line) => (
             <li key={line} className="flex items-start gap-3 text-[16px] leading-[1.55]">
               <CheckCircle className="mt-0.5 size-5 shrink-0 text-go-ink" />
@@ -318,8 +312,7 @@ export default async function TeachApplyPage() {
           {mode === "needs-age" && (
             <StateCard>
               <p className={body}>
-                Before you apply, answer one quick question. We ask once, so we know whether a parent or
-                guardian needs to say OK.
+                Before you apply, answer one quick question. We ask once.
               </p>
               <Link href="/classes/ready?next=/apply/teach" className="btn btn--go mt-6">
                 Answer it
@@ -351,8 +344,8 @@ export default async function TeachApplyPage() {
           {mode === "parent-declined" && (
             <StateCard>
               <p className={body}>
-                Your parent or guardian didn&rsquo;t OK live classes, so you can&rsquo;t apply to teach. If
-                that&rsquo;s changed, write to{" "}
+                Live classes are closed for this account, so you can&rsquo;t apply to teach. If your parent or
+                guardian has changed their mind, or you think it&rsquo;s a mistake, write to{" "}
                 <a href={`mailto:${PUBLIC_CONTACT_EMAIL}`} className="link">
                   {PUBLIC_CONTACT_EMAIL}
                 </a>
@@ -434,7 +427,6 @@ export default async function TeachApplyPage() {
                   teamNumber={state.teamNumber}
                   teamRole={state.teamRoleLabel}
                   again={!!closed}
-                  groups={groups}
                   codeVersion={state.codeVersion}
                   draftKey={teachDraftKey(user?.id ?? "")}
                   previous={state.previousAnswers}

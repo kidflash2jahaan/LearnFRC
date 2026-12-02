@@ -15,6 +15,8 @@ import {
   Stat,
   ToolHeader,
 } from "@/components/tools/tool-ui";
+import { SavedScenarios, type ToolScenario } from "@/components/tools/saved-scenarios";
+import { readBoolean, readChoice, readNumberText, type ScenarioInputs } from "@/lib/app/tool-scenario-rules";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED DATA: every number below is sourced in tools_verified.json
@@ -212,8 +214,11 @@ function percentBand(pct: number): {
  */
 export default function WireGaugeCalculator({
   authed,
+  scenarios = [],
 }: {
   authed: boolean;
+  /** This account's saved scenarios for the tool (empty when signed out). */
+  scenarios?: ToolScenario[];
 }): React.JSX.Element {
   // Core inputs
   const [current, setCurrent] = useState("40");
@@ -324,10 +329,62 @@ export default function WireGaugeCalculator({
   const band = percentBand(derived.high.percent);
   const rangeMode = strandedWarm;
 
-  const handleSave = () => {
-    // Persistence wired later; acknowledge for signed-in users.
-    window.alert("Saved this wire run to your account (demo).");
+  /* ------------------------ saved scenarios ------------------------ */
+  // The length is stored in the unit it was typed in, so it only loads
+  // alongside a unit it can be read in.
+  const scenarioInputs: ScenarioInputs = {
+    current,
+    length,
+    lengthUnit,
+    gauge,
+    circuitId,
+    strandedWarm,
+    targetPct,
+    tempC,
+    systemVoltage,
+    alpha,
+    upliftLowPct,
+    upliftHighPct,
   };
+  const scenarioName = `${current} A, ${length} ${lengthUnit}, ${gauge} AWG`;
+
+  function applyScenario(src: ScenarioInputs): void {
+    const lu = readChoice(src, "lengthUnit", ["in", "ft", "m"] as const);
+    if (lu) {
+      setLengthUnit(lu);
+      const l = readNumberText(src, "length", 0, 100000);
+      if (l !== undefined) setLength(l);
+    }
+    const g = readChoice(src, "gauge", AWG_OPTIONS);
+    if (g !== undefined) setGauge(g);
+    const c = readChoice(src, "circuitId", CIRCUIT_TYPES.map((x) => x.id));
+    if (c) setCircuitId(c);
+    const sw = readBoolean(src, "strandedWarm");
+    if (sw !== undefined) setStrandedWarm(sw);
+
+    const fields: [string, number, number, (v: string) => void][] = [
+      ["current", 0, 1000, setCurrent],
+      ["targetPct", 0, 100, setTargetPct],
+    ];
+    // The rest live in the advanced panel, so show it when one isn't the default.
+    const advanced: [string, number, number, (v: string) => void, string][] = [
+      ["tempC", -60, 250, setTempC, "20"],
+      ["systemVoltage", 0, 100, setSystemVoltage, String(DEFAULT_SYSTEM_VOLTAGE)],
+      ["alpha", 0, 1, setAlpha, String(DEFAULT_ALPHA_PER_C)],
+      ["upliftLowPct", 0, 100, setUpliftLowPct, String(STRANDED_UPLIFT_LOW * 100)],
+      ["upliftHighPct", 0, 100, setUpliftHighPct, String(STRANDED_UPLIFT_HIGH * 100)],
+    ];
+    for (const [key, min, max, set] of fields) {
+      const v = readNumberText(src, key, min, max);
+      if (v !== undefined) set(v);
+    }
+    for (const [key, min, max, set, fallback] of advanced) {
+      const v = readNumberText(src, key, min, max);
+      if (v === undefined) continue;
+      set(v);
+      if (v !== fallback) setShowAdvanced(true);
+    }
+  }
 
   return (
     <>
@@ -342,9 +399,6 @@ export default function WireGaugeCalculator({
           </>
         }
         note="Figures track the 2026 REBUILT Game Manual (TU22) and the AWG and IACS copper constants. Check the current manual before an event."
-        still="canWiring"
-        zoom={1.5}
-        origin="60% 92%"
       />
 
       {/* The calculator: the run on the left, the verdict on the right. */}
@@ -752,9 +806,14 @@ export default function WireGaugeCalculator({
                 Print this sheet
               </button>
               {authed ? (
-                <button type="button" className="btn btn--line btn--sm" onClick={handleSave}>
-                  Save scenario
-                </button>
+                <SavedScenarios
+                  tool="frc-wire-gauge-calculator"
+                  initial={scenarios}
+                  inputs={scenarioInputs}
+                  suggestedName={scenarioName}
+                  onLoad={applyScenario}
+                  variant="line"
+                />
               ) : (
                 <Link href="/signup?next=/tools/frc-wire-gauge-calculator" className="btn btn--line btn--sm">
                   Save this run to an account

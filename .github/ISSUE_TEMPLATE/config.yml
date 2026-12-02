@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Fix a mistake in a lesson or article
+    url: https://learnfrc.com/contributions
+    about: Open the lesson, scroll to the bottom and hit "Suggest an edit". That goes straight to review and you keep the credit.
+  - name: Report a security or privacy problem
+    url: https://learnfrc.com/contact
+    about: Please don't post these publicly. Email the address on the contact page instead.

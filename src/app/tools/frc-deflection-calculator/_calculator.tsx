@@ -19,6 +19,8 @@ import {
   ToolHeader,
   WorkingTable,
 } from "@/components/tools/tool-ui";
+import { SavedScenarios, type ToolScenario } from "@/components/tools/saved-scenarios";
+import { readChoice, readNumberText, type ScenarioInputs } from "@/lib/app/tool-scenario-rules";
 
 /* ------------------------------------------------------------------ *
  * Exact unit conversions (defined constants, not estimates)
@@ -264,8 +266,11 @@ function fmt(n: number, digits: number): string {
  */
 export default function DeflectionCalculator({
   authed,
+  scenarios = [],
 }: {
   authed: boolean;
+  /** This account's saved scenarios for the tool (empty when signed out). */
+  scenarios?: ToolScenario[];
 }): React.JSX.Element {
   const [lengthUnit, setLengthUnit] = useState<"in" | "mm">("in");
   const [forceUnit, setForceUnit] = useState<"lb" | "N">("lb");
@@ -286,7 +291,6 @@ export default function DeflectionCalculator({
   const [secD, setSecD] = useState("1"); // outer diameter (round)
   const [secI, setSecI] = useState("0.05"); // custom I, in display-unit^4
 
-  const [saved, setSaved] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
 
   const material = MATERIALS.find((m) => m.key === materialKey) ?? MATERIALS[0];
@@ -340,6 +344,67 @@ export default function DeflectionCalculator({
     const f = next === "N" ? LBF_TO_N : 1 / LBF_TO_N;
     setLoad(String(Math.round(parseNum(load) * f * 100) / 100));
     setForceUnit(next);
+  }
+
+  /* ------------------------ saved scenarios ------------------------ */
+  // Lengths and the load are stored in the units they were typed in, so they
+  // only load alongside a unit they can be read in. A loaded unit converts the
+  // current numbers first, so any it doesn't overwrite still mean the same thing.
+  const scenarioInputs: ScenarioInputs = {
+    lengthUnit,
+    forceUnit,
+    materialKey,
+    customE,
+    yieldMPa,
+    support,
+    loadType,
+    length,
+    load,
+    sectionKey,
+    secB,
+    secH,
+    secWall,
+    secD,
+    secI,
+  };
+  const scenarioName = `${length} ${lengthUnit} ${support === "cantilever" ? "cantilever" : "beam"}, ${load} ${forceUnit}, ${sectionPreset.label}, ${material.label}`;
+
+  function applyScenario(src: ScenarioInputs): void {
+    const mk = readChoice(src, "materialKey", MATERIALS.map((x) => x.key));
+    if (mk) setMaterialKey(mk);
+    const e = readNumberText(src, "customE", 0, 1000);
+    if (e !== undefined) setCustomE(e);
+    const y = readNumberText(src, "yieldMPa", 0, 10000);
+    if (y !== undefined) setYieldMPa(y);
+    const sup = readChoice(src, "support", ["cantilever", "simple"] as const);
+    if (sup) setSupport(sup);
+    const lt = readChoice(src, "loadType", ["point", "distributed"] as const);
+    if (lt) setLoadType(lt);
+    const sk = readChoice(src, "sectionKey", SECTIONS.map((x) => x.key));
+    if (sk) setSectionKey(sk);
+
+    const lu = readChoice(src, "lengthUnit", ["in", "mm"] as const);
+    if (lu) {
+      switchLengthUnit(lu);
+      const lengths: [string, number, (v: string) => void][] = [
+        ["length", 100000, setLength],
+        ["secB", 10000, setSecB],
+        ["secH", 10000, setSecH],
+        ["secWall", 10000, setSecWall],
+        ["secD", 10000, setSecD],
+        ["secI", 1e12, setSecI],
+      ];
+      for (const [key, max, set] of lengths) {
+        const v = readNumberText(src, key, 0, max);
+        if (v !== undefined) set(v);
+      }
+    }
+    const fu = readChoice(src, "forceUnit", ["lb", "N"] as const);
+    if (fu) {
+      switchForceUnit(fu);
+      const l = readNumberText(src, "load", 0, 1e6);
+      if (l !== undefined) setLoad(l);
+    }
   }
 
   function resetAll(): void {
@@ -514,7 +579,6 @@ export default function DeflectionCalculator({
         title="Structural deflection calculator"
         lead="How far does it bend, and does it come back? Get deflection, bending stress and a safety factor for an arm tube, an elevator rail or a plate. Every number updates as you type."
         note="Moduli are physical constants from primary datasheets, so they don't change by season. This is an ideal single-piece beam: real parts with bolted joints deflect more."
-        still="robotMechanism"
       />
 
       {/* The calculator: the member on the left, the verdict on the right. */}
@@ -936,23 +1000,13 @@ export default function DeflectionCalculator({
                   Print this sheet
                 </button>
                 {authed ? (
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    onClick={() => {
-                      setSaved(true);
-                      window.setTimeout(() => setSaved(false), 2000);
-                    }}
-                  >
-                    {saved ? (
-                      <>
-                        <Led on size="sm" />
-                        Saved
-                      </>
-                    ) : (
-                      "Save scenario"
-                    )}
-                  </button>
+                  <SavedScenarios
+                    tool="frc-deflection-calculator"
+                    initial={scenarios}
+                    inputs={scenarioInputs}
+                    suggestedName={scenarioName}
+                    onLoad={applyScenario}
+                  />
                 ) : null}
               </>
             }

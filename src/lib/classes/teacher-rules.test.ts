@@ -1,11 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  ALL_ANSWER_KEYS,
   EFFORT_SENTENCES,
+  FIELD_ORDER,
   NOT_YET_SENTENCE,
+  TEACHER_APPLY_LIMITS,
   TEACHER_CODE_SENTENCE,
   TEACH_ANSWERS,
   TEACH_ANSWER_KEYS,
+  TEACH_FORM_VERSION,
   applicationFlags,
   canApplyIn,
   checkTeacherApplication,
@@ -19,13 +23,13 @@ import {
   wordCount,
   type TeachAnswerKey,
 } from "./teacher-rules.ts";
-import { GOOD_ANSWERS, goodTeacherApplication } from "./teacher-application.fixture.ts";
+import { GOOD_ANSWERS, LONG_FORM_ANSWERS, goodTeacherApplication } from "./teacher-application.fixture.ts";
 
 const CODE = "2026-11-08";
 const NOW = new Date("2026-11-09T12:00:00Z");
 const MODULE = "0b8f8d4e-5a7c-4b5e-9d1a-2f3c4d5e6f70";
 const LESSON = "1c9e8d4e-5a7c-4b5e-9d1a-2f3c4d5e6f71";
-const good = goodTeacherApplication({ moduleId: MODULE, lessonId: LESSON, codeVersion: CODE });
+const good = goodTeacherApplication({ codeVersion: CODE });
 
 const check = (patch: Record<string, unknown> = {}, now = NOW) =>
   checkTeacherApplication({ ...good, ...patch }, { codeVersion: CODE, now });
@@ -56,19 +60,60 @@ test("a good application passes, trimmed, with the seasons newest first", () => 
   assert.equal(r.value.seasons[0].events, "Los Angeles Regional");
   assert.equal(r.value.seasons[0].team, 5835);
   assert.deepEqual(r.value.roles, ["electrical"]);
-  assert.deepEqual(r.value.topicIds, [MODULE]);
-  assert.equal(r.value.sampleLessonId, LESSON);
-  assert.equal(r.value.teachOften, "weekly");
+  assert.equal(r.value.teachingIdea, "how a CAN bus works", "the idea is trimmed and collapsed");
+  assert.equal(r.value.teachingSample, GOOD_ANSWERS.teachingSample);
+  assert.equal(r.value.scenarioSafety, GOOD_ANSWERS.scenarioSafety);
   assert.equal(r.value.referenceName, null);
   assert.equal(r.value.referenceEmail, null);
   assert.equal(r.value.codeQuestions, null);
-  assert.equal(r.value.availability, "weekday evenings, Pacific time");
   assert.equal(r.value.otherPrograms, "Two years of FLL in middle school");
 });
 
-test("the floors add up to 440 words", () => {
+test("the short form: two written answers, 80 and 40 words, version 3", () => {
+  assert.deepEqual([...TEACH_ANSWER_KEYS], ["teachingSample", "scenarioSafety"]);
+  assert.equal(TEACH_ANSWERS.teachingSample.minWords, 80);
+  assert.equal(TEACH_ANSWERS.scenarioSafety.minWords, 40);
   const total = TEACH_ANSWER_KEYS.reduce((n, k) => n + TEACH_ANSWERS[k].minWords, 0);
-  assert.equal(total, 440);
+  assert.equal(total, 120);
+  assert.equal(TEACH_FORM_VERSION, 3);
+  // The question no longer hangs off a picked lesson.
+  assert.doesNotMatch(TEACH_ANSWERS.teachingSample.question, /\bit\b.*\bfrom\b|lesson/i);
+  // The removed questions aren't on the form, but the desk still knows them.
+  for (const gone of ["experience", "samplePlan", "scenarioTeaching", "motivation"] as const) {
+    assert.ok(!(TEACH_ANSWER_KEYS as readonly string[]).includes(gone), gone);
+    assert.ok(ALL_ANSWER_KEYS.includes(gone), gone);
+    assert.ok(!FIELD_ORDER.includes(gone), gone);
+  }
+  for (const gone of ["topicIds", "sampleLessonId", "teachOften", "availability"])
+    assert.ok(!FIELD_ORDER.includes(gone), gone);
+});
+
+test("fields from the longer form are ignored, not refused", () => {
+  const r = check({
+    topicIds: [],
+    sampleLessonId: "",
+    experience: "",
+    samplePlan: "x",
+    scenarioTeaching: "",
+    motivation: "",
+    teachOften: "daily",
+    availability: "x".repeat(500),
+  });
+  assert.equal(r.ok, true, r.ok ? "" : r.problems.map((p) => p.error).join(" / "));
+  assert.equal(r.ok && "topicIds" in r.value, false);
+  // And nothing about modules or lessons is needed at all.
+  assert.equal(check({ topicIds: [MODULE], sampleLessonId: LESSON }).ok, true);
+});
+
+test("the idea line", () => {
+  assert.deepEqual(problems({ teachingIdea: "" }), ["teachingIdea: Say which idea you’ll explain, in a few words."]);
+  assert.deepEqual(problems({ teachingIdea: "  a " }), ["teachingIdea: Say which idea you’ll explain, in a few words."]);
+  assert.equal(check({ teachingIdea: "PID" }).ok, true);
+  const max = TEACHER_APPLY_LIMITS.teachingIdeaMax;
+  assert.equal(check({ teachingIdea: "x".repeat(max) }).ok, true);
+  assert.deepEqual(problems({ teachingIdea: "x".repeat(max + 1) }), [
+    `teachingIdea: Keep the idea under ${max} characters. The explanation goes in the box below.`,
+  ]);
 });
 
 test("wordCount: contractions, decimals and hyphens are one word each", () => {
@@ -145,12 +190,14 @@ test("each long answer: one word under its floor is refused, the floor passes, o
 });
 
 test("effort: the same text twice refuses the later answer, naming the other by the question on the form", () => {
-  assert.deepEqual(problems({ scenarioTeaching: GOOD_ANSWERS.scenarioSafety }), [
-    `scenarioTeaching: ${EFFORT_SENTENCES.repeats(TEACH_ANSWERS.scenarioSafety.question)}`,
+  // The situation answer lifted from the explanation.
+  const lifted = GOOD_ANSWERS.teachingSample.split(" ").slice(0, 60).join(" ");
+  assert.deepEqual(problems({ scenarioSafety: lifted }), [
+    `scenarioSafety: ${EFFORT_SENTENCES.repeats(TEACH_ANSWERS.teachingSample.question)}`,
   ]);
   assert.equal(
-    EFFORT_SENTENCES.repeats(TEACH_ANSWERS.scenarioSafety.question),
-    "This repeats your answer to “A student asks to keep talking somewhere else”. Write this one fresh."
+    EFFORT_SENTENCES.repeats(TEACH_ANSWERS.teachingSample.question),
+    "This repeats your answer to “Explain it to a rookie”. Write this one fresh."
   );
   assert.equal(
     EFFORT_SENTENCES.repeats("Why do you want to teach on LearnFRC?"),
@@ -158,8 +205,8 @@ test("effort: the same text twice refuses the later answer, naming the other by 
     "no period after a question mark"
   );
   // Mostly the same, with a sentence added, is still the same answer.
-  assert.deepEqual(problems({ motivation: `${GOOD_ANSWERS.experience} I would like to teach.` }), [
-    `motivation: ${EFFORT_SENTENCES.repeats(TEACH_ANSWERS.experience.question)}`,
+  assert.deepEqual(problems({ scenarioSafety: `${lifted} I would tell them no.` }), [
+    `scenarioSafety: ${EFFORT_SENTENCES.repeats(TEACH_ANSWERS.teachingSample.question)}`,
   ]);
 });
 
@@ -190,16 +237,16 @@ test("effort: pasting the question back is refused", () => {
 });
 
 test("effort: padding is refused", () => {
-  assert.deepEqual(problems({ motivation: `${GOOD_ANSWERS.motivation} robot robot robot robot robot` }), [
-    `motivation: ${EFFORT_SENTENCES.padding}`,
+  assert.deepEqual(problems({ scenarioSafety: `${GOOD_ANSWERS.scenarioSafety} robot robot robot robot robot` }), [
+    `scenarioSafety: ${EFFORT_SENTENCES.padding}`,
   ]);
   const few = Array.from({ length: 80 }, (_, i) => ["the", "robot", "is", "good"][i % 4]).join(" ");
-  assert.deepEqual(problems({ experience: few }), [`experience: ${EFFORT_SENTENCES.padding}`]);
+  assert.deepEqual(problems({ teachingSample: few }), [`teachingSample: ${EFFORT_SENTENCES.padding}`]);
 });
 
 test("effort: a normal answer that shares a phrase or two passes", () => {
   const r = check({
-    scenarioTeaching: `${GOOD_ANSWERS.scenarioTeaching} If we run short, I point them to the LearnFRC lesson instead.`,
+    scenarioSafety: `${GOOD_ANSWERS.scenarioSafety} Then I go back to the CAN bus and the chain of devices in our class.`,
   });
   assert.equal(r.ok, true, r.ok ? "" : r.error);
 });
@@ -225,16 +272,6 @@ test("references: both or neither", () => {
 });
 
 test("the other fields", () => {
-  assert.deepEqual(problems({ topicIds: [] }), ["topicIds: Pick at least one module you could teach."]);
-  assert.deepEqual(
-    problems({ topicIds: [1, 2, 3, 4, 5, 6].map((n) => `0b8f8d4e-5a7c-4b5e-9d1a-2f3c4d5e6f7${n}`) }),
-    ["topicIds: Pick up to 5 modules."]
-  );
-  assert.deepEqual(problems({ topicIds: ["not-a-uuid"] }), ["topicIds: One of the picked modules isn’t on LearnFRC."]);
-  assert.equal(check({ topicIds: MODULE }).ok, true, "a single id is accepted");
-  assert.deepEqual(problems({ sampleLessonId: "" }), ["sampleLessonId: Pick the lesson you’d teach."]);
-  assert.deepEqual(problems({ teachOften: "daily" }), ["teachOften: Pick about how often you could teach."]);
-  assert.deepEqual(problems({ availability: "x".repeat(201) }), ["availability: Keep availability to a line."]);
   assert.deepEqual(problems({ otherPrograms: "x".repeat(301) }), ["otherPrograms: Keep this under 300 characters."]);
   assert.deepEqual(problems({ codeQuestions: "x".repeat(501) }), ["codeQuestions: Keep this under 500 characters."]);
   assert.deepEqual(problems({ code: "" }), [`code: ${TEACHER_CODE_SENTENCE}`]);
@@ -243,7 +280,7 @@ test("the other fields", () => {
   for (const bad of ["", "M", "x".repeat(81), "Maya 5835", "maya@example.com", "www.maya.dev"]) {
     assert.equal(check({ legalName: bad }).ok ? null : (check({ legalName: bad }) as { field: string }).field, "legalName", bad);
   }
-  assert.equal(check({ experience: 42 }).ok, false, "a non-string counts as empty");
+  assert.equal(check({ teachingSample: 42 }).ok, false, "a non-string counts as empty");
 });
 
 test("every problem comes back at once, in form order", () => {
@@ -252,33 +289,21 @@ test("every problem comes back at once, in form order", () => {
   if (r.ok) return;
   assert.deepEqual(
     r.problems.map((p) => p.field),
-    [
-      "seasons",
-      "frcRoles",
-      "experience",
-      "topicIds",
-      "sampleLessonId",
-      "teachingSample",
-      "samplePlan",
-      "scenarioSafety",
-      "scenarioTeaching",
-      "motivation",
-      "teachOften",
-      "legalName",
-      "code",
-      "ownWords",
-    ]
+    ["seasons", "frcRoles", "teachingIdea", "teachingSample", "scenarioSafety", "legalName", "code", "ownWords"]
   );
   assert.equal(r.field, r.problems[0].field);
   assert.equal(r.error, r.problems[0].error);
   // An effort refusal sits in its field's place, not at the end.
-  const mixed = check({ ownWords: "", scenarioTeaching: GOOD_ANSWERS.scenarioSafety, frcRoles: [] });
-  assert.deepEqual(mixed.ok ? [] : mixed.problems.map((p) => p.field), ["frcRoles", "scenarioTeaching", "ownWords"]);
+  const lifted = GOOD_ANSWERS.teachingSample.split(" ").slice(0, 60).join(" ");
+  const mixed = check({ ownWords: "", scenarioSafety: lifted, frcRoles: [] });
+  assert.deepEqual(mixed.ok ? [] : mixed.problems.map((p) => p.field), ["frcRoles", "scenarioSafety", "ownWords"]);
 });
 
 test("applicationFlags", () => {
   const seasons = [{ year: 2026, team: 5835, events: "Orange County Regional" }];
+  // A short-form row's answers, and an older long-form row's.
   const answers: Partial<Record<TeachAnswerKey, string>> = { ...GOOD_ANSWERS };
+  assert.deepEqual(applicationFlags({ seasons, answers: { ...GOOD_ANSWERS, ...LONG_FORM_ANSWERS } }, { profileTeam: 5835, now: NOW }), []);
   assert.deepEqual(applicationFlags({ seasons, answers }, { profileTeam: 5835, now: NOW }), []);
   assert.deepEqual(applicationFlags({ seasons, answers }, { profileTeam: null, now: NOW }), []);
 
@@ -291,23 +316,31 @@ test("applicationFlags", () => {
   assert.deepEqual(april, []);
 
   const nearFloor = applicationFlags(
+    { seasons, answers: { ...answers, teachingSample: wordsOf("t", 85) } },
+    { profileTeam: 5835, now: NOW }
+  );
+  assert.deepEqual(nearFloor, ["Explain one idea to a rookie is right at the minimum (85 words)."]);
+  // An older long-form answer is still flagged by its own floor.
+  const oldFloor = applicationFlags(
     { seasons, answers: { ...answers, motivation: wordsOf("m", 30) } },
     { profileTeam: 5835, now: NOW }
   );
-  assert.deepEqual(nearFloor, ["Why you want to teach is right at the minimum (30 words)."]);
+  assert.deepEqual(oldFloor, ["Why you want to teach is right at the minimum (30 words)."]);
 
-  const half = GOOD_ANSWERS.motivation.split(" ").slice(0, 20).join(" ");
+  const half = GOOD_ANSWERS.scenarioSafety.split(" ").slice(0, 20).join(" ");
   const overlap = applicationFlags(
-    { seasons, answers: { motivation: GOOD_ANSWERS.motivation, scenarioTeaching: `${half} ${wordsOf("s", 40)}` } },
+    { seasons, answers: { teachingSample: `${half} ${wordsOf("s", 90)}`, scenarioSafety: GOOD_ANSWERS.scenarioSafety } },
     { profileTeam: 5835, now: NOW }
   );
-  assert.deepEqual(overlap, ["The question you can’t answer and Why you want to teach share a lot of wording."]);
+  assert.deepEqual(overlap, [
+    "Explain one idea to a rookie and The student who asks for your Discord share a lot of wording.",
+  ]);
 
   const letters = applicationFlags(
-    { seasons, answers: { ...answers, motivation: `${GOOD_ANSWERS.motivation} Thisssssss.` } },
+    { seasons, answers: { ...answers, scenarioSafety: `${GOOD_ANSWERS.scenarioSafety} Nooooooo.` } },
     { profileTeam: 5835, now: NOW }
   );
-  assert.deepEqual(letters, ["There’s a long run of one letter in Why you want to teach."]);
+  assert.deepEqual(letters, ["There’s a long run of one letter in The student who asks for your Discord."]);
 });
 
 test("season links", () => {
@@ -390,4 +423,9 @@ test("parent steps", () => {
     ),
     "agreed"
   );
+  // The box: standing, it doesn't count for teaching; revoked, it reads as a no.
+  assert.equal(parentStepFromRows([], now, [{ revoked_at: null }]), "not_asked");
+  assert.equal(parentStepFromRows([{ status: "sent", expires_at: later }], now, [{ revoked_at: null }]), "waiting");
+  assert.equal(parentStepFromRows([], now, [{ revoked_at: earlier }]), "declined");
+  assert.equal(parentStepFromRows([{ status: "agreed", expires_at: earlier }], now, [{ revoked_at: earlier }]), "agreed");
 });

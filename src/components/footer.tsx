@@ -6,6 +6,8 @@ import { NewsletterForm } from "@/components/newsletter-form";
 import { getOverviewStats } from "@/lib/queries";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { ArrowOut } from "@/components/ui/icons";
+import { APP_STORE_URL } from "@/lib/app-store";
+import { DISCORD_URL, GITHUB_URL } from "@/lib/community";
 
 /**
  * The footer: one ink band at the foot of every page. Every destination
@@ -78,6 +80,9 @@ function recordLinks(classesVisible: boolean) {
 }
 
 const ELSEWHERE = [
+  { label: "LearnFRC for iPhone and iPad", href: APP_STORE_URL },
+  { label: "LearnFRC Discord", href: DISCORD_URL },
+  { label: "LearnFRC on GitHub", href: GITHUB_URL },
   { label: "FIRST Inspires", href: "https://www.firstinspires.org/robotics/frc" },
   { label: "WPILib docs", href: "https://docs.wpilib.org" },
   { label: "Chief Delphi", href: "https://www.chiefdelphi.com" },

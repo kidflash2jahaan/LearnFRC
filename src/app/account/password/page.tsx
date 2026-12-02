@@ -71,7 +71,6 @@ export default async function UpdatePasswordPage() {
             there&rsquo;s no account here to change the password on.
           </p>
         }
-        still="robotWithPhone"
       >
         <div className="well">
           <p className="font-medium">Why it stopped working</p>
@@ -106,7 +105,6 @@ export default async function UpdatePasswordPage() {
           and it takes you straight to your dashboard.
         </p>
       }
-      still="robotWithPhone"
     >
       <PasswordForm />
       <p className="small mt-6">

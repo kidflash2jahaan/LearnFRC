@@ -33,7 +33,8 @@ export type ClassEndReason =
 export type EnrollmentStatus = "enrolled" | "canceled" | "removed";
 export type TeacherApplicationStatus = "pending" | "accepted" | "rejected" | "withdrawn";
 export type ParentConsentStatus = "sent" | "agreed" | "declined" | "expired" | "revoked";
-export type ConsentKind = "recording_notice" | "teacher_code";
+/** `parent_attestation`: a student's box saying a parent or guardian knows (since Dec 1). */
+export type ConsentKind = "recording_notice" | "teacher_code" | "parent_attestation";
 export type TranscriptStatus = "waiting" | "stored" | "missing" | "failed";
 export type ReviewStatus = "pending" | "ready" | "refused" | "failed" | "no_transcript";
 export type ReviewVerdict = "looks_fine" | "needs_review" | "urgent";
@@ -109,10 +110,13 @@ export type TeacherApplicationRow = {
   team_number: number | null;
   team_role: string | null;
   legal_name: string;
+  /** Topics in words (first form), module titles (second) or the idea explained (short form, since Dec 1). */
   topics: string;
   topic_ids: string[];
-  experience: string;
-  sample_plan: string;
+  /** Null on short-form rows (form_version 3), which don't ask it. */
+  experience: string | null;
+  /** Null on short-form rows (form_version 3), which don't ask it. */
+  sample_plan: string | null;
   availability: string | null;
   reference_name: string | null;
   reference_email: string | null;
@@ -269,6 +273,9 @@ export type ClassConsentRow = {
   ip_hash: string | null;
   user_agent: string | null;
   account_deleted_at: string | null;
+  /** Only on `parent_attestation` rows: when staff revoked it, and who. */
+  revoked_at: string | null;
+  revoked_by: string | null;
 };
 
 export type ClassChatMessageRow = {

@@ -36,9 +36,9 @@ const SNAGS = [
 ] as const;
 
 /**
- * RESET YOUR PASSWORD. One field and a button, with the robot's mechanism
- * beside it at desktop width; under it, the three reasons a link doesn't
- * arrive, as a plain ruled list.
+ * RESET YOUR PASSWORD. One field and a button; under it, in the same
+ * centred column, the three reasons a link doesn't arrive, as a plain ruled
+ * list.
  *
  * BEHAVIOUR IS UNCHANGED: same session redirect, same `email` search param
  * handed to the form as its default value, same metadata, same server action
@@ -63,23 +63,24 @@ export default async function ForgotPasswordPage({
             progress, certificates and team stay exactly where they are.
           </p>
         }
-        still="robotWithPhone"
       >
         <ForgotForm defaultEmail={email} />
       </AuthShell>
 
       <section className="wrap pb-[clamp(64px,8vw,120px)]" aria-labelledby="snags-h">
-        <h2 id="snags-h" className="h3">
-          Nothing in your inbox?
-        </h2>
-        <dl className="mt-6 grid gap-x-[var(--col-gap)] lg:grid-cols-3">
-          {SNAGS.map((snag) => (
-            <div key={snag.title} className="border-t border-line py-5">
-              <dt className="font-medium">{snag.title}</dt>
-              <dd className="small mt-1.5 max-w-[46ch]">{snag.body}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mx-auto w-full max-w-[460px]">
+          <h2 id="snags-h" className="h3">
+            Nothing in your inbox?
+          </h2>
+          <dl className="mt-6">
+            {SNAGS.map((snag) => (
+              <div key={snag.title} className="border-t border-line py-5">
+                <dt className="font-medium">{snag.title}</dt>
+                <dd className="small mt-1.5">{snag.body}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       </section>
     </>
   );

@@ -5,7 +5,9 @@ import { useActionState } from "react";
 import { sendParentRequest, type ConsentFormState } from "@/app/actions/class-consent";
 
 /**
- * Step two (classes-design.md section 5.1): the parent or guardian's email.
+ * The teacher's parent step (classes-design.md section 5.1): the parent or
+ * guardian's email. Students tick a box instead (AttestForm, since Dec 1);
+ * teachers need this OK before they schedule a class.
  * One email goes to it, with one button. The server checks the address, that
  * it isn't the student's own, the 24-hour wait for the same address and the
  * daily caps; this form only collects it.
@@ -48,7 +50,7 @@ export function ParentForm({ again = false, initialEmail = "" }: { again?: boole
           className="input"
         />
         <p id={hintId} className="hint">
-          We&rsquo;ll send them one email about classes. Classes open for you when they say OK.
+          We&rsquo;ll send them one email about live classes. You can schedule a class once they say OK.
         </p>
       </div>
 

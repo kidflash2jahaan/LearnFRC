@@ -4,7 +4,6 @@ import { JsonLd } from "@/components/json-ld";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
 import { PhotoBand } from "@/components/ui/photo-band";
-import { ToolStill } from "@/components/tools/tool-ui";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
@@ -100,10 +99,10 @@ export default function ToolsPage() {
     <>
       <JsonLd data={collectionLd} />
 
-      {/* The hero: what this is, where the numbers come from, a still. */}
+      {/* The hero: what this is and where the numbers come from. */}
       <section className="enter pb-[clamp(56px,7vw,104px)] pt-[clamp(32px,4vw,64px)]">
-        <div className="wrap g12 items-center">
-          <div className="col-span-7 max-lg:col-span-12">
+        <div className="wrap g12">
+          <div className="col-span-8 max-lg:col-span-12">
             <EnterTitle className="h1 max-w-[14ch]">Six calculators for robot math</EnterTitle>
             <p className="lead mt-6" data-enter-item="1">
               Put in your own numbers and get the answer at the build table. Every
@@ -113,13 +112,6 @@ export default function ToolsPage() {
             <p className="small mt-5" data-enter-item="2">
               Nothing here needs an account.
             </p>
-          </div>
-          <div
-            className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-10"
-            data-enter-media
-            data-enter-photo
-          >
-            <ToolStill name="robotMechanism" ratio="4 / 3" preload />
           </div>
         </div>
       </section>
@@ -154,8 +146,8 @@ export default function ToolsPage() {
         </div>
       </section>
 
-      {/* The close, on the lit robot. */}
-      <PhotoBand name="robotOnField" labelledBy="tools-trust-h" tint={0.35} flushFoot>
+      {/* The close: plain ink, joined to the footer. */}
+      <PhotoBand name={null} labelledBy="tools-trust-h" flushFoot>
         <h2 className="h2" id="tools-trust-h">
           Check the current manual before an event
         </h2>

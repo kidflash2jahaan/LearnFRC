@@ -2,8 +2,8 @@ import SwiftUI
 
 /// learnfrc.com/apply in the app. Teaching a live class is the only application LearnFRC takes
 /// (the marketing role was removed on 2026-11-09), and its form is on learnfrc.com/apply/teach,
-/// opened in Safari: it asks about FRC seasons and takes about 30 to 45 minutes of writing, which is
-/// a job for a keyboard and a browser draft, not this screen.
+/// opened in Safari: it asks about FRC seasons and two short written answers and takes about 10
+/// minutes, which is a job for a keyboard and a browser draft, not this screen.
 ///
 /// While classes are open: what teaching involves and the way to apply (`ClassesTeachCard`).
 /// While they're hidden: there's nothing to apply for, with no word about classes, like the
@@ -23,7 +23,7 @@ struct ApplyView: View {
                 if classes.isVisible {
                     AdminMasthead(
                         title: "Teach a live class",
-                        lede: "Experienced FRC students teach short, free live classes on LearnFRC lessons. You apply on learnfrc.com, and it takes about 30 to 45 minutes."
+                        lede: "Experienced FRC students teach short, free live classes on LearnFRC lessons. You apply on learnfrc.com, and it takes about 10 minutes."
                     )
                     ClassesTeachCard(topPadding: 28, title: "Who can teach")
                 } else if classes.feed == nil, classes.lastError == nil {

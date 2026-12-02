@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * The loading shape every /tools calculator shares, so nothing jumps when the
- * real page arrives: the header with its still, the inputs frame on the left
+ * real page arrives: the header's words, the inputs frame on the left
  * and the result frame on the right, then the first section under them.
  *
  * Every tool page awaits getSession() (cookies plus a Supabase round trip),
@@ -25,10 +25,10 @@ export function ToolPageSkeleton({
         Loading the calculator
       </p>
 
-      {/* The header: breadcrumb, h1, lead, note, still. */}
+      {/* The header: breadcrumb, h1, lead, note. */}
       <section className="pb-[clamp(48px,6vw,88px)] pt-[clamp(24px,3vw,40px)]">
-        <div className="wrap g12 items-center">
-          <div className="col-span-7 max-lg:col-span-12">
+        <div className="wrap g12">
+          <div className="col-span-8 max-lg:col-span-12">
             <div className="flex min-h-[44px] items-center">
               <Skeleton className="h-3.5 w-36" />
             </div>
@@ -43,9 +43,6 @@ export function ToolPageSkeleton({
               <Skeleton className="h-3" />
               <Skeleton className="h-3 w-2/3" />
             </div>
-          </div>
-          <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-10">
-            <Skeleton className="aspect-[16/10] w-full rounded-l" />
           </div>
         </div>
       </section>

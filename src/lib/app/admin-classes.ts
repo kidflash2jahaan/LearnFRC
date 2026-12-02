@@ -9,7 +9,7 @@ import {
   type ClassReviewerRole,
 } from "@/lib/app/class-reviewers";
 import { endClass, participantMinutesSoFar, setJoinsPaused } from "@/lib/app/classes-room";
-import { revokeParentConsentBy } from "@/lib/app/class-consent";
+import { findParentAttestations, revokeParentAttestationBy, revokeParentConsentBy } from "@/lib/app/class-consent";
 import { refreshClassesOnStaticPages } from "@/lib/classes/static-pages";
 import {
   SITE_URL,
@@ -140,6 +140,8 @@ export type ClassesDesk = {
   minutesThisMonth: number;
   capPercent: number;
   emailFailures: { at: string; what: string; error: string; classId: string | null }[];
+  /** Teacher applications waiting on a decision (they're decided on /admin/classes/teachers). */
+  teacherApplicationsWaiting: number;
   unknownMeetings: { at: string; meetingId: string; event: string }[];
   live: DeskClass[];
   waiting: DeskClass[];
@@ -289,8 +291,14 @@ export async function loadClassesDeskAs(r: ClassReviewer, now: Date = new Date()
     };
   };
 
+  const { count: applicationsWaiting } = await admin
+    .from("teacher_applications")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "pending");
+
   const detail = (d: unknown) => (d && typeof d === "object" ? (d as Record<string, unknown>) : {});
   return {
+    teacherApplicationsWaiting: applicationsWaiting ?? 0,
     role: r.role,
     canSeeRestricted: r.canSeeRestricted,
     isSuperAdmin: r.role === "superadmin",
@@ -361,6 +369,11 @@ export type ReviewPageAttendance = {
    * else, and behind the same restricted gate as the transcript.
    */
   parentEmail: string | null;
+  /**
+   * The student ticked the box saying a parent or guardian knows (since
+   * Dec 1), and it stands. Such a student may have no parent email on file.
+   */
+  parentAttested: boolean;
   accountAgeDays: number | null;
   joinedAt: string;
   leftAt: string | null;
@@ -435,7 +448,7 @@ export async function loadClassReviewAs(
   const studentIds = [
     ...new Set(facts.attendance.filter((a) => a.role === "student" && a.user_id).map((a) => a.user_id as string)),
   ];
-  const [reviewQ, eventsQ, holdsQ, parentsQ] = await Promise.all([
+  const [reviewQ, eventsQ, holdsQ, parentsQ, attestedQ] = await Promise.all([
     admin.from("class_reviews").select("*").eq("class_id", classId).maybeSingle(),
     admin.from("class_events").select("kind, actor_id, detail, created_at").eq("class_id", classId).order("created_at", { ascending: true }).limit(200),
     admin.from("class_safety_holds").select("id", { count: "exact", head: true }).eq("class_id", classId),
@@ -447,7 +460,16 @@ export async function loadClassReviewAs(
           .eq("status", "agreed")
           .order("decided_at", { ascending: false })
       : Promise.resolve({ data: [] as { student_id: string; parent_email: string; decided_at: string | null }[] }),
+    studentIds.length
+      ? admin
+          .from("class_consents")
+          .select("user_id")
+          .in("user_id", studentIds)
+          .eq("kind", "parent_attestation")
+          .is("revoked_at", null)
+      : Promise.resolve({ data: [] as { user_id: string }[] }),
   ]);
+  const attested = new Set(((attestedQ.data ?? []) as { user_id: string }[]).map((a) => a.user_id));
   const review = reviewQ.data as ClassReviewRow | null;
   const restricted = !!review?.restricted;
   const hidden = restricted && !r.canSeeRestricted;
@@ -527,6 +549,7 @@ export async function loadClassReviewAs(
             role: a.role,
             ageBand: p?.ageBand ?? null,
             parentEmail: a.role === "student" && a.user_id ? (parentEmailOf.get(a.user_id) ?? null) : null,
+            parentAttested: a.role === "student" && !!a.user_id && attested.has(a.user_id),
             accountAgeDays: a.account_age_days,
             joinedAt: a.joined_at,
             leftAt: a.left_at,
@@ -938,8 +961,17 @@ export async function setSafetyLeadAs(r: ClassReviewer, handle: string): Promise
 
 /* ── Parent consents (lookup and revoke) ───────────────────────────── */
 
+/**
+ * One line on the Parent OKs desk: a parent OK request by email
+ * (`kind: "email"`), or a student's box saying a parent or guardian knows
+ * (`kind: "attestation"`, since Dec 1). An attestation has no parent email
+ * or name; its `sentAt` is when it was ticked, its status `agreed` while it
+ * stands and `revoked` once staff revoke it, and `version` and `wording` say
+ * which words were on the page.
+ */
 export type ConsentLookupRow = {
   id: string;
+  kind: "email" | "attestation";
   studentHandle: string;
   studentId: string | null;
   status: ParentConsentStatus;
@@ -949,6 +981,8 @@ export type ConsentLookupRow = {
   decidedAt: string | null;
   sameNetwork: boolean;
   revokedAt: string | null;
+  version: string | null;
+  wording: string | null;
 };
 
 export async function findParentConsentsAs(r: ClassReviewer, handle: string): Promise<Result<{ rows: ConsentLookupRow[] }>> {
@@ -966,28 +1000,74 @@ export async function findParentConsentsAs(r: ClassReviewer, handle: string): Pr
     .order("sent_at", { ascending: false })
     .limit(20);
   q = prof ? q.or(`student_id.eq.${prof.id},student_handle.eq.${handleLower}`) : q.eq("student_handle", handleLower);
-  const { data, error } = await q;
-  if (error) return fail("server", "Couldn't look that up. Try again.");
+  const [{ data, error }, attestations] = await Promise.all([
+    q,
+    findParentAttestations({ studentId: (prof?.id as string | undefined) ?? null, handle: handleLower }),
+  ]);
+  if (error || !attestations) return fail("server", "Couldn't look that up. Try again.");
+  const emails: ConsentLookupRow[] = (data ?? []).map((c) => ({
+    id: c.id as string,
+    kind: "email",
+    studentHandle: c.student_handle as string,
+    studentId: c.student_id as string | null,
+    status: c.status as ParentConsentStatus,
+    parentEmail: c.parent_email as string,
+    parentName: c.parent_name as string | null,
+    sentAt: c.sent_at as string,
+    decidedAt: c.decided_at as string | null,
+    sameNetwork: !!c.same_network,
+    revokedAt: c.revoked_at as string | null,
+    version: null,
+    wording: null,
+  }));
+  const boxes: ConsentLookupRow[] = attestations.map((a) => ({
+    id: a.id,
+    kind: "attestation",
+    studentHandle: a.studentHandle,
+    studentId: a.studentId,
+    status: a.revokedAt ? "revoked" : "agreed",
+    parentEmail: "",
+    parentName: null,
+    sentAt: a.acceptedAt,
+    decidedAt: null,
+    sameNetwork: false,
+    revokedAt: a.revokedAt,
+    version: a.version,
+    wording: a.wording,
+  }));
   return {
     ok: true,
-    rows: (data ?? []).map((c) => ({
-      id: c.id as string,
-      studentHandle: c.student_handle as string,
-      studentId: c.student_id as string | null,
-      status: c.status as ParentConsentStatus,
-      parentEmail: c.parent_email as string,
-      parentName: c.parent_name as string | null,
-      sentAt: c.sent_at as string,
-      decidedAt: c.decided_at as string | null,
-      sameNetwork: !!c.same_network,
-      revokedAt: c.revoked_at as string | null,
-    })),
+    rows: [...emails, ...boxes].sort((x, y) => Date.parse(y.sentAt) - Date.parse(x.sentAt)),
   };
 }
 
-/** Revokes a parent OK, which blocks the student's future joins at once. */
-export async function revokeParentConsentAs(r: ClassReviewer, consentId: string): Promise<Result<{ message: string }>> {
+/**
+ * Revokes a parent OK, or a student's box saying a parent knows
+ * (`kind: "attestation"`). Either blocks the student's next join at once.
+ */
+export async function revokeParentConsentAs(
+  r: ClassReviewer,
+  consentId: string,
+  kind: "email" | "attestation" = "email"
+): Promise<Result<{ message: string }>> {
   // The rule (and the student's email) is the consent package's.
+  if (kind === "attestation") {
+    const res = await revokeParentAttestationBy(r.userId, consentId);
+    if (!res.ok) return res;
+    const who = res.studentHandle ? `@${res.studentHandle}` : "that student";
+    if (res.parentStillOk) {
+      return {
+        ok: true,
+        message: `Revoked the box, but ${who} still has a parent's OK by email. Revoke that too to close classes.`,
+      };
+    }
+    return {
+      ok: true,
+      message: res.studentHandle
+        ? `Revoked. @${res.studentHandle} can't join classes, and can't tick the box again.`
+        : "Revoked. That student can't join classes, and can't tick the box again.",
+    };
+  }
   const res = await revokeParentConsentBy(r.userId, consentId);
   if (!res.ok) return res;
   return {

@@ -158,6 +158,7 @@ export default async function AdminPage() {
                 value={openFeedback}
                 label="Messages waiting for a reply"
                 hint={`${now.feedbackTotal.toLocaleString()} received in total`}
+                href="#feedback"
               />
               {/* Super admins only, and a link. Applications are the single
                   thing on the site that nobody else can answer. A plain admin
@@ -168,10 +169,10 @@ export default async function AdminPage() {
                   value={now.pendingApplications}
                   label={
                     now.pendingApplications === 1
-                      ? "Application waiting on you"
-                      : "Applications waiting on you"
+                      ? "Admin team application waiting on you"
+                      : "Admin team applications waiting on you"
                   }
-                  hint="Only a super admin can answer these"
+                  hint="People asking to help run LearnFRC"
                   href="/admin/team"
                 />
               ) : null}
@@ -195,6 +196,28 @@ export default async function AdminPage() {
                       : "Classes waiting on your review"
                   }
                   hint="Urgent first, then teachers' first classes"
+                  href="/admin/classes"
+                />
+              ) : null}
+              {/* Teacher applications live on the teachers desk; this row takes
+                  you straight there instead of leaving them two clicks deep. */}
+              {isSuperAdmin && now.pendingTeacherApplications !== null ? (
+                <NowRow
+                  value={now.pendingTeacherApplications}
+                  label={
+                    now.pendingTeacherApplications === 1
+                      ? "Teacher application to decide"
+                      : "Teacher applications to decide"
+                  }
+                  hint="Accept or turn down on the teachers page"
+                  href="/admin/classes/teachers"
+                />
+              ) : null}
+              {isSuperAdmin && now.classEmailFailures ? (
+                <NowRow
+                  value={now.classEmailFailures}
+                  label={now.classEmailFailures === 1 ? "Class email didn't send" : "Class emails didn't send"}
+                  hint="In the last 7 days"
                   href="/admin/classes"
                 />
               ) : null}
@@ -439,12 +462,17 @@ export default async function AdminPage() {
             </CollapsiblePanel>
           </div>
 
-          <CollapsiblePanel
-            title="Feedback"
-            badge={openFeedback > 0 ? `${openFeedback} open` : undefined}
-          >
-            <FeedbackInbox items={feedback} />
-          </CollapsiblePanel>
+          {/* "Messages waiting for a reply" at the top links here, and the
+              panel starts open whenever something is waiting. */}
+          <div id="feedback" className="scroll-mt-24">
+            <CollapsiblePanel
+              title="Feedback"
+              badge={openFeedback > 0 ? `${openFeedback} open` : undefined}
+              defaultOpen={openFeedback > 0}
+            >
+              <FeedbackInbox items={feedback} />
+            </CollapsiblePanel>
+          </div>
         </div>
       </DeskSection>
     </div>

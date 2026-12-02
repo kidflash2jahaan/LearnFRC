@@ -21,6 +21,14 @@ import {
   ToolHeader,
   WorkingTable,
 } from "@/components/tools/tool-ui";
+import { SavedScenarios, type ToolScenario } from "@/components/tools/saved-scenarios";
+import {
+  asRecord,
+  readChoice,
+  readList,
+  readNumberText,
+  type ScenarioInputs,
+} from "@/lib/app/tool-scenario-rules";
 
 
 /* ------------------------------------------------------------------ *
@@ -298,8 +306,11 @@ type Stage = { id: number; driving: string; driven: string; ratio: string };
  * ------------------------------------------------------------------ */
 export default function GearRatioCalculator({
   authed,
+  scenarios = [],
 }: {
   authed: boolean;
+  /** This account's saved scenarios for the tool (empty when signed out). */
+  scenarios?: ToolScenario[];
 }): React.JSX.Element {
   const [mode, setMode] = useState<Mode>("drivetrain");
   const [presetKey, setPresetKey] = useState("kop");
@@ -325,7 +336,6 @@ export default function GearRatioCalculator({
   const [voc, setVoc] = useState(String(DEFAULT_VOC_V));
   const [rInt, setRInt] = useState(String(DEFAULT_RINT_OHM));
 
-  const [saved, setSaved] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
 
   const motor = MOTORS.find((m) => m.key === motorKey) ?? MOTORS[0];
@@ -517,6 +527,70 @@ export default function GearRatioCalculator({
   const isDrive = mode === "drivetrain";
   const activePreset = PRESETS.find((p) => p.key === presetKey);
 
+  /* ------------------------ saved scenarios ------------------------ */
+  const scenarioInputs: ScenarioInputs = {
+    mode,
+    presetKey,
+    motorKey,
+    count,
+    stageInput,
+    stages: stages.map((s) => ({ driving: s.driving, driven: s.driven, ratio: s.ratio })),
+    eff,
+    wheel,
+    weight,
+    mu,
+    weightFrac,
+    derate,
+    arm,
+    limit,
+    voc,
+    rInt,
+  };
+  const scenarioName = `${count} x ${motor.label}, ${
+    Number.isFinite(r.G) ? `${fmt(r.G, 2)}:1` : "no ratio yet"
+  }${isDrive ? `, ${wheel} in wheel` : ""}`;
+
+  function applyScenario(src: ScenarioInputs): void {
+    const m = readChoice(src, "mode", ["drivetrain", "mechanism"] as const);
+    if (m) setMode(m);
+    const p = readChoice(src, "presetKey", PRESETS.map((x) => x.key));
+    if (p) setPresetKey(p);
+    const mk = readChoice(src, "motorKey", MOTORS.map((x) => x.key));
+    if (mk) setMotorKey(mk);
+    const si = readChoice(src, "stageInput", ["teeth", "ratio"] as const);
+    if (si) setStageInput(si);
+
+    // A stage loads only whole: all three numbers readable.
+    const loaded = (readList(src, "stages", 12) ?? []).flatMap((raw) => {
+      const st = asRecord(raw);
+      const driving = readNumberText(st, "driving", 0, 1000);
+      const driven = readNumberText(st, "driven", 0, 1000);
+      const ratio = readNumberText(st, "ratio", 0, 10000);
+      return driving !== undefined && driven !== undefined && ratio !== undefined
+        ? [newStage(driving, driven, ratio)]
+        : [];
+    });
+    if (loaded.length > 0) setStages(loaded);
+
+    const fields: [string, number, number, (v: string) => void][] = [
+      ["count", 1, 12, setCount],
+      ["eff", 0, 100, setEff],
+      ["wheel", 0, 100, setWheel],
+      ["weight", 0, 10000, setWeight],
+      ["mu", 0, 5, setMu],
+      ["weightFrac", 0, 100, setWeightFrac],
+      ["derate", 0, 100, setDerate],
+      ["arm", 0, 1000, setArm],
+      ["limit", 0, 1000, setLimit],
+      ["voc", 0, 30, setVoc],
+      ["rInt", 0, 1, setRInt],
+    ];
+    for (const [key, min, max, set] of fields) {
+      const v = readNumberText(src, key, min, max);
+      if (v !== undefined) set(v);
+    }
+  }
+
   // The push-vs-traction meter reads as a fraction of whichever limit is
   // higher, so a short bar always means "something else is stopping you".
   const pushPct = Math.max(
@@ -531,9 +605,6 @@ export default function GearRatioCalculator({
         title="Gear ratio calculator"
         lead="Is this ratio fast enough, and can it still push? Stack your reductions, pick the motor and set the current limit. You get speed, torque at the wheel, pushing force against the traction limit, and whether the draw browns you out."
         note="Motor figures are each manufacturer's own published spec at 12 V, cited at the bottom of the page. Every formula is shown with your numbers in it."
-        still="quizAndGear"
-        zoom={1.9}
-        origin="82% 100%"
       />
 
       {/* The train: a real gearbox to start from, the motor, every mesh. The
@@ -1189,23 +1260,13 @@ export default function GearRatioCalculator({
                   Back to the KOP preset
                 </button>
                 {authed ? (
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    onClick={() => {
-                      setSaved(true);
-                      window.setTimeout(() => setSaved(false), 2000);
-                    }}
-                  >
-                    {saved ? (
-                      <>
-                        <Led on size="sm" />
-                        Saved
-                      </>
-                    ) : (
-                      "Save scenario"
-                    )}
-                  </button>
+                  <SavedScenarios
+                    tool="frc-gear-ratio-calculator"
+                    initial={scenarios}
+                    inputs={scenarioInputs}
+                    suggestedName={scenarioName}
+                    onLoad={applyScenario}
+                  />
                 ) : null}
               </>
             }

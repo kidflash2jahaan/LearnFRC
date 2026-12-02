@@ -35,9 +35,12 @@ import { sendClassEmail } from "@/lib/classes/emails";
 import {
   PARENT_NOTICE_VERSION,
   parentRequestMail,
+  studentAttestationRevokedMail,
   studentDecisionMail,
   studentRevokedMail,
 } from "@/lib/classes/emails-parent";
+import { attestationInput, canAttest } from "@/lib/classes/eligibility-rules";
+import { PARENT_ATTESTATION_WORDING } from "@/lib/classes/notice";
 import type { Eligibility, ParentConsentStatus } from "@/lib/classes/types";
 
 /**
@@ -50,8 +53,13 @@ import type { Eligibility, ParentConsentStatus } from "@/lib/classes/types";
  * - recordAgeCheck: one neutral answer, written once. Under 13 deletes the
  *   account (deleteAccountData with reason "under_13"), leaves the device
  *   cookie and stores nothing about the person.
+ * - recordParentAttestation: a student 13 to 17 ticks the box on
+ *   /classes/ready saying a parent or guardian knows (Dec 1). That clears
+ *   them as a student at once; it doesn't count for teaching. Stored as a
+ *   class_consents row of kind `parent_attestation`.
  * - requestParentOk: one email to a parent or guardian with a single-use link.
- *   Only the token's sha256 is stored.
+ *   Only the token's sha256 is stored. Teachers need this; students can use
+ *   it too, but the box is their step now.
  * - openParentLink / loadParentRequest / decideParentOk: the parent's side.
  *   Opening the link decides nothing (mail scanners prefetch links); the
  *   decision is a POST from /classes/parent, and it records who, when, from
@@ -84,6 +92,10 @@ export const CONSENT_SENTENCES = {
   busy: "Too many tries from this network. Wait an hour and try again.",
   notFound: "We couldn't find that one.",
   closedConsent: "That one is already closed.",
+  tickFirst: "Tick the box to confirm your parent or guardian knows.",
+  oldWording: "The wording on this page changed. Reload the page and read it again.",
+  alreadyCleared: "You're already set for live classes.",
+  attestClosed: `Live classes are closed for this account. If you think that's a mistake, write to ${PUBLIC_CONTACT_EMAIL}.`,
 } as const;
 
 export function sameAddressSoon(wait: string): string {
@@ -147,7 +159,7 @@ export function newParentToken(): string {
 /* ── The age screen (section 5) ────────────────────────────────────── */
 
 export type AgeOutcome =
-  /** 13 to 17: stored; next is the parent email. */
+  /** 13 to 17: stored; next is the parent step (the box, for students). */
   | "parent"
   /** 18 or older: stored; classes stay closed (state `adult`). */
   | "adult"
@@ -325,9 +337,13 @@ export async function latestParentRequest(
 
 /**
  * Emails a parent or guardian once, with a link that works once for 14 days.
+ * Teachers need this OK before they schedule; a student who ticked the box
+ * can still ask, for teaching.
  *
- * - Only from `needs_parent` or `waiting_parent` (a declined or revoked OK
- *   isn't re-asked from here; the page points to the contact address).
+ * - Only while the parent's OK by email is missing (`teacherState`
+ *   `needs_parent` or `waiting_parent`). A declined or revoked OK, or a
+ *   revoked attestation, isn't re-asked from here; the page points to the
+ *   contact address.
  * - A valid address that isn't the student's own mailbox (sameMailbox).
  * - The same address again only 24 hours after the last email to it. A
  *   different address can go at once, so a typo is fixable.
@@ -347,14 +363,16 @@ export async function requestParentOk(
   const now = ctx.now ?? new Date();
 
   const detail = await classEligibilityDetail(user, { now });
-  switch (detail.state) {
+  // The parent's OK by email is the teacher's step, so it's open while that's
+  // missing, even for a student the box already cleared.
+  switch (detail.teacherState) {
     case "needs_parent":
     case "waiting_parent":
       break;
     case "ready":
       return fail("conflict", CONSENT_SENTENCES.alreadyAgreed);
     default:
-      return refusalFor(detail.state);
+      return refusalFor(detail.teacherState);
   }
 
   const raw = typeof input.parentEmail === "string" ? input.parentEmail : "";
@@ -424,6 +442,72 @@ export async function requestParentOk(
     .neq("id", row.id);
 
   return { ok: true, parentEmail, expiresAt };
+}
+
+/* ── The student's box (Dec 1) ──────────────────────────────────────── */
+
+/**
+ * A student 13 to 17 confirms a parent or guardian knows they're taking live
+ * classes, and that every class is recorded and reviewed
+ * (PARENT_ATTESTATION_TEXT in src/lib/classes/notice.ts). It opens classes
+ * for them as a student at once: classEligibility answers `ready`. It
+ * doesn't count for teaching, which still needs the parent's OK by email.
+ *
+ * - Only from `needs_parent` or `waiting_parent` (canAttest): an open parent
+ *   request doesn't block it, and is left open, so the parent can still
+ *   answer (a no from them closes classes again).
+ * - Never after a parent's no, a withdrawn OK or a revoked attestation, and
+ *   never for under 13 (the device guard included) or 18+.
+ * - `confirmed` is the ticked box and `version` the wording the page showed;
+ *   an older wording is refused, so the stored version is what they read.
+ * - Recorded in class_consents (kind `parent_attestation`, class_id null):
+ *   the account, a handle and birth year snapshot, the time, the version, the
+ *   HMAC of the IP (classIpHash, like every classes table) and the user
+ *   agent. One standing row per account (a partial unique index), so a double
+ *   submit answers as already done.
+ */
+export async function recordParentAttestation(
+  user: AppUser,
+  input: { confirmed: unknown; version: unknown },
+  ctx: ConsentRequest = {}
+): Promise<Result<{ already: boolean }>> {
+  if (!(await classesVisible())) return fail("forbidden", CLASS_SENTENCES.hidden);
+  const now = ctx.now ?? new Date();
+
+  const checked = attestationInput(input);
+  if (!checked.ok) {
+    return checked.reason === "unticked"
+      ? { ...fail("validation", CONSENT_SENTENCES.tickFirst), field: "confirmed" }
+      : fail("conflict", CONSENT_SENTENCES.oldWording);
+  }
+
+  if (!(await rateLimitKey("class-consent-attest", 10, 3600, user.id)))
+    return fail("rate_limited", CLASS_SENTENCES.rate, 3600);
+
+  const detail = await classEligibilityDetail(user, { now });
+  if (detail.state === "ready") return { ok: true, already: true };
+  if (detail.state === "parent_declined") return fail("forbidden", CONSENT_SENTENCES.attestClosed);
+  if (!canAttest(detail.state)) return refusalFor(detail.state);
+
+  const ip = await ipFor(ctx);
+  const userAgent = (await userAgentFor(ctx))?.slice(0, 300) || null;
+  const { error } = await createAdminClient().from("class_consents").insert({
+    user_id: user.id,
+    user_handle: detail.username,
+    user_birth_year: detail.birthYear,
+    class_id: null,
+    kind: "parent_attestation",
+    version: checked.version,
+    accepted_at: now.toISOString(),
+    ip_hash: classIpHash(ip),
+    user_agent: userAgent,
+  });
+  if (error) {
+    if (error.code === "23505") return { ok: true, already: true };
+    console.error("recordParentAttestation:", error.message);
+    return fail("server", CLASS_SENTENCES.save);
+  }
+  return { ok: true, already: false };
 }
 
 /* ── The parent's side ─────────────────────────────────────────────── */
@@ -571,15 +655,65 @@ export type ParentConsentSummary = {
   accountDeletedAt: string | null;
 };
 
+/** A student's box (a `parent_attestation` row), for the Parent OKs desk. */
+export type ParentAttestationSummary = {
+  id: string;
+  studentId: string | null;
+  studentHandle: string;
+  /** PARENT_ATTESTATION_VERSION when they ticked it. */
+  version: string;
+  /** The words of that version, or null for one this build doesn't know. */
+  wording: string | null;
+  acceptedAt: string;
+  revokedAt: string | null;
+  accountDeletedAt: string | null;
+};
+
+/**
+ * Every attestation for an account or a handle snapshot, newest first. For
+ * callers that already checked the staff member is a class reviewer
+ * (listParentConsents, /admin/classes' lookup through admin-classes.ts).
+ */
+export async function findParentAttestations(input: {
+  studentId: string | null;
+  handle: string;
+}): Promise<ParentAttestationSummary[] | null> {
+  let q = createAdminClient()
+    .from("class_consents")
+    .select("id, user_id, user_handle, version, accepted_at, revoked_at, account_deleted_at")
+    .eq("kind", "parent_attestation")
+    .order("accepted_at", { ascending: false })
+    .limit(20);
+  q = input.studentId
+    ? q.or(`user_id.eq.${input.studentId},user_handle.eq.${input.handle}`)
+    : q.eq("user_handle", input.handle);
+  const { data, error } = await q;
+  if (error) {
+    console.error("findParentAttestations:", error.message);
+    return null;
+  }
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    studentId: (r.user_id as string | null) ?? null,
+    studentHandle: r.user_handle as string,
+    version: r.version as string,
+    wording: PARENT_ATTESTATION_WORDING[r.version as string] ?? null,
+    acceptedAt: r.accepted_at as string,
+    revokedAt: (r.revoked_at as string | null) ?? null,
+    accountDeletedAt: (r.account_deleted_at as string | null) ?? null,
+  }));
+}
+
 /**
  * Every parent OK request for a handle (the current username's account and
- * any snapshot with that handle), newest first. Super admins and the safety
- * lead only (requireClassReviewer).
+ * any snapshot with that handle), newest first, and the student's
+ * attestations (the box) alongside. Super admins and the safety lead only
+ * (requireClassReviewer).
  */
 export async function listParentConsents(
   user: AppUser,
   input: { handle: unknown }
-): Promise<Result<{ consents: ParentConsentSummary[] }>> {
+): Promise<Result<{ consents: ParentConsentSummary[]; attestations: ParentAttestationSummary[] }>> {
   const access = await requireClassReviewer(user);
   if (!access.ok) return access;
   const handle =
@@ -597,13 +731,17 @@ export async function listParentConsents(
   q = profile?.id
     ? q.or(`student_id.eq.${profile.id},student_handle.eq.${handle}`)
     : q.eq("student_handle", handle);
-  const { data, error } = await q;
-  if (error) {
-    console.error("listParentConsents:", error.message);
+  const [{ data, error }, attestations] = await Promise.all([
+    q,
+    findParentAttestations({ studentId: (profile?.id as string | undefined) ?? null, handle }),
+  ]);
+  if (error || !attestations) {
+    console.error("listParentConsents:", error?.message);
     return fail("server", CLASS_SENTENCES.save);
   }
   return {
     ok: true,
+    attestations,
     consents: (data ?? []).map((r) => ({
       id: r.id as string,
       studentId: (r.student_id as string | null) ?? null,
@@ -679,6 +817,69 @@ export async function revokeParentConsentBy(
     }
   }
   return { ok: true, studentHandle: (before.student_handle as string | null) ?? "" };
+}
+
+/**
+ * Revokes a student's attestation (the box) at once, like a parent OK:
+ * classEligibility then answers `parent_declined`, so the next join, enroll
+ * or chat message is refused, and the box can't be ticked again. A parent's
+ * OK by email still counts for them: then `parentStillOk` is true, classes
+ * stay open, and no email goes out (it would say they're closed). Otherwise
+ * the student gets a short email. For a caller that has already checked the
+ * staff member is a class reviewer (/admin/classes, through
+ * admin-classes.ts's revokeParentConsentAs).
+ */
+export async function revokeParentAttestationBy(
+  actorId: string,
+  attestationId: unknown
+): Promise<Result<{ studentHandle: string; parentStillOk: boolean }>> {
+  if (!isUuid(attestationId)) return fail("not_found", CONSENT_SENTENCES.notFound);
+  const admin = createAdminClient();
+  const { data: before } = await admin
+    .from("class_consents")
+    .select("id, user_id, user_handle, revoked_at")
+    .eq("id", attestationId)
+    .eq("kind", "parent_attestation")
+    .maybeSingle();
+  if (!before) return fail("not_found", CONSENT_SENTENCES.notFound);
+  if (before.revoked_at) return fail("conflict", CONSENT_SENTENCES.closedConsent);
+
+  const { data: updated, error } = await admin
+    .from("class_consents")
+    .update({ revoked_at: new Date().toISOString(), revoked_by: actorId })
+    .eq("id", before.id)
+    .eq("kind", "parent_attestation")
+    .is("revoked_at", null)
+    .select("id")
+    .maybeSingle();
+  if (error) {
+    console.error("revokeParentAttestation:", error.message);
+    return fail("server", CLASS_SENTENCES.save);
+  }
+  if (!updated) return fail("conflict", CONSENT_SENTENCES.closedConsent);
+
+  // A parent's OK by email still clears them (parentStanding rule 1).
+  let parentStillOk = false;
+  if (before.user_id) {
+    const { data: agreed } = await admin
+      .from("class_parent_consents")
+      .select("id")
+      .eq("student_id", before.user_id as string)
+      .eq("status", "agreed")
+      .limit(1);
+    parentStillOk = !!agreed?.length;
+  }
+
+  if (before.user_id && !parentStillOk) {
+    try {
+      const { data } = await admin.auth.admin.getUserById(before.user_id as string);
+      const to = data?.user?.email;
+      if (to) await sendClassEmail("parent attestation revoked", null, studentAttestationRevokedMail({ to }));
+    } catch (e) {
+      console.error("revokeParentAttestation: student email:", e);
+    }
+  }
+  return { ok: true, studentHandle: (before.user_handle as string | null) ?? "", parentStillOk };
 }
 
 /**

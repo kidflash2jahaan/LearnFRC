@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
+import { getToolScenarios } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
 import { ToolCTA } from "@/components/tools/tool-cta";
 import { SectionHead } from "@/components/tools/tool-ui";
@@ -65,6 +66,7 @@ const FAQS: { q: string; a: string }[] = [
  */
 export default async function Page() {
   const { user } = await getSession();
+  const scenarios = user ? await getToolScenarios(user, "frc-gear-ratio-calculator") : [];
   return (
     <>
       <JsonLd
@@ -109,7 +111,7 @@ export default async function Page() {
         }}
       />
 
-      <Calculator authed={!!user} />
+      <Calculator authed={!!user} scenarios={scenarios} />
 
       {/* The theory, as one reading column beside its heading. */}
       <section className="section" aria-labelledby="gr-theory-h">

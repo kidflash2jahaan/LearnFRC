@@ -25,9 +25,14 @@ export const CLASS_SENTENCES = {
   deviceBlocked: `Live classes aren't available on this device. If that's a mistake, a parent or guardian can write to ${PUBLIC_CONTACT_EMAIL}.`,
   needsAge: "Answer one quick question before you join a class.",
   adult: "Live classes are for students 13 to 17. Lessons are all still yours.",
-  needsParent: "Your parent or guardian needs to say OK before you join a class.",
-  waitingParent: "Waiting for your parent or guardian. Resend in 24 hours.",
-  parentDeclined: `Your parent or guardian didn't OK live classes. If that's changed, write to ${PUBLIC_CONTACT_EMAIL}.`,
+  // Students confirm a parent or guardian knows (the box on /classes/ready,
+  // since Dec 1); teachers still need the parent's OK by email, and their
+  // pages say so with their own sentences.
+  needsParent: "Confirm your parent or guardian knows before you join a class. It takes one tick.",
+  waitingParent: "Confirm your parent or guardian knows before you join a class. You don't have to wait for their email.",
+  parentDeclined: `Live classes are closed for this account. If your parent or guardian has changed their mind, or you think it's a mistake, write to ${PUBLIC_CONTACT_EMAIL}.`,
+  teachNeedsParent: "Your parent or guardian needs to say OK by email before you teach a class.",
+  teachWaitingParent: "Waiting for your parent or guardian's OK by email. You can teach once they say OK.",
   notFound: "That class doesn't exist.",
   closed: "Enrollment for this class has closed.",
   full: "This class is full.",

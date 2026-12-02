@@ -5,14 +5,15 @@ import { redirect } from "next/navigation";
 import { refresh, revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { clientsFor } from "@/lib/app/result";
-import { decideParentOk, recordAgeCheck, requestParentOk } from "@/lib/app/class-consent";
+import { decideParentOk, recordAgeCheck, recordParentAttestation, requestParentOk } from "@/lib/app/class-consent";
 import { PARENT_COOKIE, PARENT_COOKIE_PATH } from "@/lib/classes/consent-rules";
 
 /**
- * The website's door onto the classes age screen and the parent OK. Every
- * rule (the one answer, under 13, the email limits, the single-use link, the
- * network check) lives in src/lib/app/class-consent.ts; these only read the
- * form, the cookie session and the lf_parent cookie. A "use server" function
+ * The website's door onto the classes age screen, the student's box (a
+ * parent or guardian knows) and the parent OK. Every rule (the one answer,
+ * under 13, the box's wording version, the email limits, the single-use
+ * link, the network check) lives in src/lib/app/class-consent.ts; these
+ * only read the form, the cookie session and the lf_parent cookie. A "use server" function
  * is a public endpoint, so each shared function checks the caller itself.
  */
 
@@ -64,7 +65,25 @@ export async function submitAgeCheck(_prev: ConsentFormState, formData: FormData
   return { message: "Saved." };
 }
 
-/** /classes/ready, step two: the one email to a parent or guardian. */
+/**
+ * /classes/ready, step two for students: the box saying a parent or guardian
+ * knows. The form sends `confirmed=yes` only when it's ticked, and the
+ * wording version it showed.
+ */
+export async function confirmParentKnows(_prev: ConsentFormState, formData: FormData): Promise<ConsentFormState> {
+  const { user } = await sessionUser();
+  if (!user) return { error: "Sign in first." };
+
+  const result = await recordParentAttestation(user, {
+    confirmed: text(formData, "confirmed"),
+    version: text(formData, "version"),
+  });
+  if (!result.ok) return { error: result.error, field: result.field };
+  refresh();
+  return { message: "Saved. You're set for live classes." };
+}
+
+/** /classes/ready, the teacher's step: the one email to a parent or guardian. */
 export async function sendParentRequest(_prev: ConsentFormState, formData: FormData): Promise<ConsentFormState> {
   const { user } = await sessionUser();
   if (!user) return { error: "Sign in first." };

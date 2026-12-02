@@ -54,7 +54,7 @@ export default async function UsernameStepPage({
   const classesOpen = await classesVisible();
 
   return (
-    <AuthShell still="robotOnField">
+    <AuthShell>
       <ProfileSetupForm
         mode="choose"
         handle={profile?.username ?? null}

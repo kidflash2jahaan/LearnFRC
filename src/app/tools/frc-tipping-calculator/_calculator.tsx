@@ -19,6 +19,8 @@ import {
   ToolHeader,
   WorkingTable,
 } from "@/components/tools/tool-ui";
+import { SavedScenarios, type ToolScenario } from "@/components/tools/saved-scenarios";
+import { readChoice, readNumberText, type ScenarioInputs } from "@/lib/app/tool-scenario-rules";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED CONSTANTS: sourced, exact or defined. Do not edit.
@@ -128,8 +130,11 @@ function fmt(n: number, digits: number): string {
  */
 export default function TippingCalculator({
   authed,
+  scenarios = [],
 }: {
   authed: boolean;
+  /** This account's saved scenarios for the tool (empty when signed out). */
+  scenarios?: ToolScenario[];
 }): React.JSX.Element {
   // Lengths are held in the currently-selected display unit.
   const [lengthUnit, setLengthUnit] = useState<"in" | "mm">("in");
@@ -149,7 +154,6 @@ export default function TippingCalculator({
   const [xOff, setXOff] = useState("0"); // fore and aft CoG offset
 
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [saved, setSaved] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
 
   function convertLengths(from: "in" | "mm", to: "in" | "mm"): void {
@@ -194,6 +198,60 @@ export default function TippingCalculator({
 
   const activePreset =
     MU_PRESETS.find((p) => p.key === muPresetKey) ?? MU_PRESETS[0];
+
+  /* ------------------------ saved scenarios ------------------------ */
+  // Lengths and weight are stored in the units they were typed in, so a
+  // length or weight only loads alongside a unit it can be read in. A loaded
+  // unit converts the current numbers first, so any it doesn't overwrite
+  // still mean the same thing.
+  const scenarioInputs: ScenarioInputs = {
+    lengthUnit,
+    massUnit,
+    track,
+    wheelbase,
+    cog,
+    weight,
+    muPresetKey,
+    mu,
+    drivenFrac,
+    yOff,
+    xOff,
+  };
+  const scenarioName = `Track ${track} ${lengthUnit}, base ${wheelbase} ${lengthUnit}, CoG ${cog} ${lengthUnit}`;
+
+  function applyScenario(src: ScenarioInputs): void {
+    const lu = readChoice(src, "lengthUnit", ["in", "mm"] as const);
+    if (lu) {
+      convertLengths(lengthUnit, lu);
+      setLengthUnit(lu);
+      const len = (key: string, min: number) => readNumberText(src, key, min, 10000);
+      const t = len("track", 0);
+      const wb = len("wheelbase", 0);
+      const h = len("cog", 0);
+      const y = len("yOff", -10000);
+      const x = len("xOff", -10000);
+      if (t !== undefined) setTrack(t);
+      if (wb !== undefined) setWheelbase(wb);
+      if (h !== undefined) setCog(h);
+      if (y !== undefined) setYOff(y);
+      if (x !== undefined) setXOff(x);
+      // the offsets live in the advanced panel, so show them if they're set
+      if ((y && parseNum(y) !== 0) || (x && parseNum(x) !== 0)) setShowAdvanced(true);
+    }
+    const mu_ = readChoice(src, "massUnit", ["lb", "kg"] as const);
+    if (mu_) {
+      convertMass(massUnit, mu_);
+      setMassUnit(mu_);
+      const w = readNumberText(src, "weight", 0, 10000);
+      if (w !== undefined) setWeight(w);
+    }
+    const preset = readChoice(src, "muPresetKey", MU_PRESETS.map((p) => p.key));
+    if (preset) setMuPresetKey(preset);
+    const m = readNumberText(src, "mu", 0, 5);
+    if (m !== undefined) setMu(m);
+    const f = readNumberText(src, "drivenFrac", 0, 1);
+    if (f !== undefined) setDrivenFrac(f);
+  }
 
   /* --------------------------- maths ------------------------------ */
   const r = useMemo(() => {
@@ -345,7 +403,6 @@ export default function TippingCalculator({
         title="Tip-over and stability calculator"
         lead="How hard can you turn before it goes over? Rigid-body statics give the sideways acceleration that lifts two wheels, the cross-slope and ramp angles that do the same, whether it slides or tips first, and how hard it can push."
         note="Geometry and weight defaults track the 2026 REBUILT manual, R103, R104 and R408. Friction figures are community estimates, not vendor specs, so overwrite them with your own."
-        still="robotOnField"
       />
 
       {/* The calculator: the robot on the left, the verdict on the right. */}
@@ -775,23 +832,13 @@ export default function TippingCalculator({
                   Print this sheet
                 </button>
                 {authed ? (
-                  <button
-                    type="button"
-                    className="btn btn--ghost btn--sm"
-                    onClick={() => {
-                      setSaved(true);
-                      window.setTimeout(() => setSaved(false), 2000);
-                    }}
-                  >
-                    {saved ? (
-                      <>
-                        <Led on size="sm" />
-                        Saved
-                      </>
-                    ) : (
-                      "Save scenario"
-                    )}
-                  </button>
+                  <SavedScenarios
+                    tool="frc-tipping-calculator"
+                    initial={scenarios}
+                    inputs={scenarioInputs}
+                    suggestedName={scenarioName}
+                    onLoad={applyScenario}
+                  />
                 ) : null}
               </>
             }

@@ -47,7 +47,6 @@ export default async function LoginPage({
           they follow you to any computer in the shop.
         </p>
       }
-      still="robotWithPhone"
     >
       <AuthForm
         mode="login"

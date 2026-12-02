@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-const UPDATED = "November 23, 2026";
+const UPDATED = "December 1, 2026";
 // The contact form, which needs no account and no email address. The public
 // address is the other way in, printed beside it.
 const CONTACT_PATH = "/contact";
@@ -49,8 +49,8 @@ const CLASSES_RULE: Rule = {
     <>
       <p>
         Live classes are free online classes on LearnFRC, taught by FRC
-        students. If you sign up for one, teach one, or say OK to one as a
-        parent or guardian, these apply too.
+        students. If you sign up for one, teach one, or say OK to a teacher
+        as their parent or guardian, these apply too.
       </p>
       <ul>
         <li>
@@ -61,9 +61,12 @@ const CLASSES_RULE: Rule = {
           as staff.
         </li>
         <li>
-          <strong>A parent&rsquo;s OK.</strong>{" "}A parent or guardian has to
-          say OK by email before you join or teach. The address has to be
-          theirs, not one you control.
+          <strong>A parent or guardian knows.</strong>{" "}Before you join a
+          class as a student, you confirm that a parent or guardian knows
+          you&rsquo;re taking live classes and that every class is recorded
+          and reviewed. Only confirm it if it&rsquo;s true. Teachers also need
+          a parent or guardian&rsquo;s OK by email before they schedule a
+          class, and the address has to be theirs, not one you control.
         </li>
         <li>
           <strong>Recorded and reviewed.</strong>{" "}Every class is recorded on
@@ -246,7 +249,9 @@ function rulesFor(classes: boolean): Rule[] {
           service: your public profile, the contributions page, and the lesson
           itself if we accept your edit or lesson. Once an edit or lesson is
           part of a lesson, we can keep using and changing it, even after your
-          account is gone. Only post what you have the right to share.
+          account is gone. Lesson, article and glossary text is shared under
+          CC BY-NC-SA 4.0, so an accepted edit or lesson is shared under it too.
+          Only post what you have the right to share.
         </p>
       ),
     },

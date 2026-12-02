@@ -9,6 +9,7 @@ import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { EmptyState } from "@/components/ui/empty-state";
+import { DISCORD_URL, GITHUB_URL } from "@/lib/community";
 
 export const metadata: Metadata = {
   // The root template appends " · LearnFRC", so it is not repeated here.
@@ -211,12 +212,22 @@ export default async function ContributionsPage() {
               and hit &ldquo;Suggest an edit&rdquo;. Say what is wrong and what it
               should say instead. You keep the credit when it lands.
             </p>
-            <div className="mt-9" data-enter-item="3">
+            <div className="mt-9 flex flex-wrap items-center gap-3" data-enter-item="3">
               <Link href="/guides" className="btn btn--go">
                 Find something to improve
                 <Arrow />
               </Link>
+              <a href={DISCORD_URL} className="btn btn--line" target="_blank" rel="noopener noreferrer">
+                Join the Discord
+              </a>
             </div>
+            <p className="small mt-5 max-w-[52ch]" data-enter-item="3">
+              Want to help build the site or the app itself? The code is{" "}
+              <a className="link" href={GITHUB_URL} target="_blank" rel="noopener noreferrer">
+                on GitHub
+              </a>
+              , and every change comes in as a pull request.
+            </p>
           </div>
 
           {/* The queue right now, as two honest counts. */}

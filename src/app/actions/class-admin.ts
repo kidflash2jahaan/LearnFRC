@@ -129,7 +129,8 @@ export async function classAdminTool(_prev: ClassAdminState, formData: FormData)
       return asState(res, "Ended for everyone.");
     }
     case "revoke": {
-      const res = await revokeParentConsentAs(r.reviewer, text(formData, "consentId"));
+      const kind = text(formData, "consentKind") === "attestation" ? "attestation" : "email";
+      const res = await revokeParentConsentAs(r.reviewer, text(formData, "consentId"), kind);
       return asState(res, "Revoked.");
     }
     case "visible": {
@@ -178,5 +179,5 @@ export async function consentLookupAction(_prev: ClassAdminState, formData: Form
   if (!("reviewer" in r) || !r.reviewer) return { error: r.error };
   const res = await findParentConsentsAs(r.reviewer, text(formData, "handle"));
   if (!res.ok) return { error: res.error, field: res.field };
-  return { rows: res.rows, message: res.rows.length ? undefined : "No parent requests for that username." };
+  return { rows: res.rows, message: res.rows.length ? undefined : "No parent requests or confirmations for that username." };
 }
