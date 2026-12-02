@@ -25,7 +25,7 @@ TOOL=learnfrc://tools/frc-gear-ratio-calculator
 # file name | launch arguments (no spaces inside one argument). A page scrolled down shows faded
 # text under the toolbar, so scrolled shots only land on a lesson heading, the quiz or the
 # calculator's verdict, which get blank ground above them (ScreenshotScript.room).
-# The 1.1 (Pit Lane) list: Home, Guides (title, the robot still, the first department tiles),
+# The 1.1 (Pit Lane) list: Home, Guides (title, the two ways in, the first department tiles),
 # the lesson at the top unscrolled (title and the video poster), the checked quiz, the gear
 # ratio calculator and the glossary. Light appearance only.
 IPHONE_SHOTS=(
