@@ -13,6 +13,9 @@ import type {
   Resource,
 } from "@/lib/types";
 import type { Article } from "@/lib/blog-data";
+import type { AppUser } from "@/lib/app/result";
+import { listToolScenarios, type ToolScenario } from "@/lib/app/tool-scenarios";
+import type { ToolSlug } from "@/lib/app/tool-scenario-rules";
 
 /**
  * Catalog rows as Postgres returns them. The shared content types are the
@@ -325,6 +328,19 @@ export async function getBookmarkedLessonIds(
     .select("lesson_id")
     .eq("user_id", userId);
   return new Set((data ?? []).map((r) => r.lesson_id as string));
+}
+
+/**
+ * The reader's saved scenarios for one /tools calculator, newest first, for
+ * the page to hand its "Save scenario" control. A failed read is an empty
+ * list, so the calculator still renders.
+ */
+export async function getToolScenarios(
+  user: AppUser,
+  tool: ToolSlug
+): Promise<ToolScenario[]> {
+  const r = await listToolScenarios(user, { supabase: await createClient() }, { tool });
+  return r.ok ? r.scenarios : [];
 }
 
 export async function getProfile(userId: string): Promise<Profile | null> {

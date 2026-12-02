@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
+import { getToolScenarios } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
 import { ToolCTA } from "@/components/tools/tool-cta";
 import Calculator from "./_calculator";
@@ -32,6 +33,7 @@ export const metadata: Metadata = {
  */
 export default async function Page() {
   const { user } = await getSession();
+  const scenarios = user ? await getToolScenarios(user, "frc-budget-calculator") : [];
   return (
     <>
       <JsonLd
@@ -96,7 +98,7 @@ export default async function Page() {
           ],
         }}
       />
-      <Calculator authed={!!user} />
+      <Calculator authed={!!user} scenarios={scenarios} />
       <ToolCTA
         authed={!!user}
         still="fieldWide"

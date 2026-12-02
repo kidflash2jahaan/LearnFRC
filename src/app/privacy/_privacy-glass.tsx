@@ -56,7 +56,7 @@ export function DataLedger({
     {
       what: "Learning activity",
       detail:
-        "Lessons finished, quiz results, XP, streaks, badges, certificates and bookmarks.",
+        "Lessons finished, quiz results, XP, streaks, badges, certificates, bookmarks and calculator scenarios you save.",
       why: "Shows your progress and issues department certificates.",
       remove: "Goes with the account when you delete it.",
     },

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "November 23, 2026";
+const UPDATED = "December 1, 2026";
 // The contact form. It needs no account and no email address, so it stays the
 // first way to reach us. The address is the second, for anyone who would
 // rather write an email: PUBLIC_CONTACT_EMAIL, the one public contact address
@@ -324,7 +324,8 @@ function sectionsFor(classes: boolean): Section[] {
           </p>
           <p>
             <strong>Your learning.</strong>{" "}Lessons you finish, quizzes you
-            pass, XP, streaks, badges, certificates and bookmarks. If you read
+            pass, XP, streaks, badges, certificates, bookmarks and calculator
+            scenarios you save. If you read
             without an account, lessons you finish are saved under a random ID in
             your browser or the app and on our server, and they move into your
             account if you make one.
@@ -621,7 +622,8 @@ function sectionsFor(classes: boolean): Section[] {
             <Link href="/settings">Settings</Link>, &ldquo;Delete my
             account&rdquo;, or in the app under Settings, &ldquo;Delete my
             account&rdquo;. It happens straight away and takes your profile,
-            progress, badges, bookmarks, suggested edits, submitted lessons and
+            progress, badges, bookmarks, saved calculator scenarios, suggested
+            edits, submitted lessons and
             any application you sent with it
             {classes ? ", and your live classes data apart from what’s listed below" : ""}.
             If you signed in with Apple, deleting

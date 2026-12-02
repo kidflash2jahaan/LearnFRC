@@ -16,6 +16,17 @@ import {
   Stat,
   ToolHeader,
 } from "@/components/tools/tool-ui";
+import { SavedScenarios, type ToolScenario } from "@/components/tools/saved-scenarios";
+import {
+  asRecord,
+  readBoolean,
+  readChoice,
+  readList,
+  readNumber,
+  readNumberText,
+  readText,
+  type ScenarioInputs,
+} from "@/lib/app/tool-scenario-rules";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED CONSTANTS: every number below is sourced in tools_verified
@@ -290,8 +301,11 @@ function fullSend(): Mechanism[] {
  */
 export default function CurrentBudgetCalculator({
   authed,
+  scenarios = [],
 }: {
   authed: boolean;
+  /** This account's saved scenarios for the tool (empty when signed out). */
+  scenarios?: ToolScenario[];
 }): React.JSX.Element {
   const [rorio, setRorio] = useState<"1.0" | "2.0">("2.0");
   const [brownout2, setBrownout2] = useState<string>(
@@ -518,6 +532,63 @@ export default function CurrentBudgetCalculator({
           : `${fmt(computed.vBus, 2)} V at the board, ${fmt(marginV, 2)} V clear of the ${fmt(brownoutThreshold, 2)} V brownout line.`;
 
   const runningCount = mechanisms.filter((m) => m.running).length;
+
+  /* ------------------------ saved scenarios ------------------------ */
+  const scenarioInputs: ScenarioInputs = {
+    rorio,
+    brownout2,
+    vOc,
+    rInt,
+    mechanisms: mechanisms.map((m) => ({
+      name: m.name,
+      running: m.running,
+      motors: m.motors.map((mm) => ({
+        motorKey: mm.motorKey,
+        mode: mm.mode,
+        limit: mm.limit,
+        branch: mm.branch,
+      })),
+    })),
+  };
+  const scenarioName = `${mechanisms.length} ${mechanisms.length === 1 ? "mechanism" : "mechanisms"}, ${fmt(computed.iTotal, 0)} A at once`;
+
+  function applyScenario(src: ScenarioInputs): void {
+    const rv = readChoice(src, "rorio", ["1.0", "2.0"] as const);
+    if (rv) setRorio(rv);
+    const b = readNumberText(src, "brownout2", 0, 20);
+    if (b !== undefined) setBrownout2(b);
+    const v = readNumberText(src, "vOc", 0, 30);
+    if (v !== undefined) setVOc(v);
+    const ri = readNumber(src, "rInt", RINT_MIN_OHM, RINT_MAX_OHM);
+    if (ri !== undefined) setRInt(ri);
+
+    // A motor loads only whole; a mechanism keeps whichever motors do.
+    const list = readList(src, "mechanisms", 20);
+    if (!list) return;
+    const loaded = list.flatMap((raw, i): Mechanism[] => {
+      const rec = asRecord(raw);
+      if (!rec) return [];
+      const motors = (readList(rec, "motors", 16) ?? []).flatMap((rawMotor): MechMotor[] => {
+        const mm = asRecord(rawMotor);
+        const motorKey = readChoice(mm, "motorKey", MOTORS.map((x) => x.key));
+        const mode = readChoice(mm, "mode", ["limit", "running", "worst"] as const);
+        const limit = readNumberText(mm, "limit", 0, 1000);
+        const branch = readChoice(mm, "branch", BRANCH_RATINGS);
+        return motorKey && mode && limit !== undefined && branch
+          ? [makeMotor(nextId(), motorKey, mode, limit, branch)]
+          : [];
+      });
+      return [
+        {
+          id: nextId(),
+          name: readText(rec, "name", 60) ?? `Mechanism ${i + 1}`,
+          running: readBoolean(rec, "running") ?? true,
+          motors,
+        },
+      ];
+    });
+    if (list.length === 0 || loaded.length > 0) setMechanisms(loaded);
+  }
 
   // The verdict LED: green when everything can run at once, red at a
   // brownout or a tripped main, off in the rail-droop band.
@@ -1057,13 +1128,14 @@ export default function CurrentBudgetCalculator({
                 Print this sheet
               </button>
               {authed ? (
-                <button
-                  type="button"
-                  className="btn btn--line btn--sm"
-                  onClick={() => window.alert("Saved (persistence coming soon).")}
-                >
-                  Save scenario
-                </button>
+                <SavedScenarios
+                  tool="frc-current-budget"
+                  initial={scenarios}
+                  inputs={scenarioInputs}
+                  suggestedName={scenarioName}
+                  onLoad={applyScenario}
+                  variant="line"
+                />
               ) : (
                 <Link href="/signup?next=/tools/frc-current-budget" className="btn btn--line btn--sm">
                   Save this budget to an account
