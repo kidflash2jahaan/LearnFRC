@@ -13,11 +13,12 @@ import { stills, type StillName, type TrailerStill } from "@/components/ui/still
  * .lead already have their night colours. One per page at most, and never
  * the same still twice on a page.
  *
- * `name={null}` draws the same band with no photo: plain ink, the words on
- * columns 1 to 7, for a page no still relates to. Better no picture than one
- * that has nothing to do with the page.
+ * `name={null}` (the default) draws the same band with no photo: plain ink,
+ * the words on columns 1 to 7. That is every band on the site today: a photo
+ * goes in only when it clearly shows the page's subject. Better no picture
+ * than one that has nothing to do with the page.
  *
- *   <PhotoBand name="robotOnField" labelledBy="close-h">
+ *   <PhotoBand labelledBy="close-h">
  *     <h2 className="h2" id="close-h">Started by a student on FRC team 5835</h2>
  *     <p className="lead mt-5">...</p>
  *     <div className="mt-9 flex flex-wrap gap-3">
@@ -26,7 +27,7 @@ import { stills, type StillName, type TrailerStill } from "@/components/ui/still
  *   </PhotoBand>
  */
 export function PhotoBand({
-  name = "robotOnField",
+  name = null,
   still,
   side = "right",
   focus,

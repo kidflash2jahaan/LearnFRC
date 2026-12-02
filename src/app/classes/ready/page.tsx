@@ -9,7 +9,6 @@ import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { PARENT_LIMITS } from "@/lib/classes/config";
 import { birthYearOptions, roughWait, safeClassesNext } from "@/lib/classes/consent-rules";
 import { usernameStepHref } from "@/lib/usernames";
-import { Still } from "@/components/ui/still";
 import { Arrow } from "@/components/ui/icons";
 import { AgeForm } from "./_age-form";
 import { ParentForm } from "./_parent-form";
@@ -199,11 +198,6 @@ export default async function ClassesReadyPage({ searchParams }: { searchParams:
               .
             </p>
           )}
-        </div>
-
-        {/* A still beside the step at 1024 and up, never under it. */}
-        <div className="col-span-5 col-start-8 max-lg:hidden">
-          <Still name="robotWithPhone" ratio="4 / 5" sizes="(min-width: 1024px) 36vw, 1px" />
         </div>
       </div>
     </div>

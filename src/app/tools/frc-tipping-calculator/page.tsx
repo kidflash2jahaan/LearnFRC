@@ -101,7 +101,6 @@ export default async function Page() {
       <Calculator authed={!!user} scenarios={scenarios} />
       <ToolCTA
         authed={!!user}
-        still="fieldWide"
         related={[
           { href: "/tools/frc-current-budget", label: "Current & brownout checker" },
           { href: "/tools/frc-wire-gauge-calculator", label: "Wire gauge & voltage drop" },

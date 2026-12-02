@@ -6,9 +6,7 @@ import { getDepartmentBySlug } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow, ArrowBack, CheckCircle } from "@/components/ui/icons";
-import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
-import type { StillName } from "@/components/ui/stills";
 import { RouteStopRow } from "./_route-line";
 import { undash } from "@/components/guides/undash";
 
@@ -75,28 +73,15 @@ export async function generateMetadata({
   };
 }
 
-/** The trailer still beside each path's title, picked for the path's job.
-    The close band uses the lit robot, or the wide field when the hero
-    already has the robot, so no still shows twice on a page. A path no
-    still shows (the Impact Award: an essay, a presentation and the team's
-    outreach, not the robot) has none, so its hero is type-led and its
-    close band is plain ink. */
-const HERO_STILL: Record<string, StillName | null> = {
-  "new-member-onboarding": "robotOnField",
-  "become-a-robot-programmer": "robotWithPhone",
-  "build-and-design-track": "robotMechanism",
-  "win-the-impact-award": null,
-  "game-day-ready": "fieldWide",
-};
-
 /**
  * One path, opened.
  *
  * The page has one job: show the order, and get the reader into step one. So
- * it is four things. A hero that names the path, says how big it is in one
- * quiet line and starts it, with a still beside it. The steps on a lane, each
- * step one linked card. What you can do at the end. Then the dark photo band
- * that hands you the first step again, joined to the footer.
+ * it is four things. A type-led hero that names the path, says how big it is
+ * in one quiet line and starts it. The steps on a lane, each step one linked
+ * card. What you can do at the end. Then the plain ink band that hands you
+ * the first step again, joined to the footer. No trailer still: a path is a
+ * list of departments, and no one picture shows that.
  *
  * Server Component. Same fetches as before, only the presentation is new.
  */
@@ -140,10 +125,6 @@ export default async function PathPage({
   const lastStep = path.steps[path.steps.length - 1];
   const deptsVisited = routeSlugs.length;
   const pathCount = getAllPathSlugs().length;
-  const pick = HERO_STILL[path.slug];
-  const heroStill: StillName | null = pick === undefined ? "robotOnField" : pick;
-  const bandStill: StillName | null =
-    heroStill === null ? null : heroStill === "robotOnField" ? "fieldWide" : "robotOnField";
 
   const firstName = firstStep
     ? (nameBySlug.get(firstStep.deptSlug) ?? firstStep.label)
@@ -205,21 +186,14 @@ export default async function PathPage({
       />
 
       {/* ===================== HERO ===================== */}
-      <section
-        className={
-          heroStill
-            ? "enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center"
-            : "enter wrap page pb-[clamp(56px,7vw,96px)]"
-        }
-        aria-labelledby="path-h"
-      >
+      <section className="enter wrap page pb-[clamp(56px,7vw,96px)]" aria-labelledby="path-h">
         <Link href="/paths" className="tlink tlink--muted nudge -mt-2">
           <ArrowBack />
           <span>All {pathCount} paths</span>
         </Link>
 
-        <div className="g12 mt-4 items-center gap-y-10">
-          <div className={heroStill ? "col-span-12 lg:col-span-6" : "col-span-12 lg:col-span-8"}>
+        <div className="g12 mt-4">
+          <div className="col-span-12 lg:col-span-8">
             <EnterTitle id="path-h" className="h1">
               {path.title}
             </EnterTitle>
@@ -255,30 +229,6 @@ export default async function PathPage({
               </Link>
             </div>
           </div>
-
-          {/* Square for the close-ups. The wide field gets 4:3 so the robot
-              isn't pinned to the edge. Cover overflows a square frame by
-              16/9, so sizes asks for that much more than the frame. */}
-          {heroStill ? (
-            <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
-              {heroStill === "fieldWide" ? (
-                <Still
-                  name="fieldWide"
-                  ratio="4 / 3"
-                  focus="4% 80%"
-                  preload
-                  sizes="(min-width: 1024px) 48vw, (min-width: 640px) 700px, 120vw"
-                />
-              ) : (
-                <Still
-                  name={heroStill}
-                  ratio="1 / 1"
-                  preload
-                  sizes="(min-width: 1024px) 64vw, (min-width: 640px) 925px, 160vw"
-                />
-              )}
-            </div>
-          ) : null}
         </div>
       </section>
 
@@ -348,36 +298,27 @@ export default async function PathPage({
       </section>
 
       {/* ===================== THE WAY IN =====================
-          The one dark band, last before the footer, so they join. */}
+          The one dark band, plain ink, last before the footer, so they
+          join. */}
       {firstStep && (
-        // The wide field's rail runs across the band's lower half, so that
-        // still sits higher and darker, and the words are lifted off the
-        // rail at 1024 and up, keeping them on the plain wall.
-        <PhotoBand
-          name={bandStill}
-          labelledBy="start-h"
-          flushFoot
-          {...(bandStill === "fieldWide" ? { focus: "20% 0%", tint: 0.45 } : {})}
-        >
-          <div className={bandStill === "fieldWide" ? "lg:pb-20" : undefined}>
-            <h2 id="start-h" className="h2">
-              It starts in {firstName}
-            </h2>
-            {/* Step one's own note is already on its card above, so the band
-                says where the path goes instead of repeating it. */}
-            <p className="lead mt-5">
-              {path.steps.length} steps, ending in {lastName}. Stop at any step
-              and stay in that department for the rest of the season.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
-                Start step 1
-                <Arrow />
-              </Link>
-              <Link href="/paths" className="btn btn--night">
-                Compare the other paths
-              </Link>
-            </div>
+        <PhotoBand name={null} labelledBy="start-h" flushFoot>
+          <h2 id="start-h" className="h2">
+            It starts in {firstName}
+          </h2>
+          {/* Step one's own note is already on its card above, so the band
+              says where the path goes instead of repeating it. */}
+          <p className="lead mt-5">
+            {path.steps.length} steps, ending in {lastName}. Stop at any step
+            and stay in that department for the rest of the season.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3">
+            <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
+              Start step 1
+              <Arrow />
+            </Link>
+            <Link href="/paths" className="btn btn--night">
+              Compare the other paths
+            </Link>
           </div>
         </PhotoBand>
       )}

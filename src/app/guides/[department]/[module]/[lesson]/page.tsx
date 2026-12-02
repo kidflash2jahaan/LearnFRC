@@ -32,8 +32,6 @@ import {
 import { EnterTitle } from "@/components/motion/primitives";
 import { Caret } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
-import { stills, type StillName } from "@/components/ui/stills";
-import { deptStill } from "@/components/guides/dept-visuals";
 import { undash } from "@/components/guides/undash";
 import { OnThisPage, type RailLesson } from "./_reading-rail";
 
@@ -217,18 +215,6 @@ export default async function LessonPage({
     { id: "lesson-quiz", text: quiz.length > 0 ? "Quiz" : "Finish the lesson" },
     { id: "sources", text: resources.length > 0 ? "Sources" : "Corrections" },
   ];
-
-  // The video's poster. YouTube's own thumbnails were drawn in the old
-  // notebook look (graph paper, tape, marker), so the poster is the trailer
-  // still that suits the department instead. The stills with words or an old
-  // screen burned in fall back to the lit robot. A department no still shows
-  // gets no picture (null): the frame's ink and the play badge.
-  const deptPick = deptStill(dept.slug)?.name;
-  const posterName: StillName | null = !deptPick
-    ? null
-    : deptPick === "canWiring" || deptPick === "robotWithPhone"
-      ? "robotOnField"
-      : deptPick;
 
   return (
     <MyProgressProvider>
@@ -414,12 +400,14 @@ export default async function LessonPage({
                 </p>
                 <YouTubeFacade
                   videoId={body.youtube_id}
-                  poster={posterName ? stills[posterName].src : null}
+                  // No poster: YouTube's own thumbnails are in the old notebook
+                  // look, and a trailer still is a random moment, not this
+                  // video. The frame's ink and the play badge instead.
+                  poster={null}
                   title={`${les.title}, the LearnFRC video`}
                   sizes="(min-width: 1280px) 628px, (min-width: 1024px) 66vw, 100vw"
                   label="Play the video"
                   playLabel={`Play the video version of ${les.title}`}
-                  preload
                 />
               </section>
             )}

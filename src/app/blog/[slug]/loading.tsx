@@ -68,18 +68,20 @@ export default function ArticleLoading() {
 
       {/* the bridge band */}
       <section className="band-night py-[clamp(72px,9vw,120px)]">
-        <div className="wrap split items-center">
+        <div className="wrap split split--wide items-start">
           <div className="split__text">
             <Skeleton className={`h-[clamp(30px,3.4vw,48px)] w-[min(26rem,90%)] ${ON_NIGHT}`} />
             <Skeleton className={`mt-5 h-4 w-[min(30rem,100%)] ${ON_NIGHT}`} />
             <Skeleton className={`mt-2.5 h-4 w-[70%] ${ON_NIGHT}`} />
-            <div className="mt-8 flex flex-col gap-6">
+          </div>
+          <div className="split__ui">
+            <div className="flex flex-col gap-6">
               {Array.from({ length: 3 }, (_, i) => (
                 <Skeleton key={i} className={`h-5 w-[86%] ${ON_NIGHT}`} />
               ))}
             </div>
+            <Skeleton className={`mt-9 h-[52px] w-56 rounded-m ${ON_NIGHT}`} />
           </div>
-          <Skeleton className={`split__ui aspect-square rounded-l max-lg:max-w-[420px] ${ON_NIGHT}`} />
         </div>
       </section>
     </div>

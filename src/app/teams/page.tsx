@@ -17,7 +17,6 @@ import { SubteamGapCard } from "@/components/team/subteam-gap-card";
 import { TeamInvite } from "@/components/team/team-invite";
 import { EnterTitle } from "@/components/motion/primitives";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Still } from "@/components/ui/still";
 import { Arrow, CheckCircle } from "@/components/ui/icons";
 import { Roster, type RosterMember } from "./_roster";
 import { CrewPanel, type CrewMember } from "./_crew-panel";
@@ -53,15 +52,15 @@ export default async function TeamsPage() {
 /* ------------------------------------------------------------------ */
 
 /**
- * There is no team to draw, so the page is one ask and one button, beside
- * the lit 5835 robot. Nothing is faked: an empty roster and four zeroed
+ * There is no team to draw, so the page is one ask and one button, on eight
+ * columns with no picture. Nothing is faked: an empty roster and four zeroed
  * figures would be a report on a team that doesn't exist yet.
  */
 function NoTeamNumber() {
   return (
-    <section className="enter page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:items-center">
-      <div className="wrap g12 items-center gap-y-12">
-        <div className="col-span-6 max-lg:col-span-12">
+    <section className="enter page">
+      <div className="wrap g12">
+        <div className="col-span-8 max-lg:col-span-12">
           <EnterTitle className="h1 max-w-[13ch]">Put your team number on your profile</EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
             It&rsquo;s the number you already use at every event. Everyone who
@@ -86,19 +85,6 @@ function NoTeamNumber() {
               <Arrow />
             </Link>
           </div>
-        </div>
-
-        <div
-          className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1"
-          data-enter-media
-          data-enter-photo
-        >
-          <Still
-            name="robotOnField"
-            ratio="4 / 3"
-            preload
-            sizes="(min-width: 1024px) 40vw, 100vw"
-          />
         </div>
       </div>
     </section>

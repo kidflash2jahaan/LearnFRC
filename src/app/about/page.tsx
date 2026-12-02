@@ -4,7 +4,6 @@ import { getDepartments, getArticles } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
 import { PUBLIC_CONTACT_EMAIL } from "@/lib/email";
 import { EnterTitle } from "@/components/motion/primitives";
-import { Still } from "@/components/ui/still";
 import { Led } from "@/components/ui/led";
 import { Arrow, ArrowOut } from "@/components/ui/icons";
 
@@ -172,8 +171,8 @@ export default async function AboutPage() {
       <JsonLd data={jsonLd} />
 
       {/* ---- hero ---------------------------------------------------- */}
-      <section className="enter wrap g12 items-center gap-y-10 pb-[clamp(64px,8vw,112px)] pt-[clamp(32px,4vw,56px)]">
-        <div className="col-span-7 max-lg:col-span-12">
+      <section className="enter wrap g12 gap-y-10 pb-[clamp(64px,8vw,112px)] pt-[clamp(32px,4vw,56px)]">
+        <div className="col-span-8 max-lg:col-span-12">
           <EnterTitle className="h1">One student, every department</EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
             LearnFRC is a free FRC curriculum built and maintained by {AUTHOR}, a high-school
@@ -188,16 +187,6 @@ export default async function AboutPage() {
             <a href="#how" className="btn btn--line max-sm:w-full">
               How lessons are made
             </a>
-          </div>
-        </div>
-        <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1" data-enter-media>
-          <div data-enter-photo>
-            <Still
-              name="robotOnField"
-              ratio="4 / 3"
-              sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
-              preload
-            />
           </div>
         </div>
       </section>

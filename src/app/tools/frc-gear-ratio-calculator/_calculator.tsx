@@ -605,9 +605,6 @@ export default function GearRatioCalculator({
         title="Gear ratio calculator"
         lead="Is this ratio fast enough, and can it still push? Stack your reductions, pick the motor and set the current limit. You get speed, torque at the wheel, pushing force against the traction limit, and whether the draw browns you out."
         note="Motor figures are each manufacturer's own published spec at 12 V, cited at the bottom of the page. Every formula is shown with your numbers in it."
-        still="quizAndGear"
-        zoom={1.9}
-        origin="82% 100%"
       />
 
       {/* The train: a real gearbox to start from, the motor, every mesh. The

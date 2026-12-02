@@ -2,8 +2,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * A module hub, before it lands. The same shapes the hub opens with, in the
- * same order: the hero split (trail, title, lead, meta, buttons, the still),
- * then the section head and the lesson rows.
+ * same order: the hero (trail, title, lead, meta, buttons), then the section
+ * head and the lesson rows.
  *
  * Not drawn: the terms, the same-name note and the module table. They render
  * only when the data supports them, so guessing them would shift the page for
@@ -13,8 +13,8 @@ export default function ModuleLoading() {
   return (
     <div aria-busy="true">
       <section className="wrap page pb-[clamp(24px,3vw,40px)]">
-        <div className="g12 items-center gap-y-10">
-          <div className="col-span-7 max-lg:col-span-12">
+        <div className="g12">
+          <div className="col-span-8 max-lg:col-span-12">
             <div className="flex min-h-11 items-center gap-2">
               <Skeleton className="h-4 w-14" />
               <Skeleton className="h-4 w-36" />
@@ -31,9 +31,6 @@ export default function ModuleLoading() {
               <Skeleton className="h-[52px] w-52 rounded-m" />
               <Skeleton className="h-[52px] w-44 rounded-m" />
             </div>
-          </div>
-          <div className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1">
-            <Skeleton className="aspect-[4/3] w-full rounded-l" />
           </div>
         </div>
       </section>

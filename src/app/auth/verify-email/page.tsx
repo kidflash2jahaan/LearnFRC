@@ -58,7 +58,6 @@ export default async function VerifyEmailPage({
             and signs you in, with no code to copy.
           </p>
         }
-        still="robotWithPhone"
       >
         <div className="card">
           <p className="label flex items-center gap-2.5">
@@ -85,8 +84,10 @@ export default async function VerifyEmailPage({
       </AuthShell>
 
       <section className="wrap pb-[clamp(64px,8vw,120px)]" aria-labelledby="checks-h">
-        <div className="split">
-          <div className="split__text">
+        {/* The same centred column as the card above, so the page reads
+            straight down: the checks, then what to do if they all fail. */}
+        <div className="mx-auto w-full max-w-[460px]">
+          <div>
             <h2 id="checks-h" className="h3">
               Nothing there yet?
             </h2>
@@ -95,13 +96,13 @@ export default async function VerifyEmailPage({
               {CHECKS.map((check) => (
                 <div key={check.title} className="border-t border-line py-4">
                   <dt className="font-medium">{check.title}</dt>
-                  <dd className="small mt-1 max-w-[52ch]">{check.text}</dd>
+                  <dd className="small mt-1">{check.text}</dd>
                 </div>
               ))}
             </dl>
           </div>
 
-          <aside className="split__ui" aria-labelledby="resend-h">
+          <aside className="mt-10" aria-labelledby="resend-h">
             <h2 id="resend-h" className="h4">
               If all three fail
             </h2>

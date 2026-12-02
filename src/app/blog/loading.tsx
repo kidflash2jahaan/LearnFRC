@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  * The article index while the library is still being read.
  *
  * It holds the finished page's shape so nothing jumps when the real one
- * lands: the hero with its still, the six tiles, the jump chips, and the
+ * lands: the hero, the six tiles, the jump chips, and the
  * first desk of rows.
  */
 const CHIP_WIDTHS = [118, 112, 232, 138, 178, 168, 132, 196, 250, 168, 136];
@@ -26,9 +26,9 @@ export default function BlogLoading() {
   return (
     <div aria-busy="true" aria-label="Loading the articles">
       {/* hero */}
-      <section className="wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center">
-        <div className="g12 items-center gap-y-10">
-          <div className="col-span-12 lg:col-span-6">
+      <section className="wrap page">
+        <div className="g12">
+          <div className="col-span-12 lg:col-span-8">
             <Skeleton className="h-[clamp(40px,4.6vw,66px)] w-[min(34rem,96%)]" />
             <Skeleton className="mt-2 h-[clamp(40px,4.6vw,66px)] w-[min(24rem,70%)]" />
             <div className="mt-6 flex max-w-[52ch] flex-col gap-2.5">
@@ -41,7 +41,6 @@ export default function BlogLoading() {
               <Skeleton className="h-[52px] w-44 rounded-m" />
             </div>
           </div>
-          <Skeleton className="col-span-12 aspect-square rounded-l max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" />
         </div>
       </section>
 

@@ -403,7 +403,6 @@ export default function TippingCalculator({
         title="Tip-over and stability calculator"
         lead="How hard can you turn before it goes over? Rigid-body statics give the sideways acceleration that lifts two wheels, the cross-slope and ramp angles that do the same, whether it slides or tips first, and how hard it can push."
         note="Geometry and weight defaults track the 2026 REBUILT manual, R103, R104 and R408. Friction figures are community estimates, not vendor specs, so overwrite them with your own."
-        still="robotOnField"
       />
 
       {/* The calculator: the robot on the left, the verdict on the right. */}

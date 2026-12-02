@@ -7,7 +7,6 @@ import { EnterTitle } from "@/components/motion/primitives";
 import { ViewerSwapLink } from "@/components/viewer-links";
 import { signedInHref } from "@/lib/signed-in-routes";
 import { Arrow } from "@/components/ui/icons";
-import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
 import { PathCard } from "./_route-preview";
 
@@ -89,9 +88,9 @@ export default function PathsPage() {
       />
 
       {/* ===================== HERO ===================== */}
-      <section className="enter wrap page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:flex-col lg:justify-center" aria-labelledby="paths-h">
-        <div className="g12 items-center gap-y-10">
-          <div className="col-span-12 lg:col-span-6">
+      <section className="enter wrap page pb-[clamp(48px,6vw,80px)]" aria-labelledby="paths-h">
+        <div className="g12">
+          <div className="col-span-12 lg:col-span-8">
             <EnterTitle id="paths-h" className="h1">
               Pick a path for the job you want on the team
             </EnterTitle>
@@ -113,19 +112,6 @@ export default function PathsPage() {
                 Browse all departments
               </Link>
             </div>
-          </div>
-
-          {/* 4:3 rather than square: the wide field needs its width, or the
-              robot ends up pinned to the frame's edge. Cover overflows the
-              frame by a third, so sizes asks for that much more. */}
-          <div className="col-span-12 max-lg:max-w-[520px] lg:col-span-5 lg:col-start-8" data-enter-media data-enter-photo>
-            <Still
-              name="fieldWide"
-              ratio="4 / 3"
-              focus="4% 80%"
-              preload
-              sizes="(min-width: 1024px) 48vw, (min-width: 640px) 700px, 120vw"
-            />
           </div>
         </div>
       </section>
@@ -179,8 +165,9 @@ export default function PathsPage() {
       </section>
 
       {/* ===================== FOR A WHOLE TEAM =====================
-          The one dark band, last before the footer, so they join. */}
-      <PhotoBand name="robotOnField" labelledBy="teams-h" flushFoot>
+          The one dark band, plain ink, last before the footer, so they
+          join. */}
+      <PhotoBand name={null} labelledBy="teams-h" flushFoot>
         <h2 id="teams-h" className="h2">
           Hand a path to your whole team
         </h2>

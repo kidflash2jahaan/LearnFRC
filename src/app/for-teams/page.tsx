@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getDepartments, getOverviewStats } from "@/lib/queries";
 import { EnterTitle } from "@/components/motion/primitives";
-import { Still } from "@/components/ui/still";
+import { PhotoBand } from "@/components/ui/photo-band";
 import { Arrow } from "@/components/ui/icons";
 import { OnboardingStrip, type OnboardingStep } from "./_onboarding-rail";
 import { RosterSheet } from "./_team-panel";
@@ -77,8 +77,8 @@ export default async function ForTeamsPage() {
   return (
     <>
       {/* ===================== HERO ===================== */}
-      <section className="enter wrap g12 items-center gap-y-10 pb-[clamp(64px,8vw,112px)] pt-[clamp(32px,4vw,56px)]">
-        <div className="col-span-7 max-lg:col-span-12">
+      <section className="enter wrap g12 gap-y-10 pb-[clamp(64px,8vw,112px)] pt-[clamp(32px,4vw,56px)]">
+        <div className="col-span-8 max-lg:col-span-12">
           <EnterTitle className="h1 max-w-[18ch]">
             {"Your team already has a curriculum. It just hasn\u2019t been written down."}
           </EnterTitle>
@@ -95,16 +95,6 @@ export default async function ForTeamsPage() {
             <Link href="/guides" className="btn btn--line max-sm:w-full">
               Browse the curriculum
             </Link>
-          </div>
-        </div>
-        <div className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1" data-enter-media>
-          <div data-enter-photo>
-            <Still
-              name="robotOnField"
-              ratio="4 / 3"
-              sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
-              preload
-            />
           </div>
         </div>
       </section>
@@ -186,40 +176,26 @@ export default async function ForTeamsPage() {
 
       {/* ===================== THE ASK =====================
           The one dark band, spent on the single step a mentor has to take.
-          The wide field is framed beside the words rather than full bleed:
-          full bleed, its railing runs straight through the buttons. No
-          bottom padding: the ink footer carries on under it. */}
-      <section className="section band-night pb-0" aria-labelledby="ask-h" data-flush-foot>
-        <div className="wrap split">
-          <div className="split__text">
-            <h2 className="h2" id="ask-h">
-              Add your team number, then tell everyone else to
-            </h2>
-            <p className="lead mt-5">
-              That&rsquo;s the entire setup, and it&rsquo;s free: no seats, no upgrade, no ads.
-              Reading needs no account at all, so a rookie can start on the shop floor tonight
-              and sign up later for the quizzes and the certificate.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/teams" className="btn btn--go max-sm:w-full">
-                Go to your team
-                <Arrow />
-              </Link>
-              <Link href="/paths" className="btn btn--night max-sm:w-full">
-                Pick a path for them
-              </Link>
-            </div>
-          </div>
-          <div className="split__ui max-lg:mt-10">
-            <Still
-              name="fieldWide"
-              ratio="4 / 3"
-              focus="18% 80%"
-              sizes="(min-width: 1280px) 694px, (min-width: 1024px) 54vw, 134vw"
-            />
-          </div>
+          Plain ink, joined to the footer. */}
+      <PhotoBand name={null} labelledBy="ask-h" flushFoot>
+        <h2 className="h2" id="ask-h">
+          Add your team number, then tell everyone else to
+        </h2>
+        <p className="lead mt-5">
+          That&rsquo;s the entire setup, and it&rsquo;s free: no seats, no upgrade, no ads.
+          Reading needs no account at all, so a rookie can start on the shop floor tonight
+          and sign up later for the quizzes and the certificate.
+        </p>
+        <div className="mt-9 flex flex-wrap gap-3">
+          <Link href="/teams" className="btn btn--go max-sm:w-full">
+            Go to your team
+            <Arrow />
+          </Link>
+          <Link href="/paths" className="btn btn--night max-sm:w-full">
+            Pick a path for them
+          </Link>
         </div>
-      </section>
+      </PhotoBand>
     </>
   );
 }

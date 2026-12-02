@@ -399,9 +399,6 @@ export default function WireGaugeCalculator({
           </>
         }
         note="Figures track the 2026 REBUILT Game Manual (TU22) and the AWG and IACS copper constants. Check the current manual before an event."
-        still="canWiring"
-        zoom={1.5}
-        origin="60% 92%"
       />
 
       {/* The calculator: the run on the left, the verdict on the right. */}

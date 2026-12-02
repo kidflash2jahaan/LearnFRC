@@ -14,10 +14,8 @@ import { stills, type StillName, type TrailerStill } from "@/components/ui/still
  * hover. `play` adds the green play badge (only when it really links to a
  * video). `preload` for the one above-the-fold image on a page.
  *
- * `zoom` scales the photo about `origin` (the independent `scale` property,
- * so it composes with the hero's photo settle, which writes `transform`).
- * Use it to crop past the words burned into canWiring and quizAndGear, which
- * `focus` alone can't do because cover only overflows on one axis.
+ * There is no zoom: a still that needs cropping to hide words burned into
+ * it doesn't go on the site.
  *
  *   <Still name="robotMechanism" ratio="4 / 3" sizes="(min-width: 1024px) 40vw, 100vw" />
  *   <Still name="fieldWide" href="https://youtu.be/Si9IBfL8tNQ" play label="Watch the 2-minute trailer on YouTube" />
@@ -32,8 +30,6 @@ export function Still({
   label,
   play = false,
   preload = false,
-  zoom = 1,
-  origin = "50% 50%",
   className,
 }: {
   /** One of the trailer stills in ui/stills.ts. */
@@ -50,10 +46,6 @@ export function Still({
   label?: string;
   play?: boolean;
   preload?: boolean;
-  /** 1 is no zoom. 1.5 shows the middle two thirds around `origin`. */
-  zoom?: number;
-  /** Where the zoom is anchored, as a CSS transform-origin. */
-  origin?: string;
   className?: string;
 }) {
   const s = still ?? (name ? stills[name] : undefined);
@@ -66,11 +58,7 @@ export function Still({
       sizes={sizes}
       placeholder="blur"
       preload={preload}
-      style={{
-        objectPosition: focus ?? s.focus,
-        scale: zoom === 1 ? undefined : String(zoom),
-        transformOrigin: zoom === 1 ? undefined : origin,
-      }}
+      style={{ objectPosition: focus ?? s.focus }}
     />
   );
   const style = { "--ratio": ratio } as CSSProperties;

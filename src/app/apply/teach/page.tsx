@@ -21,7 +21,6 @@ import { CodeAgreeForm } from "./_code-form";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow, CheckCircle } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
-import { Still } from "@/components/ui/still";
 
 export const metadata: Metadata = {
   title: "Teach a live class",
@@ -184,8 +183,8 @@ export default async function TeachApplyPage() {
 
   return (
     <div className="wrap page">
-      <section className="enter split items-center">
-        <div className="split__text">
+      <section className="enter g12">
+        <div className="col-span-8 max-lg:col-span-12">
           <EnterTitle className="h1">Teach a live class</EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
             Experienced FRC students teach short live classes on LearnFRC lessons, to other FRC students.
@@ -197,11 +196,6 @@ export default async function TeachApplyPage() {
               Go to the application
               <Arrow />
             </a>
-          </div>
-        </div>
-        <div className="split__ui" data-enter-media>
-          <div data-enter-photo>
-            <Still name="robotWithPhone" ratio="4 / 3" preload sizes="(min-width: 1024px) 40vw, 100vw" />
           </div>
         </div>
       </section>

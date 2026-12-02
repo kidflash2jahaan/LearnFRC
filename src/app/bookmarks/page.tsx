@@ -12,7 +12,6 @@ import { createClient } from "@/lib/supabase/server";
 import { pluralize } from "@/lib/utils";
 import { EnterTitle } from "@/components/motion/primitives";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Still } from "@/components/ui/still";
 import { Arrow } from "@/components/ui/icons";
 
 /**
@@ -107,8 +106,8 @@ export default async function BookmarksPage() {
     <>
       {/* ===================== HERO ===================== */}
       <section className="wrap page enter pb-0" aria-labelledby="bookmarks-h">
-        <div className="split items-center">
-          <div className="split__text">
+        <div className="g12">
+          <div className="col-span-12 lg:col-span-8">
             <EnterTitle id="bookmarks-h" className="h1">
               {total > 0
                 ? `${pluralize(total, "lesson")} saved for later`
@@ -133,17 +132,6 @@ export default async function BookmarksPage() {
                 Start with the basics
               </Link>
             </div>
-          </div>
-
-          <div className="split__ui" data-enter-media>
-            {/* A 16:9 still in a 4:3 frame renders 1.33 times the frame's
-                width, so `sizes` asks for that or the photo goes soft. */}
-            <Still
-              name="robotWithPhone"
-              ratio="4 / 3"
-              preload
-              sizes="(min-width: 1280px) 700px, (min-width: 1024px) 54vw, 120vw"
-            />
           </div>
         </div>
       </section>

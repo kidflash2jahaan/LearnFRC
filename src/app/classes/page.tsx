@@ -11,7 +11,6 @@ import { ClassCard } from "@/components/classes/class-card";
 import { EnterTitle } from "@/components/motion/primitives";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Led } from "@/components/ui/led";
-import { Still } from "@/components/ui/still";
 import { Arrow } from "@/components/ui/icons";
 import { ClassDayList } from "./_day-list";
 
@@ -105,10 +104,10 @@ export default async function ClassesPage() {
   return (
     <>
       {/* ===================== HERO =====================
-          The words on six columns, the wide dark field on five. */}
-      <section className="enter page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:items-center">
-        <div className="wrap g12 items-center gap-y-12">
-          <div className="col-span-6 max-lg:col-span-12">
+          The words on eight columns, no picture: the classes are the point. */}
+      <section className="enter page">
+        <div className="wrap g12">
+          <div className="col-span-8 max-lg:col-span-12">
             <EnterTitle className="h1 max-w-[14ch]">Free live classes, taught by FRC students</EnterTitle>
             <p className="lead mt-6" data-enter-item="1">
               Online classes on LearnFRC lessons, taught by students on FRC teams. Pick a class, sign up,
@@ -142,14 +141,6 @@ export default async function ClassesPage() {
                 </Link>
               )}
             </div>
-          </div>
-
-          <div
-            className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1"
-            data-enter-media
-            data-enter-photo
-          >
-            <Still name="fieldWide" ratio="4 / 3" preload sizes="(min-width: 1024px) 40vw, 100vw" />
           </div>
         </div>
       </section>

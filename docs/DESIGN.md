@@ -280,12 +280,12 @@ Shared by the homepage and the lesson: `.q` (add `.is-done` once answered), `.q_
 ### Dark band and photos
 
 - `.band-night`: the ink ground. Inside it every primitive switches itself to its night colours: `.btn--go` stays green, `.btn--line` becomes a night surface, `.link` turns green, inputs go dark, LEDs keep their halo, focus rings turn `--go`. Use `.btn--night` for a secondary button.
-- `<PhotoBand>` (`ui/photo-band`): a trailer still full bleed as a dark band (the Night Shift look). At 1024+ the words sit on columns 8 to 12 (`side="left"` for 1 to 5) over the photo's quiet side with a flat ink tint (never a gradient); below 1024 the photo stacks on top and the words sit on ink. One per page at most. `name={null}` draws the same band as plain ink with the words on columns 1 to 7, for a page no still relates to.
+- `<PhotoBand>` (`ui/photo-band`): the page's one dark band. With no `name` (or `name={null}`, the default) it is plain ink with the words on columns 1 to 7, which is what every band on the site uses today. Given a still it draws it full bleed (the Night Shift look): at 1024+ the words sit on columns 8 to 12 (`side="left"` for 1 to 5) over the photo's quiet side with a flat ink tint (never a gradient); below 1024 the photo stacks on top and the words sit on ink. Only give it a still that passes the rule in section 5. One per page at most.
 
 ```tsx
 import { PhotoBand } from "@/components/ui/photo-band";
 
-<PhotoBand name="robotOnField" labelledBy="close-h" flushFoot>
+<PhotoBand labelledBy="close-h" flushFoot>
   <h2 className="h2" id="close-h">Started by a student on FRC team 5835</h2>
   <p className="lead mt-5">Jahaan couldn&rsquo;t find every job on an FRC team explained in one place, so he started writing it down.</p>
   <div className="mt-9 flex flex-wrap gap-3">
@@ -295,7 +295,7 @@ import { PhotoBand } from "@/components/ui/photo-band";
 </PhotoBand>
 ```
 
-- `<Still>` (`ui/still`): a framed still in a rounded frame at a ratio. With `href` the whole frame links and the photo zooms 1.03 inside it; `play` adds the green play badge (only when it really plays a video). `preload` only on the one image above the fold. `zoom` and `origin` scale the photo about a point, the only way to crop past words burned into a still (`focus` alone can't, because cover only overflows on one axis). Stills and photo bands are hidden when a page is printed.
+- `<Still>` (`ui/still`): a framed still in a rounded frame at a ratio. With `href` the whole frame links and the photo zooms 1.03 inside it; `play` adds the green play badge (only when it really plays a video). `preload` only on the one image above the fold. There is no crop zoom: a still that needs one to hide burned-in words doesn't go on the site. Stills and photo bands are hidden when a page is printed.
 
 ```tsx
 <Still name="robotMechanism" ratio="4 / 3" sizes="(min-width: 1024px) 40vw, 100vw" />
@@ -323,11 +323,13 @@ The h1 rises word by word out of masks (700ms, 40ms apart), then each `data-ente
 
 ### Icons
 
-`ui/icons`: `Arrow`, `ArrowBack`, `ArrowOut` (offsite), `Caret`, `SearchIcon`, `MenuIcon`, `CloseIcon`, `PlayIcon`, `CheckCircle`, `MinusIcon`, `PlusIcon`, `OptMark`. One 18px grid, 1.8 stroke. Department pictograms are drawn per job in the mockup (a stroke icon with one `--go` filled part that springs on tile hover); build them as inline SVG in the page that owns them, never emoji, never a stock icon set. They are built: `DeptPictogram` in `src/components/guides/dept-visuals.tsx` (`<DeptPictogram slug="safety" />`, 52px, 44px on phones; its green part springs when a `.group` parent is hovered). The same file maps each department to its trailer still (`deptStill(slug)`, with its crop) and a second, different still for a closing band (`deptCloseStill(slug)`); both are null for a department no still shows. `lucide-react` is installed; if you use it, set `strokeWidth={1.8}` so it matches.
+`ui/icons`: `Arrow`, `ArrowBack`, `ArrowOut` (offsite), `Caret`, `SearchIcon`, `MenuIcon`, `CloseIcon`, `PlayIcon`, `CheckCircle`, `MinusIcon`, `PlusIcon`, `OptMark`. One 18px grid, 1.8 stroke. Department pictograms are drawn per job in the mockup (a stroke icon with one `--go` filled part that springs on tile hover); build them as inline SVG in the page that owns them, never emoji, never a stock icon set. They are built: `DeptPictogram` in `src/components/guides/dept-visuals.tsx` (`<DeptPictogram slug="safety" />`, 52px, 44px on phones; its green part springs when a `.group` parent is hovered). The same file maps a department to its trailer still (`deptStill(slug)`): only Mechanical has one, and it is null for every other department. `lucide-react` is installed; if you use it, set `strokeWidth={1.8}` so it matches.
 
 ## 3. Layout patterns
 
-**Hero split.** `section.enter` with a `.wrap.g12`: words on `col-span-7` (h1, one hard fact in the lead, the main control or two buttons at most), the product on `col-start-8 col-span-5` (a path card, a still, a frame). Under 1024 both go full width, product second. The hero fills the first screen at 1440x900 and nothing from the next section peeks in.
+**Hero split.** `section.enter` with a `.wrap.g12`: words on `col-span-7` (h1, one hard fact in the lead, the main control or two buttons at most), the product on `col-start-8 col-span-5` (a path card, a still that passes section 5's rule, a frame). Under 1024 both go full width, product second. The hero fills the first screen at 1440x900 and nothing from the next section peeks in.
+
+**Type-led hero.** The default when there is no product and no still that clearly shows the page's subject: the words on `col-span-8`, only as tall as they are (no full-screen min-height), so the page's real content starts on the first screen. Never fill the right side with a picture just to balance it.
 
 **Section header row.** `.sechead`: h2 left on 7 columns, lead right on 5, bottom-aligned, 40px above the content.
 
@@ -339,7 +341,7 @@ The h1 rises word by word out of masks (700ms, 40ms apart), then each `data-ente
 
 **The dark photo band.** `<PhotoBand>`, once per page, usually the close. Add `flushFoot` when it is the last thing before the footer, so the ink footer joins it with no gap (any element with `data-flush-foot` does this).
 
-**Forms page** (login, signup, settings, apply). `.wrap.page` with a 5-column form column (`max-w-[460px]`), h1 and a one-line lead, then `.field` stacks 20px apart, the submit as `.btn--go.btn--full`, the secondary path as a `.tlink` under it. Errors under their own field. A still beside the form at 1024+ is allowed (`robotWithPhone` or `robotMechanism`), never a caption.
+**Forms page** (login, signup, settings, apply). `.wrap.page` with one form column (`max-w-[460px]`, centred at every width; `<AuthShell>` does this for the sign-in, sign-up and recovery pages), h1 and a one-line lead, then `.field` stacks 20px apart, the submit as `.btn--go.btn--full`, the secondary path as a `.tlink` under it. Errors under their own field. No picture beside a form.
 
 **Reading page** (lesson, article, glossary term). Three quiet zones at 1280+: a 3-column rail (the module's lessons with LEDs, the current one `aria-current`), the 6-column reading column (`.prose`, 628px), a 2-column "On this page". One column under 1024 with the rail after the article. Order: breadcrumb, title, meta, lede, body, takeaways, quiz, save prompt (dashed), sources, suggest an edit and the corrections log, previous and next as two `.tile`s.
 
@@ -360,18 +362,37 @@ The h1 rises word by word out of masks (700ms, 40ms apart), then each `data-ente
 
 The trailer stills are 3D renders from LearnFRC's own trailer (`public/images/trailer/`, 1600x900), registered in `src/components/ui/stills.ts` with alt text and a `focus` position. Use them through `<Still>` or `<PhotoBand>` (next/image, static imports, blur placeholders). Team 5835 gave permission to show its number; never show or name any other team.
 
-| Still | What it is | Suits |
-|---|---|---|
-| `robotOnField` | the lit 5835 robot on a dark field | the home hero's path card, `<PhotoBand>`, About, For teams, signup, Getting Started. The best one |
-| `robotMechanism` | dark close-up of frame, motors, tubing | Guides index, Mechanical and CAD departments, the deflection tool |
-| `fieldWide` | a wide dark field, the robot small at the left | the home close (framed, linked to the trailer), Paths, Classes, Drive Team and Scouting departments, anywhere words sit beside it. Motion-blurred, so never zoom into the robot. Full bleed, its railing runs through any text that reaches the middle of the band, so keep the words high (`lg:items-start`) or frame it |
-| `robotWithPhone` | a phone with an article, leaning on the robot | Programming department, Dashboard empty state, Bookmarks, the blog hero, login. Its left edge, zoomed 2 (`origin="0% 26%"`), is two wired motors with no phone: the current-budget tool |
-| `canWiring` | CAN wires in a lever connector | Electrical department, wire-gauge tool, a blog article's next step. Has a "can bus" label burned in at top left: crop it out with `zoom` (`focus="45% 50%" zoom={1.45} origin="50% 100%"` is clean at 4/5, 4/3 and 16/10) or a square crop held right |
-| `quizAndGear` | a phone quiz beside a blue gear | only zoomed to the gear on the gear-ratio tool (`ratio="16 / 10" zoom={1.9} origin="82% 100%"`). A banner, handwriting and a marker ring are burned in everywhere else |
-| `tabletLesson` | an iPad on a scouting lesson | DON'T USE: the old site UI, blue marker strokes and graph paper are burned in, and no crop removes them |
-| `phoneLesson` | a phone on a safety lesson by a caster | DON'T USE: the old site UI, marker strokes and graph paper are burned in, and no crop removes them |
+**The rule, and it is strict.** A still stays only if it clearly shows the subject of that page or section AND helps the reader. A random moment of the trailer doesn't qualify. Remove, don't add:
 
-Rules: a still goes only where it shows what the page is about. When none does, the page has no picture: a type-led hero (the words on eight columns, only as tall as they are) and a plain ink band. That covers the Business, Media, Impact Award and Safety departments (and their modules, lesson video posters and article bridges), the Impact Award path, contact, the 404, resources, the leaderboard, profiles, the newsletter, admin, legal and settings. Never the same still twice on a page; one `preload` per page at most (the hero image); always pass a real `sizes`; alt says what is in the picture, not what it means; decorative duplicates get `alt=""`. No captions, no credits under pictures, no stock photos of other teams' robots.
+- decorative bands and photos that fill space,
+- a generic robot shot on a page about something else (accounts, dashboards, profiles, the blog index, the tools index, paths, teams, classes, login and signup, article endings, calculators),
+- any still that has to be zoomed or cropped to hide words burned into it.
+
+When in doubt, leave it out. A page with no still gets a type-led hero (section 3) and, if it needs a dark band, a plain ink `<PhotoBand>`. A lesson video's poster is the ink frame and the play badge (`poster={null}`), never a still.
+
+This is every still on the site. Adding one means it passes the rule above:
+
+| Where | Still | Why it earns its place |
+|---|---|---|
+| Home hero, the "I just joined a team" and "I want to code the robot" path cards | `robotOnField` | the robot on the field as the homepage hero. One card shows at a time, so it never repeats on screen |
+| Home hero, the "I want to design and build it" path card | `robotMechanism` | the frame, motors and pneumatics that path teaches you to build |
+| Home close, "Started by a student on FRC team 5835" | `fieldWide`, linked to the trailer with the play badge | the trailer is the point of that block |
+| Mechanical department hero | `robotMechanism` | the robot's mechanisms |
+
+Everything else has no picture: About, For teams, Classes, Paths and every path, Teams, the guides index, the other ten departments, every module, lesson video posters, the blog index and article endings, the tools index and all six calculators, the dashboard, bookmarks, profiles, the leaderboard, login, signup and every account and recovery page, contact, the 404, resources, the newsletter, admin, legal and settings.
+
+The registry:
+
+| Still | What it is | Notes |
+|---|---|---|
+| `robotOnField` | the lit 5835 robot on a dark field | the home hero only. `public/images/trailer/robot-on-field.jpg` is also the link-preview image (`src/app/_og/pit-lane.ts`) |
+| `robotMechanism` | dark close-up of frame, motors, tubing | the home build card and Mechanical |
+| `fieldWide` | a wide dark field, the robot small at the left | only as the home close's trailer link. Motion-blurred, so never zoom into the robot |
+| `robotWithPhone` | a phone with an article, leaning on the robot | don't use: a phone on a robot shows no page's subject. It stays registered only while a page still references it |
+
+`quiz-and-gear.jpg`, `tablet-lesson.jpg`, `phone-lesson.jpg` and `can-wiring.jpg` are still in `public/images/trailer/` but not registered: the old site UI, marker strokes, handwriting, graph paper or a "can bus" label are burned in, and only a heavy zoom removes them, which leaves the picture soft. Never use them.
+
+Other rules: never the same still twice on a page; one `preload` per page at most (the hero image); always pass a real `sizes`; alt says what is in the picture, not what it means; decorative duplicates get `alt=""`. No captions, no credits under pictures, no stock photos of other teams' robots.
 
 ## 6. Copy rules
 

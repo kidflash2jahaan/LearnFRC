@@ -707,7 +707,6 @@ export default function BudgetCalculator({
         title="FRC team budget calculator"
         lead="What will the season actually cost? Registration, the drive base, the control system, motors, tools and travel, itemized into a sheet you can hand to a booster club."
         note={`${SEASON} season fees, hardware ${AS_LISTED}. Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.`}
-        still="robotOnField"
       />
 
       {/* The calculator: what you told it on the left, the total on the right. */}

@@ -1,96 +1,35 @@
 import * as React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Caret } from "@/components/ui/icons";
-import { stills, type StillName } from "@/components/ui/stills";
 
 /**
  * The shared parts of a /tools page, built on the Pit Lane primitives so all
  * six calculators read as one set. No hooks in here: the calculators are
- * client components and import these, and the tools index imports the still.
+ * client components and import these.
  *
- *   <ToolHeader crumb="Gear ratio" title="..." lead="..." note="..." still="quizAndGear" zoom={1.9} origin="82% 100%" />
+ *   <ToolHeader crumb="Gear ratio" title="..." lead="..." note="..." />
  *   <Stat value="8.46" unit=":1" label="Overall reduction" />
  *   <Disclosure id="gr-notes" open={open} onToggle={() => setOpen(!open)} title="Where every number came from">...</Disclosure>
  */
-
-/* ------------------------------------------------------------------ */
-/*  A cropped trailer still                                            */
-/* ------------------------------------------------------------------ */
-
-/**
- * A trailer still in a rounded frame, like <Still>, plus a zoom. Two of the
- * stills have words burned in at the top left (quizAndGear, canWiring), and a
- * ratio alone can't crop them out, so this scales the photo about `origin`
- * with the independent `scale` property. That composes with the hero's
- * photo-settle animation, which writes `transform`. No caption, ever.
- */
-export function ToolStill({
-  name,
-  alt,
-  ratio = "16 / 10",
-  zoom = 1,
-  origin = "50% 50%",
-  focus,
-  sizes = "(min-width: 1280px) 520px, (min-width: 1024px) 40vw, 100vw",
-  preload = false,
-  className,
-}: {
-  name: StillName;
-  /** Override the still's alt when the crop shows only part of it. */
-  alt?: string;
-  ratio?: string;
-  /** 1 is no zoom. 1.5 shows the middle two thirds around `origin`. */
-  zoom?: number;
-  /** Where the zoom is anchored, as a CSS transform-origin. */
-  origin?: string;
-  focus?: string;
-  sizes?: string;
-  preload?: boolean;
-  className?: string;
-}) {
-  const s = stills[name];
-  return (
-    <div className={cn("still", className)} style={{ "--ratio": ratio } as React.CSSProperties}>
-      <Image
-        src={s.src}
-        alt={alt ?? s.alt}
-        fill
-        sizes={sizes}
-        placeholder="blur"
-        preload={preload}
-        style={{
-          objectPosition: focus ?? s.focus,
-          scale: zoom === 1 ? undefined : String(zoom),
-          transformOrigin: origin,
-        }}
-      />
-    </div>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /*  The top of a tool page                                             */
 /* ------------------------------------------------------------------ */
 
 /**
- * Breadcrumb, the tool's name, one line on what it answers, where the
- * numbers come from, and a still on the right. The page's hero: it enters
- * once on load (the h1 rises, the lines fade up, the photo settles).
- * It stays shorter than a screen so the calculator starts high on the page.
+ * Breadcrumb, the tool's name, one line on what it answers and where the
+ * numbers come from, on eight columns with no picture: the calculator under
+ * it is the thing to look at. The page's hero: it enters once on load (the
+ * h1 rises, the lines fade up). It stays short so the calculator starts high
+ * on the page.
  */
 export function ToolHeader({
   crumb,
   title,
   lead,
   note,
-  still,
-  alt,
-  zoom,
-  origin,
-  focus,
 }: {
   /** The tool's short name in the breadcrumb. */
   crumb: string;
@@ -98,23 +37,11 @@ export function ToolHeader({
   title: string;
   lead: React.ReactNode;
   note?: React.ReactNode;
-  still: StillName;
-  /** The still's alt, when the crop shows only part of it. */
-  alt?: string;
-  zoom?: number;
-  origin?: string;
-  focus?: string;
 }) {
-  // A zoomed still shows fewer source pixels, so ask for a wider file.
-  const z = zoom ?? 1;
-  const sizes =
-    z > 1
-      ? `(min-width: 1280px) ${Math.round(520 * z)}px, (min-width: 1024px) ${Math.round(40 * z)}vw, ${Math.round(100 * z)}vw`
-      : undefined;
   return (
     <section className="enter pb-[clamp(48px,6vw,88px)] pt-[clamp(24px,3vw,40px)]">
-      <div className="wrap g12 items-center">
-        <div className="col-span-7 max-lg:col-span-12">
+      <div className="wrap g12">
+        <div className="col-span-8 max-lg:col-span-12">
           <nav aria-label="Breadcrumb">
             <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
               <li className="flex items-center gap-2">
@@ -135,13 +62,6 @@ export function ToolHeader({
               {note}
             </p>
           ) : null}
-        </div>
-        <div
-          className="col-span-5 col-start-8 max-lg:col-span-12 max-lg:col-start-1 max-lg:mt-10 print:hidden"
-          data-enter-media
-          data-enter-photo
-        >
-          <ToolStill name={still} alt={alt} zoom={z} origin={origin} focus={focus} sizes={sizes} preload />
         </div>
       </div>
     </section>

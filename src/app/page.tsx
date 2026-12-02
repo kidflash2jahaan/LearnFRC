@@ -51,8 +51,9 @@ const HERO_PATHS: {
     answer: "I want to code the robot",
     cta: "Start the programmer path",
     first: "5 steps, starting with the FRC basics",
-    still: "robotWithPhone",
-    focus: "50% 72%",
+    // the hero's robot again: no trailer still shows code
+    still: "robotOnField",
+    focus: "32% 12%",
   },
   {
     slug: "build-and-design-track",

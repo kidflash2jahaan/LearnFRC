@@ -579,7 +579,6 @@ export default function DeflectionCalculator({
         title="Structural deflection calculator"
         lead="How far does it bend, and does it come back? Get deflection, bending stress and a safety factor for an arm tube, an elevator rail or a plate. Every number updates as you type."
         note="Moduli are physical constants from primary datasheets, so they don't change by season. This is an ideal single-piece beam: real parts with bolted joints deflect more."
-        still="robotMechanism"
       />
 
       {/* The calculator: the member on the left, the verdict on the right. */}

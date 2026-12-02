@@ -10,7 +10,7 @@ import { ArrowOut, CheckCircle } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { Still } from "@/components/ui/still";
 import { PhotoBand } from "@/components/ui/photo-band";
-import { deptCloseStill, deptStill } from "@/components/guides/dept-visuals";
+import { deptStill } from "@/components/guides/dept-visuals";
 import { undash } from "@/components/guides/undash";
 import { TITLE_BLOCK_CELL, TITLE_BLOCK_FIGURE } from "./_mastery-panel";
 import {
@@ -188,10 +188,8 @@ export default async function DepartmentPage({
   // Whole-hour workload for the Course schema (ISO-8601 duration, rounded up).
   const workloadHours = Math.max(1, Math.ceil(totalMinutes / 60));
 
-  // The still beside the hero and a different one for the closing band, or
-  // null for both when no still shows this job.
+  // The still beside the hero, or null when no still shows this job.
   const heroStill = deptStill(dept.slug);
-  const closeStill = deptCloseStill(dept.slug);
 
   return (
     <MyProgressProvider>
@@ -321,10 +319,7 @@ export default async function DepartmentPage({
             >
               <div data-enter-photo>
                 <Still
-                  name={heroStill.name}
-                  focus={heroStill.focus}
-                  zoom={heroStill.zoom}
-                  origin={heroStill.origin}
+                  name={heroStill}
                   ratio="4 / 5"
                   preload
                   className="max-lg:aspect-[16/10]"
@@ -474,14 +469,10 @@ export default async function DepartmentPage({
       </section>
 
       {/* ===================== THE CLOSE =====================
-          The one dark band: a trailer still full bleed (plain ink for a
-          department with no still), the line that tracks the reader's
+          The one dark band, plain ink: the line that tracks the reader's
           progress, and the button that starts or resumes it. Joins the ink
           footer with no gap. */}
-      {/* tint 0.6: the lit floor runs behind the lead and both buttons on
-          both close stills, and the outline button has no fill of its own,
-          so the scrim has to carry them. */}
-      <PhotoBand name={closeStill} labelledBy="dept-close-h" flushFoot tint={0.6}>
+      <PhotoBand name={null} labelledBy="dept-close-h" flushFoot>
         <DeptFooterHeading deptName={dept.name} lessons={lessons} />
 
         <p className="lead mt-5">

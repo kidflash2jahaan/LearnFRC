@@ -1,20 +1,18 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
- * The bookmarks fallback, mirroring page.tsx: the hero split (words left, the
- * still's frame right), then the list as rows with the summary frame beside
- * it.
+ * The bookmarks fallback, mirroring page.tsx: the hero's words, then the
+ * list as rows with the summary frame beside it.
  *
  * Tuned to the POPULATED state, which is the state this page exists for and
- * the one a returning member waits on. The still's frame keeps its dark
- * ground and ratio, so the swap doesn't move it.
+ * the one a returning member waits on.
  */
 export default function BookmarksLoading() {
   return (
     <div aria-busy="true">
       <section className="wrap page pb-0">
-        <div className="split items-center">
-          <div className="split__text">
+        <div className="g12">
+          <div className="col-span-12 lg:col-span-8">
             <Skeleton className="h-[clamp(40px,4.6vw,66px)] w-full max-w-[14ch]" />
             <Skeleton className="mt-3 h-[clamp(40px,4.6vw,66px)] w-2/3 max-w-[10ch]" />
             <div className="mt-5 max-w-[46ch] space-y-2">
@@ -25,9 +23,6 @@ export default function BookmarksLoading() {
               <Skeleton className="h-[52px] w-48 rounded-[var(--r-m)]" />
               <Skeleton className="h-[52px] w-48 rounded-[var(--r-m)]" />
             </div>
-          </div>
-          <div className="split__ui">
-            <div className="still" style={{ aspectRatio: "4 / 3" }} />
           </div>
         </div>
       </section>
