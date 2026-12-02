@@ -53,6 +53,14 @@ export type AdminSummary = {
    * waiting (so the row never shows before launch).
    */
   pendingClassReviews: number | null;
+  /**
+   * Teacher applications waiting on a decision (/admin/classes/teachers).
+   * Null unless the caller is a super admin, and while classes are hidden
+   * with nothing waiting.
+   */
+  pendingTeacherApplications: number | null;
+  /** Class emails that failed in the last 7 days (/admin/classes). Same nulls. */
+  classEmailFailures: number | null;
 };
 
 export type AdminDashboard = {
@@ -69,6 +77,8 @@ export type AdminDashboard = {
     pendingSubmissions: number;
     openReports: number;
     pendingClassReviews: number | null;
+    pendingTeacherApplications: number | null;
+    classEmailFailures: number | null;
   };
   stamps: { key: "visitors" | "pageViews" | "learners" | "completions"; value: number; label: string }[];
   notes: { traffic: { slug: string; text: string } | null; coverage: string | null };
@@ -189,8 +199,33 @@ async function pendingClassReviewsFor(role: StaffRole): Promise<number | null> {
   }
 }
 
+/**
+ * The other two class desk counts a super admin acts on: teacher applications
+ * waiting on a decision, and class emails that failed this week. Null for
+ * anyone else, and while classes are hidden with nothing waiting.
+ */
+async function classDeskCountsFor(
+  role: StaffRole
+): Promise<{ teacherApps: number | null; emailFailures: number | null }> {
+  if (role !== "superadmin") return { teacherApps: null, emailFailures: null };
+  try {
+    const admin = createAdminClient();
+    const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const [apps, failures, visible] = await Promise.all([
+      admin.from("teacher_applications").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      admin.from("class_events").select("id", { count: "exact", head: true }).eq("kind", "email_failed").gte("created_at", weekAgo),
+      classesVisible(),
+    ]);
+    const a = apps.count ?? 0;
+    const f = failures.count ?? 0;
+    return { teacherApps: visible || a > 0 ? a : null, emailFailures: visible || f > 0 ? f : null };
+  } catch {
+    return { teacherApps: null, emailFailures: null };
+  }
+}
+
 async function readNow(role: StaffRole) {
-  const [feedback, pendingEdits, pendingSubmissions, pendingApplications, openReports, pendingClassReviews] = await Promise.all([
+  const [feedback, pendingEdits, pendingSubmissions, pendingApplications, openReports, pendingClassReviews, classDesk] = await Promise.all([
     getFeedbackCounts(),
     pendingCount("content_edits"),
     pendingCount("content_submissions"),
@@ -199,6 +234,7 @@ async function readNow(role: StaffRole) {
     role === "superadmin" ? getPendingApplicationCount() : Promise.resolve(null),
     openReportCount(),
     pendingClassReviewsFor(role),
+    classDeskCountsFor(role),
   ]);
   return {
     openFeedback: feedback.openCount,
@@ -208,6 +244,8 @@ async function readNow(role: StaffRole) {
     pendingSubmissions,
     openReports,
     pendingClassReviews,
+    pendingTeacherApplications: classDesk.teacherApps,
+    classEmailFailures: classDesk.emailFailures,
   };
 }
 
