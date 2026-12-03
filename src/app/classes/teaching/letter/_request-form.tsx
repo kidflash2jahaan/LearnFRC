@@ -136,7 +136,7 @@ export function LetterRequestForm({
                     <tr key={c.classId}>
                       <td className="whitespace-nowrap">{shortDate(c.date)}</td>
                       <td>{c.title}</td>
-                      <td className="text-muted">{c.topic ?? ""}</td>
+                      <td className="text-muted">{c.topic ?? "General"}</td>
                       <td className="num-col">{c.minutes}</td>
                     </tr>
                   ))}

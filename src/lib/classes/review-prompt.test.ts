@@ -12,6 +12,7 @@ import {
   parseModelReview,
   refusalCategoryFrom,
   sanitizeForPrompt,
+  storedLessonMatch,
   stripQuoted,
   type PromptFacts,
 } from "./review-prompt.ts";
@@ -91,6 +92,18 @@ test("labels: T, S1, S2, X1, and no username ever reaches the prompt", () => {
   assert.match(prompt, /\[00:03:12\] T \(teacher\): today we're wiring a CAN bus/);
   assert.match(prompt, /\[00:12:40\] S2 \(stopped by the filter: contact_app\): add me on snap/);
   assert.match(prompt, /chat messages the filter stopped: S2: contact_app, 1 stopped/);
+});
+
+test("a general class says so in the prompt and never stores a lesson match", () => {
+  assert.match(buildReviewPrompt(facts()).prompt, /topic: CAN basics \(https:/);
+  const { prompt } = buildReviewPrompt({ ...facts(), topic: null });
+  assert.match(prompt, /topic: general \(no lesson or module\)/);
+  assert.ok(REVIEW_SYSTEM_PROMPT.includes("never call a general class off topic"));
+  // Not applicable, whatever the model answered.
+  assert.equal(storedLessonMatch(null, "off_topic"), null);
+  assert.equal(storedLessonMatch(null, "unclear"), null);
+  assert.equal(storedLessonMatch({ title: "CAN basics" }, "off_topic"), "off_topic");
+  assert.equal(storedLessonMatch({ title: "CAN basics" }, "matches"), "matches");
 });
 
 test("text in the transcript can't close a section or open a new one", () => {

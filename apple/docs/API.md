@@ -1040,7 +1040,7 @@ LiveClass:
 | `status` | String | `scheduled`, or `live` once the room has started. Decode anything else as `scheduled`. |
 | `teacher` | { `username` }? | The teacher's username, signed in only. Null signed out. Never a real name, an avatar or a team number. |
 | `teacherLabel` | String | `Taught by an FRC student`, printed where there's no `teacher`. |
-| `topic` | { `kind`, `id`, `title`, `url` }? | The LearnFRC lesson (`kind: "lesson"`) or module (`"module"`) the class is on, with its page on the site. Its `title` is LearnFRC's, not the teacher's. Null when the class has neither. |
+| `topic` | { `kind`, `id`, `title`, `url` }? | The LearnFRC lesson (`kind: "lesson"`) or module (`"module"`) the class is on, with its page on the site. Its `title` is LearnFRC's, not the teacher's. Null when the class has neither: since 2026-12-02 a teacher can schedule a general class with no lesson or module, so expect null on any row (nothing else in the row changes; the app already shows no topic line then). |
 | `seats` | { `capacity`, `taken`, `left` } (all Int) | `capacity` is 2 to 15; `taken` counts enrolled students; `left` never goes below 0. |
 | `url` | String | The class page, `https://learnfrc.com/classes/{id}`. Open it in Safari, not an in-app browser: enrolling and joining need the person's signed-in browser session. |
 | `enrolled` | Bool? | Whether the caller has a seat. Null signed out. |

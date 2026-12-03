@@ -38,6 +38,7 @@ import {
   callReviewModel,
   isRestrictedReview,
   modelVerdict,
+  storedLessonMatch,
   parseModelReview,
   type StoredModelFlag,
 } from "@/lib/classes/review-prompt";
@@ -807,7 +808,7 @@ async function run(classId: string, opts: RunReviewOptions): Promise<Result<{ st
         restricted: isRestrictedReview(parsed.flags, false),
         summary: parsed.summary,
         oneLine: parsed.oneLine,
-        lessonMatch: parsed.lessonMatch,
+        lessonMatch: storedLessonMatch(facts.topic, parsed.lessonMatch),
         modelFlags: parsed.flags,
         refusalCategory: null,
         model: modelId,

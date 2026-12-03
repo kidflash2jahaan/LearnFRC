@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { classUrl, adminClassUrl, SITE_URL } from "@/lib/classes/config";
+import { topicLabel } from "@/lib/classes/schedule";
 import {
   classEmailHtml,
   escapeHtml,
@@ -60,6 +61,7 @@ export type ScheduledFyi = {
   classId: string;
   title: string;
   description: string | null;
+  /** Null for a general class (no lesson or module). */
   topicTitle: string | null;
   teacherUsername: string | null;
   startsAt: string;
@@ -84,7 +86,7 @@ export function scheduledFyiEmail(input: ScheduledFyi, to: string): ClassMail {
         : "Nothing is needed from you. It's listed now.",
       rows: [
         { label: "Title", value: input.title },
-        { label: "Topic", value: input.topicTitle ?? "not set" },
+        { label: "Topic", value: topicLabel(input.topicTitle) },
         { label: "Teacher", value: input.teacherUsername ? `@${input.teacherUsername}` : "unknown" },
         { label: "When", value: pacificTime(input.startsAt) },
         { label: "Length", value: lengthText(input.durationMinutes) },

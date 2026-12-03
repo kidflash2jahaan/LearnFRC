@@ -58,7 +58,7 @@ async function viewerOf() {
 const FACTS: { label: string; text: string }[] = [
   {
     label: "Who teaches",
-    text: "FRC students aged 13 to 17 who\u2019ve finished at least one full FRC season, on a LearnFRC lesson or module.",
+    text: "FRC students aged 13 to 17 who\u2019ve finished at least one full FRC season, on a LearnFRC lesson, a module or anything FRC.",
   },
   { label: "Cost", text: "Free. No ads, nothing to buy, the same as the lessons." },
   { label: "Length", text: "15 to 90 minutes, up to 15 students in each class." },
@@ -232,8 +232,8 @@ export default async function ClassesPage() {
               </h2>
               <p className="mt-3 max-w-[64ch] text-[15px] leading-[1.6] text-muted">
                 Teachers are FRC students aged 13 to 17 who&rsquo;ve finished at least one full FRC season. Once
-                you&rsquo;re accepted, you schedule classes on any LearnFRC lesson or module, for up to 15
-                students each. Every class is recorded on video and reviewed, the first one included.
+                you&rsquo;re accepted, you schedule classes on any LearnFRC lesson or module, or general FRC
+                classes, for up to 15 students each. Every class is recorded on video and reviewed, the first one included.
               </p>
             </div>
             <div className="shrink-0">

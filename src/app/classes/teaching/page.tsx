@@ -109,7 +109,8 @@ export default async function TeachingPage() {
         <header>
           <h1 className="h1">Your classes</h1>
           <p className="lead mt-6">
-            Schedule a class on any LearnFRC lesson or module, for up to {CLASS_LIMITS.maxCapacity} students.
+            Schedule a general class or one on any LearnFRC lesson or module, for up to{" "}
+            {CLASS_LIMITS.maxCapacity} students.
             Every class is recorded on video and reviewed afterwards, the first one included.
           </p>
         </header>
@@ -209,7 +210,7 @@ export default async function TeachingPage() {
                       <Link href={`/classes/${c.id}`} className="link link--ink self-start text-[17px]">
                         {c.title}
                       </Link>
-                      {c.topicTitle && <span className="small">On {c.topicTitle}</span>}
+                      <span className="small">{c.topicTitle ? `On ${c.topicTitle}` : "General class"}</span>
                       <span className="flex flex-wrap items-center gap-2 text-[14px] text-muted">
                         {c.enrolled} of {c.capacity} signed up
                         {c.status === "live" ? (

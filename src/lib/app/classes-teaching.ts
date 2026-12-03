@@ -70,7 +70,7 @@ import type { CatalogGroup } from "@/lib/classes/teacher-rules";
 export type ScheduleClassInput = {
   title: string;
   description?: string | null;
-  /** Exactly one of lessonId and moduleId. */
+  /** At most one of lessonId and moduleId; neither is a general class. */
   lessonId?: string | null;
   moduleId?: string | null;
   /** ISO 8601 with a zone (the form converts local time). */
@@ -137,17 +137,25 @@ function refuse(code: Failure["code"], error: string, field?: ScheduleField | "b
 
 type TopicRow = { kind: "lesson" | "module"; id: string; title: string };
 
-async function topicFor(lessonId: string | null, moduleId: string | null): Promise<TopicRow | null> {
+/**
+ * The class's lesson or module. `general` is a class with neither (the
+ * form's "General class" choice); `missing` is an id that isn't in the
+ * catalog anymore.
+ */
+async function topicFor(
+  lessonId: string | null,
+  moduleId: string | null
+): Promise<{ ok: true; topic: TopicRow | null } | { ok: false }> {
   const admin = createAdminClient();
   if (lessonId) {
     const { data } = await admin.from("lessons").select("id, title").eq("id", lessonId).maybeSingle();
-    return data ? { kind: "lesson", id: data.id as string, title: data.title as string } : null;
+    return data ? { ok: true, topic: { kind: "lesson", id: data.id as string, title: data.title as string } } : { ok: false };
   }
   if (moduleId) {
     const { data } = await admin.from("modules").select("id, title").eq("id", moduleId).maybeSingle();
-    return data ? { kind: "module", id: data.id as string, title: data.title as string } : null;
+    return data ? { ok: true, topic: { kind: "module", id: data.id as string, title: data.title as string } } : { ok: false };
   }
-  return null;
+  return { ok: true, topic: null };
 }
 
 /**
@@ -251,8 +259,9 @@ export async function scheduleClass(
   if (timing === "too_soon") return refuse("validation", SCHEDULE_SENTENCES.tooSoon, "startsAt");
   if (timing === "too_far") return refuse("validation", SCHEDULE_SENTENCES.tooFar, "startsAt");
 
-  const topic = await topicFor(v.lessonId, v.moduleId);
-  if (!topic) return refuse("validation", SCHEDULE_SENTENCES.topicMissing, "topic");
+  const found = await topicFor(v.lessonId, v.moduleId);
+  if (!found.ok) return refuse("validation", SCHEDULE_SENTENCES.topicMissing, "topic");
+  const topic = found.topic;
 
   const app = rtkApp();
   const slot = classWindow(v.startsAt, v.durationMinutes);
@@ -316,7 +325,7 @@ export async function scheduleClass(
     meetingConfigFor({
       classId,
       durationMinutes: v.durationMinutes,
-      keywords: transcriptionKeywords(topic.title, v.title),
+      keywords: transcriptionKeywords(topic?.title, v.title),
     })
   );
   if (!meeting.ok || !meeting.data?.id) {
@@ -329,8 +338,8 @@ export async function scheduleClass(
     teacher_id: user.id,
     title: v.title,
     description: v.description,
-    lesson_id: topic.kind === "lesson" ? topic.id : null,
-    module_id: topic.kind === "module" ? topic.id : null,
+    lesson_id: topic?.kind === "lesson" ? topic.id : null,
+    module_id: topic?.kind === "module" ? topic.id : null,
     starts_at: v.startsAt.toISOString(),
     duration_minutes: v.durationMinutes,
     hard_end_at: hardEnd.toISOString(),
@@ -369,7 +378,7 @@ export async function scheduleClass(
           classId,
           title: v.title,
           description: v.description,
-          topicTitle: topic.title,
+          topicTitle: topic?.title ?? null,
           teacherUsername: (profile?.username as string | null) ?? null,
           startsAt: v.startsAt.toISOString(),
           durationMinutes: v.durationMinutes,

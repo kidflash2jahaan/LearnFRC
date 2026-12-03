@@ -27,7 +27,7 @@ export const SCHEDULE_SENTENCES = {
   notConfigured: "Scheduling opens soon. Nothing was saved, so try again in a few days.",
   title: `Give the class a title of ${CLASS_LIMITS.titleMin} to ${CLASS_LIMITS.titleMax} characters.`,
   description: `Keep the description under ${CLASS_LIMITS.descriptionMax} characters.`,
-  topic: "Pick the lesson or module this class teaches.",
+  topic: "Pick one lesson or module for this class, or keep it a general class.",
   topicMissing: "That lesson or module isn't on LearnFRC anymore. Pick another.",
   startsAt: "Pick a date and time for the class.",
   duration: `Classes run ${CLASS_LIMITS.minDurationMinutes} to ${CLASS_LIMITS.maxDurationMinutes} minutes.`,
@@ -55,6 +55,7 @@ export type Interval = { start: number; end: number };
 export type ScheduleFields = {
   title: string;
   description: string | null;
+  /** At most one of these; both null is a general class. */
   lessonId: string | null;
   moduleId: string | null;
   startsAt: Date;
@@ -83,9 +84,21 @@ export function tidyText(s: string): string {
     .trim();
 }
 
+/** The form's value for a class with no lesson or module. */
+export const GENERAL_TOPIC = "general";
+
+/** How a class with no lesson or module reads in emails and desks. */
+export const GENERAL_TOPIC_LABEL = "General class, no specific lesson or module";
+
+/** A class's topic in words: its lesson or module title, or the general label. */
+export function topicLabel(title: string | null | undefined): string {
+  return title?.trim() || GENERAL_TOPIC_LABEL;
+}
+
 /**
- * Reads the schedule form. `topic` is "lesson:<uuid>" or "module:<uuid>", or
- * the caller passes lessonId or moduleId directly.
+ * Reads the schedule form. `topic` is "lesson:<uuid>", "module:<uuid>", or
+ * "general" (or empty) for a general class, or the caller passes lessonId or
+ * moduleId directly. Zero or one topic, never both.
  */
 export function parseScheduleInput(raw: {
   title?: unknown;
@@ -110,7 +123,10 @@ export function parseScheduleInput(raw: {
   let lessonId: string | null = str(raw.lessonId).trim() || null;
   let moduleId: string | null = str(raw.moduleId).trim() || null;
   const topic = str(raw.topic).trim();
-  if (topic) {
+  if (topic === GENERAL_TOPIC) {
+    lessonId = null;
+    moduleId = null;
+  } else if (topic) {
     const m = /^(lesson|module):(.+)$/.exec(topic);
     if (!m) return { ok: false, field: "topic", error: SCHEDULE_SENTENCES.topic };
     if (m[1] === "lesson") {
@@ -121,8 +137,8 @@ export function parseScheduleInput(raw: {
       lessonId = null;
     }
   }
-  if ((lessonId ? 1 : 0) + (moduleId ? 1 : 0) !== 1)
-    return { ok: false, field: "topic", error: SCHEDULE_SENTENCES.topic };
+  // A general class has neither; a class can't be on a lesson and a module.
+  if (lessonId && moduleId) return { ok: false, field: "topic", error: SCHEDULE_SENTENCES.topic };
   if ((lessonId && !UUID.test(lessonId)) || (moduleId && !UUID.test(moduleId)))
     return { ok: false, field: "topic", error: SCHEDULE_SENTENCES.topic };
 
@@ -252,8 +268,9 @@ const STOP = new Set([
 
 /**
  * Words from the topic and class titles that help the transcriber spell
- * robotics terms (section 6.2's "lesson title words"). No handles or names:
- * the meeting record lives on at Cloudflare.
+ * robotics terms (section 6.2's "lesson title words"). A general class has
+ * no topic, so pass null and the class title alone carries it. No handles or
+ * names: the meeting record lives on at Cloudflare.
  */
 export function transcriptionKeywords(...titles: (string | null | undefined)[]): string[] {
   const out: string[] = [];

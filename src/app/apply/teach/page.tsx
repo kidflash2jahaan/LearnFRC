@@ -208,7 +208,7 @@ export default async function TeachApplyPage() {
           {[
             {
               term: "Pick a topic",
-              text: `Schedule a class on a LearnFRC lesson or module you know well: ${CLASS_LIMITS.minDurationMinutes} to ${CLASS_LIMITS.maxDurationMinutes} minutes, up to ${CLASS_LIMITS.maxCapacity} students, 2 hours to ${CLASS_LIMITS.scheduleMaxAheadDays} days ahead.`,
+              text: `Schedule a class on a LearnFRC lesson or module you know well, or a general class on anything FRC: ${CLASS_LIMITS.minDurationMinutes} to ${CLASS_LIMITS.maxDurationMinutes} minutes, up to ${CLASS_LIMITS.maxCapacity} students, 2 hours to ${CLASS_LIMITS.scheduleMaxAheadDays} days ahead.`,
             },
             {
               term: "Teach it live",

@@ -156,7 +156,7 @@ export default async function ClassReviewPage({
                 {p.topic.title}
               </a>
             ) : (
-              "None"
+              "General class, no lesson or module"
             )
           }
         />
@@ -186,7 +186,7 @@ export default async function ClassReviewPage({
                 <>
                   {REVIEW_STATUS_WORD[rev.status] ? <p className="well max-w-[64ch]">{REVIEW_STATUS_WORD[rev.status]}</p> : null}
                   {rev.error && rev.status === "failed" ? <p className="error mt-3">{rev.error}</p> : null}
-                  {rev.lessonMatch ? <p className="small mt-4">Claude says it {MATCH_WORD[rev.lessonMatch] ?? rev.lessonMatch}.</p> : null}
+                  {rev.lessonMatch && p.topic ? <p className="small mt-4">Claude says it {MATCH_WORD[rev.lessonMatch] ?? rev.lessonMatch}.</p> : null}
                   {rev.summaryMd ? (
                     <div className="mt-3 max-w-[66ch] whitespace-pre-wrap text-[16px] leading-[1.6]">{rev.summaryMd}</div>
                   ) : null}

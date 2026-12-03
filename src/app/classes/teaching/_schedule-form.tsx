@@ -6,11 +6,14 @@ import { useActionState } from "react";
 import { scheduleAction, type ClassFormState } from "@/app/actions/classes";
 import { useHydrated } from "@/components/classes/local-time";
 import { CLASS_LIMITS } from "@/lib/classes/constants";
+import { GENERAL_TOPIC } from "@/lib/classes/schedule";
 import type { TopicGroup } from "@/lib/app/classes-teaching";
 
 /**
  * The schedule form on /classes/teaching (classes-design.md section 11):
- * topic, title, description, local date and time, length and seats.
+ * topic, title, description, local date and time, length and seats. The
+ * topic starts on "General class" (no lesson or module); picking one links
+ * it from the class.
  *
  * The date and time are typed in the teacher's own zone (a datetime-local
  * input, which has no zone), and the browser turns them into an exact
@@ -44,7 +47,7 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
   const hydrated = useHydrated();
   const uid = React.useId();
 
-  const [topic, setTopic] = React.useState("");
+  const [topic, setTopic] = React.useState<string>(GENERAL_TOPIC);
   const [title, setTitle] = React.useState("");
   const [description, setDescription] = React.useState("");
   const [local, setLocal] = React.useState("");
@@ -56,7 +59,7 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
   const [cleared, setCleared] = React.useState<ClassFormState>(undefined);
   if (state?.ok && state !== cleared) {
     setCleared(state);
-    setTopic("");
+    setTopic(GENERAL_TOPIC);
     setTitle("");
     setDescription("");
     setLocal("");
@@ -87,7 +90,7 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
           aria-describedby={described("topic", `${id("topic")}-hint`)}
           className="input select"
         >
-          <option value="">Pick a lesson or a whole module</option>
+          <option value={GENERAL_TOPIC}>General class, no specific lesson or module</option>
           {topics.flatMap((d) =>
             d.modules.map((m) => (
               <optgroup key={m.id} label={`${d.department} / ${m.title}`}>
@@ -102,7 +105,8 @@ export function ScheduleForm({ topics, allowSoon }: { topics: TopicGroup[]; allo
           )}
         </select>
         <p id={`${id("topic")}-hint`} className="hint">
-          Students see it linked from the class, so they can read ahead.
+          Keep it general, or pick a lesson or module and students see it linked from the class so they
+          can read ahead.
         </p>
       </div>
 

@@ -173,13 +173,17 @@ export default async function ClassPage({ params }: Params) {
             <h1 className="h1 break-words" data-enter-item="1">
               {c.title}
             </h1>
-            {c.topic && (
+            {c.topic ? (
               <p className="lead mt-6" data-enter-item="2">
                 On{" "}
                 <Link href={new URL(c.topic.url).pathname} className="link">
                   {c.topic.title}
                 </Link>
                 {c.topic.kind === "module" ? " (the whole module)" : ""}
+              </p>
+            ) : (
+              <p className="lead mt-6" data-enter-item="2">
+                A general class, not tied to one lesson or module.
               </p>
             )}
           </header>

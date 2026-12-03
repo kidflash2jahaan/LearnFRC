@@ -86,7 +86,8 @@ import type { AgeBand, ClassStatus, ClassTeacherRow, SystemActor } from "@/lib/c
  * - Accept, reject and "Change letter name": super admins (Jahaan decides).
  *   Accepting needs the reviewer's "I checked their seasons" tick, and an
  *   application from the first form (no seasons) can only be turned down.
- *   Being accepted lets a teacher schedule any LearnFRC lesson or module:
+ *   Being accepted lets a teacher schedule any LearnFRC lesson or module, or
+ *   a general class:
  *   nothing they wrote on the application limits what they can teach.
  * - Suspend and unsuspend: super admins and the safety lead, plus the system
  *   (the room's auto-end on two reports).

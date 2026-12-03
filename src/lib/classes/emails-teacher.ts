@@ -163,7 +163,7 @@ export function teacherAcceptedMail(input: {
         emailSubheadingHtml("How it works", 20) +
         emailListHtml(
           [
-            "Schedule a class from your teaching page: a LearnFRC lesson or module, 15 to 90 minutes, up to 15 students, starting 2 hours to 30 days out.",
+            "Schedule a class from your teaching page: on a LearnFRC lesson or module, or a general class on anything FRC, 15 to 90 minutes, up to 15 students, starting 2 hours to 30 days out.",
             "Classes run in LearnFRC's own video rooms on learnfrc.com. Your camera is optional, and students' cameras stay off.",
             "Every class, your first one included, is recorded on video and transcribed, and LearnFRC reviews it afterwards.",
             "Classes LearnFRC approves count toward an hours letter signed by our volunteer coordinator.",

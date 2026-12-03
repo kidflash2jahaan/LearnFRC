@@ -181,7 +181,7 @@ export default async function LetterPage({ params }: { params: Promise<{ code: s
                 <tr key={c.classId} className="border-b border-line align-top">
                   <td className="whitespace-nowrap py-1.5 pr-3">{shortDate(c.date)}</td>
                   <td className="py-1.5 pr-3">{c.title}</td>
-                  <td className="py-1.5 pr-3">{c.topic ?? ""}</td>
+                  <td className="py-1.5 pr-3">{c.topic ?? "General"}</td>
                   <td className="py-1.5 text-right">{c.minutes}</td>
                 </tr>
               ))}

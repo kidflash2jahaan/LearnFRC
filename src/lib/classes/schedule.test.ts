@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   classWindow,
+  GENERAL_TOPIC,
+  GENERAL_TOPIC_LABEL,
   maxConcurrent,
   overlapsOwnClass,
   parseScheduleInput,
@@ -10,6 +12,7 @@ import {
   tidyText,
   timingRefusal,
   tooManyUpcoming,
+  topicLabel,
   transcriptionKeywords,
 } from "./schedule.ts";
 
@@ -48,7 +51,6 @@ test("parseScheduleInput refuses each bad field with its own sentence", () => {
     [{ title: "abc" }, "title"],
     [{ title: "x".repeat(81) }, "title"],
     [{ description: "x".repeat(601) }, "description"],
-    [{ topic: "" }, "topic"],
     [{ topic: "lesson:not-a-uuid" }, "topic"],
     [{ topic: "page:" + LESSON }, "topic"],
     [{ startsAt: "2026-11-10T20:00" }, "startsAt"],
@@ -66,6 +68,41 @@ test("parseScheduleInput refuses each bad field with its own sentence", () => {
   }
   const both = parseScheduleInput({ ...good, topic: "", lessonId: LESSON, moduleId: MODULE });
   assert.equal(both.ok, false);
+});
+
+test("parseScheduleInput takes a general class with no lesson or module", () => {
+  for (const patch of [{ topic: GENERAL_TOPIC }, { topic: "" }, { topic: undefined }, { topic: " general " }]) {
+    const r = parseScheduleInput({ ...good, ...patch });
+    assert.equal(r.ok, true, JSON.stringify(patch));
+    if (r.ok) {
+      assert.equal(r.value.lessonId, null);
+      assert.equal(r.value.moduleId, null);
+    }
+  }
+  // "general" wins over stray ids, like a lesson: or module: topic does.
+  const g = parseScheduleInput({ ...good, topic: GENERAL_TOPIC, lessonId: LESSON, moduleId: MODULE });
+  assert.equal(g.ok && g.value.lessonId, null);
+  assert.equal(g.ok && g.value.moduleId, null);
+  // Callers that pass ids directly (no topic) get a general class with neither.
+  const direct = parseScheduleInput({ ...good, topic: undefined, lessonId: null, moduleId: "" });
+  assert.equal(direct.ok, true);
+  // One id directly still works.
+  const one = parseScheduleInput({ ...good, topic: undefined, moduleId: MODULE });
+  assert.equal(one.ok && one.value.moduleId, MODULE);
+  // Never both.
+  const both = parseScheduleInput({ ...good, topic: undefined, lessonId: LESSON, moduleId: MODULE });
+  assert.equal(both.ok, false);
+  if (!both.ok) assert.equal(both.field, "topic");
+  // A misspelled value is still refused, not read as general.
+  assert.equal(parseScheduleInput({ ...good, topic: "generall" }).ok, false);
+});
+
+test("topicLabel names the topic or says it's a general class", () => {
+  assert.equal(topicLabel("CAN Bus Wiring"), "CAN Bus Wiring");
+  assert.equal(topicLabel(null), GENERAL_TOPIC_LABEL);
+  assert.equal(topicLabel(undefined), GENERAL_TOPIC_LABEL);
+  assert.equal(topicLabel("  "), GENERAL_TOPIC_LABEL);
+  assert.ok(!GENERAL_TOPIC_LABEL.includes("\u2014"));
 });
 
 test("a first class gets the full 15 seats like any other", () => {
@@ -134,6 +171,9 @@ test("transcription keywords skip small words, numbers and repeats", () => {
   const k = transcriptionKeywords("Wiring the CAN bus for a roboRIO", "CAN bus wiring 101");
   assert.deepEqual(k, ["Wiring", "CAN", "bus", "roboRIO"]);
   assert.equal(transcriptionKeywords("a ".repeat(40) + "word ".repeat(3)).length, 1);
+  // A general class has no topic title: the class title alone.
+  assert.deepEqual(transcriptionKeywords(null, "Ask me anything about swerve"), ["Ask", "anything", "swerve"]);
+  assert.deepEqual(transcriptionKeywords(null, null), []);
 });
 
 test("sentences carry no em dashes", () => {
