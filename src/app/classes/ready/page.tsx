@@ -140,15 +140,18 @@ export default async function ClassesReadyPage({ searchParams }: { searchParams:
 
   return (
     <div className="wrap page">
-      <div className="g12 items-start gap-y-12">
-        <div className="col-span-6 max-lg:col-span-12">
-          <header>
-            <h1 className="h1">{heading}</h1>
-          </header>
+      {/* A split: the heading on the left, the step's card on the right (the
+          card keeps its six columns), so the right half is never empty.
+          Stacks under 1024, heading first. */}
+      <div className="split split--wide">
+        <header className="split__text">
+          <h1 className="h1">{heading}</h1>
+        </header>
 
+        <div className="split__ui">
           {/* The age step's checks read this section up to its own closing
               tag, so nothing inside it may be another <section>. */}
-          <section data-consent-step={detail.state} className="mt-10">
+          <section data-consent-step={detail.state}>
             {detail.state === "signed_out" && (
               <Card title="Classes need a LearnFRC account">
                 <p>Sign in, and this page picks up where you left off.</p>

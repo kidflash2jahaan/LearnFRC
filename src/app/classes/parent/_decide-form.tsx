@@ -25,7 +25,7 @@ export function DecideForm() {
   const errorId = `${uid}-error`;
 
   return (
-    <form action={formAction} noValidate className="mt-8 flex max-w-[460px] flex-col gap-5">
+    <form action={formAction} noValidate className="flex max-w-[460px] flex-col gap-5">
       <div className="field">
         <label htmlFor={nameId} className="field-label">
           Your name

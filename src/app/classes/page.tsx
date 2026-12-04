@@ -102,11 +102,14 @@ export default async function ClassesPage() {
   return (
     <>
       {/* ===================== HERO =====================
-          The words on eight columns, no picture: the classes are the point. */}
+          Type-led, no picture: the classes are the point. The h1 on columns
+          1-7, the lead and buttons on 8-12, so the right half isn't empty. */}
       <section className="enter page">
-        <div className="wrap g12">
-          <div className="col-span-8 max-lg:col-span-12">
-            <EnterTitle className="h1 max-w-[14ch]">Free live classes, taught by FRC students</EnterTitle>
+        <div className="wrap herohead">
+          <div className="herohead__title">
+            <EnterTitle className="h1">Free live classes, taught by FRC students</EnterTitle>
+          </div>
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               Online classes on LearnFRC lessons, taught by students on FRC teams. Pick a class, sign up,
               and join from this site when it starts. There&rsquo;s no app to install.
@@ -180,9 +183,9 @@ export default async function ClassesPage() {
             // above spans the wrap, so the rows meet both of its edges.
             <ClassDayList classes={upcoming} showTeacher={signedIn} />
           ) : (
+            // Full width too, so the box meets both edges of the sechead.
             <EmptyState
               title={configured ? "Nothing on the calendar yet" : "Classes open soon"}
-              className="max-w-[40rem]"
               action={
                 <Link href="/apply/teach" className="btn btn--line btn--sm">
                   Want to teach one?

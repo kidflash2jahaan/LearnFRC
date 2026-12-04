@@ -12,10 +12,13 @@ import { EmptyState } from "@/components/ui/empty-state";
  *
  * The page renders this only when homeClasses() returns a list, which it does
  * only while classes are visible. A Server Component, like the homepage's.
+ *
+ * Spaced like the dashboard's other sections (a top margin, no padding of
+ * its own), so no extra band opens up under it.
  */
 export function DashboardClasses({ classes, teaches }: { classes: ClassListing[]; teaches: boolean }) {
   return (
-    <section aria-labelledby="dash-classes" className="section--tight">
+    <section aria-labelledby="dash-classes" className="mt-[clamp(64px,8vw,112px)]">
       <div className="wrap">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <h2 id="dash-classes" className="h2 min-w-0">
@@ -34,7 +37,7 @@ export function DashboardClasses({ classes, teaches }: { classes: ClassListing[]
         </div>
 
         {classes.length === 0 ? (
-          <EmptyState title="No classes are scheduled right now" className="max-w-[40rem]">
+          <EmptyState title="No classes are scheduled right now">
             New ones show up here.
           </EmptyState>
         ) : (
