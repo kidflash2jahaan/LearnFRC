@@ -186,6 +186,10 @@ export type LearnerStats = {
   all: number;
   accountsAll: number;
   guestsAll: number;
+  /** All-time total: every account plus every guest who finished a lesson. */
+  everyone: number;
+  /** Every account, finished a lesson or not (profiles). */
+  accountsEveryone: number;
   /** Finished a lesson in the last 30 days. */
   last30d: number;
   accounts30d: number;
@@ -995,6 +999,9 @@ export async function getAdminStats(): Promise<AdminStats> {
     all: lnum("learners_all"),
     accountsAll: lnum("accounts_all"),
     guestsAll: lnum("guests_all"),
+    // all-time total: every account plus guests who finished a lesson
+    everyone: countOf(usersRes) + guestLearners,
+    accountsEveryone: countOf(usersRes),
     last30d: lnum("learners_30d"),
     accounts30d: lnum("accounts_30d"),
     guests30d: lnum("guests_30d"),

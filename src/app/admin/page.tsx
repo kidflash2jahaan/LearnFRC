@@ -292,6 +292,12 @@ export default async function AdminPage() {
                 {stamp.value.toLocaleString()}
               </p>
               <p className="label mt-2.5">{sentence(stamp.label)}</p>
+              {stamp.key === "learners" && stamp.hint ? (
+                <p className="small mt-1.5">
+                  {sentence(stamp.hint)}. {(stamp.accounts ?? 0).toLocaleString()} accounts,{" "}
+                  {(stamp.guests ?? 0).toLocaleString()} guests.
+                </p>
+              ) : null}
             </div>
           ))}
         </div>

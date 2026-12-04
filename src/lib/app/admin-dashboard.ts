@@ -92,7 +92,16 @@ export type AdminDashboard = {
     label: string;
     hint: string | null;
   }[];
-  stamps: { key: "visitors" | "pageViews" | "learners" | "completions"; value: number; label: string }[];
+  stamps: {
+    key: "visitors" | "pageViews" | "learners" | "completions";
+    value: number;
+    label: string;
+    /** Added 2026-12-04; decode as optional. Line under the label, null when there is none. */
+    hint?: string | null;
+    /** Added 2026-12-04; on the `learners` stamp only. The split of `value`. */
+    accounts?: number;
+    guests?: number;
+  }[];
   notes: { traffic: { slug: string; text: string } | null; coverage: string | null };
   tally: {
     slug: string;
@@ -472,12 +481,15 @@ export async function loadAdminDashboard(user: AppUser): Promise<Result<AdminDas
         value: stats.pageViewsTotal,
         label: `page views, ${n(stats.articleViewsTotal)} of them on articles`,
       },
-      // People who have finished a lesson, not accounts. An account that never
-      // finished one is a signup, and the signup figures say so by name.
+      // All-time: every account plus every guest who finished a lesson. The
+      // 30-day band above counts finishers only.
       {
         key: "learners",
-        value: stats.learners.all,
-        label: `learners: ${n(stats.learners.accountsAll)} with an account and ${n(stats.learners.guestsAll)} guests, each finished a lesson`,
+        value: stats.learners.everyone,
+        label: "Learners",
+        hint: "Everyone with an account, plus guests who finished a lesson",
+        accounts: stats.learners.accountsEveryone,
+        guests: stats.learners.guestsAll,
       },
       {
         key: "completions",
