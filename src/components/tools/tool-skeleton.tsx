@@ -25,15 +25,17 @@ export function ToolPageSkeleton({
         Loading the calculator
       </p>
 
-      {/* The header: breadcrumb, h1, lead, note. */}
+      {/* The header: breadcrumb and h1 left, lead and note right. */}
       <section className="pb-[clamp(48px,6vw,88px)] pt-[clamp(24px,3vw,40px)]">
-        <div className="wrap g12">
-          <div className="col-span-8 max-lg:col-span-12">
+        <div className="wrap herohead">
+          <div className="herohead__title">
             <div className="flex min-h-[44px] items-center">
               <Skeleton className="h-3.5 w-36" />
             </div>
             <Skeleton className="mt-3 h-[clamp(36px,4.2vw,60px)] w-full max-w-[13ch] rounded-m" />
             <Skeleton className="mt-2 h-[clamp(36px,4.2vw,60px)] w-full max-w-[9ch] rounded-m" />
+          </div>
+          <div className="herohead__body">
             <div className="mt-6 grid max-w-[52ch] gap-2.5">
               <Skeleton className="h-4" />
               <Skeleton className="h-4" />

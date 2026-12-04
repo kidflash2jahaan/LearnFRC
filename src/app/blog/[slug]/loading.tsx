@@ -26,7 +26,7 @@ function Para({ widths }: { widths: string[] }) {
 export default function ArticleLoading() {
   return (
     <div aria-busy="true" aria-label="Loading the article">
-      <div className="wrap page">
+      <div className="wrap page pb-[clamp(48px,6vw,80px)]">
         <div className="g12 gap-y-12">
           <div className="col-span-12 min-w-0 max-w-[700px] xl:col-span-8">
             <Skeleton className="h-11 w-36" />

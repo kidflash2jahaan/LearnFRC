@@ -19,6 +19,7 @@ import { EnterTitle } from "@/components/motion/primitives";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Arrow, CheckCircle } from "@/components/ui/icons";
 import { Roster, type RosterMember } from "./_roster";
+import { RosterSheet } from "@/app/for-teams/_team-panel";
 import { CrewPanel, type CrewMember } from "./_crew-panel";
 import { MemberProgress, type ProgressMember } from "./_member-progress";
 
@@ -52,16 +53,17 @@ export default async function TeamsPage() {
 /* ------------------------------------------------------------------ */
 
 /**
- * There is no team to draw, so the page is one ask and one button, on eight
- * columns with no picture. Nothing is faked: an empty roster and four zeroed
- * figures would be a report on a team that doesn't exist yet.
+ * There is no team to draw, so the page is one ask and one button on seven
+ * columns, with the day-one roster beside it: the one honest row for you,
+ * the same sheet /for-teams shows. Nothing is faked: four zeroed figures
+ * would be a report on a team that doesn't exist yet.
  */
 function NoTeamNumber() {
   return (
     <section className="enter page">
-      <div className="wrap g12">
-        <div className="col-span-8 max-lg:col-span-12">
-          <EnterTitle className="h1 max-w-[13ch]">Put your team number on your profile</EnterTitle>
+      <div className="wrap g12 items-center gap-y-10">
+        <div className="col-span-7 max-lg:col-span-12">
+          <EnterTitle className="h1">Put your team number on your profile</EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
             It&rsquo;s the number you already use at every event. Everyone who
             signs up with it lands on the same team sheet: no codes, no invites
@@ -85,6 +87,9 @@ function NoTeamNumber() {
               <Arrow />
             </Link>
           </div>
+        </div>
+        <div className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1" data-enter-media>
+          <RosterSheet />
         </div>
       </div>
     </section>

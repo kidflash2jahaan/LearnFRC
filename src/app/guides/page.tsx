@@ -115,12 +115,14 @@ export default async function GuidesPage() {
           the department wall right under it is the page. Enters once on
           load. */}
       <section className="enter wrap page pb-[clamp(48px,6vw,80px)]">
-        <div className="g12">
-          <div className="col-span-8 max-lg:col-span-12">
-            <EnterTitle className="h1 max-w-[14ch]">
+        <div className="herohead">
+          <div className="herohead__title">
+            <EnterTitle className="h1">
               Pick the department you work on
             </EnterTitle>
+          </div>
 
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               {totalLessons.toLocaleString()} lessons in {departments.length} departments,
               one for every job on an FRC team. Every lesson ends in a short quiz.
@@ -197,7 +199,28 @@ export default async function GuidesPage() {
           The page's one dark band, plain ink, flush with the footer. It says
           the one thing left worth saying once the reader has seen every
           department: none of this costs anything. */}
-      <PhotoBand name={null} labelledBy="free-h" flushFoot>
+      <PhotoBand
+        name={null}
+        labelledBy="free-h"
+        flushFoot
+        aside={
+          /* A figure over its label, the site's stat, beside the words. */
+          <dl className="grid grid-cols-3 gap-6 border-t border-[var(--line)] pt-7 max-lg:mt-5">
+            <div className="flex flex-col-reverse gap-2.5">
+              <dt className="label text-[#DCE4DF]">Departments</dt>
+              <dd className="num num--xl">{departments.length}</dd>
+            </div>
+            <div className="flex flex-col-reverse gap-2.5">
+              <dt className="label text-[#DCE4DF]">Modules</dt>
+              <dd className="num num--xl">{totalModules.toLocaleString()}</dd>
+            </div>
+            <div className="flex flex-col-reverse gap-2.5">
+              <dt className="label text-[#DCE4DF]">Lessons</dt>
+              <dd className="num num--xl">{totalLessons.toLocaleString()}</dd>
+            </div>
+          </dl>
+        }
+      >
         <h2 className="h2" id="free-h">
           Free to read, all of it
         </h2>
@@ -206,21 +229,6 @@ export default async function GuidesPage() {
           keeps your progress. A free account carries it to every device and adds
           XP, a leaderboard rank and the department certificate.
         </p>
-        {/* A figure over its label, the site's stat. */}
-        <dl className="mt-10 grid max-w-[28rem] grid-cols-3 gap-6">
-          <div className="flex flex-col-reverse gap-1.5">
-            <dt className="label text-[#DCE4DF]">Departments</dt>
-            <dd className="num num--l">{departments.length}</dd>
-          </div>
-          <div className="flex flex-col-reverse gap-1.5">
-            <dt className="label text-[#DCE4DF]">Modules</dt>
-            <dd className="num num--l">{totalModules.toLocaleString()}</dd>
-          </div>
-          <div className="flex flex-col-reverse gap-1.5">
-            <dt className="label text-[#DCE4DF]">Lessons</dt>
-            <dd className="num num--l">{totalLessons.toLocaleString()}</dd>
-          </div>
-        </dl>
       </PhotoBand>
     </>
   );

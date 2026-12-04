@@ -39,8 +39,8 @@ export const stills = {
     focus: "45% 50%",
   },
   /** A phone showing an article, leaning on the drivetrain. Shows no page's
-      subject: don't use it. Only /apply/teach still has it; drop this entry
-      when that page lets it go. */
+      subject: don't use it. No page references it any more, so this entry
+      can go. */
   robotWithPhone: {
     src: robotWithPhone,
     alt: "A phone open on a LearnFRC article about swerve module offsets, leaning on a robot's drivetrain",

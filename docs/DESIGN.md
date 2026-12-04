@@ -120,6 +120,7 @@ Every primitive is a class in `globals.css` (in `@layer components`, so a Tailwi
 
 - `.wrap`: `width: min(100% - 2 * var(--gut), 1280px)`, centred. One per band.
 - `.g12`: a 12-column grid inside a wrap. Place children with `col-span-7`, `col-start-8 col-span-5`, `max-lg:col-span-12`.
+- `.herohead` with `.herohead__title` (the h1, columns 1 to 7) and `.herohead__body` (the lead and actions, columns 8 to 12), bottom-aligned: the type-led hero (section 3). Stacks under 1024.
 - `.split` with `.split__text` (columns 1 to 6) and `.split__ui` (columns 8 to 12). `.split--wide` makes it 1 to 5 and 7 to 12. Text left, UI right, never mirrored. Stacks under 1024 with 40px between.
 - `.page`: the top and bottom padding of an ordinary page under the sticky header.
 - `.measure`: a 66ch line length.
@@ -280,12 +281,25 @@ Shared by the homepage and the lesson: `.q` (add `.is-done` once answered), `.q_
 ### Dark band and photos
 
 - `.band-night`: the ink ground. Inside it every primitive switches itself to its night colours: `.btn--go` stays green, `.btn--line` becomes a night surface, `.link` turns green, inputs go dark, LEDs keep their halo, focus rings turn `--go`. Use `.btn--night` for a secondary button.
-- `<PhotoBand>` (`ui/photo-band`): the page's one dark band. With no `name` (or `name={null}`, the default) it is plain ink with the words on columns 1 to 7, which is what every band on the site uses today. Given a still it draws it full bleed (the Night Shift look): at 1024+ the words sit on columns 8 to 12 (`side="left"` for 1 to 5) over the photo's quiet side with a flat ink tint (never a gradient); below 1024 the photo stacks on top and the words sit on ink. Only give it a still that passes the rule in section 5. One per page at most.
+- `<PhotoBand>` (`ui/photo-band`): the page's one dark band. With no `name` (or `name={null}`, the default) it is plain ink with the words on columns 1 to 7, which is what every band on the site uses today. A plain band always gets an `aside`: its second block (the lead and buttons, a form, or the figures) on columns 8 to 12, bottom-aligned like `.sechead`, so the right half is never empty ink. The heading (and a lead, when the aside holds figures or a form) stays in `children`. At 1024+ a plain band joined to the footer keeps only 32 to 48px of ink under its words, because the footer's own 80px top padding is the rest of the gap. Given a still it draws it full bleed (the Night Shift look): at 1024+ the words sit on columns 8 to 12 (`side="left"` for 1 to 5) over the photo's quiet side with a flat ink tint (never a gradient); below 1024 the photo stacks on top and the words sit on ink. Only give it a still that passes the rule in section 5. One per page at most.
 
 ```tsx
 import { PhotoBand } from "@/components/ui/photo-band";
 
-<PhotoBand labelledBy="close-h" flushFoot>
+{/* plain ink: the heading left, the rest on the right */}
+<PhotoBand
+  labelledBy="tools-cta-h"
+  flushFoot
+  aside={<>
+    <p className="lead">394 lessons across all 11 departments.</p>
+    <div className="mt-9 flex flex-wrap gap-3"><Link className="btn btn--go" href="/signup">Create a free account<Arrow /></Link></div>
+  </>}
+>
+  <h2 className="h2" id="tools-cta-h">Every tool here is free, and so are the lessons</h2>
+</PhotoBand>
+
+{/* with a still */}
+<PhotoBand name="fieldWide" labelledBy="close-h" flushFoot>
   <h2 className="h2" id="close-h">Started by a student on FRC team 5835</h2>
   <p className="lead mt-5">Jahaan couldn&rsquo;t find every job on an FRC team explained in one place, so he started writing it down.</p>
   <div className="mt-9 flex flex-wrap gap-3">
@@ -327,9 +341,9 @@ The h1 rises word by word out of masks (700ms, 40ms apart), then each `data-ente
 
 ## 3. Layout patterns
 
-**Hero split.** `section.enter` with a `.wrap.g12`: words on `col-span-7` (h1, one hard fact in the lead, the main control or two buttons at most), the product on `col-start-8 col-span-5` (a path card, a still that passes section 5's rule, a frame). Under 1024 both go full width, product second. The hero fills the first screen at 1440x900 and nothing from the next section peeks in.
+**Hero split.** `section.enter` with a `.wrap.g12`: words on `col-span-7` (h1, one hard fact in the lead, the main control or two buttons at most), the product on `col-start-8 col-span-5` (a path card, a still that passes section 5's rule, a frame). Under 1024 both go full width, product second. Only the home page hero fills the first screen at 1440x900 with nothing from the next section peeking in. Every other hero split is only as tall as it is (no full-screen min-height), so the page's real content starts on the first screen instead of under an empty band.
 
-**Type-led hero.** The default when there is no product and no still that clearly shows the page's subject: the words on `col-span-8`, only as tall as they are (no full-screen min-height), so the page's real content starts on the first screen. Never fill the right side with a picture just to balance it.
+**Type-led hero.** The default when there is no product and no still that clearly shows the page's subject: `.herohead`, the h1 (and a breadcrumb or back link) in `.herohead__title` on columns 1 to 7, the lead, meta and buttons in `.herohead__body` on 8 to 12, bottom-aligned like `.sechead`. Only as tall as it is (no full-screen min-height), so the page's real content starts on the first screen. No `max-w-[14ch]` style caps on the h1: it has seven columns. Never leave the right half empty, and never fill it with a picture just to balance it: rebalance the words, or put real product UI there (a frame, the figures as a card, the day-one roster). A single centred column (a form, a card, a picker) is fine too.
 
 **Section header row.** `.sechead`: h2 left on 7 columns, lead right on 5, bottom-aligned, 40px above the content.
 
@@ -368,7 +382,7 @@ The trailer stills are 3D renders from LearnFRC's own trailer (`public/images/tr
 - a generic robot shot on a page about something else (accounts, dashboards, profiles, the blog index, the tools index, paths, teams, classes, login and signup, article endings, calculators),
 - any still that has to be zoomed or cropped to hide words burned into it.
 
-When in doubt, leave it out. A page with no still gets a type-led hero (section 3) and, if it needs a dark band, a plain ink `<PhotoBand>`. A lesson video's poster is the ink frame and the play badge (`poster={null}`), never a still.
+When in doubt, leave it out. A page with no still gets a type-led hero (section 3) and, if it needs a dark band, a plain ink `<PhotoBand>`. A lesson video's poster is the ink frame typeset as a title card (`poster={null}` plus `card={{ kicker, title }}`: "Narrated video" and the department, the lesson title in white, the play badge and label bottom-left), never a still and never an empty box.
 
 This is every still on the site. Adding one means it passes the rule above:
 

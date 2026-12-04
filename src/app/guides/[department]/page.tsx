@@ -191,6 +191,30 @@ export default async function DepartmentPage({
   // The still beside the hero, or null when no still shows this job.
   const heroStill = deptStill(dept.slug);
 
+  // Every figure on this page, printed once. Three are catalogue facts and
+  // render on the server; only "done" needs to know who is reading, so only
+  // that cell is an island.
+  const figures = (className: string) => (
+    <dl className={className}>
+      <div className={TITLE_BLOCK_CELL}>
+        <dt className="label">Modules</dt>
+        <dd className={TITLE_BLOCK_FIGURE}>{totalModules}</dd>
+      </div>
+      <div className={TITLE_BLOCK_CELL}>
+        <dt className="label">Lessons</dt>
+        <dd className={TITLE_BLOCK_FIGURE}>{totalLessons}</dd>
+      </div>
+      <div className={TITLE_BLOCK_CELL}>
+        <dt className="label">Reading time</dt>
+        <dd className={TITLE_BLOCK_FIGURE}>
+          {totalHours}
+          <span className="text-[16px] text-muted"> {totalHours === 1 ? "hour" : "hours"}</span>
+        </dd>
+      </div>
+      <DeptMastery lessons={lessons} />
+    </dl>
+  );
+
   return (
     <MyProgressProvider>
       <JsonLd
@@ -242,9 +266,10 @@ export default async function DepartmentPage({
       {/* ===================== HERO =====================
           The name, what it is, the way in, and the department's figures,
           with the trailer still that suits the job beside it. A department
-          no still shows gets a type-led hero instead: the words on eight
-          columns, only as tall as they are. The visible trail matches the
-          BreadcrumbList above. Enters once on load. */}
+          no still shows gets a type-led hero instead: the words on seven
+          columns and the figures as a card on the other five, only as tall
+          as they are. The visible trail matches the BreadcrumbList above.
+          Enters once on load. */}
       <section
         className={
           heroStill
@@ -252,8 +277,8 @@ export default async function DepartmentPage({
             : "enter wrap page pb-[clamp(40px,5vw,64px)]"
         }
       >
-        <div className="g12 w-full items-center gap-y-10">
-          <div className={heroStill ? "col-span-7 max-lg:col-span-12" : "col-span-8 max-lg:col-span-12"}>
+        <div className={heroStill ? "g12 w-full items-center gap-y-10" : "g12 w-full items-end gap-y-10"}>
+          <div className="col-span-7 max-lg:col-span-12">
             <nav aria-label="Breadcrumb" data-enter-item="1">
               <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
                 <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
@@ -286,31 +311,24 @@ export default async function DepartmentPage({
               <DeptCtaRow variant="hero" deptSlug={dept.slug} lessons={lessons} />
             </div>
 
-            {/* Every figure on this page, printed once. Three are catalogue
-                facts and render on the server; only "done" needs to know who
-                is reading, so only that cell is an island. */}
-            <dl
-              className="mt-12 grid grid-cols-4 gap-6 border-t border-line pt-6 max-sm:grid-cols-2 max-sm:gap-y-8"
-              data-enter-item="4"
-            >
-              <div className={TITLE_BLOCK_CELL}>
-                <dt className="label">Modules</dt>
-                <dd className={TITLE_BLOCK_FIGURE}>{totalModules}</dd>
+            {/* Beside the still, the figures stay under the words. */}
+            {heroStill ? (
+              <div className="mt-12" data-enter-item="4">
+                {figures("grid grid-cols-4 gap-6 border-t border-line pt-6 max-sm:grid-cols-2 max-sm:gap-y-8")}
               </div>
-              <div className={TITLE_BLOCK_CELL}>
-                <dt className="label">Lessons</dt>
-                <dd className={TITLE_BLOCK_FIGURE}>{totalLessons}</dd>
-              </div>
-              <div className={TITLE_BLOCK_CELL}>
-                <dt className="label">Reading time</dt>
-                <dd className={TITLE_BLOCK_FIGURE}>
-                  {totalHours}
-                  <span className="text-[16px] text-muted"> {totalHours === 1 ? "hour" : "hours"}</span>
-                </dd>
-              </div>
-              <DeptMastery lessons={lessons} />
-            </dl>
+            ) : null}
           </div>
+
+          {/* No still: the figures take the right-hand columns as a card, so
+              the first screen has no empty half. */}
+          {!heroStill ? (
+            <div
+              className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1"
+              data-enter-media
+            >
+              {figures("card grid grid-cols-2 gap-x-6 gap-y-8")}
+            </div>
+          ) : null}
 
           {heroStill ? (
             <div
@@ -472,19 +490,26 @@ export default async function DepartmentPage({
           The one dark band, plain ink: the line that tracks the reader's
           progress, and the button that starts or resumes it. Joins the ink
           footer with no gap. */}
-      <PhotoBand name={null} labelledBy="dept-close-h" flushFoot>
+      <PhotoBand
+        name={null}
+        labelledBy="dept-close-h"
+        flushFoot
+        aside={
+          <>
+            <p className="lead">
+              {totalModules} {totalModules === 1 ? "module" : "modules"} and{" "}
+              {totalLessons} lessons, free to read without an account, with the
+              sources listed on every lesson. Sign in when you want your progress
+              to stick and the certificate at the end.
+            </p>
+
+            <div className="mt-9">
+              <DeptCtaRow variant="footer" deptSlug={dept.slug} lessons={lessons} />
+            </div>
+          </>
+        }
+      >
         <DeptFooterHeading deptName={dept.name} lessons={lessons} />
-
-        <p className="lead mt-5">
-          {totalModules} {totalModules === 1 ? "module" : "modules"} and{" "}
-          {totalLessons} lessons, free to read without an account, with the
-          sources listed on every lesson. Sign in when you want your progress
-          to stick and the certificate at the end.
-        </p>
-
-        <div className="mt-9">
-          <DeptCtaRow variant="footer" deptSlug={dept.slug} lessons={lessons} />
-        </div>
       </PhotoBand>
     </MyProgressProvider>
   );

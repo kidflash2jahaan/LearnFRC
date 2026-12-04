@@ -11,10 +11,12 @@ export default function BookmarksLoading() {
   return (
     <div aria-busy="true">
       <section className="wrap page pb-0">
-        <div className="g12">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead">
+          <div className="herohead__title">
             <Skeleton className="h-[clamp(40px,4.6vw,66px)] w-full max-w-[14ch]" />
             <Skeleton className="mt-3 h-[clamp(40px,4.6vw,66px)] w-2/3 max-w-[10ch]" />
+          </div>
+          <div className="herohead__body">
             <div className="mt-5 max-w-[46ch] space-y-2">
               <Skeleton className="h-5" />
               <Skeleton className="h-5 w-3/5" />

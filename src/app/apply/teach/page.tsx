@@ -183,9 +183,11 @@ export default async function TeachApplyPage() {
 
   return (
     <div className="wrap page">
-      <section className="enter g12">
-        <div className="col-span-8 max-lg:col-span-12">
+      <section className="enter herohead">
+        <div className="herohead__title">
           <EnterTitle className="h1">Teach a live class</EnterTitle>
+        </div>
+        <div className="herohead__body">
           <p className="lead mt-6" data-enter-item="1">
             Experienced FRC students teach short live classes on LearnFRC lessons, to other FRC students.
             It&rsquo;s free for everyone, it runs on learnfrc.com, and every class is recorded on video and

@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function UnsubscribeLoading() {
   return (
     <div className="wrap page" aria-busy="true">
-      <div className="max-w-[36rem]">
+      <div className="mx-auto max-w-[36rem]">
         <div className="card">
           {/* the headline, one line at this measure */}
           <Skeleton className="h-9 w-4/5" />

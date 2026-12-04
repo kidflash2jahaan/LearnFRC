@@ -394,6 +394,42 @@ export default async function DashboardPage() {
       }
     : null;
 
+  // What sits in the hero's right-hand column: the next-up tile, or on day
+  // one the question that builds a plan. With neither, the lead and buttons
+  // move over there instead of leaving the column empty.
+  const hasResume = !!(showResume && continueLesson && resumeHref && continueLesson.lessonTitle);
+  const planAsk = !hasResume && completedCount === 0 && !startGoalId;
+  const heroAside = hasResume || planAsk;
+  const heroWords = (
+    <>
+      <p className="lead mt-6" data-enter-item="1">
+        {completedCount > 0
+          ? `${pluralize(completedCount, "lesson")} cleared, ${pluralize(
+              departmentsInProgress,
+              "department"
+            )} open${streak > 1 ? `, ${streak} days running` : ""}.`
+          : "Nothing cleared yet. Open one lesson and this page starts keeping score."}
+      </p>
+
+      <div className="mt-9 flex flex-wrap gap-3" data-enter-item="2">
+        {resumeHref ? (
+          <Link href={resumeHref} className="btn btn--go">
+            {continueLesson?.fresh ? "Start learning" : "Continue learning"}
+            <Arrow />
+          </Link>
+        ) : (
+          <Link href="/guides" className="btn btn--go">
+            Browse the guides
+            <Arrow />
+          </Link>
+        )}
+        <Link href="/leaderboard" className="btn btn--line">
+          Leaderboard
+        </Link>
+      </div>
+    </>
+  );
+
   return (
     // The bottom padding holds a section's worth of ground above the footer,
     // whichever section happens to be last for this learner.
@@ -403,7 +439,7 @@ export default async function DashboardPage() {
 
       {/* ===================== HERO ===================== */}
       <section className="wrap page enter pb-0" aria-labelledby="dash-h">
-        <div className="g12 items-center">
+        <div className={cn("g12", heroAside ? "items-center" : "items-end")}>
           <div className="col-span-12 lg:col-span-7">
             {/* The avatar sits over the greeting on a phone, so a long
                 username gets the whole line instead of breaking mid-word. */}
@@ -424,37 +460,15 @@ export default async function DashboardPage() {
               </EnterTitle>
             </div>
 
-            <p className="lead mt-6" data-enter-item="1">
-              {completedCount > 0
-                ? `${pluralize(completedCount, "lesson")} cleared, ${pluralize(
-                    departmentsInProgress,
-                    "department"
-                  )} open${streak > 1 ? `, ${streak} days running` : ""}.`
-                : "Nothing cleared yet. Open one lesson and this page starts keeping score."}
-            </p>
-
-            <div className="mt-9 flex flex-wrap gap-3" data-enter-item="2">
-              {resumeHref ? (
-                <Link href={resumeHref} className="btn btn--go">
-                  {continueLesson?.fresh ? "Start learning" : "Continue learning"}
-                  <Arrow />
-                </Link>
-              ) : (
-                <Link href="/guides" className="btn btn--go">
-                  Browse the guides
-                  <Arrow />
-                </Link>
-              )}
-              <Link href="/leaderboard" className="btn btn--line">
-                Leaderboard
-              </Link>
-            </div>
+            {heroAside ? heroWords : null}
           </div>
 
           {/* Same guard ResumeCard used: nothing without an href and a title.
-              On day one there is no next lesson, so the column stays empty and
-              the first-run block below moves up into the space. */}
-          {showResume && continueLesson && resumeHref && continueLesson.lessonTitle ? (
+              On day one there is no next lesson, so the column holds the one
+              question that builds a plan instead; with a plan already built
+              (it shows below) the lead and buttons move over here, so the
+              right half is never empty. */}
+          {hasResume && continueLesson && resumeHref ? (
             <div className="col-span-12 mt-10 lg:col-span-5 lg:col-start-8 lg:mt-0" data-enter-media>
               {/* NEXT UP. The lesson to open, as one linked tile. The hero's
                   green button already says "Continue", so the tile carries an
@@ -492,7 +506,23 @@ export default async function DashboardPage() {
                 </p>
               )}
             </div>
-          ) : null}
+          ) : planAsk ? (
+            <div className="col-span-12 mt-10 lg:col-span-5 lg:col-start-8 lg:mt-0" data-enter-media>
+              {/* The one question that turns the catalogue into five lessons,
+                  for an account that hasn't answered it yet. */}
+              <Link href="/start" className="tile">
+                <span className="h3 block pr-8">Not sure where to start?</span>
+                <span className="small mt-2 block">
+                  Answer one question and get five lessons picked for your job
+                  on the team.
+                </span>
+                <span className="mt-6 font-medium">Build my plan</span>
+                <Arrow className="absolute right-6 top-6" />
+              </Link>
+            </div>
+          ) : (
+            <div className="col-span-12 lg:col-span-5 lg:col-start-8">{heroWords}</div>
+          )}
         </div>
       </section>
 
@@ -500,7 +530,8 @@ export default async function DashboardPage() {
           Only two things ever render here, and both are one-time: the OAuth
           profile ask, and the first-run block for an account with nothing
           ticked off yet. Neither is chrome a returning learner ever sees. */}
-      {(setup.show || completedCount === 0) && (
+      {(setup.show ||
+        (completedCount === 0 && (startGoalId || (continueLesson && resumeHref)))) && (
         <section className="wrap mt-[clamp(48px,6vw,80px)]" aria-label="Getting started">
           <div className="grid gap-6">
             {/* Google sign-ins usually have no team. Ask once, here,
@@ -527,22 +558,8 @@ export default async function DashboardPage() {
                       deptName={continueLesson.deptName}
                     />
                   )}
-                  <Link
-                    href="/start"
-                    className="tile flex-row flex-wrap items-center justify-between gap-x-6 gap-y-3"
-                  >
-                    <span className="min-w-0">
-                      <span className="block font-medium">Not sure where to start?</span>
-                      <span className="small mt-0.5 block">
-                        Answer one question and get five lessons picked for your
-                        job on the team.
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-2 font-medium">
-                      Build my plan
-                      <Arrow />
-                    </span>
-                  </Link>
+                  {/* "Not sure where to start?" is up in the hero's right
+                      column. */}
                 </>
               ))}
           </div>

@@ -109,10 +109,10 @@ export default async function StartPage({
     <section className="enter wrap page">
       {/* One measure for the whole page, wide enough for the picker, narrow
           enough that the question never competes with anything beside it. */}
-      <div className="max-w-[58rem]">
+      <div className="mx-auto max-w-[58rem]">
         {showPicker ? (
           <>
-            <EnterTitle className="h1 max-w-[16ch]">
+            <EnterTitle className="h1">
               {`What do you do on your team${firstName ? `, ${firstName}` : ""}?`}
             </EnterTitle>
 
@@ -149,7 +149,7 @@ export default async function StartPage({
         ) : (
           plan && (
             <>
-              <EnterTitle className="h1 max-w-[14ch]">
+              <EnterTitle className="h1">
                 {firstName ? `You’re set, ${firstName}.` : "You’re set."}
               </EnterTitle>
 

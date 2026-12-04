@@ -18,7 +18,7 @@ export default function LeaderboardLoading() {
   return (
     <div aria-busy="true">
       {/* ===================== HERO ===================== */}
-      <section className="page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:items-center">
+      <section className="page pb-[clamp(40px,5vw,64px)]">
         <div className="wrap g12 items-center gap-y-12">
           <div className="col-span-7 max-lg:col-span-12">
             {/* the h1, two lines at desktop and three on a phone */}

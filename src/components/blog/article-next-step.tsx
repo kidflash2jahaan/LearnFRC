@@ -38,7 +38,7 @@ export function ArticleNextStep({ slug }: { slug: string }) {
 
   return (
     <section
-      className="band-night mt-[clamp(64px,8vw,104px)] py-[clamp(72px,9vw,120px)]"
+      className="band-night py-[clamp(72px,9vw,120px)]"
       aria-labelledby="bridge-h"
     >
       <div className="wrap split split--wide items-start">

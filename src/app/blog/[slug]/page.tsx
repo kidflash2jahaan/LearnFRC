@@ -129,7 +129,9 @@ export default async function ArticlePage({
         />
       )}
 
-      <div className="wrap page">
+      {/* A shorter foot than a plain page: the dark bridge band (or the save
+          prompt) that follows brings its own padding. */}
+      <div className="wrap page pb-[clamp(48px,6vw,80px)]">
         <div className="g12 gap-y-12">
           <div className="col-span-12 min-w-0 max-w-[700px] xl:col-span-8">
             {/* ===================== HEAD ===================== */}

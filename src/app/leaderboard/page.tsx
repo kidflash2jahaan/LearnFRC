@@ -130,10 +130,10 @@ export default async function LeaderboardPage() {
       {/* ===================== HERO =====================
           Words on seven columns, the current all-time standing on five.
           Under 1024 both go full width, the standing second. */}
-      <section className="enter page lg:flex lg:min-h-[calc(100svh-var(--nav))] lg:items-center">
+      <section className="enter page pb-[clamp(40px,5vw,64px)]">
         <div className="wrap g12 items-center gap-y-12">
           <div className="col-span-7 max-lg:col-span-12">
-            <EnterTitle className="h1 max-w-[14ch]">
+            <EnterTitle className="h1">
               Every lesson you finish moves you up this board
             </EnterTitle>
             <p className="lead mt-6" data-enter-item="1">
@@ -228,7 +228,27 @@ export default async function LeaderboardPage() {
           The one dark band on the page: how a name gets onto the board, and
           how many people it's already on. Plain ink: no still has anything
           to do with XP or a ranking. Joins the footer. */}
-      <PhotoBand name={null} labelledBy="xp-h" flushFoot>
+      <PhotoBand
+        name={null}
+        labelledBy="xp-h"
+        flushFoot
+        aside={
+          /* "Learners" alone would read as the size of the site. getXpTotals
+             counts profiles with xp > 0, so the label says exactly that. */
+          <dl className="grid grid-cols-2 gap-6 border-t border-[var(--line)] pt-7 max-lg:mt-5">
+            <div className="flex flex-col-reverse gap-2.5">
+              <dt className="label">
+                {xpTotals.learners === 1 ? "Learner" : "Learners"} who have earned XP
+              </dt>
+              <dd className="num num--xl">{xpTotals.learners.toLocaleString()}</dd>
+            </div>
+            <div className="flex flex-col-reverse gap-2.5">
+              <dt className="label">XP earned</dt>
+              <dd className="num num--xl">{totalXp.toLocaleString()}</dd>
+            </div>
+          </dl>
+        }
+      >
         <h2 id="xp-h" className="h2">
           Finish a lesson, pass its quiz, earn the XP
         </h2>
@@ -236,20 +256,6 @@ export default async function LeaderboardPage() {
           That&rsquo;s the only way onto this board, and there&rsquo;s nothing
           to buy. Start with whichever department your team is worst at.
         </p>
-        {/* "Learners" alone would read as the size of the site. getXpTotals
-            counts profiles with xp > 0, so the label says exactly that. */}
-        <dl className="mt-9 grid grid-cols-2 gap-6 border-t border-[var(--line)] pt-7">
-          <div className="flex flex-col-reverse gap-2.5">
-            <dt className="label">
-              {xpTotals.learners === 1 ? "Learner" : "Learners"} who have earned XP
-            </dt>
-            <dd className="num num--xl">{xpTotals.learners.toLocaleString()}</dd>
-          </div>
-          <div className="flex flex-col-reverse gap-2.5">
-            <dt className="label">XP earned</dt>
-            <dd className="num num--xl">{totalXp.toLocaleString()}</dd>
-          </div>
-        </dl>
         <div className="mt-9 flex flex-wrap gap-3">
           <Link href="/guides" className="btn btn--go">
             Pick a department

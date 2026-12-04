@@ -192,11 +192,13 @@ export default async function PathPage({
           <span>All {pathCount} paths</span>
         </Link>
 
-        <div className="g12 mt-4">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead mt-4">
+          <div className="herohead__title">
             <EnterTitle id="path-h" className="h1">
               {path.title}
             </EnterTitle>
+          </div>
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               {undash(path.description)}
             </p>
@@ -301,25 +303,33 @@ export default async function PathPage({
           The one dark band, plain ink, last before the footer, so they
           join. */}
       {firstStep && (
-        <PhotoBand name={null} labelledBy="start-h" flushFoot>
+        <PhotoBand
+          name={null}
+          labelledBy="start-h"
+          flushFoot
+          aside={
+            <>
+              {/* Step one's own note is already on its card above, so the
+                  band says where the path goes instead of repeating it. */}
+              <p className="lead">
+                {path.steps.length} steps, ending in {lastName}. Stop at any
+                step and stay in that department for the rest of the season.
+              </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
+                  Start step 1
+                  <Arrow />
+                </Link>
+                <Link href="/paths" className="btn btn--night">
+                  Compare the other paths
+                </Link>
+              </div>
+            </>
+          }
+        >
           <h2 id="start-h" className="h2">
             It starts in {firstName}
           </h2>
-          {/* Step one's own note is already on its card above, so the band
-              says where the path goes instead of repeating it. */}
-          <p className="lead mt-5">
-            {path.steps.length} steps, ending in {lastName}. Stop at any step
-            and stay in that department for the rest of the season.
-          </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
-              Start step 1
-              <Arrow />
-            </Link>
-            <Link href="/paths" className="btn btn--night">
-              Compare the other paths
-            </Link>
-          </div>
         </PhotoBand>
       )}
     </>

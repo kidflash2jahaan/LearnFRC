@@ -89,11 +89,13 @@ export default function PathsPage() {
 
       {/* ===================== HERO ===================== */}
       <section className="enter wrap page pb-[clamp(48px,6vw,80px)]" aria-labelledby="paths-h">
-        <div className="g12">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead">
+          <div className="herohead__title">
             <EnterTitle id="paths-h" className="h1">
               Pick a path for the job you want on the team
             </EnterTitle>
+          </div>
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               {PATHS.length} paths, {totalStops} steps in all. Each step is a
               whole department, in the order that makes the next one easier.
@@ -167,25 +169,33 @@ export default function PathsPage() {
       {/* ===================== FOR A WHOLE TEAM =====================
           The one dark band, plain ink, last before the footer, so they
           join. */}
-      <PhotoBand name={null} labelledBy="teams-h" flushFoot>
+      <PhotoBand
+        name={null}
+        labelledBy="teams-h"
+        flushFoot
+        aside={
+          <>
+            <p className="lead">
+              Everyone who signs up with the same FRC team number is grouped
+              together, so you can give new members a path and then see who
+              actually finished it.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              {/* Signed in, /for-teams only redirects to your team, so the
+                  button goes there and says so, in the words of the pitch
+                  page's own buttons. */}
+              <ViewerSwapLink
+                link={{ label: "How teams use this", href: "/for-teams" }}
+                signedInLink={{ label: "Go to your team", href: signedInHref("/for-teams") }}
+                className="btn btn--go"
+              />
+            </div>
+          </>
+        }
+      >
         <h2 id="teams-h" className="h2">
           Hand a path to your whole team
         </h2>
-        <p className="lead mt-5">
-          Everyone who signs up with the same FRC team number is grouped
-          together, so you can give new members a path and then see who
-          actually finished it.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          {/* Signed in, /for-teams only redirects to your team, so the
-              button goes there and says so, in the words of the pitch
-              page's own buttons. */}
-          <ViewerSwapLink
-            link={{ label: "How teams use this", href: "/for-teams" }}
-            signedInLink={{ label: "Go to your team", href: signedInHref("/for-teams") }}
-            className="btn btn--go"
-          />
-        </div>
       </PhotoBand>
     </>
   );

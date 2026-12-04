@@ -51,23 +51,25 @@ export default function GlossaryPage() {
 
       {/* ===================== HEAD ===================== */}
       <section className="enter wrap pt-[clamp(32px,4vw,56px)]" aria-labelledby="glossary-h">
-        <div className="g12 items-end gap-y-6">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead">
+          <div className="herohead__title">
             <EnterTitle id="glossary-h" className="h1">
               The FRC glossary: every acronym you’ll hear in the pit
             </EnterTitle>
+          </div>
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               {GLOSSARY.length.toLocaleString()} terms in{" "}
               {GLOSSARY_CATEGORIES.length} categories, covering {lettersCovered}{" "}
               of the 26 letters. Each one is explained the way somebody would
               explain it across a workbench, not the way the manual defines it.
             </p>
-          </div>
-          <div className="col-span-12 lg:col-span-4 lg:justify-self-end" data-enter-item="2">
-            <Link href="/guides" className="tlink">
-              <span>Browse the lessons</span>
-              <Arrow />
-            </Link>
+            <div className="mt-4" data-enter-item="2">
+              <Link href="/guides" className="tlink">
+                <span>Browse the lessons</span>
+                <Arrow />
+              </Link>
+            </div>
           </div>
         </div>
       </section>

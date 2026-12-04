@@ -4,7 +4,7 @@ import { TITLE_BLOCK_CELL } from "./_mastery-panel";
 /**
  * A department, before the catalogue read resolves. It holds the real page's
  * shape so nothing shifts when it lands: the type-led hero (trail, title,
- * lead, buttons, the four figures), then the module rows beside the notes
+ * lead, buttons, with the four figures as a card beside them), then the module rows beside the notes
  * column. It can't know the department, so it draws no still: ten of the
  * eleven have none.
  */
@@ -12,8 +12,8 @@ export default function DepartmentLoading() {
   return (
     <div aria-busy="true">
       <section className="wrap page pb-[clamp(40px,5vw,64px)]">
-        <div className="g12 w-full items-center gap-y-10">
-          <div className="col-span-8 max-lg:col-span-12">
+        <div className="g12 w-full items-end gap-y-10">
+          <div className="col-span-7 max-lg:col-span-12">
             <div className="flex min-h-11 items-center">
               <Skeleton className="h-4 w-48" />
             </div>
@@ -23,7 +23,10 @@ export default function DepartmentLoading() {
               <Skeleton className="h-5 w-[54%]" />
             </div>
             <Skeleton className="mt-10 h-[52px] w-48 rounded-m" />
-            <div className="mt-12 grid grid-cols-4 gap-6 border-t border-line pt-6 max-sm:grid-cols-2 max-sm:gap-y-8">
+          </div>
+          {/* the four figures, as the card on the right-hand columns */}
+          <div className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1">
+            <div className="card grid grid-cols-2 gap-x-6 gap-y-8">
               {Array.from({ length: 4 }, (_, i) => (
                 <div key={i} className={TITLE_BLOCK_CELL}>
                   <Skeleton className="h-3.5 w-20" />

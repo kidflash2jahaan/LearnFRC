@@ -14,9 +14,9 @@ import type { StillName } from "@/components/ui/stills";
  * carries the meaning.
  *
  * STILLS. Which trailer render suits which department, from docs/DESIGN.md
- * section 5. Only two do: the mechanism close-up on Mechanical and the CAN
- * wiring on Electrical. Every other department gets none: its page is
- * type-led. The closing band is plain ink on every department.
+ * section 5. Only one does: the mechanism close-up on Mechanical. Every other
+ * department gets none: its hero is type-led, with the figures as a card on
+ * the right. The closing band is plain ink on every department.
  */
 
 /** The filled green part: springs on the parent's hover, still under reduced motion. */

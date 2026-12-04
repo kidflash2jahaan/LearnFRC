@@ -42,7 +42,7 @@ export default async function UnsubscribePage({
 
   return (
     <div className="wrap page">
-      <div className="max-w-[36rem]">
+      <div className="mx-auto max-w-[36rem]">
         {ok ? (
           <div className="card">
             <h1 className="h2">{optIn ? "You\u2019re back on the list" : "You\u2019re off the list"}</h1>

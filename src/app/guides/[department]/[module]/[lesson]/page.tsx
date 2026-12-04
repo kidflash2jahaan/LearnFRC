@@ -402,8 +402,10 @@ export default async function LessonPage({
                   videoId={body.youtube_id}
                   // No poster: YouTube's own thumbnails are in the old notebook
                   // look, and a trailer still is a random moment, not this
-                  // video. The frame's ink and the play badge instead.
+                  // video. The frame's ink as a title card instead, so it
+                  // never reads as an empty box.
                   poster={null}
+                  card={{ kicker: `Narrated video, ${dept.name}`, title: undash(les.title) }}
                   title={`${les.title}, the LearnFRC video`}
                   sizes="(min-width: 1280px) 628px, (min-width: 1024px) 66vw, 100vw"
                   label="Play the video"

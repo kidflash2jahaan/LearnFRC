@@ -197,11 +197,13 @@ export default async function BlogPage() {
 
       {/* ===================== HERO ===================== */}
       <section className="enter wrap page" aria-labelledby="blog-h">
-        <div className="g12">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead">
+          <div className="herohead__title">
             <EnterTitle id="blog-h" className="h1">
               Articles on the questions every FRC team ends up googling
             </EnterTitle>
+          </div>
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               {articles.length} write-ups of the things that break, the things
               nobody explains, and the parts of a season you only learn by
@@ -348,7 +350,12 @@ export default async function BlogPage() {
           already promises one email and nothing else, so the lead doesn't say
           it twice. data-own-newsletter hides the footer's copy of the same
           form, so the page asks once. */}
-      <PhotoBand name={null} labelledBy="news-h" flushFoot>
+      <PhotoBand
+        name={null}
+        labelledBy="news-h"
+        flushFoot
+        aside={<NewsletterForm className="max-lg:mt-3" />}
+      >
         <div data-own-newsletter="">
           <h2 id="news-h" className="h2">
             One email when a new article goes up
@@ -357,7 +364,6 @@ export default async function BlogPage() {
             The articles stay free and readable without an account either way.
             This is only for people who would rather not check back.
           </p>
-          <NewsletterForm className="mt-8" />
         </div>
       </PhotoBand>
     </>

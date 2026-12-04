@@ -769,12 +769,12 @@ export default async function ModulePage({
       />
 
       {/* ================= HERO =================
-          Where this module sits, what it is, and the way in, on eight
-          columns with no picture: no trailer still shows a module's own
-          topic. Enters once on load. */}
+          Where this module sits and what it is on the left, the overview
+          and the way in on the right, with no picture: no trailer still
+          shows a module's own topic. Enters once on load. */}
       <section className="enter wrap page pb-[clamp(24px,3vw,40px)]">
-        <div className="g12">
-          <div className="col-span-8 max-lg:col-span-12">
+        <div className="herohead">
+          <div className="herohead__title">
             <nav aria-label="Breadcrumb" data-enter-item="1">
               <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
                 <li className="flex items-center gap-2 after:text-line-strong after:content-['/']">
@@ -793,8 +793,10 @@ export default async function ModulePage({
               </ol>
             </nav>
 
-            <EnterTitle className="h1 mt-4 max-w-[18ch]">{undash(mod.title)}</EnterTitle>
+            <EnterTitle className="h1 mt-4">{undash(mod.title)}</EnterTitle>
+          </div>
 
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="2">
               {undash(overview)}
             </p>
@@ -925,10 +927,26 @@ export default async function ModulePage({
             </p>
           </div>
 
-          <dl className="m-0 grid border-t border-line sm:grid-cols-2 sm:gap-x-6">
+          {/* Two columns of terms; a lone term runs the full width as one
+              row (term left, definition right) instead of leaving a half
+              of the grid empty. */}
+          <dl
+            className={
+              terms.length === 1
+                ? "m-0 border-t border-line"
+                : "m-0 grid border-t border-line sm:grid-cols-2 sm:gap-x-6"
+            }
+          >
             {terms.map((t) => (
-              <div key={t.term} className="border-b border-line py-4">
-                <dt>
+              <div
+                key={t.term}
+                className={
+                  terms.length === 1
+                    ? "border-b border-line py-4 sm:grid sm:grid-cols-12 sm:items-baseline sm:gap-x-6"
+                    : "border-b border-line py-4"
+                }
+              >
+                <dt className={terms.length === 1 ? "sm:col-span-5" : undefined}>
                   <Link
                     href={`/glossary/${glossarySlug(t.term)}`}
                     className="tlink nudge"
@@ -946,7 +964,13 @@ export default async function ModulePage({
                     <Arrow />
                   </Link>
                 </dt>
-                <dd className="small m-0 max-w-[46ch] text-[15px]">
+                <dd
+                  className={
+                    terms.length === 1
+                      ? "small m-0 max-w-[60ch] text-[15px] sm:col-span-7"
+                      : "small m-0 max-w-[46ch] text-[15px]"
+                  }
+                >
                   {undash(shortDefinition(t.definition))}
                 </dd>
               </div>

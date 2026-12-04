@@ -19,9 +19,9 @@ import { Caret } from "@/components/ui/icons";
 /* ------------------------------------------------------------------ */
 
 /**
- * Breadcrumb, the tool's name, one line on what it answers and where the
- * numbers come from, on eight columns with no picture: the calculator under
- * it is the thing to look at. The page's hero: it enters once on load (the
+ * Breadcrumb and the tool's name on the left, one line on what it answers
+ * and where the numbers come from on the right (.herohead), with no picture:
+ * the calculator under it is the thing to look at. The page's hero: it enters once on load (the
  * h1 rises, the lines fade up). It stays short so the calculator starts high
  * on the page.
  */
@@ -40,8 +40,8 @@ export function ToolHeader({
 }) {
   return (
     <section className="enter pb-[clamp(48px,6vw,88px)] pt-[clamp(24px,3vw,40px)]">
-      <div className="wrap g12">
-        <div className="col-span-8 max-lg:col-span-12">
+      <div className="wrap herohead">
+        <div className="herohead__title">
           <nav aria-label="Breadcrumb">
             <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 p-0 text-[14px] text-muted">
               <li className="flex items-center gap-2">
@@ -53,7 +53,9 @@ export function ToolHeader({
               <li aria-current="page">{crumb}</li>
             </ol>
           </nav>
-          <EnterTitle className="h1 mt-3 max-w-[20ch]">{title}</EnterTitle>
+          <EnterTitle className="h1 mt-3">{title}</EnterTitle>
+        </div>
+        <div className="herohead__body">
           <p className="lead mt-6" data-enter-item="1">
             {lead}
           </p>

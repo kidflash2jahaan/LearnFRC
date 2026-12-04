@@ -106,14 +106,16 @@ export default async function BookmarksPage() {
     <>
       {/* ===================== HERO ===================== */}
       <section className="wrap page enter pb-0" aria-labelledby="bookmarks-h">
-        <div className="g12">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead">
+          <div className="herohead__title">
             <EnterTitle id="bookmarks-h" className="h1">
               {total > 0
                 ? `${pluralize(total, "lesson")} saved for later`
                 : "Save lessons to read later"}
             </EnterTitle>
+          </div>
 
+          <div className="herohead__body">
             <p className="lead mt-5" data-enter-item="1">
               {total > 0
                 ? `From ${pluralize(
@@ -137,7 +139,14 @@ export default async function BookmarksPage() {
       </section>
 
       {/* ===================== THE LIST ===================== */}
-      <section className="wrap mt-[clamp(64px,8vw,112px)] pb-[clamp(64px,8vw,120px)]" aria-labelledby="list-h">
+      <section
+        className={
+          total === 0
+            ? "wrap mt-[clamp(40px,5vw,64px)] pb-[clamp(64px,8vw,120px)]"
+            : "wrap mt-[clamp(64px,8vw,112px)] pb-[clamp(64px,8vw,120px)]"
+        }
+        aria-labelledby="list-h"
+      >
         {total === 0 ? (
           <>
             <h2 id="list-h" className="vh">

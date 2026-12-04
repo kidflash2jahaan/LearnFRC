@@ -42,14 +42,22 @@ export default async function VideosPage() {
   return (
     <>
       <section className="enter wrap pt-[clamp(32px,4vw,56px)]" aria-labelledby="videos-h">
-        <EnterTitle id="videos-h" className="h1 max-w-[18ch]">
-          Every lesson video, in course order
-        </EnterTitle>
-        <p className="lead mt-6" data-enter-item="1">
-          {total} narrated videos so far, grouped by department, with more added
-          every week. Each one is the video version of a lesson, so you can play
-          them in order to teach a group.
-        </p>
+        {/* The title left, the lead right, then the jump chips across the
+            whole width under both. */}
+        <div className="herohead">
+          <div className="herohead__title">
+            <EnterTitle id="videos-h" className="h1">
+              Every lesson video, in course order
+            </EnterTitle>
+          </div>
+          <div className="herohead__body">
+            <p className="lead mt-6" data-enter-item="1">
+              {total} narrated videos so far, grouped by department, with more added
+              every week. Each one is the video version of a lesson, so you can play
+              them in order to teach a group.
+            </p>
+          </div>
+        </div>
         {departments.length > 1 && (
           <nav
             aria-label="Jump to a department"

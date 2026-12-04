@@ -376,6 +376,13 @@
 /* .page: the top of a normal page, under the sticky header. */
 .page { padding-block: clamp(32px, 4vw, 56px) clamp(64px, 8vw, 120px); }
 
+/* .herohead: a type-led hero with no picture. The h1 on columns 1-7, the
+   lead and actions on 8-12, bottom-aligned like .sechead, so the right half
+   of the first screen is never left empty. Stacks under 1024. */
+.herohead { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
+.herohead__title { grid-column: 1 / span 7; padding-right: clamp(0px, 3vw, 48px); }
+.herohead__body { grid-column: 8 / span 5; }
+
 /* .sechead: a section header row. h2 on the left 7 columns, lead on the right 5. */
 .sechead { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; margin-bottom: 40px; }
 .sechead > :first-child { grid-column: 1 / span 7; }
@@ -393,9 +400,11 @@
 
 @media (max-width: 1023px) {
   .sechead > :first-child, .sechead > :nth-child(2),
+  .herohead__title, .herohead__body,
   .split__text, .split__ui,
   .split--wide .split__text, .split--wide .split__ui { grid-column: 1 / -1; }
   .sechead { margin-bottom: 36px; }
+  .herohead__title { padding-right: 0; }
   .sechead > :nth-child(2) { margin-top: 16px; }
   .split__ui { margin-top: 40px; }
 }
@@ -698,6 +707,16 @@
    words on the left seven columns */
 .photo-band[data-plain] { min-height: 0; }
 .photo-band[data-plain] .photo-band__text { grid-column: 1 / span 7; }
+/* the band's second block (<PhotoBand aside>): the lead and actions, a
+   form, or the figures, on columns 8-12, bottom-aligned like .sechead, so a
+   plain band never leaves its right half as empty ink */
+.photo-band__aside { grid-column: 8 / span 5; }
+.photo-band[data-aside] > .wrap { align-items: end; }
+@media (min-width: 1024px) {
+  /* joined to the footer: the footer's own 80px top padding is the rest of
+     the gap, so the ink under the words matches the ink over them */
+  .photo-band[data-plain][data-flush-foot] { padding-bottom: clamp(32px, 4vw, 48px); }
+}
 @media (max-width: 1023px) {
   .photo-band { display: block; min-height: 0; padding-block: 0 var(--padb); }
   .photo-band[data-plain] { padding-top: var(--padb); }
@@ -707,6 +726,7 @@
   .photo-band__media { position: relative; inset: auto; z-index: 0; aspect-ratio: 16 / 10; }
   .photo-band__media::after { display: none; }
   .photo-band__text, .photo-band[data-side="left"] .photo-band__text { grid-column: 1 / -1; padding-top: 48px; }
+  .photo-band__aside { grid-column: 1 / -1; margin-top: 20px; }
   .photo-band .lead { color: #C9D4CE; }
 }
 

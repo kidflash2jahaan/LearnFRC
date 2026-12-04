@@ -56,32 +56,41 @@ export async function ToolCTA({
         </section>
       )}
 
-      <PhotoBand name={null} labelledBy="tool-cta-h" flushFoot className="print:hidden">
+      <PhotoBand
+        name={null}
+        labelledBy="tool-cta-h"
+        flushFoot
+        className="print:hidden"
+        aside={
+          <>
+            <p className="lead">
+              {catalogue}.{" "}
+              {authed
+                ? "Your account keeps track of what you've finished."
+                : "You only need an account to save your work and track what you've finished."}
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              {authed ? (
+                <Link href="/dashboard" className="btn btn--go">
+                  Open your dashboard
+                  <Arrow />
+                </Link>
+              ) : (
+                <Link href="/signup" className="btn btn--go">
+                  Create a free account
+                  <Arrow />
+                </Link>
+              )}
+              <Link href="/guides" className="btn btn--night">
+                Browse the guides
+              </Link>
+            </div>
+          </>
+        }
+      >
         <h2 className="h2" id="tool-cta-h">
           Every tool here is free, and so are the lessons
         </h2>
-        <p className="lead mt-5">
-          {catalogue}.{" "}
-          {authed
-            ? "Your account keeps track of what you've finished."
-            : "You only need an account to save your work and track what you've finished."}
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          {authed ? (
-            <Link href="/dashboard" className="btn btn--go">
-              Open your dashboard
-              <Arrow />
-            </Link>
-          ) : (
-            <Link href="/signup" className="btn btn--go">
-              Create a free account
-              <Arrow />
-            </Link>
-          )}
-          <Link href="/guides" className="btn btn--night">
-            Browse the guides
-          </Link>
-        </div>
       </PhotoBand>
     </>
   );

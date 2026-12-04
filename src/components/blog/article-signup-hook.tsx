@@ -97,7 +97,7 @@ export function ArticleSignupHook({
 
   return (
     <section className="wrap pt-[clamp(64px,8vw,104px)]" aria-labelledby="save-h">
-      <div className="grid max-w-[860px] grid-cols-[12px_minmax(0,1fr)] gap-x-5 gap-y-5 rounded-l border border-dashed border-line-strong p-[var(--card-pad)] sm:grid-cols-[12px_minmax(0,1fr)_auto] sm:items-center">
+      <div className="grid grid-cols-[12px_minmax(0,1fr)] gap-x-5 gap-y-5 rounded-l border border-dashed border-line-strong p-[var(--card-pad)] sm:grid-cols-[12px_minmax(0,1fr)_auto] sm:items-center">
         <span aria-hidden="true" className="led mt-1.5 self-start sm:mt-0 sm:self-center" />
         <div className="min-w-0">
           <h2 id="save-h" className="h4">

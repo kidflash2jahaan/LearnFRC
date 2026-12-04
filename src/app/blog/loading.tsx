@@ -27,10 +27,12 @@ export default function BlogLoading() {
     <div aria-busy="true" aria-label="Loading the articles">
       {/* hero */}
       <section className="wrap page">
-        <div className="g12">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead">
+          <div className="herohead__title">
             <Skeleton className="h-[clamp(40px,4.6vw,66px)] w-[min(34rem,96%)]" />
             <Skeleton className="mt-2 h-[clamp(40px,4.6vw,66px)] w-[min(24rem,70%)]" />
+          </div>
+          <div className="herohead__body">
             <div className="mt-6 flex max-w-[52ch] flex-col gap-2.5">
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-[94%]" />

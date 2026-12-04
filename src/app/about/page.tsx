@@ -170,9 +170,26 @@ export default async function AboutPage() {
     <>
       <JsonLd data={jsonLd} />
 
-      {/* ---- hero ---------------------------------------------------- */}
-      <section className="enter wrap g12 gap-y-10 pb-[clamp(64px,8vw,112px)] pt-[clamp(32px,4vw,56px)]">
-        <div className="col-span-8 max-lg:col-span-12">
+      {/* ---- hero and the long read: one grid, so "On this page" starts
+          beside the headline and stays in view the whole way down -------- */}
+      <div className="wrap g12 pb-[clamp(64px,8vw,120px)] pt-[clamp(32px,4vw,56px)]">
+        <nav
+          aria-label="On this page"
+          className="col-span-3 col-start-10 row-span-2 row-start-1 self-start max-lg:hidden lg:sticky lg:top-[calc(var(--nav)+24px)]"
+        >
+          <p className="label">On this page</p>
+          <ul className="mt-2 grid">
+            {ON_THIS_PAGE.map((l) => (
+              <li key={l.href}>
+                <a href={l.href} className="tlink tlink--muted text-[15px]">
+                  <span>{l.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <section className="enter col-span-7 row-start-1 pb-[clamp(64px,8vw,112px)] max-lg:col-span-12">
           <EnterTitle className="h1">One student, every department</EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
             LearnFRC is a free FRC curriculum built and maintained by {AUTHOR}, a high-school
@@ -188,28 +205,9 @@ export default async function AboutPage() {
               How lessons are made
             </a>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* ---- the long read: one column, "On this page" beside it ------- */}
-      <div className="wrap g12 pb-[clamp(64px,8vw,120px)]">
-        <nav
-          aria-label="On this page"
-          className="col-span-3 col-start-10 row-start-1 self-start max-lg:hidden lg:sticky lg:top-[calc(var(--nav)+24px)]"
-        >
-          <p className="label">On this page</p>
-          <ul className="mt-2 grid">
-            {ON_THIS_PAGE.map((l) => (
-              <li key={l.href}>
-                <a href={l.href} className="tlink tlink--muted text-[15px]">
-                  <span>{l.label}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="col-span-7 row-start-1 max-lg:col-span-12">
+        <div className="col-span-7 row-start-2 max-lg:col-span-12">
           {/* ---- what it is ---- */}
           <section id="what" aria-labelledby="what-h">
             <h2 className="h2" id="what-h">

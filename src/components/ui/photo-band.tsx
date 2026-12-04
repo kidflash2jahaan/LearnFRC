@@ -18,12 +18,21 @@ import { stills, type StillName, type TrailerStill } from "@/components/ui/still
  * goes in only when it clearly shows the page's subject. Better no picture
  * than one that has nothing to do with the page.
  *
- *   <PhotoBand labelledBy="close-h">
+ * A plain band always gets an `aside`: its second block (the lead and the
+ * buttons, a form, or the figures) on columns 8 to 12, bottom-aligned, so
+ * the band's right half is never empty ink. Under 1024 it stacks under the
+ * words.
+ *
+ *   <PhotoBand
+ *     labelledBy="close-h"
+ *     aside={<>
+ *       <p className="lead">...</p>
+ *       <div className="mt-9 flex flex-wrap gap-3">
+ *         <Link className="btn btn--go" href="/paths/new-member-onboarding">Start the beginner path<Arrow /></Link>
+ *       </div>
+ *     </>}
+ *   >
  *     <h2 className="h2" id="close-h">Started by a student on FRC team 5835</h2>
- *     <p className="lead mt-5">...</p>
- *     <div className="mt-9 flex flex-wrap gap-3">
- *       <Link className="btn btn--go" href="/paths/new-member-onboarding">Start the beginner path<Arrow /></Link>
- *     </div>
  *   </PhotoBand>
  */
 export function PhotoBand({
@@ -36,6 +45,7 @@ export function PhotoBand({
   labelledBy,
   className,
   children,
+  aside,
   flushFoot = false,
 }: {
   /** null for a plain ink band with no photo. */
@@ -51,6 +61,8 @@ export function PhotoBand({
   labelledBy?: string;
   className?: string;
   children: React.ReactNode;
+  /** The second block, on columns 8 to 12 beside the words (plain bands). */
+  aside?: React.ReactNode;
   /** Set on the last band of a page so the ink footer joins it with no gap. */
   flushFoot?: boolean;
 }) {
@@ -62,6 +74,7 @@ export function PhotoBand({
       aria-labelledby={labelledBy}
       {...(flushFoot ? { "data-flush-foot": "" } : {})}
       {...(s ? {} : { "data-plain": "" })}
+      {...(aside ? { "data-aside": "" } : {})}
       style={{ "--photo-tint": tint } as React.CSSProperties}
     >
       {s ? (
@@ -79,6 +92,7 @@ export function PhotoBand({
       ) : null}
       <div className="wrap g12">
         <div className="photo-band__text">{children}</div>
+        {aside ? <div className="photo-band__aside">{aside}</div> : null}
       </div>
     </section>
   );

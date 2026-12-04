@@ -77,9 +77,11 @@ export default async function ForTeamsPage() {
   return (
     <>
       {/* ===================== HERO ===================== */}
-      <section className="enter wrap g12 gap-y-10 pb-[clamp(64px,8vw,112px)] pt-[clamp(32px,4vw,56px)]">
-        <div className="col-span-8 max-lg:col-span-12">
-          <EnterTitle className="h1 max-w-[18ch]">
+      {/* The words on seven columns, the roster a mentor will see on the
+          other five: what the page is selling, as the real thing. */}
+      <section className="enter wrap g12 items-center gap-y-10 pb-[clamp(64px,8vw,112px)] pt-[clamp(32px,4vw,56px)]">
+        <div className="col-span-7 max-lg:col-span-12">
+          <EnterTitle className="h1">
             {"Your team already has a curriculum. It just hasn\u2019t been written down."}
           </EnterTitle>
           <p className="lead mt-6" data-enter-item="1">
@@ -96,6 +98,9 @@ export default async function ForTeamsPage() {
               Browse the curriculum
             </Link>
           </div>
+        </div>
+        <div className="col-start-8 col-span-5 max-lg:col-span-12 max-lg:col-start-1" data-enter-media>
+          <RosterSheet />
         </div>
       </section>
 
@@ -115,8 +120,10 @@ export default async function ForTeamsPage() {
         </div>
       </section>
 
-      {/* ===================== WHAT IT LOOKS LIKE =====================
-          The offer as plain rows on the left, the day-one roster on the right. */}
+      {/* ===================== WHAT IT GIVES YOU =====================
+          The offer as plain rows on the left, and on the right the list a
+          mentor hands a rookie on day one (the roster is already in the
+          hero). */}
       <section className="section pt-0" aria-labelledby="offer-h">
         <div className="wrap split">
           <div className="split__text">
@@ -134,67 +141,66 @@ export default async function ForTeamsPage() {
               ))}
             </dl>
           </div>
-          <div className="split__ui">
-            <RosterSheet />
-          </div>
+          {track.length > 0 && (
+            <section className="split__ui frame" aria-labelledby="track-h">
+              <div className="frame__bar">
+                <h3 id="track-h">Hand a new member this list on day one</h3>
+              </div>
+              <div className="frame__body">
+                <ol className="rows">
+                  {track.map((dept) => (
+                    <li key={dept.slug}>
+                      <Link href={`/guides/${dept.slug}`}>
+                        <span>{dept.name}</span>
+                        {dept.lessonCount > 0 ? (
+                          <span className="row-meta ml-auto">{dept.lessonCount} lessons</span>
+                        ) : null}
+                        <Arrow />
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+                <p className="small mt-5">
+                  The first {track.length}{" "}
+                  departments, in catalogue order. It&rsquo;s the order
+                  that assumes nothing, so a rookie who works down it can be useful in the shop
+                  before they&rsquo;ve picked a job.
+                </p>
+              </div>
+            </section>
+          )}
         </div>
       </section>
-
-      {/* ===================== WHERE TO POINT ROOKIES ===================== */}
-      {track.length > 0 && (
-        <section className="section pt-0" aria-labelledby="track-h">
-          <div className="wrap split">
-            <div className="split__text">
-              <h2 className="h2" id="track-h">
-                Hand a new member this list on day one
-              </h2>
-              <p className="lead mt-5">
-                The first {track.length}{" "}
-                departments, in catalogue order. It&rsquo;s the order that assumes nothing, so a
-                rookie who works down it can be useful in the shop before they&rsquo;ve picked a
-                job.
-              </p>
-            </div>
-            <div className="split__ui">
-              <ol className="rows">
-                {track.map((dept) => (
-                  <li key={dept.slug}>
-                    <Link href={`/guides/${dept.slug}`}>
-                      <span>{dept.name}</span>
-                      {dept.lessonCount > 0 ? (
-                        <span className="row-meta ml-auto">{dept.lessonCount} lessons</span>
-                      ) : null}
-                      <Arrow />
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </div>
-        </section>
-      )}
 
       {/* ===================== THE ASK =====================
           The one dark band, spent on the single step a mentor has to take.
           Plain ink, joined to the footer. */}
-      <PhotoBand name={null} labelledBy="ask-h" flushFoot>
+      <PhotoBand
+        name={null}
+        labelledBy="ask-h"
+        flushFoot
+        aside={
+          <>
+            <p className="lead">
+              That&rsquo;s the entire setup, and it&rsquo;s free: no seats, no upgrade, no ads.
+              Reading needs no account at all, so a rookie can start on the shop floor tonight
+              and sign up later for the quizzes and the certificate.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="/teams" className="btn btn--go max-sm:w-full">
+                Go to your team
+                <Arrow />
+              </Link>
+              <Link href="/paths" className="btn btn--night max-sm:w-full">
+                Pick a path for them
+              </Link>
+            </div>
+          </>
+        }
+      >
         <h2 className="h2" id="ask-h">
           Add your team number, then tell everyone else to
         </h2>
-        <p className="lead mt-5">
-          That&rsquo;s the entire setup, and it&rsquo;s free: no seats, no upgrade, no ads.
-          Reading needs no account at all, so a rookie can start on the shop floor tonight
-          and sign up later for the quizzes and the certificate.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <Link href="/teams" className="btn btn--go max-sm:w-full">
-            Go to your team
-            <Arrow />
-          </Link>
-          <Link href="/paths" className="btn btn--night max-sm:w-full">
-            Pick a path for them
-          </Link>
-        </div>
       </PhotoBand>
     </>
   );

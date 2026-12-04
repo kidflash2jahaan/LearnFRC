@@ -4,7 +4,10 @@
    mode are handled globally; the JS moments check useStaticMotion. */
 
 /* ---- hero ---------------------------------------------------------- */
-.hero { min-height: calc(100svh - var(--nav)); padding-block: 48px 64px; }
+/* fills the first screen together with the next section's top padding, so
+   nothing from that section peeks in and there's no spare screen of air
+   between the hero and it */
+.hero { min-height: calc(100svh - var(--nav) - var(--padt)); padding-block: 48px 64px; }
 
 /* the "Where do I start?" chooser */
 .chooser { margin-top: 40px; max-width: 468px; }

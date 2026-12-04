@@ -101,9 +101,11 @@ export default function ToolsPage() {
 
       {/* The hero: what this is and where the numbers come from. */}
       <section className="enter pb-[clamp(56px,7vw,104px)] pt-[clamp(32px,4vw,64px)]">
-        <div className="wrap g12">
-          <div className="col-span-8 max-lg:col-span-12">
-            <EnterTitle className="h1 max-w-[14ch]">Six calculators for robot math</EnterTitle>
+        <div className="wrap herohead">
+          <div className="herohead__title">
+            <EnterTitle className="h1">Six calculators for robot math</EnterTitle>
+          </div>
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               Put in your own numbers and get the answer at the build table. Every
               default comes from an official FIRST page or a vendor spec sheet, and
@@ -147,16 +149,22 @@ export default function ToolsPage() {
       </section>
 
       {/* The close: plain ink, joined to the footer. */}
-      <PhotoBand name={null} labelledBy="tools-trust-h" flushFoot>
+      <PhotoBand
+        name={null}
+        labelledBy="tools-trust-h"
+        flushFoot
+        aside={
+          <p className="lead">
+            Figures track the 2025-26 season and current vendor pricing. FIRST
+            revises fees and wiring rules most years, so read the current Game
+            Manual before you rely on a number. None of these tools replaces
+            inspection.
+          </p>
+        }
+      >
         <h2 className="h2" id="tools-trust-h">
           Check the current manual before an event
         </h2>
-        <p className="lead mt-5">
-          Figures track the 2025-26 season and current vendor pricing. FIRST
-          revises fees and wiring rules most years, so read the current Game
-          Manual before you rely on a number. None of these tools replaces
-          inspection.
-        </p>
       </PhotoBand>
     </>
   );

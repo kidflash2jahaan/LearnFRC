@@ -4,17 +4,19 @@ import { WALL_CELLS } from "./_pit-row";
 /**
  * /guides reads the session and, for a signed-in reader, the per-department
  * progress, so this is the fallback most likely to be seen. It holds the real
- * page's shape so nothing jumps when it lands: the hero's words, the section
+ * page's shape so nothing jumps when it lands: the hero's title and words, the section
  * head, then the twelve tiles on the same 4 / 3 / 2 grid.
  */
 export default function GuidesLoading() {
   return (
     <div aria-busy="true">
       <section className="wrap page pb-[clamp(48px,6vw,80px)]">
-        <div className="g12">
-          <div className="col-span-8 max-lg:col-span-12">
+        <div className="herohead">
+          <div className="herohead__title">
             <Skeleton className="h-[clamp(40px,4.6vw,66px)] w-[min(34rem,92%)]" />
             <Skeleton className="mt-3 h-[clamp(40px,4.6vw,66px)] w-[min(22rem,70%)]" />
+          </div>
+          <div className="herohead__body">
             <div className="mt-6 flex max-w-[52ch] flex-col gap-2.5">
               <Skeleton className="h-5 w-full" />
               <Skeleton className="h-5 w-[62%]" />

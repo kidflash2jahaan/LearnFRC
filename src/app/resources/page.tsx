@@ -56,11 +56,13 @@ export default async function ResourcesPage() {
           Type-led, no picture: no still shows docs, software or a vendor's
           shelf, and a robot beside a page of links would be decoration. */}
       <section className="enter wrap page" aria-labelledby="resources-h">
-        <div className="g12">
-          <div className="col-span-12 lg:col-span-8">
+        <div className="herohead">
+          <div className="herohead__title">
             <EnterTitle id="resources-h" className="h1">
               The FRC docs, software and vendors worth bookmarking
             </EnterTitle>
+          </div>
+          <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               {totalLinks} links on {shelves.length} shelves: the official docs,
               the software your code depends on, the vendors you order from, and

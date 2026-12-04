@@ -2,7 +2,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * A module hub, before it lands. The same shapes the hub opens with, in the
- * same order: the hero (trail, title, lead, meta, buttons), then the section
+ * same order: the hero (trail and title on the left, lead, meta and buttons
+ * on the right), then the section
  * head and the lesson rows.
  *
  * Not drawn: the terms, the same-name note and the module table. They render
@@ -13,14 +14,16 @@ export default function ModuleLoading() {
   return (
     <div aria-busy="true">
       <section className="wrap page pb-[clamp(24px,3vw,40px)]">
-        <div className="g12">
-          <div className="col-span-8 max-lg:col-span-12">
+        <div className="herohead">
+          <div className="herohead__title">
             <div className="flex min-h-11 items-center gap-2">
               <Skeleton className="h-4 w-14" />
               <Skeleton className="h-4 w-36" />
             </div>
             <Skeleton className="mt-4 h-[clamp(40px,4.6vw,66px)] w-[min(100%,26ch)]" />
             <Skeleton className="mt-3 h-[clamp(40px,4.6vw,66px)] w-[min(100%,16ch)]" />
+          </div>
+          <div className="herohead__body">
             <div className="mt-6 flex max-w-[52ch] flex-col gap-2.5">
               <Skeleton className="h-5 w-full" />
               <Skeleton className="h-5 w-[92%]" />

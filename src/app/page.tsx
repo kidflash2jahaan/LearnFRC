@@ -185,7 +185,7 @@ export default async function HomePage() {
 
       {/* ===================== 2. DEPARTMENTS =====================
           Eleven tiles and the ink "browse all" tile fill a 4x3 grid. */}
-      <section className="section section--screen" id="departments" aria-labelledby="dep-h">
+      <section className="section" id="departments" aria-labelledby="dep-h">
         <div className="wrap">
           <div className="sechead">
             <h2 className="h2" id="dep-h">
@@ -240,7 +240,7 @@ export default async function HomePage() {
       {/* ===================== 3. THE QUIZ =====================
           A real question from a real lesson, beside the three plain facts
           about how lessons are made. */}
-      <section className="section section--screen" id="quiz" aria-labelledby="quiz-h">
+      <section className="section" id="quiz" aria-labelledby="quiz-h">
         <div className="wrap split">
           <div className="split__text">
             <h2 className="h2" id="quiz-h">
@@ -283,7 +283,7 @@ export default async function HomePage() {
 
       {/* ===================== 4. CALCULATORS =====================
           The list on the left, a working gear ratio calculator on the right. */}
-      <section className="section section--screen" id="tools" aria-labelledby="tools-h">
+      <section className="section" id="tools" aria-labelledby="tools-h">
         <div className="wrap split">
           <div className="split__text">
             <h2 className="h2" id="tools-h">
@@ -323,7 +323,7 @@ export default async function HomePage() {
 
       {/* ===================== 5. A FREE ACCOUNT =====================
           The day-one dashboard, honest zeros and all, then the two asks. */}
-      <section className="section section--screen" id="account" aria-labelledby="acc-h">
+      <section className="section" id="account" aria-labelledby="acc-h">
         <div className="wrap">
           <div className="sechead lg:mb-14">
             <h2 className="h2" id="acc-h">

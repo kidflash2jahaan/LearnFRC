@@ -268,21 +268,25 @@ export default async function PublicProfilePage({
         name={null}
         labelledBy="way-in-h"
         flushFoot
-        className="mt-[clamp(72px,9vw,128px)]"
+        className="mt-[var(--padb)]"
+        aside={
+          <>
+            <p className="lead">
+              Every job on an FRC team, from wiring to the Impact Award, with a
+              short quiz at the end of each lesson. No account needed to read them.
+            </p>
+            <div className="mt-9 flex flex-wrap gap-3">
+              <Link href="/guides" className="btn btn--go">
+                Browse the lessons
+                <Arrow />
+              </Link>
+            </div>
+          </>
+        }
       >
         <h2 id="way-in-h" className="h2">
           All of this came out of 394 free lessons
         </h2>
-        <p className="lead mt-5">
-          Every job on an FRC team, from wiring to the Impact Award, with a
-          short quiz at the end of each lesson. No account needed to read them.
-        </p>
-        <div className="mt-9 flex flex-wrap gap-3">
-          <Link href="/guides" className="btn btn--go">
-            Browse the lessons
-            <Arrow />
-          </Link>
-        </div>
       </PhotoBand>
     </>
   );
