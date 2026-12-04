@@ -80,6 +80,18 @@ export type AdminDashboard = {
     pendingTeacherApplications: number | null;
     classEmailFailures: number | null;
   };
+  /**
+   * The headline band, first on the page: who is learning. Added 2026-12-03.
+   * A learner is a distinct person, signed in or guest, who finished at least
+   * one lesson in the window (see src/lib/admin.ts). `hint` is the line under
+   * the figure, null when there is nothing to add.
+   */
+  headline: {
+    key: "learners" | "activeWeek" | "returning" | "readers";
+    value: number;
+    label: string;
+    hint: string | null;
+  }[];
   stamps: { key: "visitors" | "pageViews" | "learners" | "completions"; value: number; label: string }[];
   notes: { traffic: { slug: string; text: string } | null; coverage: string | null };
   tally: {
@@ -87,9 +99,15 @@ export type AdminDashboard = {
     rows: { label: string; value: number; suffix: string | null; hint: string | null }[];
   }[];
   growth: {
-    daily: { day: string; signups: number; completions: number; views: number; visitors: number }[];
-    totals: { visitors: number; signups: number; completions: number };
+    /**
+     * `learners` added 2026-12-03; the site draws Visitors, Learners and
+     * Completions. `signups` stays for the app's chart and is never removed.
+     */
+    daily: { day: string; learners: number; signups: number; completions: number; views: number; visitors: number }[];
+    totals: { visitors: number; learners: number; signups: number; completions: number };
     footnote: string | null;
+    /** What the Learners line counts, printed under the chart. Added 2026-12-03. */
+    learnersNote: string;
   };
   funnel: {
     rows: DashRow[];
@@ -411,6 +429,38 @@ export async function loadAdminDashboard(user: AppUser): Promise<Result<AdminDas
     generatedAt: new Date().toISOString(),
     refreshSeconds: 30,
     now: { onlineNow: stats.onlineNow, ...now },
+    headline: [
+      {
+        key: "learners",
+        value: stats.learners.last30d,
+        label: "learners, last 30 days",
+        hint: `${n(stats.learners.accounts30d)} with an account, ${n(stats.learners.guests30d)} guests. ${n(stats.signups30d)} new signups in the same 30 days.`,
+      },
+      {
+        key: "activeWeek",
+        value: stats.learners.active7d,
+        label: "active this week",
+        hint: "finished a lesson in the last 7 days",
+      },
+      {
+        key: "returning",
+        value: stats.learners.returning30d,
+        label: "returning",
+        hint: `finished lessons on 2 or more days in the last 30${
+          stats.learners.last30d > 0
+            ? `, ${Math.round((stats.learners.returning30d / stats.learners.last30d) * 100)}% of the month's learners`
+            : ""
+        }`,
+      },
+      {
+        key: "readers",
+        value: stats.readers30d,
+        label: "readers, last 30 days",
+        hint: stats.readers30dMeasured
+          ? `unique visitors to lesson pages, ${n(stats.readerViews30d)} lesson-page views`
+          : "Vercel didn't answer, so this is unmeasured, not zero",
+      },
+    ],
     stamps: [
       {
         key: "visitors",
@@ -422,10 +472,12 @@ export async function loadAdminDashboard(user: AppUser): Promise<Result<AdminDas
         value: stats.pageViewsTotal,
         label: `page views, ${n(stats.articleViewsTotal)} of them on articles`,
       },
+      // People who have finished a lesson, not accounts. An account that never
+      // finished one is a signup, and the signup figures say so by name.
       {
         key: "learners",
-        value: stats.totals.users + stats.guestLearners,
-        label: `learners: ${n(stats.totals.users)} accounts (including unverified) + ${n(stats.guestLearners)} guest learners`,
+        value: stats.learners.all,
+        label: `learners: ${n(stats.learners.accountsAll)} with an account and ${n(stats.learners.guestsAll)} guests, each finished a lesson`,
       },
       {
         key: "completions",
@@ -463,12 +515,14 @@ export async function loadAdminDashboard(user: AppUser): Promise<Result<AdminDas
             suffix: null,
             hint: "learning without an account",
           },
+          // The all-time twin of the Readers headline: same lesson-route filter,
+          // over Vercel's whole window instead of 30 days.
           {
-            label: "Guide viewers",
+            label: "Lesson readers",
             value: stats.guideViewersTotal,
             suffix: null,
-            hint: `${n(stats.guideViewsTotal)} guide views${
-              visitorsSince ? `, viewers since ${visitorsSince}` : ""
+            hint: `${n(stats.guideViewsTotal)} lesson-page views${
+              viewsSince ? ` since ${viewsSince}` : ""
             }`,
           },
           {
@@ -537,6 +591,7 @@ export async function loadAdminDashboard(user: AppUser): Promise<Result<AdminDas
     growth: {
       daily: stats.daily.map((d) => ({
         day: d.day,
+        learners: d.learners,
         signups: d.signups,
         completions: d.completions,
         views: d.views,
@@ -546,6 +601,7 @@ export async function loadAdminDashboard(user: AppUser): Promise<Result<AdminDas
       // not a sum of the daily series.
       totals: {
         visitors: stats.uniqueVisitors30d,
+        learners: stats.learners.last30d,
         signups: stats.signups30d,
         completions: stats.completions30d,
       },
@@ -555,6 +611,7 @@ export async function loadAdminDashboard(user: AppUser): Promise<Result<AdminDas
       footnote: visitorsSince
         ? `Days before ${visitorsSince} plot views but no visitors: the beacon had not started sending visitor ids, so that stretch of the visitor line is missing data, not a quiet week. The reconstructed backfill is excluded here, so nothing plotted is synthetic.`
         : null,
+      learnersNote: `Learners are people who finished at least one lesson that day, with an account or as a guest, counted once each per day. The ${n(stats.learners.last30d)} beside the line counts each person once across all 30 days, so it is smaller than the days added up. Completions count accounts only. ${n(stats.signups30d)} accounts were made in the same 30 days.`,
     },
     funnel: {
       rows: funnelRows,

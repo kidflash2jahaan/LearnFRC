@@ -19,8 +19,19 @@
  *
  * The two are never added together and no figure here is half of each.
  * `daily` is the single row carrying both, and it keeps them in separate
- * keys: signups and completions from Postgres, views and visitors from
- * Vercel, on one shared day axis.
+ * keys: learners, signups and completions from Postgres, views and visitors
+ * from Vercel, on one shared day axis.
+ *
+ * WHO COUNTS AS A LEARNER
+ * A distinct person who completed at least one lesson in the period, signed
+ * in or not: an account in `lesson_progress` or a guest in `guest_progress`
+ * (keyed by the guest's visitor id). The app writes to the same two tables,
+ * so its completions count too. Migrating a guest into an account moves the
+ * rows and deletes the guest ones, so nobody is counted as both. The counting
+ * lives in two SQL views (`admin_daily_learners`, `admin_learner_summary`, see
+ * supabase/migrations/20261203150000_admin_learner_views.sql) and this file is
+ * the only reader. A signup is an account being made, which is a different
+ * fact: plenty of accounts never finish a lesson and plenty of guests do.
  *
  * WHEN VERCEL CANNOT ANSWER
  * Every traffic query is independent, and none of them can throw: the client
@@ -149,17 +160,40 @@ export type AnalyticsCoverage = {
 /**
  * One calendar day of activity for the chart, on a UTC day axis.
  *
- * Two sources on one row, never mixed: `signups` and `completions` are counted
- * in Postgres, `views` and `visitors` are Vercel's day buckets. `visitors` is
- * distinct visitors WITHIN the day, so the series must not be summed to get a
- * window total (the chart's legend figures are true window counts instead).
+ * Two sources on one row, never mixed: `learners`, `signups` and
+ * `completions` are counted in Postgres, `views` and `visitors` are Vercel's
+ * day buckets. `learners` and `visitors` are distinct people WITHIN the day,
+ * so neither series may be summed to get a window total (the chart's legend
+ * figures are true window counts instead).
  */
 export type DailyPoint = {
   day: string; // YYYY-MM-DD
+  /** Distinct people (accounts and guests) who finished a lesson that day. */
+  learners: number;
+  /** Accounts created that day. Kept for the app, which still draws it. */
   signups: number;
   completions: number;
   views: number;
   visitors: number;
+};
+
+/**
+ * Learner headcounts, each a distinct-person count over its window (never a
+ * sum of days). See "WHO COUNTS AS A LEARNER" at the top of this file.
+ */
+export type LearnerStats = {
+  /** Everyone who has ever finished a lesson, accounts plus guests. */
+  all: number;
+  accountsAll: number;
+  guestsAll: number;
+  /** Finished a lesson in the last 30 days. */
+  last30d: number;
+  accounts30d: number;
+  guests30d: number;
+  /** Finished a lesson in the last 7 days. */
+  active7d: number;
+  /** Finished lessons on 2 or more different UTC days in the last 30. */
+  returning30d: number;
 };
 
 export type AdminStats = {
@@ -177,6 +211,8 @@ export type AdminStats = {
   verifiedUsers: number;
   signups30d: number;
   completions30d: number;
+  /** Learner headcounts (accounts and guests who finished a lesson). */
+  learners: LearnerStats;
   topDepartments: DepartmentStat[];
   recentSignups: RecentSignup[];
   teams: AdminTeam[];
@@ -253,6 +289,15 @@ export type AdminStats = {
    * for why the filter is the lesson route rather than the whole /guides tree.
    */
   guideViewersTotal: number;
+  /**
+   * Readers: distinct visitors to lesson pages over the last 30 days, the same
+   * window as the learner figures, under the same lesson-route filter as the
+   * pair above. `readers30dMeasured` is false when Vercel did not answer, so a
+   * zero can be told apart from a figure nobody measured.
+   */
+  readers30d: number;
+  readerViews30d: number;
+  readers30dMeasured: boolean;
 };
 
 /** Number of trailing calendar days rendered in the activity chart. */
@@ -271,8 +316,8 @@ const ALL_TIME_WINDOW = 366;
 
 /**
  * Seconds a traffic answer stays cached. The API allows 400 requests an hour
- * and one render of this panel is eight queries, so a continuously-watched
- * admin page costs about 96 an hour at five minutes. It also keeps the window
+ * and one render of this panel is nine queries, so a continuously-watched
+ * admin page costs about 108 an hour at five minutes. It also keeps the window
  * (and therefore the cache key) stable for exactly as long as the entry lives.
  */
 const TRAFFIC_REVALIDATE = 300;
@@ -442,6 +487,9 @@ export async function getAdminStats(): Promise<AdminStats> {
   const guideTrafficP = guard(
     getTrafficTotals({ ...cached, window: allTime, filter: [GUIDE_LESSON_ROUTE] })
   );
+  const readers30dP = guard(
+    getTrafficTotals({ ...cached, window: lastMonth, filter: [GUIDE_LESSON_ROUTE] })
+  );
 
   const [
     usersRes,
@@ -459,6 +507,8 @@ export async function getAdminStats(): Promise<AdminStats> {
     topLessonsRes,
     guestStatsRes,
     referralSurfacesRes,
+    dailyLearnersRes,
+    learnerSummaryRes,
   ] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }),
     supabase.from("lesson_progress").select("*", { count: "exact", head: true }),
@@ -492,6 +542,13 @@ export async function getAdminStats(): Promise<AdminStats> {
     // Referral signups per `?via=` surface — grouped SQL-side, and served by
     // profiles_referred_by_idx, so it reads only the referral rows.
     supabase.rpc("referral_surfaces"),
+    // Learners per UTC day, only the days the chart draws.
+    supabase
+      .from("admin_daily_learners")
+      .select("day, count")
+      .gte("day", dayKey(new Date(now - (DAILY_WINDOW - 1) * DAY))),
+    // One row: distinct learners over each window, plus returning.
+    supabase.from("admin_learner_summary").select("*").maybeSingle(),
   ]);
 
   const subscribersRes = await supabase
@@ -525,9 +582,12 @@ export async function getAdminStats(): Promise<AdminStats> {
   const completionsByDay = toMap(
     dailyCompletionsRes.data as { day: string | null; count: number | null }[]
   );
+  const learnersByDay = toMap(
+    dailyLearnersRes.data as { day: string | null; count: number | null }[]
+  );
   // Every traffic answer, resolved together. They have been in flight since
   // before the database batch above, so this waits on whichever is still out
-  // rather than on all seven.
+  // rather than on all nine.
   const [
     trafficTotalsRes,
     traffic30dRes,
@@ -537,6 +597,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     sources7dRes,
     articlePathsRes,
     guideTrafficRes,
+    readers30dRes,
   ] = await Promise.all([
     trafficTotalsP,
     traffic30dP,
@@ -546,6 +607,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     sources7dP,
     articlePathsP,
     guideTrafficP,
+    readers30dP,
   ]);
 
   // Vercel's day buckets, keyed the same way the loop below reads them: a UTC
@@ -565,6 +627,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     const key = dayKey(new Date(now - i * DAY));
     daily.push({
       day: key,
+      learners: learnersByDay.get(key) ?? 0,
       signups: signupsByDay.get(key) ?? 0,
       completions: completionsByDay.get(key) ?? 0,
       views: viewsByDay.get(key) ?? 0,
@@ -853,8 +916,8 @@ export async function getAdminStats(): Promise<AdminStats> {
   const uniqueVisitors30d = measured(traffic30dRes)?.visitors ?? 0;
   const uniqueVisitors7d = measured(traffic7dRes)?.visitors ?? 0;
   // The first traffic query that could not answer, in the order the panel
-  // reads them. One reason is enough — a dead token fails all eight the same
-  // way, and eight copies of one sentence is not eight findings. `null` is the
+  // reads them. One reason is enough: a dead token fails all nine the same
+  // way, and nine copies of one sentence is not nine findings. `null` is the
   // guard()ed rejection that should never happen, and it is still a failure, so
   // it gets its own sentence rather than being read as "answered".
   const trafficResults = [
@@ -866,6 +929,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     sources7dRes,
     articlePathsRes,
     guideTrafficRes,
+    readers30dRes,
   ];
   const firstBad = trafficResults.find((r) => r === null || !r.ok);
   const trafficFailure: AnalyticsCoverage["failure"] =
@@ -920,6 +984,23 @@ export async function getAdminStats(): Promise<AdminStats> {
   const guideTraffic = measured(guideTrafficRes);
   const guideViewsTotal = guideTraffic?.pageviews ?? 0;
   const guideViewersTotal = guideTraffic?.visitors ?? 0;
+  // Readers over the last 30 days, the window the learner figures use.
+  const readers30d = measured(readers30dRes);
+
+  // Learner headcounts, one row from admin_learner_summary. Distinct people
+  // per window, counted SQL-side; never rebuilt by adding daily rows.
+  const ls = (learnerSummaryRes.data ?? null) as Record<string, number | string | null> | null;
+  const lnum = (k: string) => Number(ls?.[k] ?? 0);
+  const learners: LearnerStats = {
+    all: lnum("learners_all"),
+    accountsAll: lnum("accounts_all"),
+    guestsAll: lnum("guests_all"),
+    last30d: lnum("learners_30d"),
+    accounts30d: lnum("accounts_30d"),
+    guests30d: lnum("guests_30d"),
+    active7d: lnum("learners_7d"),
+    returning30d: lnum("returning_30d"),
+  };
 
   return {
     totals: {
@@ -935,6 +1016,7 @@ export async function getAdminStats(): Promise<AdminStats> {
     verifiedUsers,
     signups30d: countOf(signups30dRes),
     completions30d: countOf(completions30dRes),
+    learners,
     topDepartments,
     recentSignups,
     teams,
@@ -963,6 +1045,9 @@ export async function getAdminStats(): Promise<AdminStats> {
     guestLearners,
     guideViewsTotal,
     guideViewersTotal,
+    readers30d: readers30d?.visitors ?? 0,
+    readerViews30d: readers30d?.pageviews ?? 0,
+    readers30dMeasured: readers30d != null,
   };
 }
 

@@ -101,6 +101,14 @@ function NowRow({
   );
 }
 
+/**
+ * Borders for one cell of a four-figure band: two columns on a phone, four
+ * from lg up, ruled between cells and never on the outside edge.
+ */
+function bandCell(i: number): string {
+  return `min-w-0 border-line p-[var(--card-pad)] ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "max-lg:border-t" : ""} ${i === 2 ? "lg:border-l" : ""}`;
+}
+
 /** What a signed-in account without the admin role sees here. */
 function LockedDrawer() {
   return (
@@ -247,8 +255,30 @@ export default async function AdminPage() {
         ) : null}
       </DeskHead>
 
-      {/* The four standing totals: how far the whole thing has got. The only
-          place on this page where a figure is set big. */}
+      {/* The headline: who is learning. A learner is a distinct person, with an
+          account or as a guest, who finished at least one lesson in the window
+          (src/lib/admin.ts). Signups are a different fact and keep their own
+          name wherever they show. One of the two bands set big. */}
+      <DeskSection
+        id="learners-h"
+        title="Who is learning"
+        lead="People who finished at least one lesson, with an account or as a guest, each counted once. Readers are the people who opened a lesson page."
+      >
+        <div className="card card--flush grid grid-cols-2 lg:grid-cols-4">
+          {dash.headline.map((tile, i) => (
+            <div key={tile.key} className={bandCell(i)}>
+              <p className="num text-[clamp(26px,7vw,46px)] lg:text-[clamp(36px,3.4vw,46px)]">
+                {tile.value.toLocaleString()}
+              </p>
+              <p className="label mt-2.5">{sentence(tile.label)}</p>
+              {tile.hint ? <p className="small mt-1.5">{sentence(tile.hint)}</p> : null}
+            </div>
+          ))}
+        </div>
+      </DeskSection>
+
+      {/* The four standing totals: how far the whole thing has got. The other
+          band on this page where a figure is set big. */}
       <DeskSection
         id="size-h"
         title="How far it has got"
@@ -256,10 +286,7 @@ export default async function AdminPage() {
       >
         <div className="card card--flush grid grid-cols-2 lg:grid-cols-4">
           {dash.stamps.map((stamp, i) => (
-            <div
-              key={stamp.key}
-              className={`min-w-0 border-line p-[var(--card-pad)] ${i % 2 === 1 ? "border-l" : ""} ${i >= 2 ? "max-lg:border-t" : ""} ${i === 2 ? "lg:border-l" : ""}`}
-            >
+            <div key={stamp.key} className={bandCell(i)}>
               {/* Steps down on a phone so a six-digit figure fits half the width. */}
               <p className="num text-[clamp(26px,7vw,46px)] lg:text-[clamp(36px,3.4vw,46px)]">
                 {stamp.value.toLocaleString()}
@@ -318,10 +345,12 @@ export default async function AdminPage() {
       >
         <div className="grid gap-4">
           <CollapsiblePanel title="Growth" badge="Last 30 days">
-            {/* The figures beside each line are TRUE 30-day-window totals
-                (visitors = count(distinct) over the window), not a sum of the
-                daily series. */}
+            {/* Visitors, learners and completions. The figures beside each
+                line are TRUE 30-day-window totals (visitors and learners are
+                distinct people over the window), not a sum of the daily
+                series. */}
             <GrowthChart daily={growth.daily} totals={growth.totals} />
+            <Footnote>{growth.learnersNote}</Footnote>
             {/* The 30-day window straddles the day visitor ids started, so the
                 visitor line legitimately sits at zero for its left-hand days.
                 Saying so stops it reading as a traffic collapse. */}

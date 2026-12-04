@@ -1133,10 +1133,16 @@ Response 200 (arrays trimmed):
   "generatedAt": "2026-10-17T03:38:53.645Z",
   "refreshSeconds": 30,
   "now": { "onlineNow": 7, "openFeedback": 1, "feedbackTotal": 8, "pendingApplications": 0, "pendingEdits": 0, "pendingSubmissions": 0, "openReports": 1 },
+  "headline": [
+    { "key": "learners", "value": 322, "label": "learners, last 30 days", "hint": "220 with an account, 102 guests. 208 new signups in the same 30 days." },
+    { "key": "activeWeek", "value": 166, "label": "active this week", "hint": "finished a lesson in the last 7 days" },
+    { "key": "returning", "value": 106, "label": "returning", "hint": "finished lessons on 2 or more days in the last 30, 33% of the month's learners" },
+    { "key": "readers", "value": 2900, "label": "readers, last 30 days", "hint": "unique visitors to lesson pages, 11,400 lesson-page views" }
+  ],
   "stamps": [
     { "key": "visitors", "value": 16809, "label": "unique visitors" },
     { "key": "pageViews", "value": 76717, "label": "page views, 4,689 of them on articles" },
-    { "key": "learners", "value": 898, "label": "learners: 743 accounts (including unverified) + 155 guest learners" },
+    { "key": "learners", "value": 973, "label": "learners: 662 with an account and 311 guests, each finished a lesson" },
     { "key": "completions", "value": 10200, "label": "lessons completed, 628 by guests" }
   ],
   "notes": {
@@ -1153,9 +1159,10 @@ Response 200 (arrays trimmed):
     { "slug": "tally / the binder", "rows": [ { "...": "..." } ] }
   ],
   "growth": {
-    "daily": [ { "day": "2026-09-18", "signups": 14, "completions": 42, "views": 639, "visitors": 149 } ],
-    "totals": { "visitors": 4210, "signups": 160, "completions": 2380 },
-    "footnote": null
+    "daily": [ { "day": "2026-09-18", "learners": 31, "signups": 14, "completions": 42, "views": 639, "visitors": 149 } ],
+    "totals": { "visitors": 4210, "learners": 322, "signups": 160, "completions": 2380 },
+    "footnote": null,
+    "learnersNote": "Learners are people who finished at least one lesson that day, with an account or as a guest, counted once each per day. ..."
   },
   "funnel": {
     "rows": [ { "label": "Opened a lesson", "sub": "69% of signups", "value": 511, "valueSuffix": null, "pct": 69 } ],
@@ -1186,13 +1193,15 @@ Response 200 (arrays trimmed):
 | `role` | String | `admin` or `superadmin`. Super admins also get the "team / manage admins" link and the applications row. |
 | `refreshSeconds` | Int | Always 30. The site re-reads this often while the tab is visible, and on refocus ("re-read every 30s"). |
 | `now` | object | The "what wants a person today" card, same fields as `/summary` plus `onlineNow` (active in the last few minutes). Card rows, in order: `onlineNow` "people on the site right now" / "active in the last few minutes"; `openFeedback` "messages waiting for a reply" / "{feedbackTotal} received in total"; super admins only, when `pendingApplications` isn't null: "admin team application waiting on you" (1) or "admin team applications waiting on you" / "people asking to help run LearnFRC" (since 2026-12-01; before that "application waiting on you" / "only a super admin can answer these"), which links to the team desk; `openReports` "report waiting on a person" (1) or "reports waiting on a person" / "answer each within 24 hours", which links to the reports desk (learnfrc.com/admin/reports); super admins only, when `pendingTeacherApplications` isn't null (since 2026-12-01): "teacher application to decide" (1) or "teacher applications to decide" / "accept or turn down on the teachers page", which links to learnfrc.com/admin/classes/teachers (the app shows this row, with "accept or turn down on learnfrc.com"); super admins only, when `classEmailFailures` is above 0: "class email didn't send" (1) or "class emails didn't send" / "in the last 7 days" (the app decodes it and doesn't show it); `pendingEdits` "content edits to review"; `pendingSubmissions` "lesson submissions to review". Pen note: "this card first, the rest after". |
-| `stamps` | [{ `key`, `value`, `label` }] | The four big figures on the blue slab "How far it has got.", in order. `key` is `visitors`, `pageViews`, `learners` or `completions`. |
+| `headline` | [{ `key`, `value`, `label`, `hint` }] | Added 2026-12-03; decode as optional. The site's first band, "Who is learning", in order. `key` is `learners` (distinct people, account or guest, who finished a lesson in the last 30 days), `activeWeek` (same, last 7 days), `returning` (finished lessons on 2 or more UTC days in the last 30) or `readers` (Vercel's unique visitors to lesson pages over the last 30 days). `hint` (String?) is the line under the figure. |
+| `stamps` | [{ `key`, `value`, `label` }] | The four big figures on the blue slab "How far it has got.", in order. `key` is `visitors`, `pageViews`, `learners` or `completions`. Since 2026-12-03 the `learners` value is everyone who has ever finished a lesson (accounts plus guests), no longer every account plus guest learners. |
 | `notes.traffic` | { `slug`, `text` }? | Present when the traffic figures are unmeasured or come from the banked ledger. Print the slug in mono over the text. |
 | `notes.coverage` | String? | The "what those four numbers cover" note. |
 | `tally` | [{ `slug`, `rows` }] | Always three columns ("tally / reach", "tally / learning", "tally / the binder") under "Everything else, ruled off.", 11 rows in all. Row: `label`, `value` (Int), `suffix` (String?, `%`), `hint` (String?). |
-| `growth.daily` | [object] | 30 UTC days, oldest first. `signups` and `completions` come from the database, `views` and `visitors` from Vercel. Never sum `visitors` across days. |
-| `growth.totals` | object | True 30-day window totals for the legend. |
+| `growth.daily` | [object] | 30 UTC days, oldest first. `learners` (added 2026-12-03, decode as optional), `signups` and `completions` come from the database, `views` and `visitors` from Vercel. `learners` is distinct people who finished a lesson that day, account or guest. Never sum `visitors` or `learners` across days. The site draws Visitors, Learners and Completions; `signups` stays in the payload. |
+| `growth.totals` | object | True 30-day window totals for the legend. `learners` (added 2026-12-03) is distinct people over the 30 days. |
 | `growth.footnote` | String? | |
+| `growth.learnersNote` | String | Added 2026-12-03; decode as optional. What the Learners line counts, printed under the chart. |
 | `funnel` | object | `rows` (each step's share of the first step as `pct`), `badge` (the worst drop, for the drawer header, or null), `note` (which rows are a floor), `anonymousRows` (shown with `anonymousNote` only when not empty), `empty` (show when `rows` is empty). |
 | `sources` | object | Users from the database, visitors from Vercel's referrers. `weekTotal` and `allTimeTotal` are measured headcounts for the visitor donut; never sum the slices. `footnote` always shows. |
 | `engagement`, `teams`, `articles`, `achievements` | MiniRow lists | Top 8 lessons and departments, 8 teams, 8 recruiters, the referral surfaces, 10 articles, 12 achievements. `surfacesFootnote` shows under the surfaces when present. |

@@ -4,19 +4,20 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { Led } from "@/components/ui/led";
 
-type DailyPoint = { day: string; signups: number; completions: number; views: number; visitors: number };
-type Metric = "all" | "visitors" | "signups" | "completions";
-type SeriesKey = "visitors" | "signups" | "completions";
+type DailyPoint = { day: string; learners: number; completions: number; views: number; visitors: number };
+type Metric = "all" | "visitors" | "learners" | "completions";
+type SeriesKey = "visitors" | "learners" | "completions";
 
 /**
  * THREE LINES, ONE ACCENT.
  *
  * Each series is told apart by its stroke, not by a palette: visitors in a
  * solid green line with a flat green wash under it (the line this panel
- * exists to show, so it gets the one accent), signups in a long ink dash,
- * completions in a short muted dot. The legend draws the same stroke beside
- * each label, so the reader never has to infer which line is which from a
- * colour they cannot see.
+ * exists to show, so it gets the one accent), learners in a long ink dash,
+ * completions in a short muted dot. A learner is a distinct person, signed in
+ * or guest, who finished at least one lesson that day (src/lib/admin.ts). The
+ * legend draws the same stroke beside each label, so the reader never has to
+ * infer which line is which from a colour they cannot see.
  */
 const SERIES: {
   key: SeriesKey;
@@ -26,14 +27,14 @@ const SERIES: {
   dash?: string;
 }[] = [
   { key: "visitors", label: "Visitors", stroke: "var(--go-ink)", width: 2.4 },
-  { key: "signups", label: "Signups", stroke: "var(--ink)", width: 1.6, dash: "7 4" },
+  { key: "learners", label: "Learners", stroke: "var(--ink)", width: 1.6, dash: "7 4" },
   { key: "completions", label: "Completions", stroke: "var(--muted)", width: 1.8, dash: "1.5 4" },
 ];
 
 const TOGGLES: { value: Metric; label: string }[] = [
   { value: "all", label: "All three" },
   { value: "visitors", label: "Visitors" },
-  { value: "signups", label: "Signups" },
+  { value: "learners", label: "Learners" },
   { value: "completions", label: "Completions" },
 ];
 
@@ -105,14 +106,15 @@ function formatDay(raw: string): string {
 
 /**
  * True 30-day-window totals for the legend figures. These are computed
- * server-side as count(distinct visitor) or count(*) OVER the window, NOT by
- * summing the per-day series. Summing per-day distinct-visitor counts
- * double-counts anyone who returns on multiple days (it yields "visitor-days",
- * which can exceed the all-time unique total), so the Visitors figure must
- * never be a sum of the daily line. The daily line itself still plots per-day
- * distinct visitors, which is a legitimate daily series.
+ * server-side as distinct people or count(*) OVER the window, NOT by summing
+ * the per-day series. Summing per-day distinct counts double-counts anyone who
+ * comes back on another day (it yields "visitor-days" and "learner-days"), so
+ * the Visitors and Learners figures must never be a sum of their daily lines.
+ * The lines themselves still plot per-day distinct people, which is a
+ * legitimate daily series. Required for that reason: there is no honest
+ * client-side fallback for either figure.
  */
-type WindowTotals = { visitors: number; signups: number; completions: number };
+type WindowTotals = { visitors: number; learners: number; completions: number };
 
 /** The stroke sample drawn beside a legend label, and inside the tooltip. */
 function StrokeSwatch({ series }: { series: (typeof SERIES)[number] }) {
@@ -135,7 +137,7 @@ export function GrowthChart({
   totals,
 }: {
   daily: DailyPoint[];
-  totals?: WindowTotals;
+  totals: WindowTotals;
 }) {
   const [metric, setMetric] = useState<Metric>("all");
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
@@ -171,33 +173,26 @@ export function GrowthChart({
   const points = useMemo(() => daily ?? [], [daily]);
   const n = points.length;
 
+  // Scaled to the lines being drawn, so picking Learners alone fills the
+  // height instead of lying flat under a visitor scale it no longer shows.
   const maxVal = useMemo(() => {
+    const keys: SeriesKey[] = metric === "all" ? ["visitors", "learners", "completions"] : [metric];
     let m = 0;
     for (const p of points) {
-      m = Math.max(m, p.visitors || 0, p.signups || 0, p.completions || 0);
+      for (const k of keys) m = Math.max(m, p[k] || 0);
     }
     return m;
-  }, [points]);
+  }, [points, metric]);
 
-  // Fallback only: a naive sum of the per-day series. Used for the signups and
-  // completions figures (both additive, so a sum IS the window total) and as a
-  // safety net when no server-computed `totals` prop is supplied. The Visitors
-  // figure must NOT use this sum, per the note on WindowTotals above.
-  const summed = useMemo(() => {
-    return points.reduce(
-      (acc, p) => {
-        acc.visitors += p.visitors || 0;
-        acc.signups += p.signups || 0;
-        acc.completions += p.completions || 0;
-        return acc;
-      },
-      { visitors: 0, signups: 0, completions: 0 },
-    );
-  }, [points]);
+  const chipTotals: WindowTotals = totals;
 
-  const chipTotals: WindowTotals = totals ?? summed;
-
-  const isEmpty = n === 0 || maxVal === 0;
+  // Empty only when no line has anything, so a quiet line picked on its own
+  // still draws flat instead of claiming there is no data at all.
+  const hasData = useMemo(
+    () => points.some((p) => (p.visitors || 0) + (p.learners || 0) + (p.completions || 0) > 0),
+    [points],
+  );
+  const isEmpty = n === 0 || !hasData;
 
   // Tap outside dismisses the touch tooltip (a finger has no "leave").
   // Registered once for the component's lifetime. Mouse is left alone because
@@ -359,7 +354,7 @@ export function GrowthChart({
               className="small flex items-center justify-center rounded-m border border-dashed border-line-strong px-4 text-center"
               style={{ height: VB_H }}
             >
-              Nothing plotted yet. The lines start the first day the beacon records anything.
+              Nothing plotted yet. The lines start the first day someone visits or finishes a lesson.
             </div>
           ) : (
             <svg
@@ -368,7 +363,7 @@ export function GrowthChart({
               width="100%"
               height={VB_H}
               role="img"
-              aria-label="Visitors, signups and completions per day over the last 30 days"
+              aria-label="Visitors, learners and completions per day over the last 30 days"
               className="block touch-pan-y select-none"
               onPointerMove={handleMove}
               onPointerDown={handleMove}
