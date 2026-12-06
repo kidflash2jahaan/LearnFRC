@@ -10,7 +10,7 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 export const metadata: Metadata = {
   title: "FRC Team Budget Calculator: What Does an FRC Team Cost?",
   description:
-    "Free interactive FRC team budget calculator. Estimate registration, the Kit of Parts, drivetrain, electronics, tools, and travel for a rookie or veteran season, with a sponsor-ready summary. Figures from official FIRST 2025-26 pricing and current vendor listings.",
+    "Free interactive FRC team budget calculator. Estimate registration, the Kit of Parts, drivetrain, electronics, tools, and travel for a rookie or veteran season, with a sponsor-ready summary. Figures from official FIRST 2026-27 pricing and current vendor listings.",
   alternates: { canonical: `${SITE}/tools/frc-budget-calculator` },
   openGraph: {
     images: [{ url: `${SITE}/opengraph-image`, width: 1200, height: 630 }],
@@ -76,7 +76,7 @@ export default async function Page() {
               name: "How much does it cost to start an FRC team?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: "A rookie FRC team typically needs about $6,000-$8,000 for its first season. The largest fixed cost is the roughly $6,000 rookie registration, which includes the Kit of Parts and entry to one event, followed by tools, the robot's drivetrain and electronics, and travel. Veteran teams pay a lower per-event fee but often spend more on the robot itself. Itemize your own number with the calculator above.",
+                text: "The largest fixed cost of a rookie FRC season is registration: $6,500 for the 2026-27 season, which includes the Kit of Parts and entry to one Regional or two District events. Tools, the robot's drivetrain and electronics, and travel come on top of that. Veteran teams pay the same registration but often spend more on the robot itself. Itemize your own number with the calculator above.",
               },
             },
             {
@@ -84,7 +84,7 @@ export default async function Page() {
               name: "What is the FRC registration fee?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: "For the 2025-26 season, rookie registration is about $6,000 and includes the Kit of Parts and entry to one event; each additional regional event costs roughly $4,000. District teams pay a different, lower per-event structure. Always confirm current pricing on the official FIRST cost page before you budget.",
+                text: "For the 2026-27 season, registration is $6,500 for rookie and veteran teams alike. It includes the Kit of Parts and entry to one Regional, or two District events for district teams. Each additional Regional costs $3,200, and district teams pay a lower fee for each extra District event. Always confirm current pricing on the official FIRST cost page before you budget.",
               },
             },
             {

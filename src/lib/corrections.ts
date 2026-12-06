@@ -79,6 +79,90 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "regional-vs-district-addl-fee",
+    date: "2026-12-05",
+    status: "corrected",
+    summary: "A cost lesson still quoted $3,000 for an additional Regional in two places",
+    affects: [
+      {
+        title: "Regional vs District: How Your Region Changes the Math",
+        path: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost",
+      },
+    ],
+    raised:
+      "The lesson body already used $3,200 per additional Regional, but its first key takeaway still said \"Regional Model: one Regional included, $3,000 per additional Regional, direct qualification to Championship, often more travel\", and its sponsor example said \"'Your $3,000 sends us to a second event where dozens of teams and hundreds of attendees will see your logo.'\" $3,000 was the 2025-26 price. FIRST's 2026-27 price is $3,200.",
+    outcome:
+      "Fixed on 2026-12-05. The key takeaway and the sponsor example now say $3,200, so the lesson gives one figure everywhere. Fees change every season, so check FIRST's cost and registration page before you budget.",
+    quote:
+      "Regional Model: one Regional included, $3,200 per additional Regional, direct qualification to Championship, often more travel",
+    sources: [
+      {
+        title: "FIRST: Cost & Registration (2026-2027 season pricing)",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+      {
+        title: "FIRST: 2025-2026 FIRST Program Registration Pricing",
+        url: "https://www.firstinspires.org/community-blog/2025-2026-first-program-registration-pricing",
+      },
+    ],
+  },
+  {
+    id: "drive-team-who-operates",
+    date: "2026-12-05",
+    status: "corrected",
+    summary: "A roles lesson said everyone on the drive team may operate the robot",
+    affects: [
+      {
+        title: "Sub-Teams and Roles on an FRC Team",
+        path: "/guides/getting-started/culture-teams-and-roles/sub-teams-and-roles",
+      },
+    ],
+    raised:
+      "The drive team section described the drive team as the only \"people allowed to operate the robot during a match\" and then listed the Drive Coach and Technician with them. Under the game manual only Drivers and Human Players may operate the robot. The Drive Coach's one exception is pressing their E-Stop or A-Stop, and the Technician isn't allowed to operate it at all.",
+    outcome:
+      "Fixed on 2026-12-05. The section now says who may operate the robot and what the Drive Coach may do. The 2027 manual isn't out yet, so this was checked against the 2026 manual: rule G422 and Table 6-1.",
+    quote:
+      "Only the Driver, Operator, and Human Player may operate the robot; the Drive Coach may only press the E-Stop or A-Stop.",
+    sources: [
+      {
+        title: "2026 FRC Game Manual (REBUILT): rule G422 and Table 6-1",
+        url: "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "systemcore-dio-pull-down",
+    date: "2026-12-05",
+    status: "corrected",
+    summary: "Two sensor lessons described only roboRIO switch wiring, which reads the opposite way on Systemcore",
+    affects: [
+      {
+        title: "Limit Switches and Beam Breaks",
+        path: "/guides/programming-software/sensing-fundamentals/limit-switches-beam-breaks",
+      },
+      {
+        title: "How Sensors Talk to the roboRIO: DIO, Analog, and CAN",
+        path: "/guides/programming-software/sensing-fundamentals/sensor-interfaces",
+      },
+    ],
+    raised:
+      "Both lessons taught the roboRIO's DIO behavior as the whole story. The limit switch example inverts the reading with \"boolean atTop = !topLimit.get();   // invert: pull-up makes open == true\", and the interfaces lesson said \"Every DIO port has a built-in pull-up resistor between power and signal, so a normally-open switch wired between signal and ground reads true (high) when open and false (low) when pressed\". FIRST requires Systemcore for the 2027 season, and its Smart I/O ports use pull-down resistors at 3.3V, so that code and wiring read backwards on the new controller.",
+    outcome:
+      "Fixed on 2026-12-05. The roboRIO material stays, and each lesson now has a labeled 2027 note: on Systemcore a switch is wired between signal and the 3.3V power pin, an open switch reads false and a pressed one reads true, so the limit switch code drops the inversion. Both notes say the power pins supply 3.3V instead of 5V, so check a sensor's datasheet before moving it over.",
+    quote:
+      "The code above is for the roboRIO. FIRST requires the new Systemcore controller for the 2027 season, and its Smart I/O ports work the opposite way: they use pull-down resistors, and a switch is wired between the signal and 3.3V pins.",
+    sources: [
+      {
+        title: "WPILib docs (2027): Digital Inputs, Hardware",
+        url: "https://docs.wpilib.org/en/latest/docs/hardware/sensors/digital-inputs-hardware.html",
+      },
+      {
+        title: "FIRST: 2026 Systemcore Pricing and Availability",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+    ],
+  },
+  {
     id: "deans-list-renamed",
     date: "2026-11-30",
     status: "corrected",

@@ -155,7 +155,7 @@ export default function ToolsPage() {
         flushFoot
         aside={
           <p className="lead">
-            Figures track the 2025-26 season and current vendor pricing. FIRST
+            Figures track the 2026-27 season and current vendor pricing. FIRST
             revises fees and wiring rules most years, so read the current Game
             Manual before you rely on a number. None of these tools replaces
             inspection.

@@ -18,7 +18,7 @@ struct ToolsView: View {
                     .padding(.top, 48)
 
                 ToolNote(kicker: "Before you trust a number",
-                         text: "Figures track the 2025-26 season and current vendor pricing. FIRST revises fees and wiring rules most years, so check the current Game Manual before an event. None of these tools is a substitute for inspection.")
+                         text: "Figures track the 2026-27 season and current vendor pricing. FIRST revises fees and wiring rules most years, so check the current Game Manual before an event. None of these tools is a substitute for inspection.")
                     .learnColumn(layout)
                     .padding(.top, 48)
             }

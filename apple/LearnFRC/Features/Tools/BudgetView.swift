@@ -211,7 +211,7 @@ struct BudgetView: View {
                    selected: programModel,
                    hint: "Regional charges per event. District adds a region-specific program fee on top of the FIRST fee.") { programModel = $0 }
             if programModel == .regional {
-                count("Additional Regionals", "addlRegionals", hint: "Beyond the first, which the base fee covers. $3,000 each.")
+                count("Additional Regionals", "addlRegionals", hint: "Beyond the first, which the base fee covers. $3,200 each.")
             } else {
                 money("District program fee", "districtFee", hint: "Region-specific, $3,500 to $5,500 is typical. Verify with your district.")
                 count("District events", "districtEvents", hint: "How many qualifiers you will attend. Drives the travel count.")
@@ -223,7 +223,7 @@ struct BudgetView: View {
             ToolCheckbox(title: "Going to FIRST Championship", isOn: $attendFirstChamps)
             if attendFirstChamps {
                 money("FIRST Championship fee", "champsFee",
-                      hint: "Not published for 2026. Seeded with the last cited figure, about $5,750 in 2024. Re-verify.")
+                      hint: "FIRST's published 2027 Championship fee is $6,000. Re-verify before you pay.")
             }
             money("Grants and vouchers to subtract", "grants", hint: "Rookie grants, sponsor vouchers, anything already promised.")
         }
@@ -382,9 +382,9 @@ struct BudgetView: View {
 
     private static let notes: [ToolNoteColumn] = [
         ToolNoteColumn(heading: "What to re-check every year", bullets: [
-            "Registration is FIRST’s published \(BudgetMath.season) pricing: $6,300 for every team worldwide, $3,000 per additional Regional. FIRST adjusts this annually, so re-verify before Kickoff.",
-            "On the district model the $6,300 is only the base. Your district, whether that is FIRST Washington, FIN, PNW, NE or ONT, bills its own program and event fees separately.",
-            "The FIRST Championship fee here is historical, about $5,750 from 2024, and is not published for 2026. Treat it as an estimate.",
+            "Registration is FIRST’s published \(BudgetMath.season) pricing: $6,500 for every team worldwide, $3,200 per additional Regional. FIRST adjusts this annually, so re-verify before Kickoff.",
+            "On the district model the $6,500 is only the base. Your district, whether that is FIRST Washington, FIN, PNW, NE or ONT, bills its own program and event fees separately.",
+            "The FIRST Championship fee here is FIRST’s published $6,000 for the 2027 Championship. Re-verify before you pay.",
             "Vendor prices are the currently listed FRC and education prices, checked 2026-07. MSRP is higher on several items, like the Kraken X60 at $399.99. Shipping and tax are not included.",
             "Travel, lodging and food are yours to enter. The typical range on this page is context, never a quote.",
             "This estimates cost only. It is not affiliated with or endorsed by FIRST, AndyMark, REV Robotics, CTR Electronics or WestCoast Products.",
@@ -393,7 +393,7 @@ struct BudgetView: View {
             "District program fee, region-specific $3,500 to $5,500, editable, verify with your district [source](\(BudgetMath.Ranges.districtFeeURL))",
             "RSL, 120 A main breaker and wiring consumables, bundled small parts, roughly $40 to $80, editable.",
             "Travel, lodging and food, user-entered. $500 to $5,000 is typical, and FIRST publishes no travel model.",
-            "FIRST Championship fee, about $5,750 last publicly cited in 2024, not published for 2026. Editable estimate.",
+            "FIRST Championship fee, $6,000 for the 2027 FIRST Championship (FIRST 2026-2027 pricing), editable.",
         ]),
     ]
 }

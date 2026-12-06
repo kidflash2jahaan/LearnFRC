@@ -17,7 +17,7 @@ import { readBoolean, readChoice, readNumber, type ScenarioInputs } from "@/lib/
  * hardcoded as facts: they are editable inputs (see state below).
  * ------------------------------------------------------------------ */
 
-const SEASON = "2025-2026";
+const SEASON = "2026-2027";
 const AS_LISTED = "as listed 2026-07";
 
 type SourcedNumber = {
@@ -27,16 +27,16 @@ type SourcedNumber = {
 };
 
 const FEES = {
-  // FIRST registration (published 2025-2026)
+  // FIRST registration (published 2026-2027)
   baseReg: {
-    value: 6300,
-    cite: "$6,300: FIRST base team/season registration, all teams incl. rookies (2025-2026)",
-    url: "https://community.firstinspires.org/2025-2026-first-program-registration-pricing",
+    value: 6500,
+    cite: "$6,500: FIRST base team/season registration, all teams incl. rookies (2026-2027)",
+    url: "https://www.firstinspires.org/programs/cost-and-registration",
   },
   addlRegional: {
-    value: 3000,
-    cite: "$3,000: each additional Regional beyond the first (FIRST 2025-2026)",
-    url: "https://community.firstinspires.org/2025-2026-first-program-registration-pricing",
+    value: 3200,
+    cite: "$3,200: each additional Regional beyond the first (FIRST 2026-2027)",
+    url: "https://www.firstinspires.org/programs/cost-and-registration",
   },
   // Drivetrain
   am14u6: {
@@ -117,10 +117,10 @@ const RANGES = {
   travelPerEvent: { low: 500, high: 5000 },
 } as const;
 
-/* FIRST Championship fee: NOT published for 2026. Per verification,
- * do NOT ship $5,000 as a fact; seed with the last publicly-cited
- * figure (~$5,750, 2024) as an editable, clearly-flagged estimate. */
-const CHAMPS_FEE_LAST_KNOWN = 5750;
+/* FIRST Championship fee: FIRST publishes $6,000 for the 2027
+ * FIRST Championship (2026-2027 pricing). Seeded as an editable,
+ * flagged value so teams can re-verify it before they pay. */
+const CHAMPS_FEE_LAST_KNOWN = 6000;
 
 type ProgramModel = "regional" | "district";
 type TeamType = "rookie" | "veteran";
@@ -383,7 +383,7 @@ export default function BudgetCalculator({
     ];
     if (programModel === "regional" && addlRegionals > 0) {
       regItems.push({
-        label: `Additional Regional events (${addlRegionals} × $3,000)`,
+        label: `Additional Regional events (${addlRegionals} × $3,200)`,
         amount: addlRegionals * FEES.addlRegional.value,
         source: FEES.addlRegional,
       });
@@ -409,7 +409,7 @@ export default function BudgetCalculator({
         label: "FIRST Championship fee",
         amount: champsFee,
         estimate: true,
-        note: "The 2026 fee is not published yet. Seeded with the last publicly cited figure, about $5,750 in 2024, so re-verify when FIRST posts 2026 pricing.",
+        note: "FIRST's published fee for the 2027 FIRST Championship, $6,000. Re-verify on FIRST's pricing page before you pay.",
       });
     }
     if (grants > 0) {
@@ -758,7 +758,7 @@ export default function BudgetCalculator({
                     <Field
                       htmlFor="bg-addl"
                       label="Additional Regionals"
-                      helper="Beyond the first, which the base fee covers. $3,000 each."
+                      helper="Beyond the first, which the base fee covers. $3,200 each."
                     >
                       <NumberInput id="bg-addl" value={addlRegionals} onChange={setAddlRegionals} />
                     </Field>
@@ -828,7 +828,7 @@ export default function BudgetCalculator({
                       <Field
                         htmlFor="bg-champs"
                         label="FIRST Championship fee"
-                        helper="Not published for 2026. Seeded with the last cited figure, about $5,750 in 2024. Check it again."
+                        helper="FIRST's published 2027 Championship fee is $6,000. Check it again before you pay."
                       >
                         <NumberInput id="bg-champs" value={champsFee} onChange={setChampsFee} prefix="$" step={50} />
                       </Field>
@@ -1021,7 +1021,7 @@ export default function BudgetCalculator({
                     ? `Likely ${fmt0.format(calc.low)} to ${fmt0.format(calc.high)} once the district fee and consumables land where they land.`
                     : "No documented range applies to this plan, so the total is the total."}
                   {calc.travel === 0 ? " Travel is still zero here, and travel is almost never zero." : ""}
-                  {attendFirstChamps ? " The Championship fee on this sheet is a 2024-based estimate." : ""}
+                  {attendFirstChamps ? " The Championship fee on this sheet is FIRST's published 2027 figure." : ""}
                 </p>
               </div>
             </div>
@@ -1083,18 +1083,18 @@ export default function BudgetCalculator({
             <div className="grid gap-10 pb-12 pt-2 lg:grid-cols-2">
               <NoteColumn title="What to check again every year">
                 <li>
-                  Registration is FIRST&rsquo;s published {SEASON} pricing: $6,300 for every
-                  team worldwide, $3,000 per additional Regional. FIRST adjusts this
+                  Registration is FIRST&rsquo;s published {SEASON} pricing: $6,500 for every
+                  team worldwide, $3,200 per additional Regional. FIRST adjusts this
                   annually, so check it again before Kickoff.
                 </li>
                 <li>
-                  On the district model the $6,300 is only the base. Your district, whether
+                  On the district model the $6,500 is only the base. Your district, whether
                   that&rsquo;s FIRST Washington, FIN, PNW, NE or ONT, bills its own program
                   and event fees separately.
                 </li>
                 <li>
-                  The FIRST Championship fee here is historical, about $5,750 from 2024, and
-                  isn&rsquo;t published for 2026. Treat it as an estimate.
+                  The FIRST Championship fee here is FIRST&rsquo;s published $6,000 for the
+                  2027 Championship. Check it again before you pay.
                 </li>
                 <li>
                   Vendor prices are the currently listed FRC and education prices, checked
@@ -1152,8 +1152,8 @@ export default function BudgetCalculator({
                     publishes no travel model.
                   </li>
                   <li className="py-3 text-[15px] leading-snug text-muted">
-                    FIRST Championship fee, about $5,750 last publicly cited in 2024, not
-                    published for 2026. Editable estimate.
+                    FIRST Championship fee, $6,000 for the 2027 FIRST Championship (FIRST
+                    2026-2027 pricing), editable.
                   </li>
                 </ul>
               </div>

@@ -4,7 +4,7 @@ import Foundation
 /// line for line from the site's `_calculator.tsx`: the same sourced fees, the same
 /// documented ranges, the same line items and the same arithmetic in the same order.
 nonisolated enum BudgetMath {
-    static let season = "2025-2026"
+    static let season = "2026-2027"
     static let asListed = "as listed 2026-07"
 
     /// A primary-sourced figure, with the footnote line and the page it came from.
@@ -15,10 +15,10 @@ nonisolated enum BudgetMath {
     }
 
     enum Fees {
-        static let baseReg = Fee(value: 6300, cite: "$6,300: FIRST base team/season registration, all teams incl. rookies (2025-2026)",
-                                 url: "https://community.firstinspires.org/2025-2026-first-program-registration-pricing")
-        static let addlRegional = Fee(value: 3000, cite: "$3,000: each additional Regional beyond the first (FIRST 2025-2026)",
-                                      url: "https://community.firstinspires.org/2025-2026-first-program-registration-pricing")
+        static let baseReg = Fee(value: 6500, cite: "$6,500: FIRST base team/season registration, all teams incl. rookies (2026-2027)",
+                                 url: "https://www.firstinspires.org/programs/cost-and-registration")
+        static let addlRegional = Fee(value: 3200, cite: "$3,200: each additional Regional beyond the first (FIRST 2026-2027)",
+                                      url: "https://www.firstinspires.org/programs/cost-and-registration")
         static let am14u6 = Fee(value: 940, cite: "$940: AndyMark AM14U6 KOP drive base (2026 Kit of Parts)",
                                 url: "https://andymark.com/products/am14u6-6-wheel-drop-center-robot-drive-base-2025-frc-kit-of-parts-drive-base")
         static let roboRIO = Fee(value: 485, cite: "$485: NI roboRIO 2.0 (\(asListed))",
@@ -62,9 +62,9 @@ nonisolated enum BudgetMath {
         static let travelPerEventHigh: Double = 5000
     }
 
-    /// The FIRST Championship fee isn't published for 2026; this is the last publicly cited
-    /// figure (about $5,750 in 2024), seeded as an editable, flagged estimate.
-    static let champsFeeLastKnown: Double = 5750
+    /// The FIRST Championship fee FIRST publishes for the 2027 Championship (2026-2027
+    /// pricing), seeded as an editable, flagged value to re-verify before paying.
+    static let champsFeeLastKnown: Double = 6000
 
     enum TeamType: String, Hashable, Sendable, CaseIterable { case rookie, veteran }
     enum ProgramModel: String, Hashable, Sendable, CaseIterable { case regional, district }
@@ -157,7 +157,7 @@ nonisolated enum BudgetMath {
                      note: "Includes FIRST registration and your first Regional, on the Regional model."),
         ]
         if i.programModel == .regional && i.addlRegionals > 0 {
-            regItems.append(LineItem(label: "Additional Regional events (\(JS.string(i.addlRegionals)) × $3,000)",
+            regItems.append(LineItem(label: "Additional Regional events (\(JS.string(i.addlRegionals)) × $3,200)",
                                      amount: i.addlRegionals * Fees.addlRegional.value, source: Fees.addlRegional))
         }
         if i.programModel == .district {
@@ -171,7 +171,7 @@ nonisolated enum BudgetMath {
         }
         if i.attendFirstChamps {
             regItems.append(LineItem(label: "FIRST Championship fee", amount: i.champsFee,
-                                     note: "The 2026 fee is not published yet. Seeded with the last publicly cited figure, about $5,750 in 2024, so re-verify when FIRST posts 2026 pricing.",
+                                     note: "FIRST's published fee for the 2027 FIRST Championship, $6,000. Re-verify on FIRST's pricing page before you pay.",
                                      estimate: true))
         }
         if i.grants > 0 {
@@ -327,7 +327,7 @@ nonisolated enum BudgetMath {
             ? "Likely \(usd0(r.low)) to \(usd0(r.high)) once the district fee and consumables land where they land."
             : "No documented range applies to this plan, so the total is the total.")
             + (r.travel == 0 ? " Travel is still zero here, and travel is almost never zero." : "")
-            + (attendFirstChamps ? " The Championship fee on this sheet is a 2024-based estimate." : "")
+            + (attendFirstChamps ? " The Championship fee on this sheet is FIRST's published 2027 figure." : "")
     }
 
     /// "The AM14U6 KOP drive base comes with your registration..." when it's free.
