@@ -16,6 +16,7 @@ import {
 import { runClassReview } from "@/lib/classes/review";
 import { deleteExpiredHolds, retryHoldWork, type HoldSweepSummary } from "@/lib/classes/holds";
 import { expireParentRequests } from "@/lib/app/class-consent";
+import { sendDueReminders, type ReminderSweepSummary } from "@/lib/classes/reminders";
 import { SWEEP_RULES, reviewDue, sweepDecision } from "@/lib/classes/sweep-rules";
 import { isEmptyTranscriptFile, isoOf, parseTranscriptFile, wordCount } from "@/lib/classes/webhook-events";
 import {
@@ -41,9 +42,9 @@ import type { AppUser } from "@/lib/app/result";
  *                             test call it.
  *   runSweep()                the 5-minute sweep: hard ends, teacher gone,
  *                             empty rooms, classes whose teacher never came,
- *                             never-started classes, reviews due,
- *                             RealtimeKit cleanup retries, and once a day,
- *                             retention.
+ *                             never-started classes, reminder emails,
+ *                             reviews due, RealtimeKit cleanup retries, and
+ *                             once a day, retention.
  *
  * The shared pieces the webhook uses live here too (sessions, joins, leaves,
  * transcripts, minutes), so the webhook and reconcile write rows the same way.
@@ -493,6 +494,8 @@ export type SweepReport = {
   ended: { classId: string; reason: ClassEndReason; ok: boolean }[];
   reviewed: { classId: string; status: ReviewStatus | null }[];
   cleanup: { deleted: number; failed: number };
+  /** The reminder emails, between the ends and the reviews (reminders.ts). */
+  reminders?: ReminderSweepSummary;
   daily: boolean;
   /** Step 6, the holds' retries (recording copies, peer reports, late transcripts). */
   holds?: HoldSweepSummary;
@@ -551,6 +554,17 @@ export async function runSweep(opts: { classId?: string | null; deps?: ClassOpsD
     } catch (e) {
       report.errors.push(`end ${c.id}: ${(e as Error).message}`);
     }
+  }
+
+  // Reminder emails, 24 hours and 1 hour before the start (reminders.ts).
+  // After the ends, so a slow or stuck Resend can never hold one up, and
+  // before the reviews, so slow reviews can't make a reminder late. Its own
+  // try, and the run's sends stop after a minute (the rest go next run).
+  try {
+    report.reminders = await sendDueReminders({ app, now, classId: scoped });
+    if (report.reminders.errors.length) report.errors.push(...report.reminders.errors);
+  } catch (e) {
+    report.errors.push(`reminders: ${(e as Error).message}`);
   }
 
   // 5: reviews due, after a reconcile.

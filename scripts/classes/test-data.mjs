@@ -73,6 +73,7 @@ export const CLASS_TABLES = [
   "hours_letters",
   "class_webhook_events",
   "class_rtk_cleanup",
+  "class_reminders",
   "classes",
   "class_parent_consents",
   "class_age_checks",

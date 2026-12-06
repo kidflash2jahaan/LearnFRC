@@ -29,6 +29,8 @@ export type ClassMail = {
   to: string | string[];
   subject: string;
   html: string;
+  /** Resend's Idempotency-Key (sendEmail): set when a send may be retried. */
+  idempotencyKey?: string;
 };
 
 /** Escapes text for HTML. Every interpolated value goes through it. */

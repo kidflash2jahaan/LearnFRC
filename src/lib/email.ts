@@ -75,21 +75,35 @@ async function writeToOutbox(
   }
 }
 
+/** How long a Resend call may take before sendEmail gives up on it. */
+const SEND_TIMEOUT_MS = 15_000;
+
 /**
  * Every outgoing email goes through here, so every one carries a reply-to.
  * A caller that passes `replyTo` (the contact form forwarding a reader's
  * message, say) keeps its own; everything else gets the default.
+ *
+ * `idempotencyKey` (optional) goes to Resend as the Idempotency-Key header:
+ * Resend delivers one message per key for 24 hours, so a caller that retries
+ * a send it isn't sure about (the class reminders) can't mail it twice. The
+ * dev outbox ignores it.
+ *
+ * A Resend call that hasn't answered in SEND_TIMEOUT_MS comes back as
+ * `{ ok: false }`, so a stalled request can't hold a caller (the 5-minute
+ * class sweep, say) until its function is killed.
  */
 export async function sendEmail({
   to,
   subject,
   html,
   replyTo,
+  idempotencyKey,
 }: {
   to: string | string[];
   subject: string;
   html: string;
   replyTo?: string;
+  idempotencyKey?: string;
 }): Promise<{ ok: boolean; error?: string }> {
   const outbox = devOutbox();
   if (outbox) return writeToOutbox(outbox, { to, subject, html, replyTo: replyToFor(replyTo) });
@@ -98,9 +112,11 @@ export async function sendEmail({
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey.slice(0, 256) } : {}),
       },
       body: JSON.stringify({
         from: FROM,

@@ -18,6 +18,7 @@ import {
 } from "@/lib/classes/config";
 import { ageBandOn, ageOn } from "@/lib/classes/age";
 import { eligibilityFor, type ClearedBy } from "@/lib/classes/eligibility-rules";
+import { reminderClosedState } from "@/lib/classes/reminder-rules";
 import { CLASS_SENTENCES } from "@/lib/classes/sentences";
 import { findContactPatterns, usernameHasContact } from "@/lib/classes/contact-patterns";
 import { dropParticipant, releaseParticipant } from "@/lib/app/class-participants";
@@ -285,6 +286,36 @@ export async function blockedEitherWay(viewerId: string, others: string[]): Prom
     // still apply, as they do everywhere else on the site (blocks.ts fails open).
   }
   return out;
+}
+
+/* ── Reminders (the sweep's class reminder emails) ─────────────────── */
+
+/**
+ * Whether a class reminder may still go to this person
+ * (src/lib/classes/reminders.ts). No once the room would refuse them for
+ * good, from the same facts checkJoin in classes-room.ts reads: an
+ * eligibility state they can't fix before the start (reminderClosedState: a
+ * parent's no, a withdrawn OK, a revoked box, 18 or older, under 13), or for
+ * a student, a block either way with the teacher. The teacher is judged by
+ * `teacherState`, as checkJoin does. A step they can still finish doesn't
+ * stop it: the 24 hour email tells them to finish it today.
+ *
+ * Runs outside a request (the sweep), so the under-13 cookie isn't read.
+ */
+export async function classReminderAllowed(
+  person: { id: string; role: "student" | "teacher" },
+  teacherId: string | null,
+  now: Date
+): Promise<boolean> {
+  const detail = await classEligibilityDetail(
+    { id: person.id, email: undefined, created_at: "" },
+    { deviceBlocked: false, now }
+  );
+  if (reminderClosedState(person.role === "teacher" ? detail.teacherState : detail.state)) return false;
+  if (person.role === "student" && teacherId && (await blockedEitherWay(person.id, [teacherId])).size > 0) {
+    return false;
+  }
+  return true;
 }
 
 /* ── Listings (/classes, the homepage, the app) ────────────────────── */

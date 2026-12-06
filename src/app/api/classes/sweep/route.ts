@@ -9,7 +9,8 @@ import { runSweep } from "@/lib/classes/reconcile";
  * schedules it (classes_sweep_tick reads the URL and the secret from Vault),
  * and vercel.json's daily entry is the backstop. It answers 202 at once and
  * does the work after the response: hard ends, teacher gone, empty rooms,
- * reviews due, RealtimeKit cleanup, and once a day, retention.
+ * reminder emails (24 hours and 1 hour before a class), reviews due,
+ * RealtimeKit cleanup, and once a day, retention.
  *
  * Guarded by `Authorization: Bearer <CRON_SECRET>`. With no CRON_SECRET set it
  * refuses everyone: the sweep ends classes, so it's never open.
