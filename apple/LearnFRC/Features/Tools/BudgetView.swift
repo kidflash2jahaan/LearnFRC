@@ -25,7 +25,7 @@ struct BudgetView: View {
         let pairs: [(String, Double)] = [
             ("addlRegionals", d.addlRegionals), ("districtEvents", d.districtEvents), ("districtFee", d.districtFee),
             ("districtChampsFee", d.districtChampsFee), ("champsFee", d.champsFee), ("grants", d.grants),
-            ("swerveCost", d.swerveCost), ("batteryQty", d.batteryQty), ("consumables", d.consumables), ("neoQty", d.neoQty),
+            ("swerveCost", d.swerveCost), ("spareSystemcoreQty", d.spareSystemcoreQty), ("batteryQty", d.batteryQty), ("consumables", d.consumables), ("neoQty", d.neoQty),
             ("krakenQty", d.krakenQty), ("otherMotorQty", d.otherMotorQty), ("otherMotorUnit", d.otherMotorUnit),
             ("toolsCost", d.toolsCost), ("travelPerEvent", d.travelPerEvent), ("sparesOther", d.sparesOther), ("teamSize", d.teamSize),
         ]
@@ -53,6 +53,7 @@ struct BudgetView: View {
         i.champsFee = value("champsFee")
         i.grants = value("grants")
         i.swerveCost = value("swerveCost")
+        i.spareSystemcoreQty = value("spareSystemcoreQty")
         i.batteryQty = value("batteryQty")
         i.consumables = value("consumables")
         i.neoQty = value("neoQty")
@@ -73,6 +74,7 @@ struct BudgetView: View {
         if attendFirstChamps { keys.append("champsFee") }
         keys.append("grants")
         if drivetrainChoice == .swerve { keys.append("swerveCost") }
+        keys.append("spareSystemcoreQty")
         if electronicsPath == .fullNew { keys += ["batteryQty", "consumables"] }
         keys += ["neoQty", "krakenQty", "otherMotorQty", "otherMotorUnit", "toolsCost", "travelPerEvent", "sparesOther", "teamSize"]
         return keys
@@ -120,7 +122,7 @@ struct BudgetView: View {
         let words = VStack(alignment: .leading, spacing: 0) {
             ToolHeader(title: "What will the season actually cost?",
                        lede: "Registration, the drive base, the control system, motors, tools and travel, itemised into a sheet you can hand to a booster club without apologising for it.",
-                       note: "\(Math.season) season fees, hardware \(Math.asListed). Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.")
+                       note: "\(Math.season) season fees, hardware \(Math.asListed), Systemcore from FIRST's September 2026 pricing. Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.")
         }
         return Group {
             if layout.isRegular {
@@ -238,9 +240,10 @@ struct BudgetView: View {
                 money("Swerve modules, your quote", "swerveCost", hint: "COTS swerve varies widely by vendor and module count.")
             }
             choice("Control system", options: Math.electronicsOptions, selected: electronicsPath,
-                   hint: "Itemise a new legal control system, take an all-in-one AndyMark bundle, or reuse what is already in the crate.") {
+                   hint: "Itemise a new legal control system, take an all-in-one AndyMark bundle, or reuse what is already in the crate. Every team gets a Systemcore free in the 2027 Kickoff Kit, and a roboRIO isn't legal as the main controller at official 2027 events.") {
                 electronicsPath = $0
             }
+            count("Spare Systemcores", "spareSystemcoreQty", hint: "$550 each, 4 GB. One comes free in the Kickoff Kit. FIRST's Storefront limits each team to one for now (as of Dec 2026).")
             if electronicsPath == .fullNew {
                 count("Batteries", "batteryQty", hint: "$58 each.")
                 money("Consumables", "consumables", hint: "RSL, breaker, wiring. $40 to $80.")
@@ -385,6 +388,8 @@ struct BudgetView: View {
             "Registration is FIRST’s published \(BudgetMath.season) pricing: $6,500 for every team worldwide, $3,200 per additional Regional. FIRST adjusts this annually, so re-verify before Kickoff.",
             "On the district model the $6,500 is only the base. Your district, whether that is FIRST Washington, FIN, PNW, NE or ONT, bills its own program and event fees separately.",
             "The FIRST Championship fee here is FIRST’s published $6,000 for the 2027 Championship. Re-verify before you pay.",
+            "The control system changes for 2027. FIRST puts a 4 GB Systemcore in every team’s Kickoff Kit and sells spares for $550 on the FIRST Storefront, and a roboRIO isn’t legal as the main controller at official 2027 events. The 2027 robot rules arrive at Kickoff on January 9, 2027, so check this list against the Game Manual then.",
+            "There’s no Radio Power Module line. Since 2026 it’s only legal with the OM5P radio, not the VH-109.",
             "Vendor prices are the currently listed FRC and education prices, checked 2026-07. MSRP is higher on several items, like the Kraken X60 at $399.99. Shipping and tax are not included.",
             "Travel, lodging and food are yours to enter. The typical range on this page is context, never a quote.",
             "This estimates cost only. It is not affiliated with or endorsed by FIRST, AndyMark, REV Robotics, CTR Electronics or WestCoast Products.",

@@ -76,7 +76,7 @@ export default async function Page() {
               name: "How much does it cost to start an FRC team?",
               acceptedAnswer: {
                 "@type": "Answer",
-                text: "The largest fixed cost of a rookie FRC season is registration: $6,500 for the 2026-27 season, which includes the Kit of Parts and entry to one Regional or two District events. Tools, the robot's drivetrain and electronics, and travel come on top of that. Veteran teams pay the same registration but often spend more on the robot itself. Itemize your own number with the calculator above.",
+                text: "The largest fixed cost of a rookie FRC season is registration: $6,500 for the 2026-27 season, which includes the Kit of Parts (with a free 4 GB Systemcore robot controller for every team in 2027) and entry to one Regional or two District events. Tools, the robot's drivetrain and electronics, and travel come on top of that. Veteran teams pay the same registration but often spend more on the robot itself. Itemize your own number with the calculator above.",
               },
             },
             {

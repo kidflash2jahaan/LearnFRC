@@ -14,7 +14,7 @@ struct CurrentBudgetView: View {
     private typealias Math = CurrentBudgetMath
 
     private var order: [String] {
-        var fields = inputs.rorio == .v2 ? ["brownout", "voc"] : ["voc"]
+        var fields = inputs.controller == .v1 ? ["voc"] : ["brownout", "voc"]
         for mechanism in inputs.mechanisms {
             fields.append("name-\(mechanism.id)")
             for motor in mechanism.motors where motor.mode == .limit {
@@ -50,8 +50,8 @@ struct CurrentBudgetView: View {
         ], keypadSummary: "\(stamps[0].value) A · \(r.offScale ? "dark" : stamps[1].value + " V")", verdict: verdict) { layout in
             VStack(alignment: .leading, spacing: 0) {
                 ToolHeader(title: "Can it all run at once, or does the robot go dark?",
-                           lede: "List every motor, set the smart-current limits you actually configured, and see the total against the 120 A main breaker and the roboRIO brownout line before a match finds it for you.",
-                           note: "Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and brownout figures come from WPILib. Bus-voltage sag is a first-order estimate, not a promise.")
+                           lede: "List every motor, set the smart-current limits you actually configured, and see the total against the 120 A main breaker and your controller's brownout line before a match finds it for you.",
+                           note: "Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and roboRIO brownout figures come from WPILib, and Systemcore’s from Limelight’s Systemcore OS notes. Bus-voltage sag is a first-order estimate, not a promise.")
                 scenarios
                     .padding(.top, 32)
             }
@@ -113,26 +113,29 @@ struct CurrentBudgetView: View {
     // MARK: The pack
 
     private func pack(_ r: CurrentBudgetMath.Result, layout: LearnLayout) -> some View {
-        PitFrame(title: "The pack and the roboRIO", note: "Four numbers set the lines") {
+        PitFrame(title: "The pack and the controller", note: "Four numbers set the lines") {
             VStack(alignment: .leading, spacing: 20) {
                 ToolFieldGrid(layout: layout) {
-                    ToolMenuPicker(label: "roboRIO version", options: Math.RoboRIO.allCases.map { (value: $0, title: $0.title) },
-                                   selection: $inputs.rorio,
-                                   hint: "Sets the brownout line. The 1.0 is fixed at 6.3 V, the 2.0 defaults to 6.75 V.")
-                    if inputs.rorio == .v1 {
+                    ToolMenuPicker(label: "Robot controller", options: Math.Controller.allCases.map { (value: $0, title: $0.title) },
+                                   selection: $inputs.controller,
+                                   hint: "Sets the brownout line. The roboRIO 2.0 defaults to 6.75 V, and so does Systemcore, required from 2027, on its alpha/beta firmware as of Dec 2026. The 1.0 is fixed at 6.3 V.")
+                    if inputs.controller == .v1 {
                         ToolNumberField(label: "Brownout threshold (V)", text: .constant(JS.string(Math.roboRIO1BrownoutV)),
                                         field: "brownout-fixed", focus: $focus, hint: "Fixed in hardware on the roboRIO 1.0.")
                             .disabled(true)
                     } else {
                         ToolNumberField(label: "Brownout threshold (V)", text: $inputs.brownout2, field: "brownout", focus: $focus,
-                                        hint: "Software-settable on the 2.0 with setBrownoutVoltage().", next: next(after: "brownout"))
+                                        hint: inputs.controller == .systemcore
+                                            ? "Configurable on Systemcore. 6.75 V is the alpha/beta firmware default as of Dec 2026."
+                                            : "Software-settable on the 2.0 with setBrownoutVoltage().",
+                                        next: next(after: "brownout"))
                     }
                     ToolNumberField(label: "Battery resting voltage Voc (V)", text: $inputs.vOc, field: "voc", focus: $focus,
                                     hint: "12.5 V is a conservative default. A healthy match pack reads about 12.7 to 13.5 V open circuit.",
                                     next: next(after: "voc"))
                     resistanceSlider
                 }
-                ToolTerms(rows: Math.packLines(r, rorio: inputs.rorio, rInt: inputs.rInt).map { (term: ToolCopy.sentence($0.term), value: $0.value) })
+                ToolTerms(rows: Math.packLines(r, controller: inputs.controller, rInt: inputs.rInt).map { (term: ToolCopy.sentence($0.term), value: $0.value) })
             }
         }
     }
@@ -513,7 +516,8 @@ struct CurrentBudgetView: View {
         ToolNoteColumn(heading: "Sourced constants used", bullets: [
             "120 A main breaker, Cooper Bussmann CB285-120 via AndyMark and Eaton Bussmann.",
             "Branch breakers at 40, 30, 20 and 10 A, Snap-Action MX5 and VB3, from WPILib Control System Hardware.",
-            "Brownout at 6.3 V on the roboRIO 1.0 (fixed) and 6.75 V on the 2.0 (default, software-settable). Stage-1 rail droop 6.8 V, blackout 4.5 V, recovery 7.5 V, from WPILib roboRIO Brownouts. The 6.8 V figure is the rail-droop point, not the roboRIO 2 brownout.",
+            "Brownout at 6.75 V on Systemcore, the firmware default, configurable, with recovery at 7.5 V, from Limelight’s Systemcore OS changelog. Those notes date from the alpha and beta units, so check them against the production release.",
+            "Brownout at 6.3 V on the roboRIO 1.0 (fixed) and 6.75 V on the 2.0 (default, software-settable). Stage-1 rail droop 6.8 V, blackout 4.5 V, recovery 7.5 V, from WPILib roboRIO Brownouts. The 6.8 V figure is the rail-droop point, not the roboRIO 2 brownout, and only the roboRIO has that rail.",
             "Battery: 12 V 18 Ah SLA, briefly able to source over 180 A. Rint 0.011 Ω manufacturer, under 0.015 Ω healthy, over 0.020 Ω retire. Voc about 12.7 to 13.5 V open, from WPILib Robot Battery Basics. The sag parameters are user-adjustable estimates.",
         ], footnote: "Breaker, brownout, battery and motor data are evergreen. Re-check each season only that the R-rules still specify the 120 A main and Snap-Action branch breakers, and add any new motors from vendor spec pages."),
     ]

@@ -381,7 +381,7 @@ nonisolated final class SearchIndex: Sendable {
 
         // Suggestions: real things a new member looks up, kept only if the index has a
         // title or alias for them, so a suggestion never leads to an empty screen.
-        let candidates = ["swerve", "PID", "CAN bus", "brownout", "PathPlanner", "sponsors", "scouting", "kickoff", "Impact Award", "encoder", "gear ratio", "roboRIO"]
+        let candidates = ["swerve", "PID", "CAN bus", "Systemcore", "brownout", "PathPlanner", "sponsors", "scouting", "kickoff", "Impact Award", "encoder", "gear ratio", "roboRIO"]
         var found: [String] = []
         for candidate in candidates where found.count < 6 {
             let query = SearchQuery(candidate)

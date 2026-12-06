@@ -303,7 +303,9 @@ enum ResourcesPreviewData {
             .init(category: "Official FIRST", blurb: "The manual, season materials, and game tools straight from FIRST.", links: [
                 link("FIRST Robotics Competition", "https://www.firstinspires.org/robotics/frc"),
                 link("FRC Game & Season Materials", "https://www.firstinspires.org/resource-library/frc/competition-manual-qa-system"),
-                link("FRC Driver Station & Game Tools", "https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-2/frc-game-tools.html"),
+                link("Systemcore, the 2027 robot controller", "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability"),
+                link("2027 FIRST Driver Station (Systemcore)", "https://wpilib.org/blog/the-2027-first-driver-station"),
+                link("FRC Driver Station & Game Tools (roboRIO robots)", "https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-2/frc-game-tools.html"),
             ]),
             .init(category: "Software & Programming", blurb: "WPILib and the vision, path, and trajectory tools your code leans on.", links: [
                 link("WPILib Documentation", "https://docs.wpilib.org"),

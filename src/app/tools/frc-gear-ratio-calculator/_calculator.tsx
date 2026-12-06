@@ -44,9 +44,10 @@ const FPS_TO_MPS = 0.3048; // exact
  * Electrical limits, the same verified constants this site's Current &
  * Brownout tool uses, so the two calculators never disagree.
  *   120 A main breaker            Cooper Bussmann CB285-120
- *   roboRIO 1.0 brownout  6.3 V   WPILib (fixed)
+ *   Systemcore brownout   6.75 V  alpha/beta firmware default, configurable (Limelight Systemcore OS)
  *   roboRIO 2.0 brownout  6.75 V  WPILib (software-settable default)
- *   6.8 V                         6 V PWM rail begins to droop (WPILib)
+ *   roboRIO 1.0 brownout  6.3 V   WPILib (fixed)
+ *   6.8 V                         roboRIO 6 V PWM rail begins to droop (WPILib)
  *   R_int 0.015 ohm / V_oc 12.5 V conservative pack defaults (WPILib range)
  * ------------------------------------------------------------------ */
 const MAIN_BREAKER_A = 120;
@@ -405,11 +406,12 @@ export default function GearRatioCalculator({
     // Running product down the stack. The train multiplies stage by stage, so
     // printing the total after each row is what makes the log readable: you
     // watch the reduction build instead of being handed one opaque number.
+    const cumulative: number[] = [];
     let acc = 1;
-    const cumulative = stageRatios.map((v) => {
+    for (const v of stageRatios) {
       acc = Number.isFinite(v) && v > 0 ? acc * v : NaN;
-      return acc;
-    });
+      cumulative.push(acc);
+    }
 
     const stagesValid = stageRatios.every((v) => Number.isFinite(v) && v > 0);
     const G = stagesValid ? stageRatios.reduce((a, b) => a * b, 1) : NaN;
@@ -1127,9 +1129,9 @@ export default function GearRatioCalculator({
                 </>
               )}
               {r.brownout === "brownout"
-                ? `At this draw the pack sags to about ${fmt(r.vBus, 2)} V, at or below the ${BROWNOUT_V} V line where the roboRIO disables your outputs.`
+                ? `At this draw the pack sags to about ${fmt(r.vBus, 2)} V, at or below the ${BROWNOUT_V} V line where the roboRIO 2.0 disables your outputs by default (so does Systemcore's alpha/beta firmware, as of Dec 2026).`
                 : r.brownout === "marginal"
-                  ? `The pack sags to about ${fmt(r.vBus, 2)} V, under the ${RAIL_DROOP_V} V point where the 6 V rail starts to droop but still above the brownout line.`
+                  ? `The pack sags to about ${fmt(r.vBus, 2)} V, under the ${RAIL_DROOP_V} V point where a roboRIO's 6 V rail starts to droop but still above the brownout line.`
                   : `Estimated sag to ${fmt(r.vBus, 2)} V keeps you clear of the brownout line.`}
             </p>
             <p className="small mt-6 max-w-[52ch]">
@@ -1454,8 +1456,10 @@ export default function GearRatioCalculator({
                 </li>
                 <li>
                   Electrical limits: 120 A main breaker (Cooper Bussmann CB285-120),
-                  roboRIO brownout at 6.75 V (roboRIO 2.0 default, 1.0 is fixed at 6.3 V),
-                  6 V rail droop near 6.8 V, from WPILib. These match the constants in the{" "}
+                  brownout at 6.75 V (the default on Systemcore, from Limelight&rsquo;s
+                  alpha/beta Systemcore OS notes, and on the roboRIO 2.0; the roboRIO 1.0 is fixed at
+                  6.3 V), and the roboRIO&rsquo;s 6 V rail droop near 6.8 V, from WPILib.
+                  These match the constants in the{" "}
                   <Link href="/tools/frc-current-budget" className="link">
                     current and brownout calculator
                   </Link>

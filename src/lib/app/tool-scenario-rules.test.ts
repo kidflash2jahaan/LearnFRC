@@ -15,9 +15,12 @@ import {
   isToolSlug,
   readBoolean,
   readChoice,
+  readController,
+  readElectronicsPath,
   readList,
   readNumber,
   readNumberText,
+  readSpareSystemcoreQty,
   readText,
   type ToolSlug,
 } from "./tool-scenario-rules.ts";
@@ -191,6 +194,7 @@ const CALCULATOR_INPUTS: Record<ToolSlug, Record<string, unknown>> = {
     drivetrainChoice: "kop",
     swerveCost: 0,
     electronicsPath: "fullNew",
+    spareSystemcoreQty: 0,
     batteryQty: 2,
     consumables: 500,
     neoQty: 4,
@@ -203,7 +207,7 @@ const CALCULATOR_INPUTS: Record<ToolSlug, Record<string, unknown>> = {
     teamSize: 0,
   },
   "frc-current-budget": {
-    rorio: "2.0",
+    rorio: "systemcore",
     brownout2: "6.75",
     vOc: "12.5",
     rInt: 0.015,
@@ -344,4 +348,22 @@ test("the readers never throw on junk", () => {
     assert.equal(readText(junk, "a", 5), undefined);
     assert.equal(readList(junk, "a", 5), undefined);
   }
+});
+
+// scenarios saved before the 2027 control system still load
+test("old budget and current budget scenarios load under the 2027 control system", () => {
+  assert.equal(readElectronicsPath({ electronicsPath: "bundle3230" }), "bundle2750");
+  assert.equal(readElectronicsPath({ electronicsPath: "bundle2750" }), "bundle2750");
+  assert.equal(readElectronicsPath({ electronicsPath: "own" }), "own");
+  assert.equal(readElectronicsPath({ electronicsPath: "bundle9999" }), undefined);
+  assert.equal(readElectronicsPath({}), undefined);
+  assert.equal(readSpareSystemcoreQty({}), 0);
+  assert.equal(readSpareSystemcoreQty({ spareSystemcoreQty: 2 }), 2);
+  assert.equal(readSpareSystemcoreQty({ spareSystemcoreQty: -1 }), 0);
+  assert.equal(readSpareSystemcoreQty(null), 0);
+  assert.equal(readController({ rorio: "systemcore" }), "systemcore");
+  assert.equal(readController({ rorio: "2.0" }), "2.0");
+  assert.equal(readController({ rorio: "1.0" }), "1.0");
+  assert.equal(readController({ rorio: "3.0" }), undefined);
+  assert.equal(readController({}), undefined);
 });

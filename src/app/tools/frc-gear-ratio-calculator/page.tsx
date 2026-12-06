@@ -45,7 +45,7 @@ const FAQS: { q: string; a: string }[] = [
   },
   {
     q: "Why does my robot brown out when it pushes another robot?",
-    a: "Pushing puts the drive motors near stall, which is exactly where they draw the most current. Four motors at a 40 A limit is 160 A, already past the 120 A main breaker, and that current pulls the bus voltage down by roughly current times the battery's internal resistance. Once the bus reaches about 6.75 V the roboRIO starts disabling outputs. Lowering per-motor current limits is usually a better fix than a new battery.",
+    a: "Pushing puts the drive motors near stall, which is exactly where they draw the most current. Four motors at a 40 A limit is 160 A, already past the 120 A main breaker, and that current pulls the bus voltage down by roughly current times the battery's internal resistance. Once the bus reaches about 6.75 V, the default brownout line on the roboRIO 2.0 and on Systemcore's alpha/beta firmware (as of Dec 2026), the controller starts disabling outputs. Lowering per-motor current limits is usually a better fix than a new battery.",
   },
   {
     q: "What gear ratio should I use for an FRC arm?",
@@ -247,7 +247,9 @@ export default async function Page() {
                 momentary spike while you shove someone is fine; a sustained draw is
                 not. Meanwhile every amp pulls the bus voltage down by roughly the
                 battery&apos;s internal resistance times the current, and at about
-                6.75 V the roboRIO starts shutting your outputs off. Add up the rest
+                6.75 V, the default brownout line on the roboRIO 2.0 and on
+                Systemcore&apos;s alpha/beta firmware (as of Dec 2026), the controller
+                starts shutting your outputs off. Add up the rest
                 of the robot in the{" "}
                 <Link href="/tools/frc-current-budget" className="link">
                   current &amp; brownout calculator

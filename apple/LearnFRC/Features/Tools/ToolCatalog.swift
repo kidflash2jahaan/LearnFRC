@@ -61,7 +61,7 @@ nonisolated enum ToolCatalog {
             slug: currentBudget,
             title: "Current budget & brownout",
             ask: "Will it brown out when everything runs at once?",
-            body: "Every motor against its own branch breaker, the total against the 120 A main, and the estimated bus voltage against the roboRIO brownout line.",
+            body: "Every motor against its own branch breaker, the total against the 120 A main, and the estimated bus voltage against the Systemcore or roboRIO brownout line.",
             related: [
                 ToolRelatedLink(path: "/tools/frc-wire-gauge-calculator", label: "Wire gauge & voltage drop"),
                 ToolRelatedLink(path: "/blog/frc-no-robot-code-driver-station-troubleshooting", label: "“No robot code” fixes"),

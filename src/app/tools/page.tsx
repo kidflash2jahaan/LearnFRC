@@ -46,7 +46,7 @@ const TOOLS = [
     href: "/tools/frc-current-budget",
     title: "Current budget & brownout",
     ask: "Will it brown out when everything runs at once?",
-    body: "Every motor against its own branch breaker, the total against the 120 A main, and the estimated bus voltage against the roboRIO brownout line.",
+    body: "Every motor against its own branch breaker, the total against the 120 A main, and the estimated bus voltage against the Systemcore or roboRIO brownout line.",
   },
   {
     href: "/tools/frc-tipping-calculator",

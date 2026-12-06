@@ -79,6 +79,1243 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "budget-worksheet-registration-fee",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "The budget worksheet's description still gave last season's $6,300 registration fee",
+    affects: [
+      {
+        title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet",
+        path: "/blog/frc-team-budget-worksheet",
+      },
+    ],
+    raised:
+      "The article's description, the line search engines show, said a rookie season costs \"the $6,300 registration, travel, tools, and spares\". $6,300 was FIRST's 2025-26 fee. The article itself already used the 2026-27 fee of $6,500.",
+    outcome:
+      "Fixed on 2026-12-06. The description now gives the 2026-27 fee of $6,500, matching the article, FIRST's cost page and the budget calculator.",
+    quote:
+      "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.",
+    sources: [
+      {
+        title: "FIRST: Cost & Registration (2026-2027 season pricing)",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+      {
+        title: "FIRST: 2025-2026 FIRST Program Registration Pricing",
+        url: "https://www.firstinspires.org/community-blog/2025-2026-first-program-registration-pricing",
+      },
+    ],
+  },
+  {
+    id: "glossary-rsl-vrm",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "The glossary had the signal light's blink meaning backwards and said the VRM powers the radio",
+    affects: [
+      {
+        title: "Glossary: Robot Signal Light (RSL)",
+        path: "/glossary/robot-signal-light",
+      },
+      {
+        title: "Glossary: Voltage Regulator Module (VRM)",
+        path: "/glossary/voltage-regulator-module",
+      },
+    ],
+    raised:
+      "The Robot Signal Light entry said \"solid = enabled, blinking = disabled\" and \"solid means enabled, blinking means disabled\". It's the other way around: WPILib's hardware overview says the RSL flashes when the robot is enabled and stays solid while it's disabled. The Voltage Regulator Module entry said it powers \"sensors, the radio, and other accessories\" and told teams to \"Give the radio its own dedicated pair\". Under the 2026 manual the VH-109 radio runs straight off the power distribution device, and VRM radio power was allowed only for the old OM5P radio at events in China.",
+    outcome:
+      "Fixed on 2026-12-06. The RSL entry now says solid means powered on and disabled, and flashing means enabled. The VRM entry now says it powers sensors, cameras and similar loads, not the VH-109, and adds that Systemcore shouldn't run off it either, since WPILib's Systemcore testing guide says to feed Systemcore battery voltage and never use a regulator.",
+    quote:
+      "The required orange light that indicates robot state (solid = on and disabled, flashing = enabled).",
+    sources: [
+      {
+        title: "WPILib docs (2027): Hardware Component Overview",
+        url: "https://docs.wpilib.org/en/2027/docs/controls-overviews/control-system-hardware.html",
+      },
+      {
+        title: "2026 FRC Game Manual (REBUILT)",
+        url: "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "WPILib: SystemcoreTesting guide",
+        url: "https://github.com/wpilibsuite/SystemcoreTesting",
+      },
+    ],
+  },
+  {
+    id: "kickoff-kit-direct-kit-ship",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "The registration lesson described the Virtual Kit and Kickoff Kit home delivery the old way",
+    affects: [
+      {
+        title: "Registration & Event Fees in Detail",
+        path: "/guides/business-operations/understanding-the-cost/registration-and-event-fees",
+      },
+    ],
+    raised:
+      "The lesson described the Virtual Kit as \"vouchers, software, and supplier products available by download or custom order\" and said that with MySite \"home delivery, you may pay extra shipping.\" FIRST describes the Virtual Kit as software access and vouchers for supplier products, with the codes shown in the FIRST Dashboard. Its Kickoff page now calls home delivery Direct Kit Ship: a team that won't attend a Kickoff pays a shipping fee set by its location and the items it takes, and the kit ships after Kickoff with no guaranteed delivery date.",
+    outcome:
+      "Fixed on 2026-12-06. The lesson now says the Kickoff Kit ships free to the Kickoff a team picks, explains Direct Kit Ship (FIRST's cost page still calls it MySite), and gives the 2027 deadline for that choice. It also adds the FIRST Choice dates from FIRST's Kit of Parts page.",
+    quote:
+      "For the 2027 season that choice was due by noon ET on November 17, 2026. FIRST Choice opens with a priority-list round on Kickoff day (January 9 to 18, 2027), and open ordering runs January 29 to April 21, 2027.",
+    sources: [
+      {
+        title: "FIRST: FRC Game and Season (Kickoff and Direct Kit Ship)",
+        url: "https://www.firstinspires.org/programs/frc/game-and-season",
+      },
+      {
+        title: "FIRST: FRC Kit of Parts",
+        url: "https://www.firstinspires.org/resources/library/frc/kit-of-parts",
+      },
+      {
+        title: "FIRST: 2027 Kit of Parts Reminders",
+        url: "https://www.firstinspires.org/community-blog/2026-kit-of-parts-reminder-for-2027",
+      },
+    ],
+  },
+  {
+    id: "radio-guide-rpm-power",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "The radio guide treated the Radio Power Module as a way to power the VH-109",
+    affects: [
+      {
+        title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change",
+        path: "/blog/frc-radio-networking-guide",
+      },
+    ],
+    raised:
+      "The radio article said \"do not feed it from both a REV Radio Power Module (RPM) and the 12V input simultaneously\", which read as if the RPM were a normal way to power the VH-109 radio. It also said not to power the radio \"from two different sources at once\", though the 2026 rules allow the 12V input and passive PoE together. Under the 2026 manual the VH-109 takes power straight from the power distribution device, and REV says the RPM is only legal with the OM5P radios.",
+    outcome:
+      "Fixed on 2026-12-06. Both passages now say that under the 2026 rules (R616) the VH-109's power comes straight from the PD, through its 12V input, passive PoE on the RIO port, or both, and that the RPM isn't a legal VH-109 power source. The article keeps REV's warning that an RPM and the 12V input together damage the radio, and notes that the 2027 rule preview moves events in China to the VH-109 V2, so the RPM looks to have no radio-power job left. The 2027 radio power rule comes with the manual on January 9, 2027.",
+    quote:
+      "A REV Radio Power Module (RPM) isn't a legal VH‑109 power source.",
+    sources: [
+      {
+        title: "2026 FRC Game Manual (REBUILT)",
+        url: "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "REV: Getting Started with the Radio Power Module",
+        url: "https://docs.revrobotics.com/ion-control-system/rpm/gs",
+      },
+      {
+        title: "REV: RPM Compatibility with the New FRC Radio",
+        url: "https://docs.revrobotics.com/ion-control/rpm/rpm-compatibility-with-the-new-frc-radio",
+      },
+      {
+        title: "FIRST: 2027 Event and Robot Rule Preview, Part 2",
+        url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-2",
+      },
+    ],
+  },
+  {
+    id: "systemcore-catalog-overviews",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Department and module overviews still described the roboRIO and NI's Game Tools as the current setup",
+    affects: [
+      {
+        title: "Getting Started with FRC",
+        path: "/guides/getting-started",
+      },
+      {
+        title: "Programming, Controls & Sensors",
+        path: "/guides/programming-software",
+      },
+      {
+        title: "Electrical & Wiring",
+        path: "/guides/electrical-wiring",
+      },
+      {
+        title: "Drive Team",
+        path: "/guides/drive-team",
+      },
+      {
+        title: "Foundations: Tools, Languages, and Your First Robot Program",
+        path: "/guides/programming-software/foundations-tools-and-first-program",
+      },
+      {
+        title: "Sensing Fundamentals: Digital, Analog, and CAN Inputs",
+        path: "/guides/programming-software/sensing-fundamentals",
+      },
+      {
+        title: "Worked Examples & Mini-Projects",
+        path: "/guides/getting-started/worked-examples-mini-projects",
+      },
+      {
+        title: "Motor Controllers and the CAN Bus",
+        path: "/guides/electrical-wiring/motor-controllers-can-bus",
+      },
+    ],
+    raised:
+      "The overview text on these department and module pages, which the LearnFRC app shows too, still treated the roboRIO path as current. The programming department's first learning goal was \"Install the WPILib toolchain, FRC Game Tools, and Driver Station, then build and deploy code to a roboRIO\", and the foundations module said you'd \"write and deploy your first robot program to a roboRIO.\" FIRST requires Systemcore for the 2027 season, and WPILib 2027 and the new 2027 FIRST Driver Station support only Systemcore.",
+    outcome:
+      "Fixed on 2026-12-06. The descriptions, learning goals, prerequisites and tool lists of the programming, electrical, drive team and getting started departments, and the overviews of four modules, now name Systemcore as the 2027 controller and keep the roboRIO and NI's Game Tools for 2026 and older robots. The programming prerequisites add that the 2027 FIRST Driver Station runs on Windows, macOS and Linux, but WPILib says only the Windows version gets FMS support at events. The worked examples module now says its code is WPILib 2026 for a roboRIO robot and that WPILib 2027 is still in alpha.",
+    quote:
+      "You will install WPILib and the 2027 FIRST Driver Station, learn which languages FRC supports, and write and deploy your first robot program to Systemcore, the 2027 controller.",
+    sources: [
+      {
+        title: "FIRST: 2026 Systemcore Pricing and Availability",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+      {
+        title: "WPILib blog: The 2027 FIRST Driver Station",
+        url: "https://wpilib.org/blog/the-2027-first-driver-station",
+      },
+    ],
+  },
+  {
+    id: "troubleshoot-comms-enable-systemcore",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "A comms troubleshooting lesson covered only the roboRIO and NI's Driver Station",
+    affects: [
+      {
+        title: "Robot Code Drops Communication or Won't Enable",
+        path: "/guides/drive-team/common-mistakes-troubleshooting/troubleshoot-comms-enable",
+      },
+    ],
+    raised:
+      "The lesson on a robot that drops communication or won't enable traced the chain from laptop to radio to roboRIO to code using NI's FRC Driver Station, with no word on Systemcore, and its first quiz question asked about \"the FRC Driver Station\" as if there were only one. For 2027, Systemcore works only with the new 2027 FIRST Driver Station, which runs on Windows, macOS and Linux but has FMS support only on Windows.",
+    outcome:
+      "Fixed on 2026-12-06. The roboRIO steps stay, labeled, and a 2027 note adds the same checks for Systemcore: ping robot.local, tether over USB-C at 172.26.0.1 on Windows or 172.27.0.1 on macOS and Linux, match the team number on Systemcore's web page to the Driver Station, look for startup crashes in the robot's constructor now that WPILib 2027 drops robotInit(), and bring a Windows laptop to the field. The first quiz question now says it's about NI's FRC Driver Station, used with a roboRIO. Which radio port Systemcore must use won't be known until the 2027 manual.",
+    quote:
+      "Systemcore, which FIRST requires for 2027, works with the new 2027 FIRST Driver Station instead.",
+    sources: [
+      {
+        title: "WPILib blog: The 2027 FIRST Driver Station",
+        url: "https://wpilib.org/blog/the-2027-first-driver-station",
+      },
+      {
+        title: "WPILib: SystemcoreTesting guide",
+        url: "https://github.com/wpilibsuite/SystemcoreTesting",
+      },
+      {
+        title: "Limelight: Systemcore OS releases and changelog",
+        url: "https://github.com/LimelightVision/systemcore-os-public",
+      },
+      {
+        title: "WPILib docs (2027): New for 2027",
+        url: "https://docs.wpilib.org/en/2027/docs/yearly-overview/yearly-changelog.html",
+      },
+    ],
+  },
+  {
+    id: "veteran-subsystem-budgets",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "A budgeting lesson said every veteran team splits its robot budget by sub-system",
+    affects: [
+      {
+        title: "Building and Managing a Budget",
+        path: "/guides/business-operations/budgeting-finance-fundraising/building-managing-a-budget",
+      },
+    ],
+    raised:
+      "The lesson said \"Veteran teams break the robot budget down\" by sub-system and give each a cap, and its quiz asked how veteran teams do it, as if all of them did. It's a common practice, not a universal one.",
+    outcome:
+      "Fixed on 2026-12-06. The lesson and its quiz question now say many veteran teams do this.",
+    quote:
+      "How do many veteran teams break down the robot budget to prevent overspending?",
+  },
+  {
+    id: "revlib-2026-resetmode-imports",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Four lessons' REV code imported ResetMode and PersistMode from the 2025 location",
+    affects: [
+      {
+        title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex",
+        path: "/guides/programming-software/motors-and-control/revlib-spark",
+      },
+      {
+        title: "Project 4: Build a Fuel Launcher for REBUILT",
+        path: "/guides/getting-started/worked-examples-mini-projects/build-fuel-launcher",
+      },
+      {
+        title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand",
+      },
+      {
+        title: "Mini-Project 2: Current-Limited Drivetrain (CTRE and REV)",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/current-limited-drivetrain",
+      },
+    ],
+    raised:
+      "The SPARK code in these lessons imported ResetMode and PersistMode from com.revrobotics.spark.SparkBase, the REVLib 2025 location. REVLib 2026 made them common enums in com.revrobotics, which is how REV's own 2026 MAXSwerve template imports them, so the samples didn't match the current season's library.",
+    outcome:
+      "Fixed on 2026-12-06. All four code samples now import com.revrobotics.ResetMode and com.revrobotics.PersistMode, and the test stand and drivetrain lessons now say their code targets REVLib 2026. The 2027 notes on these lessons no longer list the import move as a porting step, since the code already uses it.",
+    quote: "This code targets a roboRIO with 2026 libraries.",
+    sources: [
+      {
+        title: "REV: REVLib changelog (2026.0.0)",
+        url: "https://docs.revrobotics.com/revlib/changelog",
+      },
+      {
+        title: "REV: MAXSwerve Java template (REVLib 2026)",
+        url: "https://github.com/REVrobotics/MAXSwerve-Java-Template/blob/main/src/main/java/frc/robot/subsystems/MAXSwerveModule.java",
+      },
+    ],
+  },
+  {
+    id: "vscode-template-name",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "The deploy lesson named a WPILib project template that doesn't exist",
+    affects: [
+      {
+        title: "VS Code, the WPILib Extension, and Deploying Code",
+        path: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying",
+      },
+    ],
+    raised:
+      "The VS Code lesson pointed beginners to a \"TimedRobot Skeleton\" variant. WPILib's project wizard calls that template Timed Skeleton (Advanced), in the 2026 release and in the 2027 alphas.",
+    outcome:
+      "Fixed on 2026-12-06. The lesson now uses the wizard's name. Its 2027 note also lists the 2027 wizard's Command v2 Robot, Command v3 Robot and OpMode Robot templates, says test mode is now utility mode, and says WPILib's main branch, after alpha 8, renames autonomousInit() and teleopInit() to autonomousStart() and teleopStart().",
+    quote:
+      "The \"Timed Skeleton (Advanced)\" template strips out the explanatory comments and example code, so WPILib recommends it once you're already familiar with TimedRobot, not as a first project.",
+    sources: [
+      {
+        title: "WPILib: project templates list (2026.2.1)",
+        url: "https://github.com/wpilibsuite/allwpilib/blob/v2026.2.1/wpilibjExamples/src/main/java/edu/wpi/first/wpilibj/templates/templates.json",
+      },
+      {
+        title: "WPILib: project templates list (2027 alpha 8)",
+        url: "https://github.com/wpilibsuite/allwpilib/blob/v2027.0.0-alpha-8/wpilibjExamples/src/main/java/org/wpilib/templates/templates.json",
+      },
+    ],
+  },
+  {
+    id: "wpilib-2027-code-notes",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Lessons with robot code didn't say that WPILib 2027 renames the APIs they use",
+    affects: [
+      {
+        title: "Project 2: Deploy a Real Arcade-Drive Program",
+        path: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive",
+      },
+      {
+        title: "Project 3: Refactor into a Command-Based Drive Subsystem",
+        path: "/guides/getting-started/worked-examples-mini-projects/command-based-drive-subsystem",
+      },
+      {
+        title: "Project 4: Build a Fuel Launcher for REBUILT",
+        path: "/guides/getting-started/worked-examples-mini-projects/build-fuel-launcher",
+      },
+      {
+        title: "Project 5: A One-Button Autonomous Routine",
+        path: "/guides/getting-started/worked-examples-mini-projects/one-button-autonomous",
+      },
+      {
+        title: "Brownouts: Why the Robot Goes Limp Mid-Match",
+        path: "/guides/getting-started/common-mistakes-troubleshooting/brownouts",
+      },
+      {
+        title: "Closed-Loop Control: PID + Feedforward for a Consistent Shot",
+        path: "/guides/getting-started/advanced-techniques-case-studies/pid-feedforward-shooter",
+      },
+      {
+        title: "AprilTag Vision: Knowing Where You Are with PhotonVision",
+        path: "/guides/getting-started/advanced-techniques-case-studies/apriltag-vision-photonvision",
+      },
+      {
+        title: "Programming Solenoids and the Compressor in WPILib",
+        path: "/guides/mechanical-build/build-wire-program/programming-pneumatics",
+      },
+      {
+        title: "Mini-Project 1: A Single-Jointed Arm From Math to Motion",
+        path: "/guides/mechanical-build/worked-examples-mini-projects/single-jointed-arm",
+      },
+      {
+        title: "Mini-Project 2: A Two-Stage Cascade Elevator",
+        path: "/guides/mechanical-build/worked-examples-mini-projects/cascade-elevator",
+      },
+      {
+        title: "Mini-Project 3: A Velocity-Controlled Flywheel Shooter",
+        path: "/guides/mechanical-build/worked-examples-mini-projects/flywheel-shooter",
+      },
+      {
+        title: "Mini-Project 4: A Pivoting Roller Intake",
+        path: "/guides/mechanical-build/worked-examples-mini-projects/pivoting-roller-intake",
+      },
+      {
+        title: "Mini-Project 5: Integrating a COTS Swerve Module",
+        path: "/guides/mechanical-build/worked-examples-mini-projects/cots-swerve-integration",
+      },
+      {
+        title: "Pneumatics Won't Fire: A Full Diagnostic Tree",
+        path: "/guides/mechanical-build/common-mistakes-troubleshooting/pneumatics-troubleshooting",
+      },
+      {
+        title: "Characterizing Any Mechanism with SysId",
+        path: "/guides/mechanical-build/advanced-techniques-case-studies/sysid-characterization",
+      },
+      {
+        title: "Motion Profiling and Superstructure Coordination",
+        path: "/guides/mechanical-build/advanced-techniques-case-studies/motion-profiling-superstructure",
+      },
+      {
+        title: "Control Flow: Conditionals, Loops, and Methods",
+        path: "/guides/programming-software/prerequisites/control-flow-conditionals-loops-methods",
+      },
+      {
+        title: "Object-Oriented Java: Classes, Objects, and Inheritance",
+        path: "/guides/programming-software/prerequisites/oop-classes-objects-inheritance",
+      },
+      {
+        title: "Why Java for FRC and How to Read WPILib Code",
+        path: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib",
+      },
+      {
+        title: "TimedRobot and the Robot Lifecycle",
+        path: "/guides/programming-software/robot-program-and-command-based/timedrobot-lifecycle",
+      },
+      {
+        title: "Why Command-Based? Subsystems and the Scheduler",
+        path: "/guides/programming-software/robot-program-and-command-based/command-based-subsystems",
+      },
+      {
+        title: "Writing Commands and Compositions",
+        path: "/guides/programming-software/robot-program-and-command-based/writing-commands",
+      },
+      {
+        title: "Reading Joysticks and Binding Triggers",
+        path: "/guides/programming-software/robot-program-and-command-based/joysticks-and-triggers",
+      },
+      {
+        title: "CTRE Phoenix 6: Talon FX, Kraken X60/X44, and Falcon 500",
+        path: "/guides/programming-software/motors-and-control/ctre-phoenix-6",
+      },
+      {
+        title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex",
+        path: "/guides/programming-software/motors-and-control/revlib-spark",
+      },
+      {
+        title: "PID Feedback Control",
+        path: "/guides/programming-software/motors-and-control/pid-control",
+      },
+      {
+        title: "Feedforward and Motion Profiling",
+        path: "/guides/programming-software/motors-and-control/feedforward-and-motion-profiling",
+      },
+      {
+        title: "Kinematics and Odometry: Knowing Where You Are",
+        path: "/guides/programming-software/autonomous-trajectories-simulation/kinematics-and-odometry",
+      },
+      {
+        title: "Trajectories with PathPlanner and Choreo",
+        path: "/guides/programming-software/autonomous-trajectories-simulation/trajectories-pathplanner-choreo",
+      },
+      {
+        title: "Building Autonomous Routines",
+        path: "/guides/programming-software/autonomous-trajectories-simulation/building-autonomous-routines",
+      },
+      {
+        title: "Simulation: Test Without a Robot",
+        path: "/guides/programming-software/autonomous-trajectories-simulation/simulation",
+      },
+      {
+        title: "Limit Switches and Beam Breaks",
+        path: "/guides/programming-software/sensing-fundamentals/limit-switches-beam-breaks",
+      },
+      {
+        title: "Distance Sensors and Current Sensing",
+        path: "/guides/programming-software/sensing-fundamentals/distance-and-current-sensing",
+      },
+      {
+        title: "Quadrature Encoders and How They Work",
+        path: "/guides/programming-software/encoders/quadrature-encoders",
+      },
+      {
+        title: "The Field Coordinate System and Odometry",
+        path: "/guides/programming-software/gyros-imus-orientation/coordinate-system-odometry",
+      },
+      {
+        title: "Open Loop vs Closed Loop, and the PID Controller",
+        path: "/guides/programming-software/closed-loop-control/pid-controller",
+      },
+      {
+        title: "Feedforward: kS, kV, kA, and kG",
+        path: "/guides/programming-software/closed-loop-control/feedforward",
+      },
+      {
+        title: "Characterizing a Mechanism with SysId",
+        path: "/guides/programming-software/closed-loop-control/sysid-characterization",
+      },
+      {
+        title: "Pose Estimation with Limelight (MegaTag2) and PhotonVision",
+        path: "/guides/programming-software/vision-pose-estimation/vision-pose-estimation-tools",
+      },
+      {
+        title: "Fusing Vision with Odometry",
+        path: "/guides/programming-software/vision-pose-estimation/fusing-vision-odometry",
+      },
+      {
+        title: "Mini-Project: A Closed-Loop Elevator with Motion Magic",
+        path: "/guides/programming-software/worked-examples-mini-projects/mini-project-elevator-motion-magic",
+      },
+      {
+        title: "Mini-Project: A Velocity-Controlled Shooter on REVLib",
+        path: "/guides/programming-software/worked-examples-mini-projects/mini-project-rev-shooter",
+      },
+      {
+        title: "Mini-Project: A Teleop Swerve Drive Subsystem",
+        path: "/guides/programming-software/worked-examples-mini-projects/mini-project-teleop-swerve",
+      },
+      {
+        title: "Mini-Project: An Autonomous Routine with PathPlanner",
+        path: "/guides/programming-software/worked-examples-mini-projects/mini-project-pathplanner-auto",
+      },
+      {
+        title: "Mini-Project: Vision-Aligned Scoring with Limelight",
+        path: "/guides/programming-software/worked-examples-mini-projects/mini-project-vision-aligned-scoring",
+      },
+      {
+        title: "A Systematic Debugging Workflow for FRC",
+        path: "/guides/programming-software/common-mistakes-troubleshooting/systematic-debugging-workflow",
+      },
+      {
+        title: "Command-Based Pitfalls and How to Avoid Them",
+        path: "/guides/programming-software/common-mistakes-troubleshooting/command-based-pitfalls",
+      },
+      {
+        title: "Loop Overruns and Watchdog Warnings",
+        path: "/guides/programming-software/common-mistakes-troubleshooting/loop-overruns-watchdog",
+      },
+      {
+        title: "Control Loop Tuning Problems",
+        path: "/guides/programming-software/common-mistakes-troubleshooting/control-loop-tuning-problems",
+      },
+      {
+        title: "State-Space Control and Kalman Filtering",
+        path: "/guides/programming-software/advanced-techniques-case-studies/state-space-kalman",
+      },
+      {
+        title: "Advanced Pose Estimation: Multi-Tag Fusion and Standard Deviations",
+        path: "/guides/programming-software/advanced-techniques-case-studies/advanced-pose-estimation-fusion",
+      },
+      {
+        title: "Robot Coordination, Alerts, and Operator Feedback",
+        path: "/guides/programming-software/advanced-techniques-case-studies/robot-coordination-alerts",
+      },
+      {
+        title: "Case Study: Hardening Software Before an Event",
+        path: "/guides/programming-software/advanced-techniques-case-studies/case-study-event-hardening",
+      },
+      {
+        title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand",
+      },
+      {
+        title: "Mini-Project 2: Current-Limited Drivetrain (CTRE and REV)",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/current-limited-drivetrain",
+      },
+      {
+        title: "Mini-Project 3: A Live Power-Monitoring Dashboard",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/power-monitoring-dashboard",
+      },
+      {
+        title: "Mini-Project 4: A Switchable Channel for Lights and Vision",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project",
+      },
+      {
+        title: "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up",
+      },
+      {
+        title: "Case Study: Powering a Four-Kraken Swerve Drive",
+        path: "/guides/electrical-wiring/advanced-techniques-case-studies/case-study-swerve-power",
+      },
+      {
+        title: "Case Study: Migrating the Drivetrain to a CANivore CAN FD Bus",
+        path: "/guides/electrical-wiring/advanced-techniques-case-studies/case-study-canivore-canfd",
+      },
+      {
+        title: "Mapping Controllers to Robot Actions",
+        path: "/guides/drive-team/driver-station-and-controls/mapping-controllers-to-robot-actions",
+      },
+      {
+        title: "Project 1: A Production-Ready Driver Control Scheme",
+        path: "/guides/drive-team/worked-examples-mini-projects/project-driver-control-scheme",
+      },
+      {
+        title: "Project 2: A Drivetrain That Survives a Whole Match",
+        path: "/guides/drive-team/worked-examples-mini-projects/project-survivable-drivetrain",
+      },
+      {
+        title: "Worked Example: Current Limits That Prevent Brownouts",
+        path: "/guides/safety/safety-worked-examples-mini-projects/current-limits-prevent-brownouts",
+      },
+    ],
+    raised:
+      "These lessons teach robot code written for WPILib 2026: packages under edu.wpi.first, SmartDashboard and SendableChooser, robotInit(), and set() on motor controllers. None of them said that WPILib 2027, which Systemcore robots need, moves and renames those APIs, or that the 2027 alphas of CTRE's Phoenix 6, REVLib, PhotonVision, PathPlanner and Limelight's library change constructors and calls too. A team porting one of these lessons to a 2027 robot would hit compile errors with nothing pointing to the cause.",
+    outcome:
+      "Fixed on 2026-12-06. Each lesson keeps its 2026 code and adds a short 2027 note near its first code sample, or extends the 2027 note it already had, listing what changes for that code: packages move from edu.wpi.first to org.wpilib, robotInit() is gone, a motor controller's set() becomes setThrottle(), SmartDashboard and SendableChooser give way to Telemetry, Tunables and Selectable, and CAN devices take the Systemcore CAN port they're wired to. Every note says the 2027 libraries are alphas as of December 2026. While the notes were being added, six of them briefly said REVLib's 2027 alpha moves ResetMode and PersistMode to com.revrobotics. REVLib 2026 already made that move. Those notes now say so, or drop the line where the lesson's own code was moved to the 2026 import. Some notes also briefly dated WPILib's own Kickoff release to January 9, 2027. WPILib hasn't announced that date, so every note now gives Kickoff's date on its own.",
+    quote:
+      "WPILib 2027 is in alpha as of Dec 2026, and final names ship with its Kickoff release (Kickoff is Jan 9, 2027).",
+    sources: [
+      {
+        title: "WPILib docs (2027): New for 2027",
+        url: "https://docs.wpilib.org/en/2027/docs/yearly-overview/yearly-changelog.html",
+      },
+      {
+        title: "WPILib docs (2027): Removed features",
+        url: "https://docs.wpilib.org/en/2027/docs/yearly-overview/removed-features.html",
+      },
+      {
+        title: "WPILib: allwpilib releases",
+        url: "https://github.com/wpilibsuite/allwpilib/releases",
+      },
+      {
+        title: "CTRE: Phoenix 6 API changelog",
+        url: "https://api.ctr-electronics.com/changelog",
+      },
+      {
+        title: "REV: REVLib changelog",
+        url: "https://docs.revrobotics.com/revlib/changelog",
+      },
+    ],
+  },
+  {
+    id: "systemcore-required-controller",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Pages still named the roboRIO as FRC's robot controller, but Systemcore is required for 2027",
+    affects: [
+      {
+        title: "The roboRIO: The Robot's Brain",
+        path: "/guides/electrical-wiring/control-system-components/the-roborio",
+      },
+      {
+        title: "The FRC Control System: Hardware and Software",
+        path: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system",
+      },
+      {
+        title: "What Is the FRC Control System?",
+        path: "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system",
+      },
+      {
+        title: "From Zero to Robot: Tools and the First Build",
+        path: "/guides/getting-started/getting-started-your-first-steps/from-zero-to-robot",
+      },
+      {
+        title: "For a New Student: How to Join a Team",
+        path: "/guides/getting-started/getting-started-your-first-steps/new-student-join-a-team",
+      },
+      {
+        title: "Sub-Teams and Roles on an FRC Team",
+        path: "/guides/getting-started/culture-teams-and-roles/sub-teams-and-roles",
+      },
+      {
+        title: "Sub-Teams and the Org Chart",
+        path: "/guides/business-operations/team-structure-and-leadership/sub-teams-and-org-chart",
+      },
+      {
+        title: "The Drive Coach and the Technician",
+        path: "/guides/drive-team/the-drive-team-and-its-roles/the-drive-coach-and-technician",
+      },
+      {
+        title: "How an FRC Match Is Structured",
+        path: "/guides/drive-team/prerequisites/how-an-frc-match-is-structured",
+      },
+      {
+        title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between",
+        path: "/blog/frc-control-system-explained",
+      },
+      {
+        title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain",
+        path: "/blog/frc-roborio-guide",
+      },
+      {
+        title: "What Is FRC? FIRST Robotics Competition Explained",
+        path: "/blog/what-is-frc",
+      },
+      {
+        title: "The FRC Kit of Parts, Explained",
+        path: "/blog/frc-kit-of-parts-explained",
+      },
+      {
+        title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?",
+        path: "/blog/frc-vs-ftc-vs-vex",
+      },
+      {
+        title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet",
+        path: "/blog/frc-team-budget-worksheet",
+      },
+      {
+        title: "Joining an FRC Team: Your First-Season Survival Guide",
+        path: "/blog/joining-your-first-frc-team",
+      },
+      {
+        title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition",
+        path: "/blog/frc-build-season-timeline",
+      },
+      {
+        title: "What Happens at FRC Kickoff (and How to Prepare)",
+        path: "/blog/what-happens-at-frc-kickoff",
+      },
+    ],
+    raised:
+      "These pages presented the roboRIO as the controller every FRC robot uses. The article on what FRC is listed \"A control system built around the roboRIO, the official robot controller\", and the roboRIO lesson was summed up as \"What the roboRIO is, the I/O it provides, and how it is powered and connected.\" FIRST has since said every team gets a free 4 GB Systemcore in the 2027 Kickoff Kit and must use it for the 2027 season, and that Systemcore is the only legal main robot controller at official 2027 events.",
+    outcome:
+      "Fixed on 2026-12-06. Each page now names Systemcore as the required controller for 2027 and keeps the roboRIO as the controller on 2026 and older robots. The roboRIO lesson and the roboRIO 2.0 article stay roboRIO references with a 2027 note at the top, and the lesson adds a short Systemcore overview. FIRST hasn't said whether offseason events will allow roboRIO robots, and the roboRIO 2.0 article says so. The Getting Started control system lesson also notes that the 2027 rule preview moves events in China to the new VH-109 V2 radio.",
+    quote:
+      "For 2027 that update is the new Systemcore controller: every team, rookie or veteran, gets one 4 GB Systemcore free in the Kickoff Kit's Season Specific Box.",
+    sources: [
+      {
+        title: "FIRST: 2026 Systemcore Pricing and Availability",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+      {
+        title: "FIRST: Systemcore On-sale Date Update",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-on-sale-date-update",
+      },
+      {
+        title: "FIRST: 2027 Event and Robot Rule Preview, Part 2",
+        url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-2",
+      },
+    ],
+  },
+  {
+    id: "systemcore-2027-preview-articles",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Three 2027 preview articles said Systemcore had no announced price and might not be free",
+    affects: [
+      {
+        title: "SystemCore: FRC's New 2027 Control System Explained",
+        path: "/blog/frc-systemcore",
+      },
+      {
+        title: "FRC 2027 BIOCORE: Everything We Know Before Kickoff",
+        path: "/blog/frc-2027-biocore",
+      },
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+    ],
+    raised:
+      "The three 2027 preview articles were written in August, before FIRST announced how teams get Systemcore. The BIOCORE article said \"there is no announced SystemCore price\" and \"Do not assume the controller is free in the KOP\", and the season calendar said \"as of August 3, 2026 no SystemCore price has been published\". On September 23, 2026 FIRST announced a free 4 GB unit for every team in the Kickoff Kit, a $550 price for the 4 GB model and $450 for the 2 GB model, and that teams must use Systemcore for 2027.",
+    outcome:
+      "Fixed on 2026-12-06. All three now give the free Kickoff Kit unit, the $550 4 GB spare sold on the FIRST Storefront since December 3, 2026, the $450 2 GB model due in 2027, and FIRST's statement that Systemcore is the only legal main robot controller at official 2027 events. The Systemcore article also covers the Black Tote cables, the late-December shipping start, the 2027 Driver Station and what's still unannounced, like the 2027 wiring rules and LabVIEW support.",
+    quote:
+      "In September 2026 FIRST made it official: every FRC team gets a free SystemCore in the 2027 Kickoff Kit and is required to use it for the 2027 season.",
+    sources: [
+      {
+        title: "FIRST: 2026 Systemcore Pricing and Availability",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+      {
+        title: "FIRST: Systemcore On-sale Date Update",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-on-sale-date-update",
+      },
+      {
+        title: "FIRST: Systemcore Shipping Details",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-shipping-details",
+      },
+    ],
+  },
+  {
+    id: "systemcore-toolchain-driver-station",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Setup and software pages taught only NI's Game Tools, roboRIO imaging and the NI Driver Station",
+    affects: [
+      {
+        title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station",
+        path: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain",
+      },
+      {
+        title: "VS Code, the WPILib Extension, and Deploying Code",
+        path: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying",
+      },
+      {
+        title: "Choosing a Language: Java, C++, or Python",
+        path: "/guides/programming-software/foundations-tools-and-first-program/choosing-a-language",
+      },
+      {
+        title: "The FRC Software Stack: What Runs Where",
+        path: "/guides/programming-software/foundations-tools-and-first-program/frc-software-stack",
+      },
+      {
+        title: "Project 2: Deploy a Real Arcade-Drive Program",
+        path: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive",
+      },
+      {
+        title: "The FRC Driver Station Software",
+        path: "/guides/drive-team/driver-station-and-controls/the-frc-driver-station-software",
+      },
+      {
+        title: "The Connection Chain: When the Driver Station Won't Connect",
+        path: "/guides/getting-started/common-mistakes-troubleshooting/driver-station-connection",
+      },
+      {
+        title: "Connecting to the Field and FMS",
+        path: "/guides/drive-team/driver-station-and-controls/connecting-to-the-field-and-fms",
+      },
+      {
+        title: "Installing WPILib and VS Code for FRC (Step by Step)",
+        path: "/blog/frc-wpilib-installation-guide",
+      },
+      {
+        title: "WPILib Won't Deploy: Every Cause and How to Fix It",
+        path: "/blog/frc-wpilib-deploy-troubleshooting",
+      },
+      {
+        title: "FRC Programming Tutorial: Getting Started with WPILib",
+        path: "/blog/frc-programming-tutorial",
+      },
+      {
+        title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId",
+        path: "/blog/frc-software-tools",
+      },
+      {
+        title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist",
+        path: "/blog/frc-no-robot-code-driver-station-troubleshooting",
+      },
+      {
+        title: "FRC Programming Languages: Java vs C++ vs Python",
+        path: "/blog/frc-java-vs-python-vs-cpp",
+      },
+      {
+        title: "FRC Driver Dashboards: Shuffleboard vs Elastic vs Glass",
+        path: "/blog/frc-dashboards-shuffleboard-elastic",
+      },
+      {
+        title: "AdvantageScope: Logging and Reviewing FRC Robot Data",
+        path: "/blog/frc-advantagescope-guide",
+      },
+      {
+        title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change",
+        path: "/blog/frc-radio-networking-guide",
+      },
+    ],
+    raised:
+      "The toolchain lesson was summed up as \"Install WPILib (VS Code + extension) and the NI FRC Game Tools (Driver Station + roboRIO Imaging Tool), then image a roboRIO.\" The other setup, deploy and Driver Station pages assumed the same path. For 2027, WPILib and the new 2027 FIRST Driver Station support only Systemcore, and a Systemcore gets OS updates and its team number from its own web page, not from an imaging tool. WPILib 2027 also removes Shuffleboard, SmartDashboard and the roboRIO Team Number Setter, and LabVIEW isn't currently supported on Systemcore.",
+    outcome:
+      "Fixed on 2026-12-06. These pages now cover the 2027 path first: WPILib 2027 (still a pre-release), the 2027 FIRST Driver Station on Windows, macOS or Linux with FMS support on Windows only, setup on the robot.local web page, and the move from edu.wpi.first to org.wpilib packages. The NI Game Tools steps stay, labeled for roboRIO robots. While this update was being made, a few pages briefly gave Systemcore's USB addresses as 172.28.0.1 and 172.29.0.1, copied from a WPILib troubleshooting page that's out of date. They now say 172.26.0.1 on Windows and 172.27.0.1 on macOS and Linux, the addresses Limelight's Systemcore OS has used since its Alpha/Beta 10 release.",
+    quote:
+      "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page.",
+    sources: [
+      {
+        title: "WPILib blog: The 2027 FIRST Driver Station",
+        url: "https://wpilib.org/blog/the-2027-first-driver-station",
+      },
+      {
+        title: "WPILib docs (2027): New for 2027",
+        url: "https://docs.wpilib.org/en/2027/docs/yearly-overview/yearly-changelog.html",
+      },
+      {
+        title: "WPILib docs (2027): Removed features",
+        url: "https://docs.wpilib.org/en/2027/docs/yearly-overview/removed-features.html",
+      },
+      {
+        title: "Limelight: Systemcore OS releases and changelog",
+        url: "https://github.com/LimelightVision/systemcore-os-public",
+      },
+    ],
+  },
+  {
+    id: "systemcore-brownout-thresholds",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Brownout lessons gave only the roboRIO's thresholds and warning light",
+    affects: [
+      {
+        title: "Brownouts: Why the Robot Goes Limp Mid-Match",
+        path: "/guides/getting-started/common-mistakes-troubleshooting/brownouts",
+      },
+      {
+        title: "Brownouts: Why the Robot Goes Limp",
+        path: "/guides/electrical-wiring/common-mistakes-troubleshooting/diagnosing-brownouts",
+      },
+      {
+        title: "Troubleshooting Electrical Faults",
+        path: "/guides/electrical-wiring/connections-rules-troubleshooting/troubleshooting-electrical-faults",
+      },
+      {
+        title: "Worked Example: Current Limits That Prevent Brownouts",
+        path: "/guides/safety/safety-worked-examples-mini-projects/current-limits-prevent-brownouts",
+      },
+      {
+        title: "Troubleshooting Brownouts and Power Sag",
+        path: "/guides/safety/safety-common-mistakes-troubleshooting/troubleshooting-brownouts-power-sag",
+      },
+      {
+        title: "The Robot Browns Out or Goes Sluggish Mid-Match",
+        path: "/guides/drive-team/common-mistakes-troubleshooting/troubleshoot-brownouts",
+      },
+      {
+        title: "Battery Management",
+        path: "/guides/drive-team/the-pit-and-match-turnaround/battery-management",
+      },
+      {
+        title: "Project 2: A Drivetrain That Survives a Whole Match",
+        path: "/guides/drive-team/worked-examples-mini-projects/project-survivable-drivetrain",
+      },
+      {
+        title: "Mini-Project 3: A Live Power-Monitoring Dashboard",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/power-monitoring-dashboard",
+      },
+      {
+        title: "Mini-Project 2: Current-Limited Drivetrain (CTRE and REV)",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/current-limited-drivetrain",
+      },
+      {
+        title: "Ohm's Law and Electrical Power",
+        path: "/guides/electrical-wiring/prerequisites/ohms-law-and-power",
+      },
+      {
+        title: "Power, Brown-Outs, and CAN Bus Faults",
+        path: "/guides/programming-software/common-mistakes-troubleshooting/power-brownouts-can-faults",
+      },
+      {
+        title: "What Makes a Great Drive Team",
+        path: "/guides/drive-team/prerequisites/what-makes-a-great-drive-team",
+      },
+      {
+        title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It",
+        path: "/blog/frc-brownout",
+      },
+    ],
+    raised:
+      "These pages explained brownouts entirely through the roboRIO: its thresholds (6.3V on the original roboRIO, 6.75V by default on the roboRIO 2.0) and its amber Power LED. With Systemcore required for 2027, a team reading them would look for a light Systemcore doesn't have.",
+    outcome:
+      "Fixed on 2026-12-06. The roboRIO material stays, labeled as the roboRIO's, and each page adds Systemcore: its pre-release firmware browns out at 6.75V by default and recovers at 7.5V, both configurable. The longer notes add that during a brownout it zeroes digital outputs, holds PWM outputs at neutral for 60 ms before turning them off, and blinks its red STATUS light fast. The pages that use that light to diagnose a brownout add that a fast blink can also mean a CAN bus fault. Whether CAN motor controllers are disabled in a Systemcore brownout isn't documented yet.",
+    quote:
+      "A healthy battery under load should stay well above 7V; if it dives toward the brownout level (6.75V by default on Systemcore and the roboRIO 2.0, 6.3V on the original roboRIO) you have your answer.",
+    sources: [
+      {
+        title: "Limelight: Systemcore OS releases and changelog",
+        url: "https://github.com/LimelightVision/systemcore-os-public",
+      },
+      {
+        title: "WPILib docs: roboRIO Brownout and Understanding Current Draw",
+        url: "https://docs.wpilib.org/en/2027/docs/software/systemcore-info/roborio-brownouts.html",
+      },
+    ],
+  },
+  {
+    id: "systemcore-wiring-power",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Wiring pages showed only roboRIO power wiring and gave 2026 rules as if they were current",
+    affects: [
+      {
+        title: "Full Robot Wiring Walkthrough",
+        path: "/guides/electrical-wiring/connections-rules-troubleshooting/full-robot-wiring-walkthrough",
+      },
+      {
+        title: "The Legal Wiring Rules (Game Manual)",
+        path: "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules",
+      },
+      {
+        title: "Wire Gauge, Fuses, and Electrical Safety Basics",
+        path: "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety",
+      },
+      {
+        title: "Wire Gauge Selection by Current (AWG)",
+        path: "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection",
+      },
+      {
+        title: "Branch Circuit Breakers and Fuses",
+        path: "/guides/electrical-wiring/power-battery-breakers/branch-circuit-breakers",
+      },
+      {
+        title: "Connection Mistakes: WAGOs, Crimps, and Strip Lengths",
+        path: "/guides/electrical-wiring/common-mistakes-troubleshooting/connection-mistakes",
+      },
+      {
+        title: "Electrical Isolation and Wiring Mistakes Inspectors Fail You For",
+        path: "/guides/safety/safety-common-mistakes-troubleshooting/electrical-isolation-wiring-mistakes",
+      },
+      {
+        title: "Noise, Grounding, and Signal Integrity",
+        path: "/guides/electrical-wiring/advanced-techniques-case-studies/noise-grounding-signal-integrity",
+      },
+      {
+        title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand",
+      },
+      {
+        title: "How to Wire an FRC Robot: A Beginner Electrical Guide",
+        path: "/blog/how-to-wire-an-frc-robot",
+      },
+      {
+        title: "How to Pass FRC Robot Inspection: Full Walkthrough",
+        path: "/blog/frc-inspection-checklist-guide",
+      },
+      {
+        title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)",
+        path: "/blog/frc-pit-checklist-competition-packing-list",
+      },
+      {
+        title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)",
+        path: "/blog/frc-pdh-power-distribution-hub",
+      },
+    ],
+    raised:
+      "The wiring lessons and articles showed how to power and connect a roboRIO and quoted the 2026 manual's rules for the controller's channel, fuse and wire gauge without saying which season they came from. Systemcore has no Weidmuller power input. It takes battery voltage through a 4-pin Molex Micro-Fit+ port, using the cable that ships with it, and WPILib's testing guide says not to power it through a regulator. Its CAN and RSL ports use 2-pin Molex SL connectors.",
+    outcome:
+      "Fixed on 2026-12-06. The roboRIO steps stay, labeled as 2026 rules, and each page adds how Systemcore is powered and wired. The 2027 rules for Systemcore's power channel, fuse, wire gauge and radio port haven't been published, and the pages say they come with the game manual at Kickoff on January 9, 2027. The breaker lesson and the inspection article add that relays like the Spike are removed for 2027 because Systemcore can't drive them, so compressors and solenoids move to a PCM or Pneumatic Hub.",
+    quote:
+      "Feed it battery voltage from your power distribution device, not through a regulator: WPILib's Systemcore testing guide says not to use one, because the VRM can't supply enough current under full load.",
+    sources: [
+      {
+        title: "WPILib: SystemcoreTesting guide",
+        url: "https://github.com/wpilibsuite/SystemcoreTesting",
+      },
+      {
+        title: "FIRST: Control System Update, FIRST Tech Challenge Edition (December 2025)",
+        url: "https://www.firstinspires.org/community-blog/control-system-update-first-tech-challenge-edition",
+      },
+      {
+        title: "FIRST: 2027 Event and Robot Rule Preview, Part 2",
+        url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-2",
+      },
+      {
+        title: "2026 FRC Game Manual (REBUILT)",
+        url: "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "systemcore-can-buses",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "CAN lessons assumed a single bus terminated at the roboRIO",
+    affects: [
+      {
+        title: "Building a Reliable CAN Bus",
+        path: "/guides/electrical-wiring/motor-controllers-can-bus/building-a-reliable-can-bus",
+      },
+      {
+        title: "CAN Bus Failures: Intermittent Devices and Dropped Comms",
+        path: "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures",
+      },
+      {
+        title: "CAN Bus Gremlins: Missing and Conflicting Devices",
+        path: "/guides/getting-started/common-mistakes-troubleshooting/can-bus-troubleshooting",
+      },
+      {
+        title: "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client",
+        path: "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up",
+      },
+      {
+        title: "Case Study: Migrating the Drivetrain to a CANivore CAN FD Bus",
+        path: "/guides/electrical-wiring/advanced-techniques-case-studies/case-study-canivore-canfd",
+      },
+      {
+        title: "Case Study: Powering a Four-Kraken Swerve Drive",
+        path: "/guides/electrical-wiring/advanced-techniques-case-studies/case-study-swerve-power",
+      },
+      {
+        title: "FRC CAN Bus Explained (and How to Fix Common Problems)",
+        path: "/blog/frc-can-bus",
+      },
+      {
+        title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2",
+        path: "/blog/frc-ctre-phoenix-ecosystem",
+      },
+    ],
+    raised:
+      "These pages described the CAN bus as one daisy chain that starts at the roboRIO, which has a terminating resistor built in. One quiz explanation said the two terminators are \"one built into the roboRIO and one into the CTRE PDP\". Systemcore, required for 2027, has 5 separate CAN buses, each with its own termination at the controller end.",
+    outcome:
+      "Fixed on 2026-12-06. The roboRIO layouts stay, labeled, and each page adds a 2027 note: Systemcore's 5 CAN buses can run CAN FD, each is terminated inside the controller so only the far end of a bus needs a terminator, and they use 2-pin Molex SL connectors, with adapter cables in the Kit. The termination detail comes from Limelight's alpha spec sheet. The CANivore pages add that the CANivore stays legal in 2027, and that FIRST plans to require every CAN bus to start at Systemcore from 2028.",
+    quote:
+      "FIRST requires the new Systemcore controller for the 2027 season, and it has 5 separate CAN buses instead of one.",
+    sources: [
+      {
+        title: "FIRST: Updates on the Future Robot Controller (March 2025)",
+        url: "https://www.firstinspires.org/community-blog/march-updates-on-the-future-robot-controller",
+      },
+      {
+        title: "Limelight: Systemcore Specifications (alpha)",
+        url: "https://downloads.limelightvision.io/documents/systemcore_specifications_june15_2025_alpha.pdf",
+      },
+      {
+        title: "FIRST: 2027 Event and Robot Rule Preview, Part 1",
+        url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-1",
+      },
+      {
+        title: "FIRST: Systemcore On-sale Date Update",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-on-sale-date-update",
+      },
+    ],
+  },
+  {
+    id: "systemcore-smart-io-sensors",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Sensor lessons covered only the roboRIO's DIO, analog, PWM and MXP ports",
+    affects: [
+      {
+        title: "Gyros and IMUs: Pigeon 2.0, NavX2, and ADIS",
+        path: "/guides/programming-software/gyros-imus-orientation/gyros-and-imus",
+      },
+      {
+        title: "Mounting, Calibrating, and Trusting Your IMU",
+        path: "/guides/programming-software/gyros-imus-orientation/imu-mounting-calibration",
+      },
+      {
+        title: "Absolute Encoders: Duty-Cycle, Analog, and the REV Through Bore",
+        path: "/guides/programming-software/encoders/absolute-encoders",
+      },
+      {
+        title: "Quadrature Encoders and How They Work",
+        path: "/guides/programming-software/encoders/quadrature-encoders",
+      },
+      {
+        title: "PWM vs CAN Control",
+        path: "/guides/electrical-wiring/motor-controllers-can-bus/pwm-vs-can",
+      },
+      {
+        title: "FRC Sensors Explained: Encoders, Gyros, Beam Breaks, and Limit Switches",
+        path: "/blog/frc-sensors-guide",
+      },
+      {
+        title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API",
+        path: "/blog/frc-led-lights",
+      },
+    ],
+    raised:
+      "These pages described sensors, encoders, LED strips and PWM motor controllers plugging into the roboRIO's headers. The sensors article described digital signals as \"on/off or pulse-train signals on the roboRIO's DIO ports\". Systemcore replaces those headers with 6 Smart I/O ports that are set in software, runs its sensor power and logic at 3.3V instead of 5V, and has no MXP or SPI port. WPILib 2027 also drops the SPI IMUs and analog gyros.",
+    outcome:
+      "Fixed on 2026-12-06. The roboRIO material stays, labeled, and each page adds a 2027 note: sensors, encoders, LED strips and PWM motor controllers now share Systemcore's 6 Smart I/O ports, analog inputs read 0 to 3.3V, a quadrature encoder takes two ports, and Systemcore has a built-in IMU. The IMU figures come from Limelight's alpha spec sheet and are labeled pre-release.",
+    quote:
+      "Instead of separate DIO and analog headers it has 6 Smart I/O ports (0-5), each set in software as digital in, digital out, analog in, PWM out, or PWM/duty-cycle in.",
+    sources: [
+      {
+        title: "FIRST: Updates on the Future Robot Controller (March 2025)",
+        url: "https://www.firstinspires.org/community-blog/march-updates-on-the-future-robot-controller",
+      },
+      {
+        title: "WPILib docs (2027): Digital Inputs, Hardware",
+        url: "https://docs.wpilib.org/en/2027/docs/hardware/sensors/digital-inputs-hardware.html",
+      },
+      {
+        title: "WPILib docs (2027): Removed features",
+        url: "https://docs.wpilib.org/en/2027/docs/yearly-overview/removed-features.html",
+      },
+      {
+        title: "Limelight: Systemcore Specifications (alpha)",
+        url: "https://downloads.limelightvision.io/documents/systemcore_specifications_june15_2025_alpha.pdf",
+      },
+    ],
+  },
+  {
+    id: "systemcore-status-lights",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Status light guides decoded only the roboRIO's lights",
+    affects: [
+      {
+        title: "Reading the Lights: A Diagnostic Decision Tree",
+        path: "/guides/electrical-wiring/common-mistakes-troubleshooting/reading-the-status-lights",
+      },
+      {
+        title: "The Pre-Match and Post-Crash Checklists",
+        path: "/guides/electrical-wiring/common-mistakes-troubleshooting/pre-match-post-crash-checklists",
+      },
+      {
+        title: "FRC Status Lights & Blink Codes: The Complete Decoder",
+        path: "/blog/frc-status-lights-and-error-codes",
+      },
+    ],
+    raised:
+      "The decision tree lesson and the blink code article decoded only the roboRIO's Power, Status and Comm lights, and the article said \"as of August 6, 2026 there is no published Systemcore LED reference table.\" Limelight's Systemcore spec sheet and OS changelog do describe the new lights, though both are pre-release.",
+    outcome:
+      "Fixed on 2026-12-06. The roboRIO decoders stay, labeled for 2026 and older robots, and each page adds Systemcore's lights: POWER solid green means it's on, MODE is solid yellow when disabled and blinks when enabled, and STATUS turns red for a hardware fault or brownout. The blink code article adds that a fast red blink means a brownout or a CAN bus fault, and a slow one a display fault. The pages flag all of this as pre-release, since production units may differ, and point to the unit's screen, which shows faults, IP addresses and the team number.",
+    quote:
+      "Limelight's Systemcore OS changelog adds more: STATUS blinks red fast during a brownout, and also blinks fast for a CAN bus fault (a slow blink is a display fault).",
+    sources: [
+      {
+        title: "Limelight: Systemcore Specifications (alpha)",
+        url: "https://downloads.limelightvision.io/documents/systemcore_specifications_june15_2025_alpha.pdf",
+      },
+      {
+        title: "Limelight: Systemcore OS releases and changelog",
+        url: "https://github.com/LimelightVision/systemcore-os-public",
+      },
+    ],
+  },
+  {
+    id: "vh-109-radio-power",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "Three articles said the VH-109 radio is powered through the Radio Power Module or the VRM",
+    affects: [
+      {
+        title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between",
+        path: "/blog/frc-control-system-explained",
+      },
+      {
+        title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain",
+        path: "/blog/frc-roborio-guide",
+      },
+      {
+        title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)",
+        path: "/blog/frc-pdh-power-distribution-hub",
+      },
+    ],
+    raised:
+      "The control system article said the VH-109 radio is powered through a dedicated Radio Power Module. The roboRIO 2.0 article said \"Your robot radio is powered separately, usually from the Voltage Regulator Module (VRM)\", and the PDH article's channel table listed \"Radio (via VRM or Radio Power Module)\" and warned \"The radio needs a regulator (VRM or Radio Power Module).\" Under the 2026 manual the VH-109 runs straight off the power distribution device on its own 10A non-switched channel, and the RPM and VRM could only power the old OM5P radio, which was used only at events in China.",
+    outcome:
+      "Fixed on 2026-12-06. All three now say the VH-109 is wired directly to the PDP or PDH on its own 10A non-switched channel, and that the VRM and Radio Power Module were only legal with the OM5P. The 2027 radio power rule hasn't been published yet.",
+    quote:
+      "The VRM and Radio Power Module were only legal with the old OM5P radio.",
+    sources: [
+      {
+        title: "2026 FRC Game Manual (REBUILT)",
+        url: "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "REV: Getting Started with the Radio Power Module",
+        url: "https://docs.revrobotics.com/ion-control-system/rpm/gs",
+      },
+    ],
+  },
+  {
+    id: "systemcore-dio-pull-up",
+    date: "2026-12-06",
+    status: "corrected",
+    summary: "The Systemcore switch wiring notes logged on 2026-12-05 described alpha hardware, not production units",
+    affects: [
+      {
+        title: "Limit Switches and Beam Breaks",
+        path: "/guides/programming-software/sensing-fundamentals/limit-switches-beam-breaks",
+      },
+      {
+        title: "How Sensors Talk to the roboRIO: DIO, Analog, and CAN",
+        path: "/guides/programming-software/sensing-fundamentals/sensor-interfaces",
+      },
+    ],
+    raised:
+      "The 2027 notes added to these lessons on 2026-12-05 said Systemcore's \"Smart I/O ports work the opposite way: they use pull-down resistors, and a switch is wired between the signal and 3.3V pins\", and told readers to drop the inversion in the limit switch code. That's how the alpha units worked. FIRST announced in December 2025 that it was changing the I/O to pull-up in digital mode, and WPILib's Systemcore testing guide says beta units are pull-up, matching the roboRIO. The notes had followed WPILib's 2027 digital input page, which still shows the alpha wiring.",
+    outcome:
+      "Fixed on 2026-12-06. Both notes now say alpha units used pull-down resistors, FIRST announced pull-ups for production units, and WPILib's page still shows the alpha wiring. The roboRIO wiring and the inverted reading in the limit switch code stay, and the notes say to test a switch by hand before trusting its reading. The 3.3V warning stays too: Systemcore's power pins supply 3.3V, not the roboRIO's 5V.",
+    quote:
+      "WPILib's 2027 digital input page still shows the alpha pull-down wiring, so press the switch by hand and watch the reading before you trust it as an end stop.",
+    sources: [
+      {
+        title: "FIRST: Control System Update, FIRST Tech Challenge Edition (December 2025)",
+        url: "https://www.firstinspires.org/community-blog/control-system-update-first-tech-challenge-edition",
+      },
+      {
+        title: "WPILib: SystemcoreTesting guide",
+        url: "https://github.com/wpilibsuite/SystemcoreTesting",
+      },
+      {
+        title: "WPILib docs (2027): Digital Inputs, Hardware",
+        url: "https://docs.wpilib.org/en/2027/docs/hardware/sensors/digital-inputs-hardware.html",
+      },
+    ],
+  },
+  {
     id: "regional-vs-district-addl-fee",
     date: "2026-12-05",
     status: "corrected",
@@ -148,9 +1385,7 @@ export const CORRECTIONS: Correction[] = [
     raised:
       "Both lessons taught the roboRIO's DIO behavior as the whole story. The limit switch example inverts the reading with \"boolean atTop = !topLimit.get();   // invert: pull-up makes open == true\", and the interfaces lesson said \"Every DIO port has a built-in pull-up resistor between power and signal, so a normally-open switch wired between signal and ground reads true (high) when open and false (low) when pressed\". FIRST requires Systemcore for the 2027 season, and its Smart I/O ports use pull-down resistors at 3.3V, so that code and wiring read backwards on the new controller.",
     outcome:
-      "Fixed on 2026-12-05. The roboRIO material stays, and each lesson now has a labeled 2027 note: on Systemcore a switch is wired between signal and the 3.3V power pin, an open switch reads false and a pressed one reads true, so the limit switch code drops the inversion. Both notes say the power pins supply 3.3V instead of 5V, so check a sensor's datasheet before moving it over.",
-    quote:
-      "The code above is for the roboRIO. FIRST requires the new Systemcore controller for the 2027 season, and its Smart I/O ports work the opposite way: they use pull-down resistors, and a switch is wired between the signal and 3.3V pins.",
+      "Fixed on 2026-12-05. The roboRIO material stays, and each lesson now has a labeled 2027 note: on Systemcore a switch is wired between signal and the 3.3V power pin, an open switch reads false and a pressed one reads true, so the limit switch code drops the inversion. Both notes say the power pins supply 3.3V instead of 5V, so check a sensor's datasheet before moving it over. Update on 2026-12-06: this fix described the alpha units, not production ones. FIRST changed production units to pull-up resistors, matching the roboRIO, so both notes were rewritten the next day. See the 2026-12-06 entry on these lessons.",
     sources: [
       {
         title: "WPILib docs (2027): Digital Inputs, Hardware",
@@ -327,13 +1562,18 @@ export const CORRECTIONS: Correction[] = [
     ],
     raised:
       "Calling the OM5P-AN / OM5P-AC radios “retired” is imprecise. The 2026 manual still requires an OpenMesh radio at events held in China, so a team reading the lesson there would have been told the wrong thing.",
-    outcome: "The lesson now carries the exception and cites the rule number.",
+    outcome:
+      "The lesson now carries the exception and cites the rule number. Update on 2026-12-06: FIRST's 2027 rule preview moves events in China to the new VH-109 V2 radio, so the lesson now says the 2026 manual required an OpenMesh radio there and adds the 2027 change.",
     quote:
-      "Those radios are no longer used in most of the world, but the 2026 manual (R702) still requires an OpenMesh radio at events held in China.",
+      "Those radios are no longer used in most of the world, but the 2026 manual (R702) still required an OpenMesh radio at events held in China.",
     sources: [
       {
         title: "FIRST — Competition Manual and Q&A System",
         url: "https://www.firstinspires.org/resource-library/frc/competition-manual-qa-system",
+      },
+      {
+        title: "FIRST: 2027 Event and Robot Rule Preview, Part 2",
+        url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-2",
       },
     ],
   },

@@ -451,7 +451,7 @@ struct GearRatioView: View {
         ToolNoteColumn(heading: "Preset gearboxes and limits", bullets: [
             "ToughBox Mini 8.45:1 is AndyMark’s published gearset for that option: a 14T CIM pinion into a 50T cluster gear, then a 19T cluster into a 45T output. (50 / 14) x (45 / 19) = 8.459, which the vendor rounds to 8.45:1. [AndyMark](https://www.andymark.com/products/toughbox-mini-options-angled-8-45-1)",
             "SDS MK4i drive gearing is L1 8.14:1, L2 6.75:1, L3 6.12:1, on the module’s 4 in wheel. [Swerve Drive Specialties](https://andymark.com/products/sds-mk4i-swerve-modules)",
-            "Electrical limits: 120 A main breaker (Cooper Bussmann CB285-120), roboRIO brownout at 6.75 V (roboRIO 2.0 default, 1.0 is fixed at 6.3 V), 6 V rail droop near 6.8 V, from WPILib. These match the constants in the [current and brownout calculator](/tools/frc-current-budget).",
+            "Electrical limits: 120 A main breaker (Cooper Bussmann CB285-120), brownout at 6.75 V (the default on Systemcore, from Limelight’s alpha/beta Systemcore OS notes, and on the roboRIO 2.0; the roboRIO 1.0 is fixed at 6.3 V), and the roboRIO’s 6 V rail droop near 6.8 V, from WPILib. These match the constants in the [current and brownout calculator](/tools/frc-current-budget).",
             "Battery model V_bus = V_oc − I x R_int. A healthy pack reads 12.7 to 13.5 V open with internal resistance near 0.011 Ω new. Over 0.020 Ω means retire it.",
         ]),
         ToolNoteColumn(heading: "Assumptions worth arguing with", bullets: [

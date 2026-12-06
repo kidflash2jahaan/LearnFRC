@@ -108,7 +108,15 @@ const CURATED: CuratedShelf[] = [
         url: "https://www.firstinspires.org/resource-library/frc/competition-manual-qa-system",
       },
       {
-        title: "FRC Driver Station & Game Tools",
+        title: "Systemcore, the 2027 robot controller",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+      {
+        title: "2027 FIRST Driver Station (Systemcore)",
+        url: "https://wpilib.org/blog/the-2027-first-driver-station",
+      },
+      {
+        title: "FRC Driver Station & Game Tools (roboRIO robots)",
         url: "https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-2/frc-game-tools.html",
       },
     ],

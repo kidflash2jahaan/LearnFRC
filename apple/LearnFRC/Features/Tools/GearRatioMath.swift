@@ -11,7 +11,8 @@ nonisolated enum GearRatioMath {
     static let gFtS2 = 32.17405
     static let fpsToMps = 0.3048
 
-    // Electrical limits, the same constants as the Current & Brownout tool.
+    // Electrical limits, the same constants as the Current & Brownout tool. 6.75 V is the
+    // default brownout line on the roboRIO 2.0 and Systemcore's alpha/beta firmware; 6.8 V is the roboRIO's 6 V rail.
     static let mainBreakerA: Double = 120
     static let brownoutV: Double = 6.75
     static let railDroopV: Double = 6.8
@@ -312,9 +313,9 @@ nonisolated enum GearRatioMath {
         let sag: String
         switch r.brownout {
         case .brownout:
-            sag = "At this draw the pack sags to about \(fmt(r.vBus, 2)) V, at or below the \(JS.string(brownoutV)) V line where the roboRIO disables your outputs."
+            sag = "At this draw the pack sags to about \(fmt(r.vBus, 2)) V, at or below the \(JS.string(brownoutV)) V line where the roboRIO 2.0 disables your outputs by default (so does Systemcore's alpha/beta firmware, as of Dec 2026)."
         case .marginal:
-            sag = "The pack sags to about \(fmt(r.vBus, 2)) V, under the \(JS.string(railDroopV)) V point where the 6 V rail starts to droop but still above the brownout line."
+            sag = "The pack sags to about \(fmt(r.vBus, 2)) V, under the \(JS.string(railDroopV)) V point where a roboRIO's 6 V rail starts to droop but still above the brownout line."
         case .safe:
             sag = "Estimated sag to \(fmt(r.vBus, 2)) V keeps you clear of the brownout line."
         }

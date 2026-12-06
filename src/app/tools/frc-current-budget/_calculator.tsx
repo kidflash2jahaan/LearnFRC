@@ -21,6 +21,7 @@ import {
   asRecord,
   readBoolean,
   readChoice,
+  readController,
   readList,
   readNumber,
   readNumberText,
@@ -35,9 +36,10 @@ import {
 
 const MAIN_BREAKER_A = 120; // Cooper Bussmann CB285-120
 const BRANCH_RATINGS = [40, 30, 20, 10] as const; // Snap-Action MX5/VB3
+const SYSTEMCORE_BROWNOUT_DEFAULT_V = 6.75; // Systemcore alpha/beta firmware default as of Dec 2026, configurable (Limelight Systemcore OS)
 const RORIO1_BROWNOUT_V = 6.3; // roboRIO 1.0, fixed (WPILib)
 const RORIO2_BROWNOUT_DEFAULT_V = 6.75; // roboRIO 2.0 default, software-settable
-const STAGE1_RAIL_V = 6.8; // 6V PWM rail begins to droop (WPILib)
+const STAGE1_RAIL_V = 6.8; // roboRIO 6V PWM rail begins to droop (WPILib)
 const BLACKOUT_V = 4.5; // possible device blackout (WPILib)
 const RECOVERY_V = 7.5; // brownout recovery (WPILib)
 const BATTERY_BRIEF_MAX_A = 180; // battery can briefly supply >180 A (WPILib)
@@ -307,19 +309,26 @@ export default function CurrentBudgetCalculator({
   /** This account's saved scenarios for the tool (empty when signed out). */
   scenarios?: ToolScenario[];
 }): React.JSX.Element {
-  const [rorio, setRorio] = useState<"1.0" | "2.0">("2.0");
+  // Systemcore is the required controller from 2027; the roboRIO options stay
+  // for older robots. Saved scenarios keep the "rorio" key.
+  const [controller, setController] = useState<"systemcore" | "2.0" | "1.0">("systemcore");
   const [brownout2, setBrownout2] = useState<string>(
-    String(RORIO2_BROWNOUT_DEFAULT_V),
+    String(SYSTEMCORE_BROWNOUT_DEFAULT_V),
   );
   const [vOc, setVOc] = useState<string>(String(DEFAULT_VOC_V));
   const [rInt, setRInt] = useState<number>(DEFAULT_RINT_OHM);
   const [mechanisms, setMechanisms] = useState<Mechanism[]>(() => typicalDrive());
   const [notesOpen, setNotesOpen] = useState(false);
 
+  const isSystemcore = controller === "systemcore";
   const brownoutThreshold =
-    rorio === "1.0"
+    controller === "1.0"
       ? RORIO1_BROWNOUT_V
-      : toNum(brownout2, RORIO2_BROWNOUT_DEFAULT_V);
+      : toNum(brownout2, isSystemcore ? SYSTEMCORE_BROWNOUT_DEFAULT_V : RORIO2_BROWNOUT_DEFAULT_V);
+  // The 6.8 V rail-droop band is the roboRIO's 6 V servo rail. Systemcore
+  // can't power servos, so it has no such band.
+  const railDroopV = isSystemcore ? null : STAGE1_RAIL_V;
+  const controllerName = isSystemcore ? "Systemcore" : "the roboRIO";
 
   /* ---- live computation ------------------------------------------ */
   const computed = useMemo(() => {
@@ -364,7 +373,7 @@ export default function CurrentBudgetCalculator({
 
     let brownoutVerdict: "safe" | "marginal" | "brownout";
     if (vBus <= brownoutThreshold) brownoutVerdict = "brownout";
-    else if (vBus <= STAGE1_RAIL_V) brownoutVerdict = "marginal";
+    else if (railDroopV !== null && vBus <= railDroopV) brownoutVerdict = "marginal";
     else brownoutVerdict = "safe";
 
     // Plain-language callouts. Branch breakers are per motor controller, so we
@@ -414,7 +423,7 @@ export default function CurrentBudgetCalculator({
     }
     if (brownoutVerdict === "brownout") {
       callouts.push(
-        `Estimated bus voltage of ${fmt(vBus, 2)} V is at or below the ${fmt(brownoutThreshold, 2)} V brownout line, so the roboRIO would disable outputs.`,
+        `Estimated bus voltage of ${fmt(vBus, 2)} V is at or below the ${fmt(brownoutThreshold, 2)} V brownout line, so ${controllerName} would disable outputs.`,
       );
     } else if (brownoutVerdict === "marginal") {
       callouts.push(
@@ -446,7 +455,7 @@ export default function CurrentBudgetCalculator({
       brownoutVerdict,
       callouts,
     };
-  }, [mechanisms, vOc, rInt, brownoutThreshold]);
+  }, [mechanisms, vOc, rInt, brownoutThreshold, railDroopV, controllerName]);
 
   /* ---- mechanism editing ------------------------------------------ */
   function updateMech(id: number, patch: Partial<Mechanism>) {
@@ -524,7 +533,9 @@ export default function CurrentBudgetCalculator({
     computed.brownoutVerdict === "brownout"
       ? offScale
         ? `About ${fmt(computed.iTotal, 0)} A drags the pack under the ${BLACKOUT_V} V blackout floor, off the bottom of the sag model. This is not a brownout you drive through, it is the robot switching off.`
-        : `At ${fmt(computed.vBus, 2)} V the roboRIO sheds load: PWM outputs cut and the robot stops answering.`
+        : isSystemcore
+          ? `At ${fmt(computed.vBus, 2)} V Systemcore browns out: digital outputs go low and PWM outputs go to neutral, then off.`
+          : `At ${fmt(computed.vBus, 2)} V the roboRIO sheds load: PWM outputs cut and the robot stops answering.`
       : computed.brownoutVerdict === "marginal"
         ? `At ${fmt(computed.vBus, 2)} V the 6 V rail starts to droop before the ${fmt(brownoutThreshold, 2)} V brownout line. Servos and sensors on that rail go first.`
         : computed.mainStatus === "over"
@@ -535,7 +546,7 @@ export default function CurrentBudgetCalculator({
 
   /* ------------------------ saved scenarios ------------------------ */
   const scenarioInputs: ScenarioInputs = {
-    rorio,
+    rorio: controller,
     brownout2,
     vOc,
     rInt,
@@ -553,8 +564,8 @@ export default function CurrentBudgetCalculator({
   const scenarioName = `${mechanisms.length} ${mechanisms.length === 1 ? "mechanism" : "mechanisms"}, ${fmt(computed.iTotal, 0)} A at once`;
 
   function applyScenario(src: ScenarioInputs): void {
-    const rv = readChoice(src, "rorio", ["1.0", "2.0"] as const);
-    if (rv) setRorio(rv);
+    const rv = readController(src);
+    if (rv) setController(rv);
     const b = readNumberText(src, "brownout2", 0, 20);
     if (b !== undefined) setBrownout2(b);
     const v = readNumberText(src, "vOc", 0, 30);
@@ -604,8 +615,8 @@ export default function CurrentBudgetCalculator({
       <ToolHeader
         crumb="Current budget"
         title="Current budget and brownout calculator"
-        lead="Can it all run at once, or does the robot go dark? List every motor, set the smart current limits you actually configured, and see the total against the 120 A main breaker and the roboRIO brownout line before a match finds it for you."
-        note="Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and brownout figures come from WPILib. Bus voltage sag is a first-order estimate, not a promise."
+        lead="Can it all run at once, or does the robot go dark? List every motor, set the smart current limits you actually configured, and see the total against the 120 A main breaker and your controller's brownout line before a match finds it for you."
+        note="Motor figures come from the FIRST 2017 motor sheet and vendor spec pages. Breaker and roboRIO brownout figures come from WPILib, and Systemcore's from Limelight's Systemcore OS notes. Bus voltage sag is a first-order estimate, not a promise."
       />
 
       {/* The calculator: the pack and the load list on the left, the verdict
@@ -615,26 +626,32 @@ export default function CurrentBudgetCalculator({
           <div className="col-span-7 max-lg:col-span-12">
             <div className="frame">
               <div className="frame__bar">
-                <b id="cb-pack-h">The pack and the roboRIO</b>
+                <b id="cb-pack-h">The pack and the controller</b>
                 <span>These set every line</span>
               </div>
               <div className="frame__body grid gap-x-5 gap-y-6 sm:grid-cols-2">
                 <div className="field">
                   <label className="field-label" htmlFor="cb-rorio">
-                    roboRIO version
+                    Robot controller
                   </label>
                   <select
                     id="cb-rorio"
                     className="input select"
-                    value={rorio}
-                    onChange={(e) => setRorio(e.target.value === "1.0" ? "1.0" : "2.0")}
+                    value={controller}
+                    onChange={(e) =>
+                      setController(
+                        e.target.value === "1.0" ? "1.0" : e.target.value === "2.0" ? "2.0" : "systemcore",
+                      )
+                    }
                   >
+                    <option value="systemcore">Systemcore (2027)</option>
                     <option value="2.0">roboRIO 2.0</option>
                     <option value="1.0">roboRIO 1.0</option>
                   </select>
                   <p className="hint">
-                    Sets the brownout line. The 1.0 is fixed at 6.3 V, the 2.0 defaults to
-                    6.75 V.
+                    Sets the brownout line. The roboRIO 2.0 defaults to 6.75 V, and so does
+                    Systemcore, required from 2027, on its alpha/beta firmware as of Dec 2026.
+                    The 1.0 is fixed at 6.3 V.
                   </p>
                 </div>
 
@@ -648,14 +665,16 @@ export default function CurrentBudgetCalculator({
                     type="number"
                     inputMode="decimal"
                     step="0.05"
-                    value={rorio === "1.0" ? RORIO1_BROWNOUT_V : brownout2}
-                    disabled={rorio === "1.0"}
+                    value={controller === "1.0" ? RORIO1_BROWNOUT_V : brownout2}
+                    disabled={controller === "1.0"}
                     onChange={(e) => setBrownout2(e.target.value)}
                   />
                   <p className="hint">
-                    {rorio === "1.0"
+                    {controller === "1.0"
                       ? "Fixed in hardware on the roboRIO 1.0."
-                      : "Software-settable on the 2.0 with setBrownoutVoltage()."}
+                      : isSystemcore
+                        ? "Configurable on Systemcore. 6.75 V is the alpha/beta firmware default as of Dec 2026."
+                        : "Software-settable on the 2.0 with setBrownoutVoltage()."}
                   </p>
                 </div>
 
@@ -977,9 +996,13 @@ export default function CurrentBudgetCalculator({
 
               <dl className="m-0 border-t border-line px-7 py-2 max-sm:px-[18px]">
                 <Fact term="Brownout line">
-                  {fmt(brownoutThreshold, 2)} V on the roboRIO {rorio}
+                  {fmt(brownoutThreshold, 2)} V on {isSystemcore ? "Systemcore" : `the roboRIO ${controller}`}
                 </Fact>
-                <Fact term="Rail droop">{STAGE1_RAIL_V} V, the 6 V PWM rail sags</Fact>
+                <Fact term="Rail droop">
+                  {isSystemcore
+                    ? "Not on Systemcore, which can't power servos"
+                    : `${STAGE1_RAIL_V} V, the 6 V PWM rail sags`}
+                </Fact>
                 <Fact term="Sag right now">
                   {fmt(toNum(vOc, DEFAULT_VOC_V), 2)} V &minus; {fmt(computed.iTotal, 0)} A &times;{" "}
                   {rInt.toFixed(3)} Ω = {fmt(computed.vBus, 2)} V
@@ -1190,10 +1213,17 @@ export default function CurrentBudgetCalculator({
                     WPILib Control System Hardware.
                   </li>
                   <li>
+                    Brownout at 6.75 V on Systemcore, the firmware default, configurable,
+                    with recovery at 7.5 V, from Limelight&rsquo;s Systemcore OS changelog.
+                    Those notes date from the alpha and beta units, so check them against
+                    the production release.
+                  </li>
+                  <li>
                     Brownout at 6.3 V on the roboRIO 1.0 (fixed) and 6.75 V on the 2.0
                     (default, software-settable). Stage-1 rail droop 6.8 V, blackout 4.5 V,
                     recovery 7.5 V, from WPILib roboRIO Brownouts. The 6.8 V figure is the
-                    rail-droop point, not the roboRIO 2 brownout.
+                    rail-droop point, not the roboRIO 2 brownout, and only the roboRIO has
+                    that rail.
                   </li>
                   <li>
                     Battery: 12 V 18 Ah SLA, briefly able to source over{" "}

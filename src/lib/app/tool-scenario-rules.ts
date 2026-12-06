@@ -202,3 +202,31 @@ export function readList(src: unknown, key: string, maxItems: number): unknown[]
   const v = asRecord(src)?.[key];
   return Array.isArray(v) ? v.slice(0, maxItems) : undefined;
 }
+
+/* ------------------------------------------------------------------ *
+ * Saved keys that changed with the 2027 control system. They live here,
+ * not in the calculators, so node --test can check old scenarios load.
+ * ------------------------------------------------------------------ */
+
+/**
+ * The budget calculator's control system choice. "bundle3230" was the
+ * AndyMark bundle with a roboRIO, which isn't legal as the main controller
+ * at official 2027 events, so it loads as the bundle without one.
+ */
+export function readElectronicsPath(src: unknown): "fullNew" | "bundle2750" | "own" | undefined {
+  const v = readChoice(src, "electronicsPath", ["fullNew", "bundle3230", "bundle2750", "own"] as const);
+  return v === "bundle3230" ? "bundle2750" : v;
+}
+
+/** Spare Systemcores in the budget. Scenarios saved before 2027 have none, so it's 0. */
+export function readSpareSystemcoreQty(src: unknown): number {
+  return readNumber(src, "spareSystemcoreQty", 0, 200) ?? 0;
+}
+
+/**
+ * The current budget's robot controller. The key stays "rorio" so older
+ * scenarios ("2.0", "1.0") still load; "systemcore" was added for 2027.
+ */
+export function readController(src: unknown): "systemcore" | "2.0" | "1.0" | undefined {
+  return readChoice(src, "rorio", ["systemcore", "2.0", "1.0"] as const);
+}

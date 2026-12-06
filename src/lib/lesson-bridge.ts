@@ -50,12 +50,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "8138fc73-91fb-487e-b8d7-0cf262b6a380": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
   ],
   "be529c79-d008-4077-8c21-f2bfbb2ff539": [
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "dc9afff0-446e-46dc-b405-ff487180ac90": [
     { title: "FIRST Impact Award Executive Summary: Questions + Fill-In Worksheet", description: "The current FIRST Impact Award (formerly Chairman's) executive summary questions, character limits, a fill-in worksheet with per-question guidance, and what strong answers look like.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -64,7 +64,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "527589ea-527f-4a92-b9d7-5eeac0b57cc1": [
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "3D Printing for FRC: What's Legal, What to Print, and What Actually Survives a Match", description: "What FRC's rules allow for 3D printed parts, which ones are worth printing versus machining, and the filament and settings that survive a match.", href: "/blog/frc-3d-printing", readMins: 8 },
   ],
   "579de127-9bf6-417d-9332-e83810ffedea": [
@@ -129,7 +129,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "a544989d-9f80-4788-b52c-dd59200ec0da": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
   ],
   "686856b1-c1fc-4afa-96aa-06b0e9575c69": [
@@ -145,7 +145,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "637e9ded-8186-44b2-913b-13e96ce3adbf": [
     { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
     { title: "Why FRC Robots Shake Themselves Apart (and the Thread Locker That Stops It)", description: "FRC bolts back out from vibration, not neglect. Here's which Loctite grade goes where, nylock vs jam nuts, real torque specs, and the pre-match fastener check that catches it.", href: "/blog/frc-fasteners-threadlocker", readMins: 8 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "6300f0f4-b783-499b-99fb-246dd22295c7": [
     { title: "What Is Statbotics? FRC EPA (Expected Points Added) Explained", description: "Statbotics explained: what EPA (Expected Points Added) means in FRC, how it's calculated, how EPA compares to OPR, and how to use it for scouting.", href: "/blog/what-is-statbotics-frc-epa", readMins: 19 },
@@ -184,7 +184,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "a779bf52-05c4-4d42-89d8-c310f520e699": [
     { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "The FRC Robot Design Process, Step by Step", description: "A clear, beginner-friendly walkthrough of the FRC robot design process, from game analysis and strategic prioritization to prototyping, CAD, and iteration.", href: "/blog/frc-robot-design-process", readMins: 4 },
   ],
   "c9d9c882-59fd-42f4-80bb-895a2c018ad8": [
@@ -208,7 +208,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "eb9f8552-5252-4862-925d-4fa643017d24": [
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "958f5f24-1c77-478d-896b-bb7fa1c74659": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
@@ -218,7 +218,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "3bf50da5-69df-4270-bc56-ed1770751e67": [
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
   ],
   "c078c89b-ea7c-4ba9-996d-6ba02899bee5": [
     { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
@@ -244,7 +244,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Motors Compared: NEO vs Kraken X60 vs Falcon 500 vs NEO Vortex", description: "Compare FRC brushless motors: REV NEO, NEO Vortex, Kraken X60, and Falcon 500. Exact specs, FOC explained, and which motor to pick for drivetrain vs mechanisms.", href: "/blog/frc-motors-neo-kraken-falcon", readMins: 8 },
   ],
   "7e0de8b4-a2de-4684-9575-b33f2a014556": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
   ],
@@ -253,9 +253,9 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
   "8ad459ba-5bfd-404e-a875-73d1872a7110": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
   ],
   "2391d5da-c6ed-4f67-a97d-52b718bfa886": [
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
@@ -269,7 +269,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "42969989-d015-4d11-bba0-4eb95b2c535c": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
   "611eb2fc-a284-486d-b1d1-081feabf8d96": [
@@ -278,8 +278,8 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "4d0c535a-cc19-4a24-b828-1596ab526a3f": [
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
   "3fd8f868-4558-4c1d-a252-2cc7638a24c5": [
     { title: "FIRST Impact Award Executive Summary: Questions + Fill-In Worksheet", description: "The current FIRST Impact Award (formerly Chairman's) executive summary questions, character limits, a fill-in worksheet with per-question guidance, and what strong answers look like.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -291,7 +291,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "69fd6288-2609-4bc3-9d73-087108f3d7c5": [
     { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "FRC Power Transmission: Chain vs Belt, Sprockets, Pulleys, and Tensioning", description: "A practical FRC guide to moving power from motor to mechanism: #25 vs #35 chain, HTD/GT2 belts, sprocket ratios, center distance, tensioning, and failure modes.", href: "/blog/frc-chain-vs-belt-power-transmission", readMins: 18 },
   ],
   "6052b3a1-2d6a-4c04-8ccb-33a305255359": [
@@ -315,7 +315,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "c6eb919f-5b53-4229-be3b-302d3dad75e5": [
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
     { title: "The Best CAD Software for FRC (and How to Choose)", description: "Onshape vs SolidWorks vs Fusion 360 for FRC: all three are free for teams. Here is how to pick the right CAD software for your robot.", href: "/blog/best-cad-software-for-frc", readMins: 4 },
-    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
+    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
   ],
   "963de4b2-d9d0-472c-86b9-14a909cae6f1": [
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
@@ -330,7 +330,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "ae380f82-71c3-43ae-8c0f-f808b2e63bca": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
     { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "a4dc39b8-706f-4b81-a6c5-35eb165d97ae": [
     { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
@@ -351,9 +351,9 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
   "c3564477-0d12-42ef-b28d-3e8633eb3814": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
   "094267a6-ff52-4f2d-a960-63d9d6280368": [
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
@@ -380,14 +380,14 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
   ],
   "c59a652c-d06f-4329-974b-b5e0122c22f6": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
   ],
   "8a9c9d3e-3263-4fc4-a58d-ab483540c07a": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "e6359624-4664-4abb-b229-a952920956f1": [
     { title: "FRC Programming Tutorial: Getting Started with WPILib", description: "A beginner-friendly guide to programming an FRC robot with WPILib: pick a language, install the tools, write your first robot program, and deploy it.", href: "/blog/frc-programming-tutorial", readMins: 5 },
@@ -400,9 +400,9 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Wheels and Traction: Tread, Durometer, and Choosing the Right Wheel", description: "How to choose FRC drivetrain wheels: coefficient of friction, Shore A durometer, tread compounds, Colson vs pneumatic vs traction, diameter, and pushing power.", href: "/blog/frc-wheels-and-traction", readMins: 18 },
   ],
   "a850b82a-7b33-457c-aeb9-d7e609a062ea": [
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "d6c2de0c-7a2f-4295-8071-05451afd10e7": [
     { title: "FRC Flywheel Shooter Design: Compression, Speed, Backspin, and Hooding", description: "How to design an FRC flywheel shooter: exit velocity, compression, flywheel inertia and RPM recovery, single vs dual wheels, backspin, hooding, motors, and tuning.", href: "/blog/frc-shooter-design-guide", readMins: 17 },
@@ -413,12 +413,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Flywheel Shooter Design: Compression, Speed, Backspin, and Hooding", description: "How to design an FRC flywheel shooter: exit velocity, compression, flywheel inertia and RPM recovery, single vs dual wheels, backspin, hooding, motors, and tuning.", href: "/blog/frc-shooter-design-guide", readMins: 17 },
   ],
   "3b011729-e4df-4631-b10b-e471d3105903": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
     { title: "PID Control in FRC, Explained Simply", description: "A beginner-friendly guide to PID control in FRC: what kP, kI, and kD actually do, how to tune them, and why most teams skip the I term.", href: "/blog/pid-control-frc", readMins: 4 },
   ],
   "d83e1d25-61d6-439f-93d7-b0402ac39b74": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
   ],
@@ -447,11 +447,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "350c9d08-785b-4c87-bbf2-dca8ba9e9cee": [
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
   ],
   "d5571522-18e2-488e-85eb-d8f56bf665e1": [
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
   ],
@@ -481,8 +481,8 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
   ],
   "8f9818d5-938d-4d3e-8076-7406878d8032": [
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
   ],
   "929bc440-0452-4d9b-b0df-a110284abc5b": [
@@ -498,7 +498,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "a5cac8be-524f-4e16-9ed9-8a9242ded0ce": [
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
-    { title: "FRC Status Lights & Blink Codes: The Complete Decoder", description: "Decode every FRC status light: roboRIO, PDH/PDP, SPARK MAX, Kraken/Talon FX, CANcoder, VH-109 radio, plus Driver Station error codes. Verified against.", href: "/blog/frc-status-lights-and-error-codes", readMins: 13 },
+    { title: "FRC Status Lights & Blink Codes: The Complete Decoder", description: "Decode every FRC status light: roboRIO, Systemcore (pre-release), PDH/PDP, SPARK MAX, Kraken/Talon FX, CANcoder, VH-109 radio, and Driver Station error codes.", href: "/blog/frc-status-lights-and-error-codes", readMins: 13 },
   ],
   "13d4acaa-a39f-4350-b2d1-7062a49166b2": [
     { title: "FRC Wheels and Traction: Tread, Durometer, and Choosing the Right Wheel", description: "How to choose FRC drivetrain wheels: coefficient of friction, Shore A durometer, tread compounds, Colson vs pneumatic vs traction, diameter, and pushing power.", href: "/blog/frc-wheels-and-traction", readMins: 18 },
@@ -507,7 +507,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "a2b17570-8755-4da5-9302-b16d16202a1c": [
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "eb956f1f-6624-4d0a-9f3b-048fe7db4f82": [
@@ -526,7 +526,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "827eb5e7-c809-4c07-aec9-d526f0355324": [
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
   ],
@@ -545,8 +545,8 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "49fe42fe-c8c9-4081-aca2-1f432c6be577": [
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "c58162b3-930e-4d2b-9fb1-1e023005f252": [
     { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
@@ -586,9 +586,9 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
   ],
   "32b241af-f170-42c7-9067-1322a2d8523d": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "fad12882-49cf-460c-b6b5-bc34e7c4871b": [
     { title: "FIRST Impact Award Executive Summary: Questions + Fill-In Worksheet", description: "The current FIRST Impact Award (formerly Chairman's) executive summary questions, character limits, a fill-in worksheet with per-question guidance, and what strong answers look like.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -601,7 +601,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "Gracious Professionalism and Coopertition: FIRST's Core Values", description: "Gracious Professionalism and Coopertition are FIRST's core values, coined by Woodie Flowers. What they mean in FRC, and why judges weigh them heavily.", href: "/blog/frc-gracious-professionalism", readMins: 19 },
   ],
   "ab445757-af1c-4754-b0e4-cf3fba75e6ee": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
   ],
@@ -626,12 +626,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FIRST Impact Award Executive Summary: Questions + Fill-In Worksheet", description: "The current FIRST Impact Award (formerly Chairman's) executive summary questions, character limits, a fill-in worksheet with per-question guidance, and what strong answers look like.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
   ],
   "b29fe617-a571-43ff-8956-0005bc28170f": [
-    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain", description: "Image, set up, and wire the roboRIO 2.0 and 1.0: the roboRIO Imaging Tool workflow, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
   ],
   "7893fceb-5371-4fae-8c36-a1aa538909c5": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
     { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
@@ -647,7 +647,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "44821741-0649-4f2b-bf98-ec19c784680e": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
   ],
   "0d98fa25-2c52-4566-92b8-ff74db679e58": [
@@ -672,7 +672,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "b44df053-1079-4c91-b8db-ef758983c698": [
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
   ],
   "1c7e7bfc-e215-4cff-a689-f4b776a466e2": [
@@ -697,7 +697,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "e9d223cd-1f8d-4587-ae5a-d83d294abb9d": [
     { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
     { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
   "ba06bf97-7927-4650-bc7a-580046e96a64": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
@@ -727,16 +727,16 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "52ac167d-6c2b-4ca0-9177-c5abd7b6163f": [
     { title: "How to Get Your FRC Robot Under the Weight Limit (Without Weakening It)", description: "Where FRC robot weight actually concentrates, which cuts save pounds without losing strength, what to leave alone, and how to track weight from kickoff to ship week.", href: "/blog/frc-robot-weight-reduction", readMins: 7 },
     { title: "The FRC Robot Design Process, Step by Step", description: "A clear, beginner-friendly walkthrough of the FRC robot design process, from game analysis and strategic prioritization to prototyping, CAD, and iteration.", href: "/blog/frc-robot-design-process", readMins: 4 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
   "81890427-5a72-40a7-a9f4-0ab8261b9ec5": [
     { title: "FRC Programming Languages: Java vs C++ vs Python", description: "An honest, beginner-friendly comparison of the three WPILib-supported FRC languages — Java, C++, and Python (RobotPy) — with vendor support and how to choose.", href: "/blog/frc-java-vs-python-vs-cpp", readMins: 7 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
   "160a851e-1d30-4c50-a107-8c7aac4de774": [
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "FRC Robot Rules: Weight, Size, and Bumper Limits Explained", description: "A beginner's guide to FRC robot weight, size, frame perimeter, extension, and bumper rules - with the recent-season numbers and why you must check the current manual.", href: "/blog/frc-robot-rules-size-weight", readMins: 8 },
   ],
   "c7d488e5-d4c4-481a-99da-d298aef1b119": [
@@ -750,7 +750,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
   ],
   "f2af085c-d9ab-4342-9f9e-3ac63ec70393": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
   ],
@@ -771,7 +771,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "2a09e691-d7ab-4341-bb3d-4761be817709": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
   ],
   "871260e0-c211-4f1b-a6d9-18e75640c819": [
@@ -791,7 +791,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "2b07e21f-f308-4aad-8dfd-b69f0ebcf47c": [
     { title: "FRC Districts vs Regionals: How the Two Qualification Systems Work", description: "FRC runs two event systems: regionals and districts. Learn how each works, how district points rank teams, and how to qualify for the FRC World Championship.", href: "/blog/frc-districts-vs-regionals", readMins: 18 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "The FRC World Championship: Divisions, Einstein & How Teams Qualify", description: "How the FRC World Championship works: the eight Houston divisions, the Einstein Field final, and every way teams qualify for the FIRST Championship.", href: "/blog/frc-world-championship-explained", readMins: 18 },
   ],
   "1f0a23cf-0ef9-41c0-bf4b-a284130f9ab1": [
@@ -800,7 +800,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
   "70f6a0b0-9b15-4937-97f1-a7c9b496f2e6": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
     { title: "FRC \"Loop Time of 0.02s Overrun\" & Watchdog Not Fed: Causes and Fixes", description: "What \"Loop time of 0.02s overrun\" and watchdog-not-fed warnings actually mean in FRC, how to read WPILib's epoch dump, and the usual causes.", href: "/blog/frc-loop-overrun", readMins: 7 },
   ],
@@ -816,20 +816,20 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "f0328d3b-e730-46ae-a4fb-f06cf77e9a86": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
   ],
   "80c73a5c-96f3-488b-b3b1-d1f0746bba05": [
     { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
     { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
   ],
   "8048d5a8-bc66-46fb-876f-dc5c16e08949": [
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
-    { title: "SystemCore: FRC's New 2027 Control System Explained", description: "SystemCore replaces the roboRIO for FRC 2027: verified specs, ports, wiring changes, WPILib code updates, and what your team should do before kickoff.", href: "/blog/frc-systemcore", readMins: 12 },
+    { title: "SystemCore: FRC's New 2027 Control System Explained", description: "SystemCore replaces the roboRIO for FRC 2027: price and availability, verified specs, ports, wiring changes, WPILib code updates, and what your team should do before kickoff.", href: "/blog/frc-systemcore", readMins: 12 },
   ],
   "7dbd390b-9605-4280-9f29-0813dff4f3d1": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FIRST Impact Award Executive Summary: Questions + Fill-In Worksheet", description: "The current FIRST Impact Award (formerly Chairman's) executive summary questions, character limits, a fill-in worksheet with per-question guidance, and what strong answers look like.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the essay, executive summaries, and pitch that win it — the most prestigious award in FRC.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
   ],
@@ -839,7 +839,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The FRC Robot Design Process, Step by Step", description: "A clear, beginner-friendly walkthrough of the FRC robot design process, from game analysis and strategic prioritization to prototyping, CAD, and iteration.", href: "/blog/frc-robot-design-process", readMins: 4 },
   ],
   "0059cb47-1960-4ccb-a3c6-08a95f562ffb": [
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "FRC Drivetrain Types: Tank, Swerve, and Mecanum", description: "A beginner-friendly guide to FRC drivetrains: how tank, swerve, and mecanum drives work, their tradeoffs, and how to pick one for your robot.", href: "/blog/frc-drivetrain-types", readMins: 4 },
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
   ],
@@ -850,7 +850,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "cd786d4e-251e-4860-b2a0-cafcb43d3670": [
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
   "eafac4a7-7d86-47cb-b6f0-06f60a98e459": [
@@ -859,7 +859,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "fe4e1ade-fb89-4881-8847-10a99679b494": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "e42c3360-fbcf-4b26-a644-7c8684151d12": [
     { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
@@ -894,7 +894,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "8fa0991e-b8d2-428d-ad7e-1fc6d1bcadd1": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "13f4e450-9285-414a-9ab5-7cb83d3ee745": [
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
@@ -931,7 +931,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
   ],
   "30b3984d-1085-4ac8-a419-d137ec0b9821": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
   ],
@@ -947,7 +947,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "2ee64150-a9cb-40f8-8da1-f98368174848": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
   ],
   "a8f9fc54-3f70-48da-af12-c98c8d1c14c7": [
@@ -961,19 +961,19 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
   ],
   "2411f38c-8437-4ce2-b47b-e59f4c4543a7": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
+    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
   ],
   "c1a16fd1-4278-4710-8a57-5e76d1e8e91b": [
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
   ],
   "3a2db071-dc34-4a71-b62e-90fa11d96736": [
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
   "0bbcf94f-52d3-4e23-a6c6-36c5f800498a": [
     { title: "How FRC Competitions Work: Matches, Ranking Points, Alliances, and Playoffs", description: "How FRC competitions work: qualification matches, ranking points, alliance selection, and the double-elimination playoff format, explained for new teams.", href: "/blog/how-frc-competitions-work", readMins: 7 },
@@ -1002,7 +1002,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "36bbf1a4-3371-40b5-81b9-949f78cd4936": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
   ],
   "123e2c69-f995-49c0-861c-bb4bdd908fb9": [
@@ -1021,19 +1021,19 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
   ],
   "bc9a49f7-f98e-44f3-85b1-66cd3235df87": [
-    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "c5ad787e-260e-4e49-871f-852a7e27f446": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
     { title: "How FRC Competitions Work: Matches, Ranking Points, Alliances, and Playoffs", description: "How FRC competitions work: qualification matches, ranking points, alliance selection, and the double-elimination playoff format, explained for new teams.", href: "/blog/how-frc-competitions-work", readMins: 7 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "488a93b8-d57f-4772-8c8c-82f6e0f35946": [
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "b7c0f0f8-d153-4f67-981a-28f021bdd6eb": [
     { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
@@ -1046,9 +1046,9 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the essay, executive summaries, and pitch that win it — the most prestigious award in FRC.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
   ],
   "5eb3a3c6-3e35-406e-8487-c13a7446beeb": [
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "b51a3c3f-1472-4f85-be13-e8e2a6fea4db": [
     { title: "FIRST Impact Award Executive Summary: Questions + Fill-In Worksheet", description: "The current FIRST Impact Award (formerly Chairman's) executive summary questions, character limits, a fill-in worksheet with per-question guidance, and what strong answers look like.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -1113,7 +1113,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "7175c292-3e2f-4173-a6f2-e2d59098e56b": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
   ],
   "946773e0-b734-43d3-84d8-9146a5a07e52": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
@@ -1133,7 +1133,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "2f403d62-50f0-4165-8f41-382375ae2ee4": [
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
   ],
   "c8ae2063-ec42-4738-887b-36b72feed822": [
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
@@ -1142,12 +1142,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "74137cf7-4d87-4153-bebd-edfbc737a97f": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "ffb5d39e-5f05-488d-8075-72e8757eb446": [
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "333b5fe0-b6f7-4fa6-be26-ed3fb39b704f": [
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
@@ -1170,7 +1170,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "d32dedb9-31dd-4ed9-8bed-e40077171b10": [
     { title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels", description: "Zero your FRC swerve module offsets correctly, and fix wheels that spin backwards, modules that fight each other, and field-relative drive that feels rotated.", href: "/blog/frc-swerve-module-offsets-calibration", readMins: 13 },
     { title: "FRC Odometry and Pose Estimation: Field-Centric Control with WPILib", description: "How an FRC robot tracks its field position with WPILib: wheel odometry vs pose estimation, gyro heading, fusing AprilTag vision, and field-centric driving.", href: "/blog/frc-odometry-pose-estimation", readMins: 15 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
   "a7b20f37-9cdb-419e-9090-61ff6da8caf7": [
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
@@ -1183,7 +1183,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The FRC Mentor Guide: Your First Season Without Taking Over", description: "What a first-year FRC mentor actually does: the teaching/building line, the real week-by-week time commitment, youth protection rules, and how to last past.", href: "/blog/frc-mentor-guide", readMins: 13 },
   ],
   "ffba7288-92cf-42c2-af41-b99ac405f376": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
@@ -1193,14 +1193,14 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
   ],
   "9dff1ef0-61af-4921-8374-af354e314da6": [
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "5c6e1b0e-4b16-4748-be37-0a39779ea5d7": [
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
   "bc128eb4-891f-4996-91b0-22444aaf542e": [
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
@@ -1224,7 +1224,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "974adaac-f08e-4005-95f0-e14cbfad818d": [
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "93c1e7f3-7c44-49b2-9b50-c11ad8be7056": [
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
@@ -1251,7 +1251,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
   ],
   "87e35528-64f0-49d4-ae34-603d977ea986": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
   ],
@@ -1271,12 +1271,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "856527ee-22ee-44d2-8442-401bcc0694b9": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
   ],
   "3554a22c-f860-4046-9aad-15fb0e7ad2f5": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
   ],
   "1a90e7a6-0000-4bde-af3f-d589fcc0bdf4": [
@@ -1313,7 +1313,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "c98f9f1d-7278-4c1e-a237-2d3254739be6": [
     { title: "AdvantageScope: Logging and Reviewing FRC Robot Data", description: "Learn AdvantageScope, the free FRC tool for logging and reviewing robot data: connect live NetworkTables, open WPILOG and DS logs, and debug with every tab.", href: "/blog/frc-advantagescope-guide", readMins: 19 },
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "fc44776c-688f-42ec-a385-1ea158b8c628": [
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
@@ -1325,7 +1325,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
   "bf63dd91-e0ef-44a3-8fd3-0ae797204f53": [
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
   ],
   "c46862f2-3927-4d3a-969b-714cbb893a5f": [
@@ -1354,24 +1354,24 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Motors Compared: NEO vs Kraken X60 vs Falcon 500 vs NEO Vortex", description: "Compare FRC brushless motors: REV NEO, NEO Vortex, Kraken X60, and Falcon 500. Exact specs, FOC explained, and which motor to pick for drivetrain vs mechanisms.", href: "/blog/frc-motors-neo-kraken-falcon", readMins: 8 },
   ],
   "b6f9496f-2ed5-4e71-9c98-c566d1d179b3": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "f2fbee52-4e20-4f38-afd5-d4ff71dc7814": [
-    { title: "FRC Status Lights & Blink Codes: The Complete Decoder", description: "Decode every FRC status light: roboRIO, PDH/PDP, SPARK MAX, Kraken/Talon FX, CANcoder, VH-109 radio, plus Driver Station error codes. Verified against.", href: "/blog/frc-status-lights-and-error-codes", readMins: 13 },
+    { title: "FRC Status Lights & Blink Codes: The Complete Decoder", description: "Decode every FRC status light: roboRIO, Systemcore (pre-release), PDH/PDP, SPARK MAX, Kraken/Talon FX, CANcoder, VH-109 radio, and Driver Station error codes.", href: "/blog/frc-status-lights-and-error-codes", readMins: 13 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "74dd4d57-44a9-48ae-b0f7-abfe886c9469": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
   ],
   "7b4ddd63-afe2-4da5-8788-d09597678b5b": [
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
   ],
   "06dc87c6-0439-498b-9373-4f72e75df8d5": [
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
@@ -1381,21 +1381,21 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "04de94a8-5f1f-4381-8f5e-5fd4c08456b1": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
   "e6d6b1d2-f402-44b5-8ef9-17de467e7c8f": [
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
   ],
   "6473d547-5db4-4542-b571-dabf07305f9c": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "10 Common FRC Rookie Mistakes (and How to Avoid Them)", description: "The 10 mistakes that trip up first-year FRC teams the most, with a concrete fix for each: scope, the game manual, driver practice, drivetrain, wiring, scouting, and more.", href: "/blog/frc-rookie-mistakes", readMins: 8 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
   "a0831721-4e74-48c2-aae1-fcf7b1f17113": [
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
     { title: "3D Printing for FRC: What's Legal, What to Print, and What Actually Survives a Match", description: "What FRC's rules allow for 3D printed parts, which ones are worth printing versus machining, and the filament and settings that survive a match.", href: "/blog/frc-3d-printing", readMins: 8 },
   ],
   "cb8b5047-aa0b-4e22-9511-043e61b52003": [
@@ -1404,7 +1404,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "695c6e2f-5989-43b8-8e21-1b9a15ec4d49": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
   ],
@@ -1414,10 +1414,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "b5337dca-5ec5-425e-a21b-62c77055c265": [
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
     { title: "The Best CAD Software for FRC (and How to Choose)", description: "Onshape vs SolidWorks vs Fusion 360 for FRC: all three are free for teams. Here is how to pick the right CAD software for your robot.", href: "/blog/best-cad-software-for-frc", readMins: 4 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
   "f7b2d6d5-8f28-4ffa-baf3-7508419dc136": [
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
     { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
   ],
@@ -1427,7 +1427,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "Your First FRC Competition: What to Actually Expect", description: "What to expect at your first FRC competition: the day-by-day schedule, pit setup, robot inspection, matches, and a full what-to-bring checklist for rookies.", href: "/blog/first-frc-competition-what-to-expect", readMins: 8 },
   ],
   "df77769a-46ac-49aa-984f-3dcffab4d35f": [
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
     { title: "Joining an FRC Team: Your First-Season Survival Guide", description: "How to join an FRC team as a rookie: where to find a team, when to join, picking a department, what to expect your first year, and surviving your first build season.", href: "/blog/joining-your-first-frc-team", readMins: 7 },
     { title: "The FRC Mentor Guide: Your First Season Without Taking Over", description: "What a first-year FRC mentor actually does: the teaching/building line, the real week-by-week time commitment, youth protection rules, and how to last past.", href: "/blog/frc-mentor-guide", readMins: 13 },
   ],
@@ -1439,7 +1439,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "52434a60-de2b-43ba-bd16-1414920ef5e0": [
     { title: "FRC Programming Languages: Java vs C++ vs Python", description: "An honest, beginner-friendly comparison of the three WPILib-supported FRC languages — Java, C++, and Python (RobotPy) — with vendor support and how to choose.", href: "/blog/frc-java-vs-python-vs-cpp", readMins: 7 },
     { title: "FRC Programming Tutorial: Getting Started with WPILib", description: "A beginner-friendly guide to programming an FRC robot with WPILib: pick a language, install the tools, write your first robot program, and deploy it.", href: "/blog/frc-programming-tutorial", readMins: 5 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
   "23654247-2974-4408-b5a0-5fc31d736d1f": [
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
@@ -1474,7 +1474,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "3aaa9bb2-5814-42ef-be8c-4415b9ad5dab": [
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
     { title: "FRC Drivetrain Types: Tank, Swerve, and Mecanum", description: "A beginner-friendly guide to FRC drivetrains: how tank, swerve, and mecanum drives work, their tradeoffs, and how to pick one for your robot.", href: "/blog/frc-drivetrain-types", readMins: 4 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "30e42609-2f04-4003-a21a-a35c425b5931": [
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
@@ -1507,7 +1507,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "c73bac34-0797-4632-9e0c-e6a7ac28f235": [
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "7f97edc7-f847-4e07-894c-9336e6b6d670": [
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
@@ -1520,17 +1520,17 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Motors Compared: NEO vs Kraken X60 vs Falcon 500 vs NEO Vortex", description: "Compare FRC brushless motors: REV NEO, NEO Vortex, Kraken X60, and Falcon 500. Exact specs, FOC explained, and which motor to pick for drivetrain vs mechanisms.", href: "/blog/frc-motors-neo-kraken-falcon", readMins: 8 },
   ],
   "d0de383a-b20d-4527-9e89-e36932a19a54": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
   ],
   "423bf136-c97b-49f0-abe6-aea00ae945ce": [
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "AdvantageScope: Logging and Reviewing FRC Robot Data", description: "Learn AdvantageScope, the free FRC tool for logging and reviewing robot data: connect live NetworkTables, open WPILOG and DS logs, and debug with every tab.", href: "/blog/frc-advantagescope-guide", readMins: 19 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to the roboRIO.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
   "e6637771-cc94-4f0d-99da-928c15732f66": [
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
   ],
@@ -1553,7 +1553,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
   ],
   "0619c50f-f0ec-418c-bbfb-cf0654bc25a8": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
     { title: "FRC Motion Profiling Explained: TrapezoidProfile and ProfiledPIDController", description: "How WPILib's TrapezoidProfile and ProfiledPIDController smooth mechanism motion, how to pick velocity and acceleration constraints, and when a profile beats plain PID.", href: "/blog/frc-motion-profiling", readMins: 7 },
   ],
@@ -1613,12 +1613,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "fbd14d4d-9b9a-43ee-b475-894fa69b7a0b": [
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC Sensors Explained: Encoders, Gyros, Beam Breaks, and Limit Switches", description: "A practical FRC guide to encoders (quadrature, absolute, CANcoder, through-bore), gyros (NavX2, Pigeon 2.0), limit switches, beam breaks, and current sensing.", href: "/blog/frc-sensors-guide", readMins: 17 },
-    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain", description: "Image, set up, and wire the roboRIO 2.0 and 1.0: the roboRIO Imaging Tool workflow, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
   ],
   "7e9afd2d-079a-4351-b7d9-ddae442ece37": [
-    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
+    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "a457d766-149c-49fa-ac8d-8d6f23eb2d7c": [
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
@@ -1628,12 +1628,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "065e4be3-232b-425a-87c8-1c83e058d78d": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "d2fc9c84-999a-4556-b670-a66b872c1f34": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
   ],
   "e63d577c-b07b-4d35-b9fb-91f98ca56f73": [
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
@@ -1651,7 +1651,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
   ],
   "18057df4-7c67-41e3-ac62-34706f38db6b": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
   ],
@@ -1704,17 +1704,17 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
   ],
   "2bbb33f1-f8c8-49cf-845b-db3f6fca9706": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, roboRIO, radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
     { title: "10 Common FRC Rookie Mistakes (and How to Avoid Them)", description: "The 10 mistakes that trip up first-year FRC teams the most, with a concrete fix for each: scope, the game manual, driver practice, drivetrain, wiring, scouting, and more.", href: "/blog/frc-rookie-mistakes", readMins: 8 },
   ],
   "a954f245-4a3e-4574-83bb-277c1a44ee0a": [
     { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
   ],
   "48551eda-33f1-4b8e-b917-384a72a14c7d": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "10 Common FRC Rookie Mistakes (and How to Avoid Them)", description: "The 10 mistakes that trip up first-year FRC teams the most, with a concrete fix for each: scope, the game manual, driver practice, drivetrain, wiring, scouting, and more.", href: "/blog/frc-rookie-mistakes", readMins: 8 },
   ],
@@ -1725,8 +1725,8 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "0eb73466-aa39-4bcd-970a-95743018f162": [
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
   "e342b601-1bf5-4a1d-8795-3a408184b5f2": [
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
@@ -1850,7 +1850,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "52887c79-61da-4c6b-baab-a90e30d5ec69": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026 — the $6,300 registration, travel, tools, and spares — plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "c37a43ac-4d6b-4a2b-829c-550e2fab8618": [
     { title: "Practice FRC Programming Without a Robot: WPILib Simulation", description: "Practice FRC programming without a robot using WPILib simulation: run real robot code on your laptop, drive a virtual robot, model physics, and test.", href: "/blog/frc-simulation-wpilib", readMins: 7 },
@@ -1875,7 +1875,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "68e86b51-b3fa-4b4d-b7bb-7837ca9796a8": [
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
-    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how the roboRIO, REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive — a plain-English electronics board tour.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
   "e5e7498d-e7c2-405e-b9d4-ace63fd06f2e": [
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
@@ -1888,14 +1888,14 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "10 Common FRC Rookie Mistakes (and How to Avoid Them)", description: "The 10 mistakes that trip up first-year FRC teams the most, with a concrete fix for each: scope, the game manual, driver practice, drivetrain, wiring, scouting, and more.", href: "/blog/frc-rookie-mistakes", readMins: 8 },
   ],
   "923634ec-874d-4592-9d16-549c5506243e": [
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
   ],
   "bdb4eb68-b6f3-45e4-9dfd-c00f51f0c93b": [
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect to the roboRIO — most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
   "0c06249a-c24d-47ab-9cc9-689c677bed11": [
     { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
@@ -1909,7 +1909,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "a0ce7400-5eaa-4b51-8061-c67e376083cb": [
     { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
-    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "Your WPILib deploy is failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK version, macOS network privacy. Fixes for each.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+    { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
   ],
   "59939e9f-b7dc-4c69-b376-e61c427016de": [

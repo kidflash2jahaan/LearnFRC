@@ -58,7 +58,7 @@ enum PreviewData {
     /// because no single lesson uses all of them.
     static var markdownShowcase: String {
         let callout = calloutLessonBody.content
-        let deploy = callout.range(of: "## Deploying to the roboRIO").map { String(callout[$0.lowerBound...]) } ?? callout
+        let deploy = callout.range(of: "## Deploying to the robot").map { String(callout[$0.lowerBound...]) } ?? callout
         let trimmedDeploy = deploy.range(of: "## Vendor libraries").map { String(deploy[..<$0.lowerBound]) } ?? deploy
         return codeAndTableLessonBody.content + "\n\n" + trimmedDeploy.trimmingCharacters(in: .whitespacesAndNewlines)
     }

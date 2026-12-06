@@ -7,7 +7,14 @@ import { Caret } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
 import { Fact, NoteColumn, RESULT_BAR, RESULT_FRAME, SectionHead, ToolHeader } from "@/components/tools/tool-ui";
 import { SavedScenarios, type ToolScenario } from "@/components/tools/saved-scenarios";
-import { readBoolean, readChoice, readNumber, type ScenarioInputs } from "@/lib/app/tool-scenario-rules";
+import {
+  readBoolean,
+  readChoice,
+  readElectronicsPath,
+  readNumber,
+  readSpareSystemcoreQty,
+  type ScenarioInputs,
+} from "@/lib/app/tool-scenario-rules";
 
 /* ------------------------------------------------------------------ *
  * VERIFIED CONSTANTS: every value below is primary-sourced.
@@ -44,11 +51,13 @@ const FEES = {
     cite: "$940: AndyMark AM14U6 KOP drive base (2026 Kit of Parts)",
     url: "https://andymark.com/products/am14u6-6-wheel-drop-center-robot-drive-base-2025-frc-kit-of-parts-drive-base",
   },
-  // Core control system
-  roboRIO: {
-    value: 485,
-    cite: `$485: NI roboRIO 2.0 (${AS_LISTED})`,
-    url: "https://andymark.com/products/ni-roborio-2",
+  // Core control system. Systemcore is the required robot controller for 2027
+  // (the roboRIO isn't legal as the main controller at official events), and
+  // FIRST puts one 4 GB unit in every team's Kickoff Kit.
+  systemcore: {
+    value: 550,
+    cite: "$550: Systemcore 4 GB on the FIRST Storefront; one 4 GB unit is free in every team's 2027 Kickoff Kit (FIRST, Sep 2026)",
+    url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
   },
   pdh: {
     value: 250,
@@ -59,11 +68,6 @@ const FEES = {
     value: 184.99,
     cite: "$184.99: Vivid-Hosting VH-109 FRC Radio, FRC/education price (2025-2026)",
     url: "https://store.ctr-electronics.com/products/frc-radio",
-  },
-  radioPowerModule: {
-    value: 34,
-    cite: `$34: REV Radio Power Module, REV-11-1856 (${AS_LISTED})`,
-    url: "https://www.revrobotics.com/rev-11-1856/",
   },
   battery: {
     value: 58,
@@ -86,12 +90,8 @@ const FEES = {
     cite: `$217.99: Kraken X60 w/ integrated Talon FX, FRC price (MSRP $399.99, ${AS_LISTED}); no separate controller`,
     url: "https://wcproducts.com/products/kraken",
   },
-  // All-in-one anchors
-  bundle3230: {
-    value: 3230,
-    cite: `$3,230: AndyMark FRC Basic Starter Bundle WITH roboRIO (${AS_LISTED})`,
-    url: "https://andymark.com/products/frc-basic-starter-bundle-1",
-  },
+  // All-in-one anchor. Only the bundle without a roboRIO: a roboRIO can't be
+  // the main controller at official 2027 events.
   bundle2750: {
     value: 2750,
     cite: `$2,750: AndyMark FRC Basic Starter Bundle WITHOUT roboRIO (${AS_LISTED})`,
@@ -125,7 +125,7 @@ const CHAMPS_FEE_LAST_KNOWN = 6000;
 type ProgramModel = "regional" | "district";
 type TeamType = "rookie" | "veteran";
 type DrivetrainChoice = "kop" | "swerve" | "reuse";
-type ElectronicsPath = "fullNew" | "bundle3230" | "bundle2750" | "own";
+type ElectronicsPath = "fullNew" | "bundle2750" | "own";
 
 const fmt0 = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -354,6 +354,7 @@ export default function BudgetCalculator({
 
   // Electronics
   const [electronicsPath, setElectronicsPath] = useState<ElectronicsPath>("fullNew");
+  const [spareSystemcoreQty, setSpareSystemcoreQty] = useState<number>(0);
   const [batteryQty, setBatteryQty] = useState<number>(2);
   const [consumables, setConsumables] = useState<number>(RANGES.consumables.default);
 
@@ -453,14 +454,30 @@ export default function BudgetCalculator({
     }
 
     // ---- Electronics ----
+    // Every path gets its Systemcore free in the Kickoff Kit; a spare is extra.
     const elecItems: LineItem[] = [];
-    let electronics = 0;
+    const spareSystemcoreItems: LineItem[] =
+      spareSystemcoreQty > 0
+        ? [
+            {
+              label: `Spare Systemcore, 4 GB (${spareSystemcoreQty} × $550)`,
+              amount: spareSystemcoreQty * FEES.systemcore.value,
+              source: FEES.systemcore,
+              note: "Sold to registered 2027 FRC teams on the FIRST Storefront, one per team for now (as of Dec 2026); FIRST says that limit may be lifted later. A 2 GB version, $450, goes on sale in 2027.",
+            },
+          ]
+        : [];
     if (electronicsPath === "fullNew") {
       elecItems.push(
-        { label: "NI roboRIO 2.0", amount: FEES.roboRIO.value, source: FEES.roboRIO },
+        {
+          label: "Systemcore 4 GB, free in the 2027 Kickoff Kit",
+          amount: 0,
+          source: FEES.systemcore,
+          note: "Every team gets one and must use it in 2027. It's $550 retail, and its power input cables ship in the box.",
+        },
+        ...spareSystemcoreItems,
         { label: "REV Power Distribution Hub", amount: FEES.pdh.value, source: FEES.pdh },
         { label: "VH-109 FRC Radio, education price", amount: FEES.radio.value, source: FEES.radio },
-        { label: "REV Radio Power Module", amount: FEES.radioPowerModule.value, source: FEES.radioPowerModule },
         {
           label: `Robot batteries (${batteryQty} × $58)`,
           amount: batteryQty * FEES.battery.value,
@@ -473,26 +490,27 @@ export default function BudgetCalculator({
           note: `Bundled small legal parts, roughly $${RANGES.consumables.low} to $${RANGES.consumables.high}.`,
         },
       );
-      electronics = elecItems.reduce((s, it) => s + it.amount, 0);
-    } else if (electronicsPath === "bundle3230") {
-      electronics = FEES.bundle3230.value;
-      elecItems.push({
-        label: "AndyMark FRC Basic Starter Bundle, with roboRIO",
-        amount: FEES.bundle3230.value,
-        source: FEES.bundle3230,
-        note: "Includes the AM14U6 drive base, 4 NEO, 4 SPARK MAX, PDB and radio bundles, 2 batteries, a charger, a tool set and the roboRIO. Set drivetrain, motors and tools to reuse so nothing gets counted twice.",
-      });
     } else if (electronicsPath === "bundle2750") {
-      electronics = FEES.bundle2750.value;
-      elecItems.push({
-        label: "AndyMark FRC Basic Starter Bundle, without roboRIO",
-        amount: FEES.bundle2750.value,
-        source: FEES.bundle2750,
-        note: "Same contents minus the roboRIO. Set drivetrain, motors and tools to reuse so nothing gets counted twice.",
-      });
+      elecItems.push(
+        {
+          label: "AndyMark FRC Basic Starter Bundle, without roboRIO",
+          amount: FEES.bundle2750.value,
+          source: FEES.bundle2750,
+          note: "Includes the AM14U6 drive base, 4 NEO, 4 SPARK MAX, PDB and radio bundles, 2 batteries, a charger and a tool set, with no robot controller. Your Systemcore comes free in the 2027 Kickoff Kit. Set drivetrain, motors and tools to reuse so nothing gets counted twice.",
+        },
+        ...spareSystemcoreItems,
+      );
     } else {
-      elecItems.push({ label: "Already own the control system", amount: 0 });
+      elecItems.push(
+        {
+          label: "Reuse the PD, radio and batteries you own",
+          amount: 0,
+          note: "Your Systemcore comes free in the 2027 Kickoff Kit. A roboRIO can't stand in for it: it isn't legal as the main controller at official 2027 events.",
+        },
+        ...spareSystemcoreItems,
+      );
     }
+    const electronics = elecItems.reduce((s, it) => s + it.amount, 0);
 
     // ---- Motors & controllers ----
     const motorItems: LineItem[] = [];
@@ -617,6 +635,7 @@ export default function BudgetCalculator({
     drivetrainChoice,
     swerveCost,
     electronicsPath,
+    spareSystemcoreQty,
     batteryQty,
     consumables,
     neoQty,
@@ -647,6 +666,7 @@ export default function BudgetCalculator({
     drivetrainChoice,
     swerveCost,
     electronicsPath,
+    spareSystemcoreQty,
     batteryQty,
     consumables,
     neoQty,
@@ -667,8 +687,11 @@ export default function BudgetCalculator({
     if (pm) setProgramModel(pm);
     const dc = readChoice(src, "drivetrainChoice", ["kop", "swerve", "reuse"] as const);
     if (dc) setDrivetrainChoice(dc);
-    const ep = readChoice(src, "electronicsPath", ["fullNew", "bundle3230", "bundle2750", "own"] as const);
+    // Old "bundle3230" (with a roboRIO) loads as the bundle without one, and
+    // scenarios saved before 2027 have no spare count, so that's 0.
+    const ep = readElectronicsPath(src);
     if (ep) setElectronicsPath(ep);
+    setSpareSystemcoreQty(readSpareSystemcoreQty(src));
     const adc = readBoolean(src, "attendDistrictChamps");
     if (adc !== undefined) setAttendDistrictChamps(adc);
     const afc = readBoolean(src, "attendFirstChamps");
@@ -706,7 +729,7 @@ export default function BudgetCalculator({
         crumb="Team budget"
         title="FRC team budget calculator"
         lead="What will the season actually cost? Registration, the drive base, the control system, motors, tools and travel, itemized into a sheet you can hand to a booster club."
-        note={`${SEASON} season fees, hardware ${AS_LISTED}. Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.`}
+        note={`${SEASON} season fees, hardware ${AS_LISTED}, Systemcore from FIRST's September 2026 pricing. Every default is primary-sourced and every line that varies by team stays editable. Check current FIRST and vendor pricing before you commit money.`}
       />
 
       {/* The calculator: what you told it on the left, the total on the right. */}
@@ -875,30 +898,40 @@ export default function BudgetCalculator({
                     onChange={setElectronicsPath}
                     options={[
                       { value: "fullNew", label: "New, itemized" },
-                      { value: "bundle3230", label: "Bundle $3,230" },
                       { value: "bundle2750", label: "Bundle $2,750" },
                       { value: "own", label: "Own it, $0" },
                     ]}
                   />
                   <p className="hint">
                     Itemize a new legal control system, take an all-in-one AndyMark
-                    bundle, or reuse what&rsquo;s already in the crate.
+                    bundle, or reuse what&rsquo;s already in the crate. Every team gets a
+                    Systemcore free in the 2027 Kickoff Kit, and a roboRIO isn&rsquo;t legal
+                    as the main controller at official 2027 events.
                   </p>
                 </div>
-                {electronicsPath === "fullNew" ? (
-                  <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
-                    <Field htmlFor="bg-batt" label="Batteries" helper="$58 each.">
-                      <NumberInput id="bg-batt" value={batteryQty} onChange={setBatteryQty} />
-                    </Field>
-                    <Field
-                      htmlFor="bg-consum"
-                      label="Consumables"
-                      helper={`RSL, breaker, wiring. $${RANGES.consumables.low} to $${RANGES.consumables.high}.`}
-                    >
-                      <NumberInput id="bg-consum" value={consumables} onChange={setConsumables} prefix="$" step={5} />
-                    </Field>
-                  </div>
-                ) : null}
+                <div className="grid gap-x-5 gap-y-6 sm:grid-cols-2">
+                  <Field
+                    htmlFor="bg-spare-sc"
+                    label="Spare Systemcores"
+                    helper="$550 each, 4 GB. One comes free in the Kickoff Kit. FIRST's Storefront limits each team to one for now (as of Dec 2026)."
+                  >
+                    <NumberInput id="bg-spare-sc" value={spareSystemcoreQty} onChange={setSpareSystemcoreQty} />
+                  </Field>
+                  {electronicsPath === "fullNew" ? (
+                    <>
+                      <Field htmlFor="bg-batt" label="Batteries" helper="$58 each.">
+                        <NumberInput id="bg-batt" value={batteryQty} onChange={setBatteryQty} />
+                      </Field>
+                      <Field
+                        htmlFor="bg-consum"
+                        label="Consumables"
+                        helper={`RSL, breaker, wiring. $${RANGES.consumables.low} to $${RANGES.consumables.high}.`}
+                      >
+                        <NumberInput id="bg-consum" value={consumables} onChange={setConsumables} prefix="$" step={5} />
+                      </Field>
+                    </>
+                  ) : null}
+                </div>
 
                 <div className="grid gap-x-5 gap-y-6 border-t border-line pt-6 sm:grid-cols-2">
                   <Field htmlFor="bg-neo" label="NEO motors" helper="$42.50 plus a $100 SPARK MAX each.">
@@ -1095,6 +1128,17 @@ export default function BudgetCalculator({
                 <li>
                   The FIRST Championship fee here is FIRST&rsquo;s published $6,000 for the
                   2027 Championship. Check it again before you pay.
+                </li>
+                <li>
+                  The control system changes for 2027. FIRST puts a 4 GB Systemcore in
+                  every team&rsquo;s Kickoff Kit and sells spares for $550 on the FIRST
+                  Storefront, and a roboRIO isn&rsquo;t legal as the main controller at
+                  official 2027 events. The 2027 robot rules arrive at Kickoff on January
+                  9, 2027, so check this list against the Game Manual then.
+                </li>
+                <li>
+                  There&rsquo;s no Radio Power Module line. Since 2026 it&rsquo;s only legal
+                  with the OM5P radio, not the VH-109.
                 </li>
                 <li>
                   Vendor prices are the currently listed FRC and education prices, checked

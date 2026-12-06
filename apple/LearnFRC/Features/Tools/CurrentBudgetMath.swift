@@ -6,9 +6,10 @@ import Foundation
 nonisolated enum CurrentBudgetMath {
     static let mainBreakerA: Double = 120          // Cooper Bussmann CB285-120
     static let branchRatings: [Int] = [40, 30, 20, 10]   // Snap-Action MX5 / VB3
+    static let systemcoreBrownoutDefaultV: Double = 6.75   // Systemcore alpha/beta firmware default as of Dec 2026, configurable (Limelight Systemcore OS)
     static let roboRIO1BrownoutV: Double = 6.3     // roboRIO 1.0, fixed (WPILib)
     static let roboRIO2BrownoutDefaultV: Double = 6.75   // roboRIO 2.0 default, software-settable
-    static let stage1RailV: Double = 6.8           // 6 V PWM rail begins to droop (WPILib)
+    static let stage1RailV: Double = 6.8           // roboRIO 6 V PWM rail begins to droop (WPILib)
     static let blackoutV: Double = 4.5             // possible device blackout (WPILib)
     static let recoveryV: Double = 7.5             // brownout recovery (WPILib)
     static let batteryBriefMaxA: Double = 180      // battery can briefly supply over 180 A (WPILib)
@@ -96,14 +97,17 @@ nonisolated enum CurrentBudgetMath {
 
     enum Status: String, Hashable, Sendable { case ok, warn, over }
     enum Brownout: String, Hashable, Sendable { case safe, marginal, brownout }
-    enum RoboRIO: String, Hashable, Sendable, CaseIterable {
-        case v2 = "2.0", v1 = "1.0"
-        var title: String { "roboRIO \(rawValue)" }
+    /// The robot controller. Systemcore is required from 2027; the roboRIOs stay for older robots.
+    enum Controller: String, Hashable, Sendable, CaseIterable {
+        case systemcore = "systemcore", v2 = "2.0", v1 = "1.0"
+        var title: String { self == .systemcore ? "Systemcore (2027)" : "roboRIO \(rawValue)" }
+        /// How a sentence names it: "Systemcore", "the roboRIO".
+        var name: String { self == .systemcore ? "Systemcore" : "the roboRIO" }
     }
 
     struct Inputs: Hashable, Sendable {
-        var rorio: RoboRIO = .v2
-        var brownout2: String = JS.string(roboRIO2BrownoutDefaultV)
+        var controller: Controller = .systemcore
+        var brownout2: String = JS.string(systemcoreBrownoutDefaultV)
         var vOc: String = JS.string(defaultVocV)
         var rInt: Double = defaultRintOhm
         var mechanisms: [Mechanism] = CurrentBudgetMath.typicalDrive()
@@ -211,6 +215,7 @@ nonisolated enum CurrentBudgetMath {
     }
 
     struct Result: Hashable, Sendable {
+        let controller: Controller
         let brownoutThreshold: Double
         let perMech: [MechanismCheck]
         let rows: [Row]
@@ -230,7 +235,8 @@ nonisolated enum CurrentBudgetMath {
     }
 
     static func brownoutThreshold(_ i: Inputs) -> Double {
-        i.rorio == .v1 ? roboRIO1BrownoutV : ToolFormat.num(i.brownout2, roboRIO2BrownoutDefaultV)
+        i.controller == .v1 ? roboRIO1BrownoutV
+            : ToolFormat.num(i.brownout2, i.controller == .systemcore ? systemcoreBrownoutDefaultV : roboRIO2BrownoutDefaultV)
     }
 
     static func compute(_ i: Inputs) -> Result {
@@ -259,9 +265,12 @@ nonisolated enum CurrentBudgetMath {
 
         let mainStatus: Status = iTotal > mainBreakerA ? .over : (iTotal > mainBreakerA * 0.85 ? .warn : .ok)
 
+        // The 6.8 V rail-droop band is the roboRIO's 6 V servo rail. Systemcore can't power
+        // servos, so it has no such band.
+        let railDroopV: Double? = i.controller == .systemcore ? nil : stage1RailV
         let brownoutVerdict: Brownout
         if vBus <= threshold { brownoutVerdict = .brownout }
-        else if vBus <= stage1RailV { brownoutVerdict = .marginal }
+        else if let rail = railDroopV, vBus <= rail { brownoutVerdict = .marginal }
         else { brownoutVerdict = .safe }
 
         // Plain-language callouts. Branch breakers are per motor controller, so they describe
@@ -298,7 +307,7 @@ nonisolated enum CurrentBudgetMath {
             callouts.append("Simultaneous draw of about \(fmt(iTotal, 0)) A is close to the 120 A main breaker.")
         }
         if brownoutVerdict == .brownout {
-            callouts.append("Estimated bus voltage of \(fmt(vBus, 2)) V is at or below the \(fmt(threshold, 2)) V brownout line, so the roboRIO would disable outputs.")
+            callouts.append("Estimated bus voltage of \(fmt(vBus, 2)) V is at or below the \(fmt(threshold, 2)) V brownout line, so \(i.controller.name) would disable outputs.")
         } else if brownoutVerdict == .marginal {
             callouts.append("Estimated bus voltage of \(fmt(vBus, 2)) V is under the \(JS.string(stage1RailV)) V rail-droop point but still above the \(fmt(threshold, 2)) V brownout line.")
         }
@@ -312,7 +321,7 @@ nonisolated enum CurrentBudgetMath {
             }
         }
 
-        return Result(brownoutThreshold: threshold, perMech: perMech, rows: rows, iTotal: iTotal, vOc: vOcNum, vBus: vBus,
+        return Result(controller: i.controller, brownoutThreshold: threshold, perMech: perMech, rows: rows, iTotal: iTotal, vOc: vOcNum, vBus: vBus,
                       mainStatus: mainStatus, brownoutVerdict: brownoutVerdict, callouts: callouts,
                       runningCount: i.mechanisms.filter(\.running).count, mechanismCount: i.mechanisms.count)
     }
@@ -334,7 +343,9 @@ nonisolated enum CurrentBudgetMath {
         case .brownout:
             return r.offScale
                 ? "About \(fmt(r.iTotal, 0)) A drags the pack under the \(JS.string(blackoutV)) V blackout floor, off the bottom of the sag model. This is not a brownout you drive through, it is the robot switching off."
-                : "At \(fmt(r.vBus, 2)) V the roboRIO sheds load: PWM outputs cut and the robot stops answering."
+                : r.controller == .systemcore
+                    ? "At \(fmt(r.vBus, 2)) V Systemcore browns out: digital outputs go low and PWM outputs go to neutral, then off."
+                    : "At \(fmt(r.vBus, 2)) V the roboRIO sheds load: PWM outputs cut and the robot stops answering."
         case .marginal:
             return "At \(fmt(r.vBus, 2)) V the 6 V rail starts to droop before the \(fmt(r.brownoutThreshold, 2)) V brownout line. Servos and sensors on that rail go first."
         case .safe:
@@ -360,11 +371,13 @@ nonisolated enum CurrentBudgetMath {
     }
 
     /// The pack tag's footer: the lines its four numbers draw.
-    static func packLines(_ r: Result, rorio: RoboRIO, rInt: Double) -> [(term: String, value: String)] {
+    static func packLines(_ r: Result, controller: Controller, rInt: Double) -> [(term: String, value: String)] {
         let fmt = ToolFormat.fixed
         return [
-            ("brownout line", "\(fmt(r.brownoutThreshold, 2)) V on the roboRIO \(rorio.rawValue)"),
-            ("rail droop", "\(JS.string(stage1RailV)) V, where the 6 V PWM rail starts to sag"),
+            ("brownout line", "\(fmt(r.brownoutThreshold, 2)) V on \(controller == .systemcore ? "Systemcore" : "the roboRIO \(controller.rawValue)")"),
+            ("rail droop", controller == .systemcore
+                ? "Not on Systemcore, which can't power servos"
+                : "\(JS.string(stage1RailV)) V, where the 6 V PWM rail starts to sag"),
             ("sag right now", "\(fmt(r.vOc, 2)) V resting minus \(fmt(r.iTotal, 0)) A times \(JS.toFixed(rInt, 3)) Ω is \(fmt(r.vBus, 2)) V"),
             ("margin", r.marginV >= 0
                 ? "\(fmt(r.marginV, 2)) V above the brownout line"

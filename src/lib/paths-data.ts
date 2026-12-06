@@ -70,7 +70,7 @@ export const PATHS: LearningPath[] = [
     icon: "Code2",
     color: "#10b981",
     outcomes: [
-      "Set up the WPILib toolchain and deploy code to a roboRIO",
+      "Set up the WPILib toolchain and deploy code to a Systemcore",
       "Write clean, command-based subsystems and commands",
       "Read sensors and close the loop with PID/feedforward control",
       "Build and tune a reliable autonomous routine for match play",

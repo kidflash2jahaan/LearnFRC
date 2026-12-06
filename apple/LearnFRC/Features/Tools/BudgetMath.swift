@@ -21,14 +21,14 @@ nonisolated enum BudgetMath {
                                       url: "https://www.firstinspires.org/programs/cost-and-registration")
         static let am14u6 = Fee(value: 940, cite: "$940: AndyMark AM14U6 KOP drive base (2026 Kit of Parts)",
                                 url: "https://andymark.com/products/am14u6-6-wheel-drop-center-robot-drive-base-2025-frc-kit-of-parts-drive-base")
-        static let roboRIO = Fee(value: 485, cite: "$485: NI roboRIO 2.0 (\(asListed))",
-                                 url: "https://andymark.com/products/ni-roborio-2")
+        /// Systemcore is the required robot controller for 2027 (the roboRIO isn't legal as the
+        /// main controller at official events), and FIRST puts one 4 GB unit in every team's Kickoff Kit.
+        static let systemcore = Fee(value: 550, cite: "$550: Systemcore 4 GB on the FIRST Storefront; one 4 GB unit is free in every team's 2027 Kickoff Kit (FIRST, Sep 2026)",
+                                    url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability")
         static let pdh = Fee(value: 250, cite: "$250: REV Power Distribution Hub, REV-11-1850 (\(asListed))",
                              url: "https://www.revrobotics.com/rev-11-1850/")
         static let radio = Fee(value: 184.99, cite: "$184.99: Vivid-Hosting VH-109 FRC Radio, FRC/education price (2025-2026)",
                                url: "https://store.ctr-electronics.com/products/frc-radio")
-        static let radioPowerModule = Fee(value: 34, cite: "$34: REV Radio Power Module, REV-11-1856 (\(asListed))",
-                                          url: "https://www.revrobotics.com/rev-11-1856/")
         static let battery = Fee(value: 58, cite: "$58 ea: MK ES17-12 12V 18Ah SLA battery (set of 2 = $116, \(asListed))",
                                  url: "https://andymark.com/products/mk-es17-12-12v-sla-battery-set-of-2")
         static let neo = Fee(value: 42.5, cite: "$42.50: REV NEO Brushless Motor V1.1 (sale, down from $50.00, \(asListed))",
@@ -37,14 +37,13 @@ nonisolated enum BudgetMath {
                                   url: "https://www.revrobotics.com/rev-11-2158/")
         static let kraken = Fee(value: 217.99, cite: "$217.99: Kraken X60 w/ integrated Talon FX, FRC price (MSRP $399.99, \(asListed)); no separate controller",
                                 url: "https://wcproducts.com/products/kraken")
-        static let bundle3230 = Fee(value: 3230, cite: "$3,230: AndyMark FRC Basic Starter Bundle WITH roboRIO (\(asListed))",
-                                    url: "https://andymark.com/products/frc-basic-starter-bundle-1")
+        /// Only the bundle without a roboRIO: a roboRIO can't be the main controller at official 2027 events.
         static let bundle2750 = Fee(value: 2750, cite: "$2,750: AndyMark FRC Basic Starter Bundle WITHOUT roboRIO (\(asListed))",
                                     url: "https://andymark.com/products/frc-basic-starter-bundle-1")
 
         /// Every sourced default, in the order the back of the sheet lists them.
-        static let all: [Fee] = [baseReg, addlRegional, am14u6, roboRIO, pdh, radio, radioPowerModule,
-                                 battery, neo, sparkMax, kraken, bundle3230, bundle2750]
+        static let all: [Fee] = [baseReg, addlRegional, am14u6, systemcore, pdh, radio,
+                                 battery, neo, sparkMax, kraken, bundle2750]
     }
 
     /// Documented ranges for values that must never pass as a false-precise fact. They seed
@@ -69,7 +68,7 @@ nonisolated enum BudgetMath {
     enum TeamType: String, Hashable, Sendable, CaseIterable { case rookie, veteran }
     enum ProgramModel: String, Hashable, Sendable, CaseIterable { case regional, district }
     enum DrivetrainChoice: String, Hashable, Sendable, CaseIterable { case kop, swerve, reuse }
-    enum ElectronicsPath: String, Hashable, Sendable, CaseIterable { case fullNew, bundle3230, bundle2750, own }
+    enum ElectronicsPath: String, Hashable, Sendable, CaseIterable { case fullNew, bundle2750, own }
 
     /// Everything the person told the sheet. Numbers, like the site's state: its inputs
     /// clamp to zero and never hold text.
@@ -87,6 +86,7 @@ nonisolated enum BudgetMath {
         var drivetrainChoice: DrivetrainChoice = .kop
         var swerveCost: Double = 0
         var electronicsPath: ElectronicsPath = .fullNew
+        var spareSystemcoreQty: Double = 0
         var batteryQty: Double = 2
         var consumables: Double = Ranges.consumablesDefault
         var neoQty: Double = 4
@@ -202,35 +202,38 @@ nonisolated enum BudgetMath {
         }
 
         // ---- Electronics ----
+        // Every path gets its Systemcore free in the Kickoff Kit; a spare is extra.
         var elecItems: [LineItem] = []
-        var electronics: Double = 0
+        let spareSystemcoreItems: [LineItem] = i.spareSystemcoreQty > 0
+            ? [LineItem(label: "Spare Systemcore, 4 GB (\(JS.string(i.spareSystemcoreQty)) × $550)",
+                        amount: i.spareSystemcoreQty * Fees.systemcore.value, source: Fees.systemcore,
+                        note: "Sold to registered 2027 FRC teams on the FIRST Storefront, one per team for now (as of Dec 2026); FIRST says that limit may be lifted later. A 2 GB version, $450, goes on sale in 2027.")]
+            : []
         switch i.electronicsPath {
         case .fullNew:
+            elecItems.append(LineItem(label: "Systemcore 4 GB, free in the 2027 Kickoff Kit", amount: 0, source: Fees.systemcore,
+                                      note: "Every team gets one and must use it in 2027. It's $550 retail, and its power input cables ship in the box."))
+            elecItems.append(contentsOf: spareSystemcoreItems)
             elecItems.append(contentsOf: [
-                LineItem(label: "NI roboRIO 2.0", amount: Fees.roboRIO.value, source: Fees.roboRIO),
                 LineItem(label: "REV Power Distribution Hub", amount: Fees.pdh.value, source: Fees.pdh),
                 LineItem(label: "VH-109 FRC Radio, education price", amount: Fees.radio.value, source: Fees.radio),
-                LineItem(label: "REV Radio Power Module", amount: Fees.radioPowerModule.value, source: Fees.radioPowerModule),
                 LineItem(label: "Robot batteries (\(JS.string(i.batteryQty)) × $58)", amount: i.batteryQty * Fees.battery.value,
                          source: Fees.battery),
                 LineItem(label: "RSL, 120 A main breaker and wiring consumables", amount: i.consumables,
                          note: "Bundled small legal parts, roughly $\(JS.string(Ranges.consumablesLow)) to $\(JS.string(Ranges.consumablesHigh)).",
                          estimate: true),
             ])
-            electronics = sum(elecItems)
-        case .bundle3230:
-            electronics = Fees.bundle3230.value
-            elecItems.append(LineItem(label: "AndyMark FRC Basic Starter Bundle, with roboRIO", amount: Fees.bundle3230.value,
-                                      source: Fees.bundle3230,
-                                      note: "Includes the AM14U6 drive base, 4 NEO, 4 SPARK MAX, PDB and radio bundles, 2 batteries, a charger, a tool set and the roboRIO. Set drivetrain, motors and tools to reuse so nothing gets counted twice."))
         case .bundle2750:
-            electronics = Fees.bundle2750.value
             elecItems.append(LineItem(label: "AndyMark FRC Basic Starter Bundle, without roboRIO", amount: Fees.bundle2750.value,
                                       source: Fees.bundle2750,
-                                      note: "Same contents minus the roboRIO. Set drivetrain, motors and tools to reuse so nothing gets counted twice."))
+                                      note: "Includes the AM14U6 drive base, 4 NEO, 4 SPARK MAX, PDB and radio bundles, 2 batteries, a charger and a tool set, with no robot controller. Your Systemcore comes free in the 2027 Kickoff Kit. Set drivetrain, motors and tools to reuse so nothing gets counted twice."))
+            elecItems.append(contentsOf: spareSystemcoreItems)
         case .own:
-            elecItems.append(LineItem(label: "Already own the control system", amount: 0))
+            elecItems.append(LineItem(label: "Reuse the PD, radio and batteries you own", amount: 0,
+                                      note: "Your Systemcore comes free in the 2027 Kickoff Kit. A roboRIO can't stand in for it: it isn't legal as the main controller at official 2027 events."))
+            elecItems.append(contentsOf: spareSystemcoreItems)
         }
+        let electronics = sum(elecItems)
 
         // ---- Motors and controllers ----
         var motorItems: [LineItem] = []
@@ -342,7 +345,7 @@ nonisolated enum BudgetMath {
     }
 
     static let electronicsOptions: [(ElectronicsPath, String)] = [
-        (.fullNew, "new, itemised"), (.bundle3230, "bundle $3,230"), (.bundle2750, "bundle $2,750"), (.own, "own it, $0"),
+        (.fullNew, "new, itemised"), (.bundle2750, "bundle $2,750"), (.own, "own it, $0"),
     ]
 
     /// The value a field takes from what was typed, like the site's `NumberInput`:

@@ -145,7 +145,7 @@ export function meetingConfigFor(input: {
   durationMinutes: number;
   keywords?: string[];
 }): MeetingConfig {
-  const keywords = [...new Set([...(input.keywords ?? []), "FRC", "swerve", "CAN", "PWM", "roboRIO"])].slice(0, 30);
+  const keywords = [...new Set([...(input.keywords ?? []), "FRC", "swerve", "CAN", "PWM", "roboRIO", "Systemcore"])].slice(0, 30);
   return {
     title: `LearnFRC class ${input.classId}`,
     record_on_start: true,

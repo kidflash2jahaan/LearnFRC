@@ -16,9 +16,9 @@ extension PreviewData {
             description: "The Programming & Software branch is where robot hardware comes to life. FRC programmers use WPILib (the official robotics library) to read sensors and controllers, drive motors, run autonomous routines, and tune precise closed-loop control. This guide takes a motivated beginner from installing the toolchain to writing a clean command-based robot with PID/feedforward control, trajectory following, odometry, and simulation. Every API, part name, and tool is verified against current WPILib, CTRE Phoenix 6, and REVLib 2025/2026 documentation so you learn what teams actually ship today.",
             difficulty: "All Levels",
             estimatedHours: 37,
-            whatYoullLearn: ["Install the WPILib toolchain, FRC Game Tools, and Driver Station, then build and deploy code to a roboRIO", "Understand WPILib's three officially supported text-based languages (Java, C++, Python/RobotPy) and the TimedRobot lifecycle", "Structure and write a command-based robot with Subsystems, Commands, and Triggers", "Control motors with vendor APIs: CTRE Phoenix 6 (Talon FX / Kraken X60 / Kraken X44) and REVLib 2025 (SPARK MAX/Flex, NEO/NEO Vortex)", "Read joysticks and gamepads and bind buttons to commands"],
-            prerequisites: ["Basic programming concepts (variables, methods, classes, if/loops) in any language — Java recommended", "A computer running Windows, macOS, or Linux (Windows is required to run the official Driver Station and roboRIO Imaging Tool, which ship in the NI FRC Game Tools)", "Familiarity with the robot's electronics is helpful but not required (see the Electrical branch)"],
-            tools: ["WPILib (WPILibJ / WPILibC / RobotPy)", "Visual Studio Code with the WPILib extension", "FRC Game Tools (NI): FRC Driver Station + roboRIO Imaging Tool", "Gradle (GradleRIO build system)", "roboRIO 1.0 / roboRIO 2.0"],
+            whatYoullLearn: ["Install the WPILib toolchain and the Driver Station, then build and deploy code to Systemcore (the 2027 controller) or to a roboRIO on 2026-and-older robots", "Understand WPILib's three officially supported text-based languages (Java, C++, Python/RobotPy) and the TimedRobot lifecycle", "Structure and write a command-based robot with Subsystems, Commands, and Triggers", "Control motors with vendor APIs: CTRE Phoenix 6 (Talon FX / Kraken X60 / Kraken X44) and REVLib 2025 (SPARK MAX/Flex, NEO/NEO Vortex)", "Read joysticks and gamepads and bind buttons to commands"],
+            prerequisites: ["Basic programming concepts (variables, methods, classes, if/loops) in any language — Java recommended", "A computer running Windows, macOS, or Linux. The 2027 FIRST Driver Station for Systemcore runs on all three, but WPILib says only the Windows version gets field (FMS) support at events. roboRIO robots still need Windows for the NI FRC Game Tools (Driver Station and roboRIO Imaging Tool)", "Familiarity with the robot's electronics is helpful but not required (see the Electrical branch)"],
+            tools: ["WPILib (WPILibJ / WPILibC / RobotPy)", "Visual Studio Code with the WPILib extension", "2027 FIRST Driver Station (Systemcore); NI FRC Game Tools (Driver Station + roboRIO Imaging Tool) for roboRIO robots", "Gradle (GradleRIO build system)", "Systemcore (2027 controller); roboRIO 1.0 / roboRIO 2.0 on 2026-and-older robots"],
             sources: [SourceLink(title: "WPILib FRC Documentation (frc-docs)", url: URL(string: "https://docs.wpilib.org/en/stable/")!), SourceLink(title: "What Is WPILib? — supported languages", url: URL(string: "https://docs.wpilib.org/en/stable/docs/software/what-is-wpilib.html")!), SourceLink(title: "FRC Control System Software Overview (language status)", url: URL(string: "https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-software.html")!)],
             icon: "Code2",
             sortOrder: 3,
@@ -38,13 +38,13 @@ extension PreviewData {
                 Module(
                     id: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, departmentID: UUID(uuidString: "96b4f59a-938b-4896-8699-6236d75531a8")!, slug: "foundations-tools-and-first-program",
                     title: "Foundations: Tools, Languages, and Your First Robot Program",
-                    overview: "Set up the full FRC software toolchain and understand the big picture. You will install WPILib and the Game Tools, learn which languages FRC supports, and write and deploy your first robot program to a roboRIO.",
+                    overview: "Set up the full FRC software toolchain and understand the big picture. You will install WPILib and the 2027 FIRST Driver Station, learn which languages FRC supports, and write and deploy your first robot program to Systemcore, the 2027 controller. Older roboRIO robots still use NI's Game Tools, and the lessons cover that path too.",
                     sortOrder: 0, isPrerequisite: false,
                     lessons: [
-                        LessonSummary(id: UUID(uuidString: "49fe42fe-c8c9-4081-aca2-1f432c6be577")!, moduleID: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, slug: "frc-software-stack", title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot — from your laptop to the roboRIO — and how they talk to each other.", estimatedMinutes: 30, sortOrder: 0, youtubeID: "twrqGBa4ao4"),
+                        LessonSummary(id: UUID(uuidString: "49fe42fe-c8c9-4081-aca2-1f432c6be577")!, moduleID: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, slug: "frc-software-stack", title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot, from your laptop to the robot controller, and how they talk to each other.", estimatedMinutes: 30, sortOrder: 0, youtubeID: "twrqGBa4ao4"),
                         LessonSummary(id: UUID(uuidString: "7e1cae7d-a1d3-4313-91e8-5e87d729fb61")!, moduleID: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, slug: "choosing-a-language", title: "Choosing a Language: Java, C++, or Python", summary: "WPILib officially supports three text-based languages — Java, C++, and Python (RobotPy). Learn the tradeoffs and where LabVIEW fits today.", estimatedMinutes: 25, sortOrder: 1, youtubeID: "vJ_hnGQP3Hk"),
-                        LessonSummary(id: UUID(uuidString: "b29fe617-a571-43ff-8956-0005bc28170f")!, moduleID: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, slug: "installing-the-toolchain", title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the NI FRC Game Tools (Driver Station + roboRIO Imaging Tool), then image a roboRIO.", estimatedMinutes: 45, sortOrder: 2, youtubeID: "YeQF8qYJIRA"),
-                        LessonSummary(id: UUID(uuidString: "4d0c535a-cc19-4a24-b828-1596ab526a3f")!, moduleID: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, slug: "vscode-and-deploying", title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the roboRIO using the WPILib extension.", estimatedMinutes: 40, sortOrder: 3, youtubeID: "jJgCk9vGETM"),
+                        LessonSummary(id: UUID(uuidString: "b29fe617-a571-43ff-8956-0005bc28170f")!, moduleID: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, slug: "installing-the-toolchain", title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", estimatedMinutes: 45, sortOrder: 2, youtubeID: "YeQF8qYJIRA"),
+                        LessonSummary(id: UUID(uuidString: "4d0c535a-cc19-4a24-b828-1596ab526a3f")!, moduleID: UUID(uuidString: "8fe6592a-e11b-431b-a943-b8d518832591")!, slug: "vscode-and-deploying", title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", estimatedMinutes: 40, sortOrder: 3, youtubeID: "jJgCk9vGETM"),
                     ]
                 ),
                 Module(
@@ -277,7 +277,7 @@ Everything FRC-specific in VS Code lives behind the red **"W" icon** in the top-
 1. Open the command palette → **"Create a new project."**
 2. Choose a **project type**: *Template* (bare base classes) or *Example* (working sample code). Importing an existing Gradle project is a separate command, not a choice here.
 3. Choose your **language** (Java/C++).
-4. Pick a **base class** — for beginners, start with **TimedRobot** or the **Command Robot** template. (The "TimedRobot Skeleton" variant strips out comments and the autonomous example, so WPILib recommends it once you're already familiar with TimedRobot, not as a first project.)
+4. Pick a **base class** — for beginners, start with **TimedRobot** or the **Command Robot** template. (The "Timed Skeleton (Advanced)" template strips out the explanatory comments and example code, so WPILib recommends it once you're already familiar with TimedRobot, not as a first project.)
 5. Set a folder, project name, and your **team number**.
 
 The extension generates a Gradle project: source under `src/main/java/...`, a `build.gradle`, and a `vendordeps/` folder for vendor libraries.
@@ -286,17 +286,19 @@ The extension generates a Gradle project: source under `src/main/java/...`, a `b
 
 Use the command palette → **"Build Robot Code"** (or the shortcut menu in the top-right). Gradle compiles your code and reports errors. Building does **not** require a robot — you can build anywhere. Always build before a competition to catch compile errors early.
 
-## Deploying to the roboRIO
+## Deploying to the robot
 
-With the roboRIO powered and connected (USB, Ethernet, or robot radio), use **"Deploy Robot Code."** This:
+With the robot controller (Systemcore, or a roboRIO on older robots) powered and connected (USB, Ethernet, or robot radio), use **"Deploy Robot Code."** This:
 
 1. Builds the code if needed.
-2. Copies the program to the roboRIO.
+2. Copies the program to the robot controller.
 3. Restarts the robot program so your new code runs.
 
 The Deploy console (the RioLog) shows progress and runtime `System.out` / print output, which is your first-line debugging tool.
 
-> **Critical warning:** Never power off the robot while deploying. Interrupting a deploy can corrupt the roboRIO filesystem, forcing a re-image.
+> **Critical warning:** Never power off the robot while deploying. On a roboRIO, interrupting a deploy can corrupt the filesystem, forcing a re-image.
+
+> **2027 note (Systemcore):** Deploying to Systemcore works the same way, with VS Code, the WPILib extension, and Gradle. Use WPILib 2027 for a Systemcore robot (it doesn't support the roboRIO). A 2026 project has to be imported into 2027 before it will build, and packages moved from `edu.wpi.first` to `org.wpilib`. The 2027 project wizard lists **Command v2 Robot**, **Command v3 Robot** and a new **OpMode Robot** template next to **Timed Robot**. Robot modes change too: test mode is now **utility mode** (`utilityPeriodic()`), and WPILib's main branch, after alpha 8, renames `autonomousInit()` and `teleopInit()` to `autonomousStart()` and `teleopStart()` (and the `...Exit()` methods to `...End()`). It's all pre-release as of Dec 2026, so match the names to the WPILib 2027 build you install.
 
 ## Vendor libraries (vendordeps)
 
@@ -306,17 +308,17 @@ Motor-controller vendors ship their own libraries (CTRE Phoenix 6, REVLib, PathP
 
 1. Create a **Command Robot** project with your team number.
 2. Build it (should succeed with no edits).
-3. Connect to the roboRIO and deploy.
+3. Connect to the robot controller and deploy.
 4. Open the Driver Station, enable **Teleop**, and confirm the program is running (the Driver Station shows "Communications," "Robot Code," and "Joysticks" indicators green).
 
 If all three indicators are green, your toolchain is fully working and you're ready to write real code.
 """#,
-        keyTakeaways: ["The red 'W' icon opens all WPILib commands in VS Code.", "Create projects from Template or Example; Command Robot is a great starting point.", "Build works anywhere; Deploy requires a connected roboRIO and restarts the robot program.", "Never power off during a deploy — it can corrupt the roboRIO.", "Vendor libraries are added through 'Manage Vendor Libraries' and land in vendordeps/."],
+        keyTakeaways: ["The red 'W' icon opens all WPILib commands in VS Code.", "Create projects from Template or Example; Command Robot is a great starting point.", "Build works anywhere; Deploy requires a connected robot controller (Systemcore or roboRIO) and restarts the robot program.", "Never power off during a deploy; on a roboRIO it can corrupt the filesystem and force a re-image.", "Vendor libraries are added through 'Manage Vendor Libraries' and land in vendordeps/."],
         resources: [SourceLink(title: "VS Code Basics and the WPILib Extension", url: URL(string: "https://docs.wpilib.org/en/stable/docs/software/vscode-overview/vscode-basics.html")!), SourceLink(title: "Building and Deploying Robot Code", url: URL(string: "https://docs.wpilib.org/en/stable/docs/software/vscode-overview/deploying-robot-code.html")!), SourceLink(title: "3rd Party (Vendor) Libraries", url: URL(string: "https://docs.wpilib.org/en/stable/docs/software/vscode-overview/3rd-party-libraries.html")!)],
         quiz: [
             QuizQuestion(question: "What is the standard way to run WPILib commands inside VS Code?", options: ["Type the full command name into the VS Code integrated terminal as a shell command", "Edit the build.gradle file by hand and save it to trigger the WPILib command to run", "Click the red 'W' icon, or press Ctrl+Shift+P and type 'WPILib' to open it", "Open the Run and Debug panel with F5 and pick the command from the launch menu list"], answer: 2, explanation: "Everything FRC-specific lives behind the red 'W' icon in the top-right; you can also press Ctrl+Shift+P and type 'WPILib' to open the same command palette."),
-            QuizQuestion(question: "Which command builds your project and sends the compiled program to the roboRIO?", options: ["WPILib: Build Robot Code, which compiles the sources locally without a roboRIO", "WPILib: Deploy Robot Code, which builds and copies the program to the roboRIO", "WPILib: Simulate Robot Code, which runs the built program in a local simulator", "WPILib: Start Tool, which opens the RioLog console to stream the program output"], answer: 1, explanation: "'Deploy Robot Code' builds the code if needed, copies it to the roboRIO, and restarts the robot program, whereas 'Build Robot Code' only compiles."),
-            QuizQuestion(question: "What happens if you power off the robot in the middle of a deploy?", options: ["It restarts the running robot program so your newly deployed code takes effect", "It copies the freshly built robot program from your computer onto the roboRIO", "It builds the robot code first if the current sources have not been compiled", "It can corrupt the roboRIO filesystem, which may force you to fully re-image it"], answer: 3, explanation: "The lesson's critical warning states that interrupting a deploy can corrupt the roboRIO filesystem, forcing a re-image; the other options describe normal steps of a successful deploy."),
+            QuizQuestion(question: "Which command builds your project and sends the compiled program to the robot controller?", options: ["WPILib: Build Robot Code, which compiles the sources locally without a robot", "WPILib: Deploy Robot Code, which builds and copies the program to the robot", "WPILib: Simulate Robot Code, which runs the built program in a local simulator", "WPILib: Start Tool, which opens the RioLog console to stream the program output"], answer: 1, explanation: "'Deploy Robot Code' builds the code if needed, copies it to the robot controller, and restarts the robot program, whereas 'Build Robot Code' only compiles."),
+            QuizQuestion(question: "On a roboRIO, what can happen if you power off the robot in the middle of a deploy?", options: ["It restarts the running robot program so your newly deployed code takes effect", "It copies the freshly built robot program from your computer onto the roboRIO", "It builds the robot code first if the current sources have not been compiled", "It can corrupt the roboRIO filesystem, which may force you to fully re-image it"], answer: 3, explanation: "The lesson's critical warning states that interrupting a deploy can corrupt the roboRIO filesystem, forcing a re-image; the other options describe normal steps of a successful deploy."),
         ],
         youtubeID: "jJgCk9vGETM"
     )
@@ -502,17 +504,19 @@ With just these three ideas you can already describe most of what a robot tracks
         Article(
             id: UUID(uuidString: "38a35f43-9f33-4d00-a4e6-a337994f10a2")!, slug: "frc-brownout",
             title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It",
-            description: "The exact roboRIO brownout voltage stages, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.",
+            description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.",
             keywords: ["FRC brownout", "roboRIO brownout voltage", "why does my robot brown out", "FRC current limit brownout", "roboRIO brownout stages", "Driver Station log brownout"],
             date: "2026-08-21", readMins: 7,
             content: #"""
 **A brownout is the roboRIO protecting itself by cutting motor power once your battery voltage sags below a set threshold, and it's almost always a current problem, not a battery problem, even though a weak battery makes it much easier to trigger.** The roboRIO watches its own input voltage in real time and steps through a documented, staged shutdown as that voltage drops. It isn't guessing, and it isn't random. Once you know the exact stages and where to see one in your Driver Station log, you can tell which of the fixes below is actually worth your time first, instead of just swapping batteries and hoping.
 
+> **2027 note (Systemcore):** FIRST requires the new Systemcore controller for the 2027 season, and it has its own brownout protection. The stages and numbers below are the roboRIO's. Systemcore's firmware defaults are a brownout at **6.75V** with recovery at **7.5V**, both configurable. During a brownout it zeroes its digital outputs, sends PWM outputs to neutral (1500 microseconds) for 60 ms and then turns them off, keeps PWM from re-enabling until it recovers, and fast-blinks its red STATUS light. Those details come from Systemcore's alpha and beta release notes, so they could still change, and whether it also disables CAN motor controllers isn't documented yet. The fixes below work the same on either controller, because the cause is the same: too much current.
+
 ## What's actually happening
 
 Every subsystem on your robot shares one 12V battery. When several things draw hard current at once, like a drivetrain accelerating out of a stop while a compressor kicks on, the voltage at the battery terminals sags. The roboRIO's job is to keep itself and the rest of the control system (the radio, the CAN bus, your sensors) alive even when that happens, so it has a **staged brownout protection scheme** built in specifically to preserve its own input voltage and prevent an uncontrolled reset.
 
-## The three brownout stages
+## The roboRIO's three brownout stages
 
 | Stage | Voltage trigger | What happens |
 | --- | --- | --- |
@@ -520,7 +524,7 @@ Every subsystem on your robot shares one 12V battery. When several things draw h
 | **Stage 2** | Below 6.3V (roboRIO 1.0, fixed) or 6.75V (roboRIO 2.0, default) | Full brownout protection. PWM outputs disable after one neutral pulse, the 6V/5V/3.3V user rails shut off, GPIO outputs go high-impedance, relays disable, CAN motor controllers get an explicit disable command, and pneumatics devices (CTRE PCM, REV Pneumatic Hub) shut down. The roboRIO stays in this state until voltage climbs back above 7.5V. |
 | **Stage 3** | Below 4.5V | The roboRIO itself may black out completely. It won't begin a normal reboot until voltage rises back above 4.65V. |
 
-The roboRIO 2.0, the current standard FRC control system, lets you change the Stage 2 threshold in code:
+The roboRIO 2.0, the standard FRC controller through the 2026 season, lets you change the Stage 2 threshold in code (2026 WPILib):
 
 ```java
 RobotController.setBrownoutVoltage(7.0);
@@ -530,13 +534,13 @@ RobotController.setBrownoutVoltage(7.0);
 frc::RobotController::SetBrownoutVoltage(7_V);
 ```
 
-Most teams never touch this. It's worth knowing it exists, but raising or lowering it doesn't fix the underlying current problem, it just moves where the roboRIO decides to give up. Check the current [WPILib docs](https://docs.wpilib.org/en/stable/docs/software/roborio-info/roborio-brownouts.html) for your season, since these numbers are exactly the kind of thing that can shift with a control system change like the upcoming [SystemCore](/blog/frc-systemcore) transition.
+Most teams never touch this. It's worth knowing it exists, but raising or lowering it doesn't fix the underlying current problem, it just moves where the roboRIO decides to give up. Check the [WPILib docs](https://docs.wpilib.org/en/stable/docs/software/roborio-info/roborio-brownouts.html) for your season. Systemcore's brownout and recovery voltages are configurable too, but the 2027 code may look different: WPILib 2027 renames its packages (`edu.wpi.first` becomes `org.wpilib`, and C++ `frc::` becomes `wpi::`). Our [Systemcore guide](/blog/frc-systemcore) covers the rest of the switch.
 
 ## How to catch it
 
-**Live, on the field:** the roboRIO's power LED turns amber, the voltage box on the Driver Station turns red, and the status string switches to "Voltage Brownout." See our [status lights guide](/blog/frc-status-lights-and-error-codes) for what every other blink pattern means.
+**Live, on the field:** on a roboRIO, the power LED turns amber, the voltage box on the NI Driver Station turns red, and the status string switches to "Voltage Brownout." On Systemcore, the STATUS light blinks red fast, but it does the same for a CAN bus fault, so check the unit's screen. See our [status lights guide](/blog/frc-status-lights-and-error-codes) for what every other blink pattern means.
 
-**After the match, in the log:** open the Driver Station Log File Viewer (the gear icon in the DS, or the shortcut in your FRC Driver Station Start Menu folder). The battery voltage plots as a yellow line over time, and any brownout event is marked with a bright orange line right where it happened. If you just want a fast yes/no, the **CAN/Power tab** on the live Driver Station shows a 12V fault counter that increments by one every time Stage 2 triggers. For a deeper look at current per motor, per subsystem, over time, [AdvantageScope](/blog/frc-advantagescope-guide) reads the same logs with far more detail than the stock viewer.
+**After the match, in the log:** on the NI Driver Station, open the Log File Viewer (the gear icon in the DS, or the shortcut in your FRC Driver Station Start Menu folder). The battery voltage plots as a yellow line over time, and any brownout event is marked with a bright orange line right where it happened. If you just want a fast yes/no, the **CAN/Power tab** on the live Driver Station shows a 12V fault counter that increments by one every time Stage 2 triggers. For a deeper look at current per motor, per subsystem, over time, [AdvantageScope](/blog/frc-advantagescope-guide) reads the same logs with far more detail than the stock viewer. On a Systemcore robot, the 2027 Driver Station saves its logs as WPILog files, which open in AdvantageScope.
 """#,
             sortOrder: 57
         ),
@@ -547,13 +551,13 @@ Most teams never touch this. It's worth knowing it exists, but raising or loweri
             keywords: ["FRC CAN bus", "FRC CAN bus not working", "FRC CAN ID conflict", "roboRIO CAN", "FRC CAN troubleshooting"],
             date: "2026-06-24", readMins: 8,
             content: #"""
-Almost every motor controller, your power distribution board, and most of your sensors talk to the roboRIO over a single pair of wires. That pair is the CAN bus, and when it works you forget it exists. When it breaks, your whole robot can go dark at once. The good news: CAN failures are extremely predictable, and almost all of them come down to four or five causes you can learn to spot in minutes. This guide explains what CAN is, how to wire it correctly, and exactly how to track down the most common problems with the same tools the pros use.
+Almost every motor controller, your power distribution board, and most of your sensors talk to the robot controller (Systemcore from 2027, the roboRIO before that) over a single pair of wires. That pair is the CAN bus, and when it works you forget it exists. When it breaks, your whole robot can go dark at once. The good news: CAN failures are extremely predictable, and almost all of them come down to four or five causes you can learn to spot in minutes. This guide explains what CAN is, how to wire it correctly, and exactly how to track down the most common problems with the same tools the pros use.
 
 ## What CAN is and why FRC uses it
 
 **CAN** stands for Controller Area Network. It's a communication standard originally built for cars, where dozens of electronic modules need to share one network reliably in a noisy electrical environment. FRC adopted it for the same reason: instead of running a separate control wire to every device, every device shares one bus.
 
-The big advantage is data and wiring. A CAN connection is daisy-chained from device to device, which usually means much shorter wire runs, and it carries far more information than the old PWM signal wires could. According to [WPILib's "Using CAN Devices" docs](https://docs.wpilib.org/en/stable/docs/software/can-devices/using-can-devices.html), CAN lets devices report rich telemetry back to the roboRIO, like motor temperature, current draw, and encoder position, all over the same two wires that carry commands out.
+The big advantage is data and wiring. A CAN connection is daisy-chained from device to device, which usually means much shorter wire runs, and it carries far more information than the old PWM signal wires could. According to [WPILib's "Using CAN Devices" docs](https://docs.wpilib.org/en/stable/docs/software/can-devices/using-can-devices.html), CAN lets devices report rich telemetry back to the robot controller, like motor temperature, current draw, and encoder position, all over the same two wires that carry commands out.
 
 Devices that live on the CAN bus include CTRE **Talon FX** / Kraken motors, **CANcoder** and **Pigeon 2.0** sensors, REV **SPARK MAX** and **SPARK Flex** controllers, and your **Power Distribution Panel (PDP)** or **Power Distribution Hub (PDH)**.
 """#,
@@ -606,9 +610,9 @@ Whatever base you use, treat it as shared property across mechanical, electrical
         ),
         GlossaryTerm(
             term: "roboRIO", abbr: nil, category: "Electrical",
-            definition: "The National Instruments controller that is the 'brain' of the robot, running team code and coordinating all devices.",
+            definition: "The National Instruments controller that was the 'brain' of FRC robots through the 2026 season. It isn't legal as the main controller at official FRC events from 2027, when Systemcore replaces it.",
             link: "https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html", internalLink: "/blog/frc-roborio-guide",
-            inMatch: "Everything on the robot ends at the roboRIO. It runs your code on a real-time loop, talks to motor controllers over CAN, reads sensors on its DIO and analog ports, and reports back to the driver station. When it browns out under a 12-volt sag, or your code overruns its 20-millisecond loop, the whole robot stops — so voltage and loop timing are the first two things to check.",
+            inMatch: "On a robot built through 2026, everything ends at the roboRIO. It runs your code on a real-time loop, talks to motor controllers over CAN, reads sensors on its DIO and analog ports, and reports back to the driver station. When it browns out under a 12-volt sag, or your code overruns its 20-millisecond loop, the whole robot stops, so voltage and loop timing are the first two things to check. An official 2027 event needs Systemcore instead.",
             alsoCalled: ["roboRIO 2.0", "The robot's brain"], lessonCues: ["roboRIO", "robo rio"], related: ["CAN bus", "Driver Station", "Power Distribution Hub"],
             slug: "roborio"
         ),
@@ -658,7 +662,7 @@ Whatever base you use, treat it as shared property across mechanical, electrical
             slug: "become-a-robot-programmer", title: "Become a Robot Programmer",
             description: "Go from zero code to writing real, competition-ready robot software — command-based WPILib, sensors, and tuned autonomous routines.",
             icon: "Code2", color: "#10b981",
-            outcomes: ["Set up the WPILib toolchain and deploy code to a roboRIO", "Write clean, command-based subsystems and commands", "Read sensors and close the loop with PID/feedforward control", "Build and tune a reliable autonomous routine for match play"],
+            outcomes: ["Set up the WPILib toolchain and deploy code to a Systemcore", "Write clean, command-based subsystems and commands", "Read sensors and close the loop with PID/feedforward control", "Build and tune a reliable autonomous routine for match play"],
             steps: [
                 .init(deptSlug: "getting-started", label: "Ground yourself in FRC", note: "Understand the control system, the match flow, and where software fits before you write a single line of code."),
                 .init(deptSlug: "programming-software", label: "Learn WPILib & command-based", note: "The core of the path. Install the toolchain, structure subsystems and commands, and deploy your first working robot program."),

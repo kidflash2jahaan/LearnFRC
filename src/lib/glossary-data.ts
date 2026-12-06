@@ -394,13 +394,13 @@ export const GLOSSARY: GlossaryTerm[] = [
     abbr: "DS",
     category: "Software",
     definition:
-      "The NI software (and the physical station) that connects driver inputs to the robot and reports status during matches.",
+      "The software (and the physical station) that connects driver inputs to the robot and reports status during matches. Systemcore robots use the new 2027 FIRST Driver Station; roboRIO robots use NI's FRC Driver Station.",
     link: "https://docs.wpilib.org/en/stable/docs/software/driverstation/driver-station.html",
     inMatch:
       "The Driver Station is the laptop that decides whether you play. It shows battery voltage, CAN utilisation, and the reason the robot just disabled — and its logs are the single best debugging artifact after a bad match. Drive teams learn to read it live: a voltage sag mid-cycle or a climbing loop-overrun count is something you can act on before the next match.",
     alsoCalled: ["FRC Driver Station", "DS software"],
     lessonCues: ["driver station", "FMS"],
-    related: ["roboRIO", "CAN bus", "Teleoperated"],
+    related: ["Systemcore", "CAN bus", "Teleoperated"],
   },
   {
     term: "PID Controller",
@@ -476,17 +476,30 @@ export const GLOSSARY: GlossaryTerm[] = [
 
   // ---- Electrical ----
   {
+    term: "Systemcore",
+    category: "Electrical",
+    definition:
+      "The robot controller every FRC team must use from the 2027 season, made by Limelight around a Raspberry Pi Compute Module 5. It replaces NI's roboRIO: it runs team code, drives five CAN buses and six Smart I/O ports, and talks to the Driver Station through the robot radio.",
+    link: "https://docs.wpilib.org/en/2027/docs/software/systemcore-info/systemcore-introduction.html",
+    internalLink: "/blog/frc-systemcore",
+    inMatch:
+      "Every team gets a 4 GB Systemcore in the 2027 Kickoff Kit, and swapping it in changes more than one box on the robot. Sensors plug into 3.3 V Smart I/O ports instead of 5 V DIO, wiring uses small Molex SL connectors, it takes battery voltage directly and never through a regulator, and code goes on it from WPILib 2027 with the new FIRST Driver Station.",
+    alsoCalled: ["SystemCore", "2027 robot controller"],
+    lessonCues: ["Systemcore"],
+    related: ["roboRIO", "CAN bus", "Driver Station"],
+  },
+  {
     term: "roboRIO",
     category: "Electrical",
     definition:
-      "The National Instruments controller that is the 'brain' of the robot, running team code and coordinating all devices.",
+      "The National Instruments controller that was the 'brain' of FRC robots through the 2026 season. It isn't legal as the main controller at official FRC events from 2027, when Systemcore replaces it.",
     link: "https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html",
     internalLink: "/blog/frc-roborio-guide",
     inMatch:
-      "Everything on the robot ends at the roboRIO. It runs your code on a real-time loop, talks to motor controllers over CAN, reads sensors on its DIO and analog ports, and reports back to the driver station. When it browns out under a 12-volt sag, or your code overruns its 20-millisecond loop, the whole robot stops — so voltage and loop timing are the first two things to check.",
+      "On a robot built through 2026, everything ends at the roboRIO. It runs your code on a real-time loop, talks to motor controllers over CAN, reads sensors on its DIO and analog ports, and reports back to the driver station. When it browns out under a 12-volt sag, or your code overruns its 20-millisecond loop, the whole robot stops, so voltage and loop timing are the first two things to check. An official 2027 event needs Systemcore instead.",
     alsoCalled: ["roboRIO 2.0", "The robot's brain"],
     lessonCues: ["roboRIO", "robo rio"],
-    related: ["CAN bus", "Driver Station", "Power Distribution Hub"],
+    related: ["Systemcore", "CAN bus", "Driver Station"],
   },
   {
     term: "Power Distribution Hub",
@@ -497,10 +510,10 @@ export const GLOSSARY: GlossaryTerm[] = [
     link: "https://docs.revrobotics.com/ion-control/pdh/overview",
     internalLink: "/blog/frc-pdh-power-distribution-hub",
     inMatch:
-      "The PDH is where every wire on the robot comes from. You meet it while wiring — matching breaker sizes to wire gauge, keeping high-current mechanisms on the 40-amp channels — and again at competition, where its per-channel current logging tells you which mechanism actually caused the brownout. Its switchable channel is also the usual home for the radio power module.",
+      "The PDH is where every wire on the robot comes from. You meet it while wiring (matching breaker sizes to wire gauge, keeping high-current mechanisms on the 40-amp channels) and again at competition, where its per-channel current logging tells you which mechanism actually caused the brownout.",
     alsoCalled: ["REV PDH"],
     lessonCues: ["PDH", "power distribution"],
-    related: ["Power Distribution Panel", "Main Breaker", "roboRIO"],
+    related: ["Power Distribution Panel", "Main Breaker", "Systemcore"],
   },
   {
     term: "Power Distribution Panel",
@@ -520,10 +533,10 @@ export const GLOSSARY: GlossaryTerm[] = [
     abbr: "VRM",
     category: "Electrical",
     definition:
-      "Provides clean, regulated low-current power (e.g., 5V/12V) for sensors, the radio, and other accessories.",
+      "Provides clean, regulated low-current power (e.g., 5V/12V) for sensors, cameras, and other accessories. Under the 2026 rules it doesn't power the VH-109 radio, which runs straight off the PD.",
     link: "https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html",
     inMatch:
-      "The VRM is the small board nobody thinks about until the radio reboots mid-match. It converts the robot's sagging 12 volts into clean 5V and 12V rails for the radio, sensors, and cameras — and it has per-port current limits that teams quietly exceed by hanging LED strips off it. Give the radio its own dedicated pair and leave it alone.",
+      "The VRM is the small board nobody thinks about until something on it resets mid-match. It converts the robot's sagging 12 volts into clean 5V and 12V rails for sensors, cameras, and similar loads, and it has per-port current limits that teams quietly exceed by hanging LED strips off it. It isn't the radio's power source anymore: the 2026 rules power the VH-109 directly from the PD, and VRM radio power was legal only for the OM5P radio at China events. Don't run Systemcore off it either, since WPILib says to feed Systemcore battery voltage, never a regulator.",
     lessonCues: ["VRM", "voltage regulator"],
     related: ["Power Distribution Hub", "roboRIO", "Robot Signal Light"],
   },
@@ -532,26 +545,26 @@ export const GLOSSARY: GlossaryTerm[] = [
     abbr: "RSL",
     category: "Electrical",
     definition:
-      "The required orange light that indicates robot state (solid = enabled, blinking = disabled).",
+      "The required orange light that indicates robot state (solid = on and disabled, flashing = enabled).",
     link: "https://docs.wpilib.org/en/stable/docs/controls-overviews/control-system-hardware.html",
     inMatch:
-      "The RSL is a legally required part and also the fastest diagnostic on the robot: solid means enabled, blinking means disabled, dark means you have a wiring or power problem worth finding now. Inspectors check it, referees look for it from the field wall, and a dead RSL keeps you off the field no matter how well the rest of the robot works.",
+      "The RSL is a legally required part and also the fastest diagnostic on the robot: solid means powered on and disabled, flashing means enabled, dark means you have a wiring or power problem worth finding now. Inspectors check it, referees look for it from the field wall, and a dead RSL keeps you off the field no matter how well the rest of the robot works.",
     lessonCues: ["RSL", "robot signal light", "FRC control system"],
-    related: ["Inspection", "Power Distribution Hub", "roboRIO"],
+    related: ["Inspection", "Power Distribution Hub", "Systemcore"],
   },
   {
     term: "CAN bus",
     abbr: "CAN",
     category: "Electrical",
     definition:
-      "Controller Area Network — the wiring/protocol that lets motor controllers, sensors, and the roboRIO communicate on one daisy-chained bus.",
+      "Controller Area Network: the wiring/protocol that lets motor controllers, sensors, and the robot controller (Systemcore, or the roboRIO before 2027) communicate on a daisy-chained bus.",
     link: "https://docs.wpilib.org/en/stable/docs/software/can-devices/can-addressing.html",
     internalLink: "/blog/frc-can-bus",
     inMatch:
       "CAN is one daisy chain, and one bad crimp anywhere on it takes out everything downstream. You meet it when the driver station starts logging missing devices, when two motor controllers were flashed with the same ID, or when the terminating resistors at the ends went missing. Most “the robot randomly died” stories turn out, on inspection, to be CAN stories.",
     alsoCalled: ["Controller Area Network", "CAN network"],
     lessonCues: ["CAN bus", "CAN"],
-    related: ["roboRIO", "Talon FX / SRX", "SPARK MAX"],
+    related: ["Systemcore", "Talon FX / SRX", "SPARK MAX"],
   },
   {
     term: "Main Breaker",
