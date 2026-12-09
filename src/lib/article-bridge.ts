@@ -462,7 +462,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Programming, Controls & Sensors",
     deptCount: 51,
     lessons: [
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
       { title: "A Systematic Debugging Workflow for FRC", summary: "A repeatable triage process and the four tools every programmer should reach for: the Driver Station, the DS log viewer, AdvantageScope, and Glass.", href: "/guides/programming-software/common-mistakes-troubleshooting/systematic-debugging-workflow" },
     ],
@@ -481,7 +481,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptCount: 51,
     lessons: [
       { title: "Log Replay Architecture with AdvantageKit", summary: "Record every input to your robot code and re-run it bit-for-bit offline, so you can debug a real match from your couch and verify fixes deterministically.", href: "/guides/programming-software/advanced-techniques-case-studies/log-replay-advantagekit" },
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
   },
@@ -501,7 +501,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptCount: 51,
     lessons: [
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
     ],
   },
@@ -510,7 +510,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Programming, Controls & Sensors",
     deptCount: 51,
     lessons: [
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
       { title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot, from your laptop to the robot controller, and how they talk to each other.", href: "/guides/programming-software/foundations-tools-and-first-program/frc-software-stack" },
     ],
@@ -805,7 +805,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Programming, Controls & Sensors",
     deptCount: 51,
     lessons: [
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot, from your laptop to the robot controller, and how they talk to each other.", href: "/guides/programming-software/foundations-tools-and-first-program/frc-software-stack" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
@@ -846,7 +846,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptCount: 51,
     lessons: [
       { title: "Simulation: Test Without a Robot", summary: "Run robot code on your laptop with the WPILib Simulation GUI to debug logic, virtual joysticks, and field position before deploying.", href: "/guides/programming-software/autonomous-trajectories-simulation/simulation" },
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
   },
@@ -957,7 +957,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     lessons: [
       { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
       { title: "CTRE Phoenix 6: Talon FX, Kraken X60/X44, and Falcon 500", summary: "Control CTRE's Talon FX (which drives the Kraken X60, Kraken X44, and legacy Falcon 500) using the Phoenix 6 API: configuration objects and control requests.", href: "/guides/programming-software/motors-and-control/ctre-phoenix-6" },
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
     ],
   },
   "frc-preseason-training-plan": {
@@ -997,7 +997,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     lessons: [
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
       { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
-      { title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
     ],
   },
   "frc-swerve-module-offsets-calibration": {

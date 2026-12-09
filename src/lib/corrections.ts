@@ -79,6 +79,334 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "systemcore-os-2027-1-version-matching",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Systemcore OS 2027.1.0 dropped the NI Driver Station and added version matching",
+    affects: [
+      {
+        title: "SystemCore: FRC's New 2027 Control System Explained",
+        path: "/blog/frc-systemcore",
+      },
+      {
+        title: "Installing the Toolchain: WPILib and the Driver Station",
+        path: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain",
+      },
+      {
+        title: "WPILib Won't Deploy: Every Cause and How to Fix It",
+        path: "/blog/frc-wpilib-deploy-troubleshooting",
+      },
+    ],
+    raised:
+      "Limelight released Systemcore OS 2027.1.0 on December 8, 2026. Its notes say \"The NI DS is no longer supported\" and that the Year.Major part of the version should match across the image, WPILib and the Driver Station. The Systemcore article still said the NI Driver Station works with Systemcore during alpha testing, and the toolchain lesson told readers to flash the latest .llupdate file. The latest image is now 2027.1.0, while the newest WPILib and Driver Station releases are still 2027.0 (alpha 8), so following that advice gives a mismatched setup.",
+    outcome:
+      "The Systemcore article now says NI Driver Station support ended with OS 2027.1.0. The toolchain lesson and the deploy troubleshooting article tell readers to flash the image that matches their WPILib and Driver Station versions, not just the newest one.",
+    quote:
+      "Limelight says the first two numbers of the version (like 2027.1) should be the same on all three.",
+    sources: [
+      {
+        title: "Limelight: Systemcore OS 2027.1.0 release (December 8, 2026)",
+        url: "https://github.com/LimelightVision/systemcore-os-public/releases/tag/limelightosr-2027.1.0-beta-release-269",
+      },
+      {
+        title: "Limelight: systemcore-os-public changelog",
+        url: "https://github.com/LimelightVision/systemcore-os-public",
+      },
+      {
+        title: "WPILib: allwpilib releases",
+        url: "https://github.com/wpilibsuite/allwpilib/releases",
+      },
+    ],
+  },
+  {
+    id: "systemcore-article-table-and-small-fixes",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Fixes to the Systemcore article's comparison table and tool notes, plus three related pages",
+    affects: [
+      {
+        title: "SystemCore: FRC's New 2027 Control System Explained",
+        path: "/blog/frc-systemcore",
+      },
+      {
+        title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API",
+        path: "/blog/frc-led-lights",
+      },
+      {
+        title: "Reading Joysticks and Binding Triggers",
+        path: "/guides/programming-software/robot-program-and-command-based/joysticks-and-triggers",
+      },
+      {
+        title: "What Happens at FRC Kickoff (and How to Prepare)",
+        path: "/blog/what-happens-at-frc-kickoff",
+      },
+    ],
+    raised:
+      "The Systemcore article gave only roboRIO 1.0 processor and RAM figures (667 MHz, 256 MB) in a table labeled for both versions, said Systemcore runs Linux 6.6 (the OS moved to Linux 6.12), described Elastic and AdvantageScope Lite as packages you install yourself although current images ship them built in, and said \"this year\" about plans for the 2026 offseason. The LED article called the roboRIO's PWM output 6V, which is the header's power pin; the signal is 5V. The joysticks lesson's 2027 note said every method it uses keeps its name, but povUp() becomes dpadUp() in WPILib 2027. The Kickoff article repeated a clause and said \"early January 2027\" instead of the announced date.",
+    outcome:
+      "The Systemcore article now gives both roboRIO versions (667 MHz and 256 MB on the original, 866 MHz and 512 MB on the 2.0), Linux 6.12, and built-in Elastic and AdvantageScope Lite. The LED article says 5V, the joysticks note calls out povUp() becoming dpadUp(), and the Kickoff article gives Saturday, January 9, 2027.",
+    quote:
+      "866 MHz with 512 MB on the roboRIO 2.0",
+    sources: [
+      {
+        title: "Limelight: systemcore-os-public changelog",
+        url: "https://github.com/LimelightVision/systemcore-os-public",
+      },
+      {
+        title: "WPILib docs: New for 2027",
+        url: "https://docs.wpilib.org/en/latest/docs/yearly-overview/yearly-changelog.html",
+      },
+      {
+        title: "FIRST: Game and Season",
+        url: "https://www.firstinspires.org/robotics/frc/game-and-season",
+      },
+    ],
+  },
+  {
+    id: "controller-neutral-titles-2027",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Three titles and a few lines still framed the roboRIO or NI Game Tools as current",
+    affects: [
+      {
+        title: "How Sensors Talk to the Robot Controller: DIO, Analog, and CAN",
+        path: "/guides/programming-software/sensing-fundamentals/sensor-interfaces",
+      },
+      {
+        title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between",
+        path: "/blog/frc-control-system-explained",
+      },
+      {
+        title: "Installing the Toolchain: WPILib and the Driver Station",
+        path: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain",
+      },
+      {
+        title: "Motor Controller Lineup",
+        path: "/guides/electrical-wiring/motor-controllers-can-bus/motor-controller-lineup",
+      },
+    ],
+    raised:
+      "After the December 6 Systemcore update, three titles still named the roboRIO or NI Game Tools: \"How Sensors Talk to the roboRIO: DIO, Analog, and CAN\", \"The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between\" and \"Installing the Toolchain: WPILib, Game Tools, and Driver Station\". The sensor lesson's analog section and first takeaway described only the roboRIO, the motor controller lesson said motor controllers take their commands from the roboRIO, and two department tool lists named the NI Driver Station and an SPI IMU without saying they only work on roboRIO robots.",
+    outcome:
+      "The titles now name the robot controller, Systemcore and the Driver Station instead. The sensor lesson has a 2027 note on Systemcore's Smart I/O analog inputs (0-3.3V), the motor controller lesson says \"the robot controller (Systemcore in 2027, the roboRIO on older robots)\", and the tool lists mark the NI Driver Station and the ADIS16470 as roboRIO-only.",
+    quote:
+      "Any of its 6 Smart I/O ports can be set in code as an analog input, which reads 0-3.3V instead of the roboRIO's 0-5V",
+    sources: [
+      {
+        title: "FIRST: Systemcore Pricing and Availability",
+        url: "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+      {
+        title: "WPILib docs: New for 2027",
+        url: "https://docs.wpilib.org/en/latest/docs/yearly-overview/yearly-changelog.html",
+      },
+    ],
+  },
+  {
+    id: "median-team-budget-july-2026",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Budget pages used FIRST's August 2025 median team budget, which FIRST replaced in July 2026",
+    affects: [
+      {
+        title: "Mini-Project 1: A Working Season Budget Model",
+        path: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model",
+      },
+      {
+        title: "Multi-Year Financial Modeling: Reserves, Runway & Endowments",
+        path: "/guides/business-operations/advanced-techniques-case-studies/multi-year-financial-modeling",
+      },
+      {
+        title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet",
+        path: "/blog/frc-team-budget-worksheet",
+      },
+      {
+        title: "Mini-Project 5: A Competition Travel & Logistics Planner",
+        path: "/guides/business-operations/worked-examples-business-toolkit/mini-project-travel-logistics-planner",
+      },
+      {
+        title: "What an FRC Team Costs",
+        path: "/guides/business-operations/budgeting-finance-fundraising/what-an-frc-team-costs",
+      },
+      {
+        title: "Building and Managing a Budget",
+        path: "/guides/business-operations/budgeting-finance-fundraising/building-managing-a-budget",
+      },
+      {
+        title: "How to Start an FRC Team: A Complete Beginner's Guide",
+        path: "/blog/how-to-start-an-frc-team",
+      },
+    ],
+    raised:
+      "FIRST revised its Median Team Budget PDF in July 2026 at the same URL these pages link to, and every median changed. The U.S. District total went from $17,400 to $24,250, the U.S. Regional total from $23,900 to $25,550, and the third column (now Outside U.S.) from $56,300 to $28,550, with travel there falling from $28,000 to $10,000. These pages still quoted the August 2025 figures, and the season budget mini-project used the old $3,000 additional event fee in one step.",
+    outcome:
+      "All seven pages, the business department's source list and the worked examples module overview now use the July 2026 medians and label them Rev. July 2026. The budget mini-project's spreadsheet sums to $25,550, and its extra event uses the 2026-27 fee of $3,200.",
+    quote:
+      "FIRST's official median budgets (Rev. July 2026) are $24,250 (U.S. District), $25,550 (U.S. Regional), and $28,550 (outside the U.S.).",
+    sources: [
+      {
+        title: "FIRST: Median Team Budget for FRC (Rev. July 2026, PDF)",
+        url: "https://info.firstinspires.org/hubfs/web/program/frc/resources/example-budget.pdf",
+      },
+      {
+        title: "FIRST: Cost and Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+    ],
+  },
+  {
+    id: "safety-animation-award-2026-27",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "The Safety Animation Award isn't running for 2026-2027",
+    affects: [
+      {
+        title: "Safety Managers, the Safety All Star, and the Safety Animation Award",
+        path: "/guides/safety/culture-and-roles/safety-managers-and-recognition",
+      },
+      {
+        title: "Videography & Editing",
+        path: "/guides/media-outreach/content-creation/videography-editing",
+      },
+      {
+        title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)",
+        path: "/blog/frc-awards-explained",
+      },
+    ],
+    raised:
+      "These pages presented the Safety Animation Award as a current award. FIRST's safety page says \"there will not be a Safety Animation Award for the 2026 - 2027 season.\" The videography lesson also gave last season's Digital Animation Award theme.",
+    outcome:
+      "The pages now say FIRST isn't offering the Safety Animation Award for 2026-2027 and keep the 2025-2026 details as the most recent season. The videography lesson gives the 2026-27 Digital Animation Award theme, \"Rewild the Future\", due January 12, 2027.",
+    quote:
+      "There's no Safety Animation Award for 2026-2027",
+    sources: [
+      {
+        title: "FIRST: FRC Safety",
+        url: "https://www.firstinspires.org/robotics/frc/safety",
+      },
+      {
+        title: "FIRST: Digital Animation Award for the FIRST CANOPY season",
+        url: "https://www.firstinspires.org/community-blog/2026-digital-animation-award-for-first-canopy-season",
+      },
+    ],
+  },
+  {
+    id: "grants-calendar-status-dec-2026",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "The grants, season calendar and offseason event articles still read as if it were August",
+    affects: [
+      {
+        title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts",
+        path: "/blog/frc-grants",
+      },
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+      {
+        title: "FRC Offseason Events Fall 2026: The Full Calendar",
+        path: "/blog/frc-offseason-events",
+      },
+    ],
+    raised:
+      "These articles were written on August 3, 2026. They still treated September grants as open, said NASA hadn't posted its 2026-2027 grant, said the Intuitive Foundation portal closed \"in days\", and described the fall offseason calendar as ahead. By December 8 those deadlines had passed, NASA had run its cycle (September 1 to 30, 2026) and posted awards on November 9, and the November 17 registration payment was past.",
+    outcome:
+      "Each article now has a dated December 8 update saying what has closed and what's still ahead (Kickoff on January 9, the January 21 additional event payment and the February award deadlines). The NASA sections say the 2026-2027 cycle ran and was awarded. The August text stays, labeled as the August 3 snapshot.",
+    quote:
+      "NASA ran its 2026-2027 cycle: the page went live September 1, 2026, applications closed September 30, and awards were posted November 9, 2026",
+    sources: [
+      {
+        title: "NASA: 2026-2027 FRC sponsorship grants",
+        url: "https://robotics.nasa.gov/2026-2027-frc-sponsorship-grants/",
+      },
+      {
+        title: "NASA: 2027 FIRST Robotics Competition grant awards",
+        url: "https://robotics.nasa.gov/2027-nasas-first-robotics-competition-grant-awards/",
+      },
+      {
+        title: "FIRST: FRC season calendar",
+        url: "https://www.firstinspires.org/resources/library/frc/season-materials?view=calendar",
+      },
+    ],
+  },
+  {
+    id: "season-2027-dates-and-branding",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Season pages still treated 2026 REBUILT and FIRST AGE as current",
+    affects: [
+      {
+        title: "The Annual Season: Kickoff to Championship",
+        path: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship",
+      },
+      {
+        title: "What Is FIRST?",
+        path: "/guides/getting-started/what-first-and-frc-are/what-is-first",
+      },
+      {
+        title: "Writing a Brand Guidelines Document",
+        path: "/guides/media-outreach/team-brand-identity/brand-guidelines-document",
+      },
+      {
+        title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition",
+        path: "/blog/frc-build-season-timeline",
+      },
+      {
+        title: "The Season Timeline at a Glance",
+        path: "/guides/business-operations/project-management-build-season/season-timeline",
+      },
+    ],
+    raised:
+      "With the 2026 season over, these pages still gave the 2026 Kickoff and Championship dates and the FIRST AGE and REBUILT branding as current, and the season timeline lesson gave the passed February 12, 2026 Impact Award deadline. FIRST's 2026-27 season is FIRST CANOPY, the FRC game is BIOCORE presented by Haas, Kickoff is January 9, 2027 and the 2027 Championship runs April 28 to May 1, 2027.",
+    outcome:
+      "The pages now give the 2027 dates and branding and keep the 2026 details as last season's. The season timeline lesson gives the 2027 Impact Award deadline, February 11, 2027.",
+    quote:
+      "The 2027 challenge is BIOCORE presented by Haas, part of the multi-program FIRST CANOPY season.",
+    sources: [
+      {
+        title: "FIRST: Game and Season",
+        url: "https://www.firstinspires.org/robotics/frc/game-and-season",
+      },
+      {
+        title: "FIRST: Join us at the 2027 FIRST Championship",
+        url: "https://www.firstinspires.org/community-blog/2026-join-us-at-the-2027-first-championship",
+      },
+      {
+        title: "FIRST CANOPY brand guide (PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/brand/season/2027/downloads/first-canopy-brandguide.pdf",
+      },
+    ],
+  },
+  {
+    id: "robot-radio-v2-2027",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Radio pages called the VH-109 V1.5 the latest revision",
+    affects: [
+      {
+        title: "The Radio, VRM, and Radio Power Module",
+        path: "/guides/electrical-wiring/control-system-components/radio-vrm-rpm",
+      },
+      {
+        title: "FRC Status Lights & Blink Codes: The Complete Decoder",
+        path: "/blog/frc-status-lights-and-error-codes",
+      },
+    ],
+    raised:
+      "These pages said V1.5 is the latest VH-109 revision. FIRST's October 22, 2026 rule preview introduced the newly released Robot Radio V2, which ships in 2027 Rookie Totes, with V1 and V1.5 still legal at events outside China.",
+    outcome:
+      "Both pages and the electrical department's tool list now mention the Robot Radio V2, and the status light decoder says its table covers V1.5.",
+    quote:
+      "for 2027 a newer Robot Radio V2 ships in Rookie Totes, and V1 and V1.5 stay legal at events outside China",
+    sources: [
+      {
+        title: "FIRST: 2027 Event & Robot Rule Preview, Part 2",
+        url: "https://www.firstinspires.org/community-blog/2026-event-robot-rule-preview-for-2027-season-part-2",
+      },
+    ],
+  },
+  {
     id: "budget-worksheet-registration-fee",
     date: "2026-12-06",
     status: "corrected",
@@ -722,7 +1050,7 @@ export const CORRECTIONS: Correction[] = [
         path: "/guides/drive-team/prerequisites/how-an-frc-match-is-structured",
       },
       {
-        title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between",
+        title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between",
         path: "/blog/frc-control-system-explained",
       },
       {
@@ -826,7 +1154,7 @@ export const CORRECTIONS: Correction[] = [
     summary: "Setup and software pages taught only NI's Game Tools, roboRIO imaging and the NI Driver Station",
     affects: [
       {
-        title: "Installing the Toolchain: WPILib, Game Tools, and Driver Station",
+        title: "Installing the Toolchain: WPILib and the Driver Station",
         path: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain",
       },
       {
@@ -1250,7 +1578,7 @@ export const CORRECTIONS: Correction[] = [
     summary: "Three articles said the VH-109 radio is powered through the Radio Power Module or the VRM",
     affects: [
       {
-        title: "The FRC Control System Explained: roboRIO, PDH, Radio, and Everything Between",
+        title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between",
         path: "/blog/frc-control-system-explained",
       },
       {
@@ -1290,7 +1618,7 @@ export const CORRECTIONS: Correction[] = [
         path: "/guides/programming-software/sensing-fundamentals/limit-switches-beam-breaks",
       },
       {
-        title: "How Sensors Talk to the roboRIO: DIO, Analog, and CAN",
+        title: "How Sensors Talk to the Robot Controller: DIO, Analog, and CAN",
         path: "/guides/programming-software/sensing-fundamentals/sensor-interfaces",
       },
     ],
@@ -1378,7 +1706,7 @@ export const CORRECTIONS: Correction[] = [
         path: "/guides/programming-software/sensing-fundamentals/limit-switches-beam-breaks",
       },
       {
-        title: "How Sensors Talk to the roboRIO: DIO, Analog, and CAN",
+        title: "How Sensors Talk to the Robot Controller: DIO, Analog, and CAN",
         path: "/guides/programming-software/sensing-fundamentals/sensor-interfaces",
       },
     ],
