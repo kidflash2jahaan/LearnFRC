@@ -79,6 +79,78 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "tax-traps-quiz-answer-key",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The tax traps quiz marked the wrong answer about the Capital Gymnastics case",
+    affects: [
+      {
+        title: "The Tax Traps: Individual Accounts, Private Benefit & UBIT",
+        path:
+          "/guides/business-operations/common-mistakes-troubleshooting-operations/tax-traps-private-benefit-ubit",
+      },
+    ],
+    raised:
+      "The lesson's quiz asked what the booster club in Capital Gymnastics Booster Club v. Commissioner did that led the Tax Court to uphold revoking its 501(c)(3) status. Its answer key pointed to earning unrelated business income without filing Form 990-T, but the lesson, the quiz's own explanation and the decision all say the club credited about 93% of its fundraising profits to the families who did the fundraising. A reader who picked that answer was marked wrong and couldn't complete the lesson.",
+    outcome:
+      "The quiz now marks the 93% answer as correct. The question and the explanation didn't change, and the option was trimmed slightly to keep the answer lengths balanced.",
+    quote:
+      "It credited about 93% of fundraising profits to participating families",
+    sources: [
+      {
+        title:
+          "Capital Gymnastics Booster Club v. Commissioner (T.C. Memo 2013-193), full decision (PDF)",
+        url:
+          "https://cdn1.sportngin.com/attachments/document/5ba0-2160783/Capital_Gymnastics_Decision.pdf",
+      },
+    ],
+  },
+  {
+    id: "intuitive-finance-rule-and-rev-update-wording",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Three small follow-ups: Intuitive's fourth eligibility rule, the RHC2 Update tab, and a CAN bus line that overpromised",
+    affects: [
+      {
+        title: "FRC CAN Bus Explained (and How to Fix Common Problems)",
+        path: "/blog/frc-can-bus",
+      },
+      {
+        title: "Gene Haas, Intuitive & Foundation Grants",
+        path:
+          "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants",
+      },
+      {
+        title: "Project 1: Make a NEO Spin with REV Hardware Client 2",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/make-a-neo-spin",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entries on Intuitive's eligibility and on REV Hardware Client 2. The foundation grants lesson called Intuitive Foundation eligibility \"broad\" and listed three requirements, but the foundation's FIRST page lists four: a team also has to be able to receive grant funds through FIRST Finance. The CAN bus article said one USB-connected controller lets you update every REV device on the chain, though a PDH or Pneumatic Hub still on 2025 firmware needs its own USB Recovery Mode, as the article's next sentences explain. The NEO spin project told readers to \"use Update Firmware\", which doesn't match how REV Hardware Client 2 labels it.",
+    outcome:
+      "The grants lesson now lists all four requirements. The CAN bus article says the USB-connected controller lets you see and configure every REV device on the chain, and leaves firmware updates to the notes that follow. The NEO project says to open the device's Update tab and download and install the latest firmware.",
+    quote: "be able to receive grant funds through FIRST Finance",
+    sources: [
+      {
+        title: "Intuitive Foundation: FIRST Robotics",
+        url: "https://www.intuitive-foundation.org/first-robotics/",
+      },
+      {
+        title: "REV Robotics: Navigating the Client (REV Hardware Client 2)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/navigation",
+      },
+      {
+        title: "REV Robotics: Power Distribution Hub Firmware Changelog",
+        url:
+          "https://docs.revrobotics.com/ion-control/pdh/power-distribution-hub-firmware-changelog",
+      },
+    ],
+  },
+  {
     id: "ranking-points-traversal-two-robots-dcmp-thresholds",
     date: "2026-12-09",
     status: "corrected",
