@@ -1751,6 +1751,48 @@ export const CORRECTIONS: Correction[] = [
     quote: "To the length WAGO specifies, so the full conductor clamps",
   },
   {
+    id: "competition-season-starts-early-march",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Four pages said FRC competition season starts in late February, but Week 1 now starts in early March",
+    affects: [
+      {
+        title: "The Annual Season: Kickoff to Championship",
+        path:
+          "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship",
+      },
+      {
+        title: "The Season Timeline at a Glance",
+        path:
+          "/guides/business-operations/project-management-build-season/season-timeline",
+      },
+      {
+        title: "Joining an FRC Team: Your First-Season Survival Guide",
+        path: "/blog/joining-your-first-frc-team",
+      },
+      {
+        title: "How to Structure an FRC Team: Subteams, Roles, and Leadership",
+        path: "/blog/frc-team-structure",
+      },
+    ],
+    raised:
+      "The annual season lesson, its takeaway, the season timeline lesson and two blog posts put the start of competition season in late February. That fit earlier seasons, but Week 1 events started March 4 in 2026 and start March 3 in 2027.",
+    outcome:
+      "All four pages now say competition season runs from late February or early March through April, which holds for older seasons and the current calendar.",
+    quote: "late February or early March through April",
+    sources: [
+      {
+        title: "FIRST: Welcome to REBUILT",
+        url: "https://www.firstinspires.org/community-blog/welcome-to-rebuilt",
+      },
+      {
+        title: "FIRST: Program calendar",
+        url: "https://www.firstinspires.org/programs/calendar",
+      },
+    ],
+  },
+  {
     id: "tax-traps-quiz-answer-key",
     date: "2026-12-09",
     status: "corrected",
