@@ -176,7 +176,7 @@ export const PATHS: LearningPath[] = [
       {
         deptSlug: "impact-award",
         label: "Craft the submission",
-        note: "The capstone — assemble the essay, executive summary, video, and presentation that turn your work into a winning entry.",
+        note: "The capstone: write the three essays and assemble the documentation, video, and presentation that turn your work into a winning entry.",
       },
     ],
   },

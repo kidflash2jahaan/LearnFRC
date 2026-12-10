@@ -819,7 +819,7 @@ export const GLOSSARY: GlossaryTerm[] = [
     link: "https://www.firstinspires.org/robotics/frc/awards",
     internalLink: "/blog/how-to-win-the-impact-award",
     inMatch:
-      "The Impact Award is judged on evidence, not enthusiasm. Concretely that means a documented multi-year record of starting teams, running events, and measurable community reach, plus an executive summary, a documentation form, and a presentation your students deliver without notes. It is also the only award that advances a team to Championship on merit rather than on robot performance.",
+      "The Impact Award is judged on evidence, not enthusiasm. Concretely that means a documented multi-year record of starting teams, running events, and measurable community reach, plus three written essays, a documentation form, and a presentation your students deliver without notes. Event winners go forward to be considered at the next level, up to the FIRST Championship, where the winner joins the Hall of Fame.",
     alsoCalled: ["Chairman's Award"],
     lessonCues: ["Impact Award", "Chairman's Award"],
     related: ["FIRST Leadership Award", "Gracious Professionalism", "FIRST Championship"],

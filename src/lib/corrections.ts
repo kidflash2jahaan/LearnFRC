@@ -79,6 +79,446 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "impact-award-2027-three-essays",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "The Impact Award pages still taught the 2026 executive summaries and 10,000-character essay",
+    affects: [
+      {
+        title: "The Impact Award",
+        path: "/guides/impact-award",
+      },
+      {
+        title: "Building the Written Submission",
+        path: "/guides/impact-award/building-the-written-submission",
+      },
+      {
+        title: "Foundations: Storytelling and Clear Writing",
+        path: "/guides/impact-award/prerequisites",
+      },
+      {
+        title: "Worked Examples & Mini-Projects",
+        path: "/guides/impact-award/worked-examples-and-mini-projects",
+      },
+      {
+        title: "Building a Winning Submission",
+        path: "/guides/business-operations/first-impact-award/building-a-winning-submission",
+      },
+      {
+        title: "Writing the Three 4,000-Character Essays",
+        path: "/guides/impact-award/building-the-written-submission/writing-the-essay",
+      },
+      {
+        title: "Writing the Executive Summaries (Retired for 2027)",
+        path: "/guides/impact-award/building-the-written-submission/writing-executive-summaries",
+      },
+      {
+        title: "Worked Example: Rewriting a 500-Character Executive Summary (2026 Format)",
+        path: "/guides/impact-award/worked-examples-and-mini-projects/worked-example-executive-summary",
+      },
+      {
+        title: "Character-Limit, Definitions, and Submission-Logistics Bugs",
+        path: "/guides/impact-award/common-mistakes-and-troubleshooting/character-limit-and-logistics-bugs",
+      },
+      {
+        title: "Impact Award Submission Errors That Cost You",
+        path: "/guides/media-outreach/common-mistakes-troubleshooting/impact-award-submission-errors",
+      },
+      {
+        title: "The Documentation Form and Proving Your Claims",
+        path: "/guides/impact-award/building-the-written-submission/documentation-form",
+      },
+      {
+        title: "Producing the Optional 3-Minute Video",
+        path: "/guides/impact-award/presentation-interview-and-video/the-video",
+      },
+      {
+        title: "Getting Organized: Inventory Your Impact",
+        path: "/guides/impact-award/building-the-written-submission/getting-organized",
+      },
+      {
+        title: "Evidence and Documentation Failures",
+        path: "/guides/impact-award/common-mistakes-and-troubleshooting/evidence-and-documentation-failures",
+      },
+      {
+        title: "Case Study: Deconstructing Team 5985's 2025 Winning Essay",
+        path: "/guides/impact-award/advanced-techniques-and-case-studies/case-study-5985-winning-essay",
+      },
+      {
+        title: "The Impact Award as a Multi-Year Storytelling Discipline",
+        path: "/guides/media-outreach/advanced-techniques-case-studies/impact-award-storytelling",
+      },
+      {
+        title: "Structuring a Compelling Story",
+        path: "/guides/impact-award/prerequisites/structuring-a-compelling-story",
+      },
+      {
+        title: "Writing Clearly and Concisely",
+        path: "/guides/impact-award/prerequisites/writing-clearly-and-concisely",
+      },
+      {
+        title: "Structuring the 7-Minute Presentation",
+        path: "/guides/impact-award/presentation-interview-and-video/the-presentation",
+      },
+      {
+        title: "Ignoring the 3-Year Window and the Robot Trap",
+        path: "/guides/impact-award/common-mistakes-and-troubleshooting/three-year-window-and-robot-trap",
+      },
+      {
+        title: "The 'List of Activities' Trap and How to Escape It",
+        path: "/guides/impact-award/common-mistakes-and-troubleshooting/list-of-activities-trap",
+      },
+      {
+        title: "Advanced Technique: Partnership Ecosystems and Sustainability Engineering",
+        path: "/guides/impact-award/advanced-techniques-and-case-studies/partnership-ecosystems-and-sustainability",
+      },
+      {
+        title: "Advanced Technique: Building a Quantified Impact System",
+        path: "/guides/impact-award/advanced-techniques-and-case-studies/quantified-impact-system",
+      },
+      {
+        title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet",
+        path: "/blog/frc-impact-award-executive-summary-worksheet",
+      },
+      {
+        title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)",
+        path: "/blog/how-to-win-the-impact-award",
+      },
+    ],
+    raised:
+      "FIRST rebuilt the Impact Award written submission for the 2027 season (announced August 28, 2026). The executive summaries and the single 10,000-character essay are gone. The submission is now three essays of up to 4,000 characters each, one per prompt and weighted equally, due Thursday, February 11, 2027 at 3:00 PM ET. The Impact Award department, its written-submission module and the lessons and articles listed here still taught the 2026 format as current, several gave February 12, 2026 as the deadline, and some pointed teams to FIRST's old FIA worksheet PDF, which still describes the 2026 limits.",
+    outcome:
+      "These pages now teach the three-essay format with FIRST's exact prompts, the 2027 deadline and FIRST's advice to open with a three-year overview and then go deep on the last 12 to 18 months. The two executive-summary lessons and the worksheet article stay as clearly labeled 2026 history, because their tight-writing drills still help with the essays. Quizzes that tested the 2026 limits were updated or relabeled, and the worksheet PDF is no longer cited.",
+    quote:
+      "How does your team inspire the STEM Future with a focus on sustainability of your team?",
+    sources: [
+      {
+        title: "FIRST: Submitted Awards (FIRST Impact Award section, updated October 23, 2026)",
+        url: "https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+      {
+        title: "FIRST: FIRST Impact Award Refresh (August 28, 2026)",
+        url: "https://www.firstinspires.org/community-blog/2026-first-impact-award-refresh",
+      },
+      {
+        title: "FIRST: FIRST Impact Award Resources",
+        url: "https://www.firstinspires.org/resources/library/frc/fia-resources",
+      },
+      {
+        title: "FIRST: Judging the FIRST Impact Award (Rev. Sep. 2026, PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-judging-guidelines.pdf",
+      },
+    ],
+  },
+  {
+    id: "impact-award-2027-passing-references",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Lessons outside the written-submission module also pointed to the retired executive summaries",
+    affects: [
+      {
+        title: "What the Impact Award Is and Why It Matters",
+        path: "/guides/impact-award/understanding-the-impact-award/what-the-impact-award-is",
+      },
+      {
+        title: "Winning the FIRST Impact Award",
+        path: "/guides/media-outreach/outreach-awards-sponsorship/winning-impact-award",
+      },
+      {
+        title: "Community Outreach & Spreading the FIRST Mission",
+        path: "/guides/media-outreach/outreach-awards-sponsorship/community-outreach",
+      },
+      {
+        title: "Advancement, the Championship, and the Hall of Fame",
+        path: "/guides/impact-award/building-a-program-worth-recognizing/advancement-and-hall-of-fame",
+      },
+      {
+        title: "Analytics-Driven Content Strategy: Measuring What Works",
+        path: "/guides/media-outreach/advanced-techniques-case-studies/analytics-driven-content-strategy",
+      },
+      {
+        title: "Measuring and Documenting Impact",
+        path: "/guides/impact-award/building-a-program-worth-recognizing/measuring-impact",
+      },
+      {
+        title: "Mini-Project: An Outreach Event Playbook You Can Reuse",
+        path: "/guides/impact-award/worked-examples-and-mini-projects/outreach-event-playbook",
+      },
+      {
+        title: "Recruitment and Retention",
+        path: "/guides/business-operations/sustainability-documentation-business-plan/recruitment-and-retention",
+      },
+      {
+        title: "Designing Sustainable Outreach Programs",
+        path: "/guides/impact-award/building-a-program-worth-recognizing/sustainable-outreach",
+      },
+      {
+        title: "Writing the Team Business Plan",
+        path: "/guides/business-operations/sustainability-documentation-business-plan/writing-the-business-plan",
+      },
+      {
+        title: "Automate Outreach Data with The Blue Alliance API",
+        path: "/guides/impact-award/worked-examples-and-mini-projects/automate-data-with-tba-api",
+      },
+      {
+        title: "Build a Living Impact Tracker (Spreadsheet Mini-Project)",
+        path: "/guides/impact-award/worked-examples-and-mini-projects/build-an-impact-tracker",
+      },
+    ],
+    raised:
+      "These lessons tied their advice to specific 2026 executive summary questions (like the sustainability summary or the role-model summary), called the essay a single 10,000-character document, or quoted sample judge feedback from the January 2026 judging guidelines as current. The overview lesson also sorted mentoring under spreading the FIRST Mission, while FIRST's 2027 examples put mentoring and sustaining teams under impact on the FIRST community.",
+    outcome:
+      "Each lesson now points to the matching 2027 essay question instead, labels anything from the 2026 guidelines as 2026, and the overview sorts activities the way FIRST's 2027 prompts do.",
+    quote:
+      "These metrics are exactly what the Impact Award's third essay question asks about",
+    sources: [
+      {
+        title: "FIRST: Submitted Awards (FIRST Impact Award section, updated October 23, 2026)",
+        url: "https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+      {
+        title: "FIRST: Judging the FIRST Impact Award (Rev. Sep. 2026, PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-judging-guidelines.pdf",
+      },
+    ],
+  },
+  {
+    id: "impact-award-2027-definitions-and-judging",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Impact Award definitions, judging guidelines and interview rules updated for 2027",
+    affects: [
+      {
+        title: "The Official Definitions",
+        path: "/guides/business-operations/first-impact-award/official-definitions",
+      },
+      {
+        title: "The Official Definitions: Speak the Judges' Language",
+        path: "/guides/impact-award/understanding-the-impact-award/official-definitions",
+      },
+      {
+        title: "Eligibility and the Two-Tier Competition System",
+        path: "/guides/impact-award/understanding-the-impact-award/eligibility-and-tiers",
+      },
+      {
+        title: "How Judges Evaluate Submissions",
+        path: "/guides/impact-award/understanding-the-impact-award/how-judges-evaluate",
+      },
+      {
+        title: "Acing the Judge Q&A and Using Feedback",
+        path: "/guides/impact-award/presentation-interview-and-video/judge-qa-and-feedback",
+      },
+      {
+        title: "Winning the FIRST Impact Award",
+        path: "/guides/media-outreach/outreach-awards-sponsorship/winning-impact-award",
+      },
+      {
+        title: "The Impact Award as a Multi-Year Storytelling Discipline",
+        path: "/guides/media-outreach/advanced-techniques-case-studies/impact-award-storytelling",
+      },
+      {
+        title: "Build a Living Impact Tracker (Spreadsheet Mini-Project)",
+        path: "/guides/impact-award/worked-examples-and-mini-projects/build-an-impact-tracker",
+      },
+      {
+        title: "Business, Operations & Fundraising",
+        path: "/guides/business-operations",
+      },
+      {
+        title: "Documentation and Knowledge Transfer",
+        path: "/guides/business-operations/sustainability-documentation-business-plan/documentation-knowledge-transfer",
+      },
+      {
+        title: "Why Branding Matters in FRC",
+        path: "/guides/media-outreach/team-brand-identity/why-branding-matters",
+      },
+      {
+        title: "Media, Branding & Outreach",
+        path: "/guides/media-outreach",
+      },
+    ],
+    raised:
+      "These pages cited the January 2026 Impact Award Definitions (seven terms) and judging guidelines. FIRST has replaced both: the Rev. Aug. 2026 Definitions add an eighth term, Sustained, and reword Started, and the Rev. Sep. 2026 guidelines cut judge feedback to two items. A few pages also said judges check the Documentation Form before they deliberate (they shortlist first) or that the optional video is always judged (it counts only if a team shows it).",
+    outcome:
+      "The pages now cite the Rev. Aug. 2026 Definitions and Rev. Sep. 2026 guidelines, list all eight terms, describe the two feedback items (what was memorable, and what judges wanted to hear more about), and note the other 2027 changes: every Impact interview happens on Day 1, and the award is the first team award presented, at the start of playoffs.",
+    quote:
+      "the current revision is Rev. Aug. 2026, updated for the 2027 season with a new eighth term, Sustained.",
+    sources: [
+      {
+        title: "FIRST: FIRST Impact Award Definitions (Rev. Aug. 2026, PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-definitions.pdf",
+      },
+      {
+        title: "FIRST: Judging the FIRST Impact Award (Rev. Sep. 2026, PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-judging-guidelines.pdf",
+      },
+      {
+        title: "FIRST: 2027 Judge Manual (PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/judge-manual.pdf",
+      },
+      {
+        title: "FIRST: Award Order and Playoff Updates (September 2, 2026)",
+        url: "https://www.firstinspires.org/community-blog/2026-award-order-and-playoff-updates",
+      },
+    ],
+  },
+  {
+    id: "safety-manual-rev-sep-2026",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Safety pages updated for the Rev. Sep. 2026 Safety Manual",
+    affects: [
+      {
+        title: "Safety",
+        path: "/guides/safety",
+      },
+      {
+        title: "Foundations: A Culture of Safety and the People Who Lead It",
+        path: "/guides/safety/culture-and-roles",
+      },
+      {
+        title: "What a Culture of Safety Means in FIRST",
+        path: "/guides/safety/culture-and-roles/culture-of-safety",
+      },
+      {
+        title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections",
+        path: "/blog/frc-shop-safety-ppe",
+      },
+      {
+        title: "Stored Energy, Soldering, and Chemical Safety",
+        path: "/guides/safety/ppe-and-shop-safety/stored-energy-and-chemicals",
+      },
+      {
+        title: "Personal Protective Equipment (PPE): Eyes, Hands, Feet, Ears",
+        path: "/guides/safety/ppe-and-shop-safety/ppe-basics",
+      },
+      {
+        title: "Lithium-Ion Battery Safety",
+        path: "/guides/safety/battery-pneumatics-electrical/lithium-ion-safety",
+      },
+      {
+        title: "Safety Managers, the Safety All Star, and the Safety Animation Award",
+        path: "/guides/safety/culture-and-roles/safety-managers-and-recognition",
+      },
+      {
+        title: "Building a Team Safety Manual and Running Inspections",
+        path: "/guides/safety/events-and-program/team-safety-program",
+      },
+    ],
+    raised:
+      "FIRST published a new Safety Manual (Rev. Sep. 2026). The safety pages still followed the older edition: they listed the older eye-protection areas and spectator footwear rule, said batteries must be UL Solutions certified, kept a flammable-materials rule the new manual dropped, described a Safety Learning Portal the manual no longer mentions, branded event Safety Managers with UL Solutions, and listed the Safety Animation Award, which FIRST isn't offering for 2026-2027.",
+    outcome:
+      "The pages now cite Rev. Sep. 2026 and match its eye-protection areas (the pits, near the arena, near practice and test areas, and posted areas), its footwear rule and its plain \"certified\" battery wording. The flammable-materials advice stays as good practice, labeled as no longer in the manual. The portal is described as something to confirm before relying on it, and the Safety Animation Award is marked as not offered this season.",
+    quote:
+      "One more habit that's still smart practice, even though the Rev. Sep. 2026 manual dropped it",
+    sources: [
+      {
+        title: "FIRST: Safety Manual (Rev. Sep. 2026, PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/all/safety-manual.pdf",
+      },
+      {
+        title: "FIRST: Safety resources",
+        url: "https://www.firstinspires.org/resources/library/safety",
+      },
+    ],
+  },
+  {
+    id: "canopy-biocore-branding",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Branding lessons still pointed to the FIRST AGE and REBUILT style guide",
+    affects: [
+      {
+        title: "Writing a Brand Guidelines Document",
+        path: "/guides/media-outreach/team-brand-identity/brand-guidelines-document",
+      },
+      {
+        title: "Social Media Strategy",
+        path: "/guides/media-outreach/digital-presence/social-media-strategy",
+      },
+      {
+        title: "Media, Branding & Outreach",
+        path: "/guides/media-outreach",
+      },
+      {
+        title: "How an FRC Match Is Structured",
+        path: "/guides/drive-team/prerequisites/how-an-frc-match-is-structured",
+      },
+      {
+        title: "What Makes the FIRST Robotics Competition Unique",
+        path: "/guides/getting-started/what-first-and-frc-are/what-makes-frc-unique",
+      },
+    ],
+    raised:
+      "The branding lessons and the Media department's sources pointed to the 2026 FIRST AGE style guide and used #REBUILT and #FIRSTAGE as the current tags, and two game lessons still called 2026 REBUILT the current season.",
+    outcome:
+      "They now point to the FIRST CANOPY brand guide for 2026-2027, use #BIOCORE and #FIRSTCANOPY as the current tags with the 2026 pair as history, and describe REBUILT in the past tense. Match timing for 2027 waits for the game manual at Kickoff.",
+    quote:
+      "The 2027 challenge is BIOCORE presented by Haas, part of the multi-program FIRST CANOPY season.",
+    sources: [
+      {
+        title: "FIRST: Season Brand Downloads",
+        url: "https://www.firstinspires.org/resources/library/season-brand-downloads",
+      },
+    ],
+  },
+  {
+    id: "cultural-awards-three-not-five",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "The 2027 calendar listed five Cultural Awards instead of three",
+    affects: [
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+    ],
+    raised:
+      "The 2027 season calendar said regional teams playing a District event can't win the Cultural Awards there, and listed them as Impact, Engineering Inspiration, Rookie All-Star, FIRST Leadership and Woodie Flowers Finalist. FIRST's 2027 Judge Manual defines exactly three Cultural Awards: Impact, Engineering Inspiration and Rookie All-Star.",
+    outcome:
+      "Both mentions now list the three Cultural Awards. A stray bold marker in one FAQ heading was also removed.",
+    quote:
+      "Cultural Awards (Impact, Engineering Inspiration, and Rookie All-Star) at that event",
+    sources: [
+      {
+        title: "FIRST: 2027 Judge Manual (PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/judge-manual.pdf",
+      },
+    ],
+  },
+  {
+    id: "awards-guide-2027-details",
+    date: "2026-12-08",
+    status: "corrected",
+    summary: "Small fixes to the FRC awards guide for 2026-27",
+    affects: [
+      {
+        title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)",
+        path: "/blog/frc-awards-explained",
+      },
+    ],
+    raised:
+      "After the Safety Animation Award was marked as not offered this season, the next sentence still called both animation awards submitted awards with their own deadlines, and the deadlines tip still listed \"the animation awards\". Three award entries named sponsors (Google.org, nVent and Dow) that FIRST's 2027 award list doesn't show, and the FIRST Leadership entry said each District Championship picks two finalists, though only Regionals have a fixed two.",
+    outcome:
+      "The guide now names only the Digital Animation Award and gives its January 12, 2027 deadline, drops the unsupported sponsor names, and says the number of FIRST Leadership finalists at a District Championship varies by district.",
+    quote:
+      "The Digital Animation Award is a submitted award with its own rules and deadline (for the 2027 season, Tuesday, January 12, 2027 at 11:59 p.m. ET)",
+    sources: [
+      {
+        title: "FIRST: Digital Animation Award",
+        url: "https://www.firstinspires.org/resources/library/digital-animation-award",
+      },
+      {
+        title: "FIRST: FRC Awards",
+        url: "https://www.firstinspires.org/resources/library/frc/awards",
+      },
+      {
+        title: "FIRST: 2027 Judge Manual (PDF)",
+        url: "https://www.firstinspires.org/hubfs/web/program/frc/awards/judge-manual.pdf",
+      },
+    ],
+  },
+  {
     id: "systemcore-os-2027-1-version-matching",
     date: "2026-12-08",
     status: "corrected",

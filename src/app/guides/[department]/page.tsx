@@ -97,7 +97,7 @@ const SEO_META: Record<string, { title: string; description: string }> = {
   "impact-award": {
     title: "FIRST Impact Award Guide: Essay, Submission & Judging",
     description:
-      "Win the FIRST Impact Award with free lessons from real submissions: essay writing, executive summaries, judging prep, and documentation.",
+      "Win the FIRST Impact Award with free lessons from real submissions: essay writing, the presentation, judging prep, and documentation.",
   },
   safety: {
     title: "FRC Robot Safety Guide: Shop, Battery & Pit Rules",

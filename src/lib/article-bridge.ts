@@ -41,16 +41,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Pre-Match and Post-Crash Checklists", summary: "Repeatable checklists that catch failures in the pit before they cost you a match, and a fast triage after a hard hit.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/pre-match-post-crash-checklists" },
     ],
   },
-  "frc-brownout": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
-    lessons: [
-      { title: "Brownouts: Why the Robot Goes Limp", summary: "Understand the multi-stage brownout protection and the systematic fixes, from current limits to battery health.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/diagnosing-brownouts" },
-      { title: "Mini-Project 2: Current-Limited Drivetrain (CTRE and REV)", summary: "Apply stator and supply current limits to a four-motor drivetrain so it accelerates hard without browning out.", href: "/guides/electrical-wiring/worked-examples-mini-projects/current-limited-drivetrain" },
-      { title: "Voltage, Current, and Resistance", summary: "Meet the three quantities every wiring decision on your robot comes back to: the push, the flow, and the friction.", href: "/guides/electrical-wiring/prerequisites/voltage-current-resistance" },
-    ],
-  },
   "frc-robot-weight-reduction": {
     dept: "programming-software",
     deptName: "Programming, Controls & Sensors",
@@ -59,6 +49,36 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "CTRE Phoenix 6: Talon FX, Kraken X60/X44, and Falcon 500", summary: "Control CTRE's Talon FX (which drives the Kraken X60, Kraken X44, and legacy Falcon 500) using the Phoenix 6 API: configuration objects and control requests.", href: "/guides/programming-software/motors-and-control/ctre-phoenix-6" },
       { title: "Integrated and CAN Encoders: NEO, Falcon/Kraken, and CANcoder", summary: "The encoders built into modern brushless motors and the CTRE CANcoder, plus sensor fusion in firmware.", href: "/guides/programming-software/encoders/integrated-and-can-encoders" },
       { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
+    ],
+  },
+  "frc-world-championship-explained": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
+    lessons: [
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "Alliances, Rankings, and Playoffs", summary: "How qualification rankings turn into alliance selection and the double-elimination playoff bracket that crowns an event winner.", href: "/guides/getting-started/the-season-and-the-game/alliances-rankings-and-playoffs" },
+      { title: "Data-Driven Strategy: Scouting, EPA/OPR, and Alliance Selection", summary: "Turn match data into pick-lists using scouting, Statbotics EPA, and The Blue Alliance to win alliance selection.", href: "/guides/getting-started/advanced-techniques-case-studies/data-driven-strategy" },
+    ],
+  },
+  "frc-awards-explained": {
+    dept: "impact-award",
+    deptName: "The Impact Award",
+    deptCount: 30,
+    lessons: [
+      { title: "What the Impact Award Is and Why It Matters", summary: "An introduction to FRC's most prestigious award, its history as the Chairman's Award, and what it recognizes.", href: "/guides/impact-award/understanding-the-impact-award/what-the-impact-award-is" },
+      { title: "Advancement, the Championship, and the Hall of Fame", summary: "How the Impact Award advances from Regional/District to the FIRST Championship and into the Hall of Fame.", href: "/guides/impact-award/building-a-program-worth-recognizing/advancement-and-hall-of-fame" },
+      { title: "Build a Living Impact Tracker (Spreadsheet Mini-Project)", summary: "Construct a single source of truth for every outreach activity, mapped to the official Impact Award definitions, so essay-writing becomes data lookup instead of memory hunting.", href: "/guides/impact-award/worked-examples-and-mini-projects/build-an-impact-tracker" },
+    ],
+  },
+  "frc-brownout": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
+    lessons: [
+      { title: "Brownouts: Why the Robot Goes Limp", summary: "Understand the multi-stage brownout protection and the systematic fixes, from current limits to battery health.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/diagnosing-brownouts" },
+      { title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin", summary: "Wire one motor controller from a fresh battery to a spinning output, the right way, as a reusable bench rig.", href: "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand" },
+      { title: "Mini-Project 2: Current-Limited Drivetrain (CTRE and REV)", summary: "Apply stator and supply current limits to a four-motor drivetrain so it accelerates hard without browning out.", href: "/guides/electrical-wiring/worked-examples-mini-projects/current-limited-drivetrain" },
     ],
   },
   "frc-fasteners-threadlocker": {
@@ -81,14 +101,34 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
-  "frc-shop-safety-ppe": {
-    dept: "safety",
-    deptName: "Safety",
-    deptCount: 28,
+  "frc-pit-checklist-competition-packing-list": {
+    dept: "mechanical-build",
+    deptName: "Mechanical, Build & Pneumatics",
+    deptCount: 47,
     lessons: [
-      { title: "Event and Pit Safety Rules", summary: "Master the enforced safety rules you must follow in the pit and at the field, from eye protection to the 10-foot limit.", href: "/guides/safety/events-and-program/event-and-pit-rules" },
-      { title: "Mini-Project: Assemble a Competition Pit Safety Kit", summary: "Build and inventory a real pit safety kit - fire extinguisher, first aid, battery spill kit, SDS binder, PPE - with a posted checklist.", href: "/guides/safety/safety-worked-examples-mini-projects/competition-pit-safety-kit" },
-      { title: "Mini-Project: Run a Mock Pit Safety Inspection", summary: "Practice the UL Safety Advisor visit by running your own scored 30-minute inspection with a Corrective and Preventative Action plan.", href: "/guides/safety/safety-worked-examples-mini-projects/mock-pit-safety-inspection" },
+      { title: "Field-Ready Reliability: Inspection, Spares, and the Pit Checklist", summary: "Turn a working robot into a reliable one: failure-mode triage, a pre-match pit checklist, spare-parts kit, and CAN/wiring habits that prevent dead modules.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/field-reliability-pit-checklist" },
+      { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
+      { title: "Required Components and Passing Inspection", summary: "The exact components inspectors require on any pneumatic robot, and how to be ready for inspection day.", href: "/guides/mechanical-build/safety-rules-testing/required-components-inspection" },
+    ],
+  },
+  "frc-scholarships": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
+      { title: "Understanding the Impact Award", summary: "Learn what the FIRST Impact Award is, why it is the most prestigious award in FRC, and what judges are looking for.", href: "/guides/business-operations/first-impact-award/understanding-the-impact-award" },
+      { title: "What an FRC Team Actually Is", summary: "Understand that an FRC team is a small nonprofit-style organization, not just a group that builds a robot, and why structure matters.", href: "/guides/business-operations/team-structure-and-leadership/what-an-frc-team-is" },
+    ],
+  },
+  "frc-led-lights": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
+    lessons: [
+      { title: "Mini-Project 4: A Switchable Channel for Lights and Vision", summary: "Wire and code the REV PDH switchable channel to power LEDs, a fan, or a vision camera on demand.", href: "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project" },
+      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+      { title: "Reading the Lights: A Diagnostic Decision Tree", summary: "Turn the controller (Systemcore or roboRIO), PD, and motor controller LEDs into a fast diagnosis of what is actually wrong.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/reading-the-status-lights" },
     ],
   },
   "frc-scouting-sheet-template": {
@@ -106,9 +146,9 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "The Impact Award",
     deptCount: 30,
     lessons: [
-      { title: "Worked Example: Rewriting a 500-Character Executive Summary", summary: "Take one real exec-summary prompt from a weak draft to a strong, dense, judge-ready answer within the 500-character limit, with a character-counting workflow.", href: "/guides/impact-award/worked-examples-and-mini-projects/worked-example-executive-summary" },
-      { title: "Writing the 12 Executive Summaries", summary: "How to answer all 12 questions in 500 characters each, plus the optional judge-feedback question: tight, data-driven, and high-signal.", href: "/guides/impact-award/building-the-written-submission/writing-executive-summaries" },
-      { title: "What the Impact Award Is and Why It Matters", summary: "An introduction to FRC's most prestigious award, its history as the Chairman's Award, and what it recognizes.", href: "/guides/impact-award/understanding-the-impact-award/what-the-impact-award-is" },
+      { title: "Worked Example: Rewriting a 500-Character Executive Summary (2026 Format)", summary: "Rewrite a weak answer to one real exec-summary prompt from the old format into a strong, dense, judge-ready answer within the 500-character limit, then use the same drill to tighten your 2027 essays.", href: "/guides/impact-award/worked-examples-and-mini-projects/worked-example-executive-summary" },
+      { title: "Writing the Executive Summaries (Retired for 2027)", summary: "FIRST dropped the 500-character executive summaries for 2027, but writing them taught tight, data-driven, high-signal answers, and those habits carry straight into the three essays.", href: "/guides/impact-award/building-the-written-submission/writing-executive-summaries" },
+      { title: "Writing the Three 4,000-Character Essays", summary: "Turn your data into a narrative: structure, theme, evidence, and the discipline of 4,000 characters per essay.", href: "/guides/impact-award/building-the-written-submission/writing-the-essay" },
     ],
   },
   "frc-offseason-guide": {
@@ -121,34 +161,24 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
     ],
   },
-  "frc-scholarships": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
+  "frc-no-robot-code-driver-station-troubleshooting": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
     lessons: [
-      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
-      { title: "What an FRC Team Actually Is", summary: "Understand that an FRC team is a small nonprofit-style organization, not just a group that builds a robot, and why structure matters.", href: "/guides/business-operations/team-structure-and-leadership/what-an-frc-team-is" },
-      { title: "Understanding the Impact Award", summary: "Learn what the FIRST Impact Award is, why it is the most prestigious award in FRC, and what judges are looking for.", href: "/guides/business-operations/first-impact-award/understanding-the-impact-award" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
     ],
   },
-  "frc-pit-checklist-competition-packing-list": {
+  "frc-shop-safety-ppe": {
     dept: "safety",
     deptName: "Safety",
     deptCount: 28,
     lessons: [
-      { title: "Mini-Project: Run a Mock Pit Safety Inspection", summary: "Practice the UL Safety Advisor visit by running your own scored 30-minute inspection with a Corrective and Preventative Action plan.", href: "/guides/safety/safety-worked-examples-mini-projects/mock-pit-safety-inspection" },
-      { title: "Mini-Project: Assemble a Competition Pit Safety Kit", summary: "Build and inventory a real pit safety kit - fire extinguisher, first aid, battery spill kit, SDS binder, PPE - with a posted checklist.", href: "/guides/safety/safety-worked-examples-mini-projects/competition-pit-safety-kit" },
       { title: "Event and Pit Safety Rules", summary: "Master the enforced safety rules you must follow in the pit and at the field, from eye protection to the 10-foot limit.", href: "/guides/safety/events-and-program/event-and-pit-rules" },
-    ],
-  },
-  "frc-no-robot-code-driver-station-troubleshooting": {
-    dept: "drive-team",
-    deptName: "Drive Team",
-    deptCount: 34,
-    lessons: [
-      { title: "Robot Code Drops Communication or Won't Enable", summary: "Work the Driver Station status indicators top-to-bottom to localize whether the problem is radio, code, joysticks, or the field.", href: "/guides/drive-team/common-mistakes-troubleshooting/troubleshoot-comms-enable" },
-      { title: "The FRC Driver Station Software", summary: "The single program that controls your robot. Tour its tabs, indicators, and the critical enable/disable/E-stop controls.", href: "/guides/drive-team/driver-station-and-controls/the-frc-driver-station-software" },
-      { title: "USB Devices, Ordering, and the Operator Console", summary: "Why USB port order matters, how to lock it so it never shifts, and how teams build custom operator consoles.", href: "/guides/drive-team/driver-station-and-controls/usb-devices-and-operator-console" },
+      { title: "Mini-Project: Assemble a Competition Pit Safety Kit", summary: "Build and inventory a real pit safety kit - fire extinguisher, first aid, battery spill kit, SDS binder, PPE - with a posted checklist.", href: "/guides/safety/safety-worked-examples-mini-projects/competition-pit-safety-kit" },
+      { title: "Building a Team Safety Manual and Running Inspections", summary: "Turn requirements into a living team safety program using the FIRST Safety Checklist and Corrective & Preventative Action Plan.", href: "/guides/safety/events-and-program/team-safety-program" },
     ],
   },
   "frc-alliance-selection-strategy": {
@@ -200,24 +230,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "How a Match Works: Auto, Teleop, and Endgame", summary: "The 2 minutes 30 seconds of an FRC match broken into its three phases, with real examples from recent games.", href: "/guides/getting-started/the-season-and-the-game/how-a-match-works" },
     ],
   },
-  "frc-awards-explained": {
-    dept: "impact-award",
-    deptName: "The Impact Award",
-    deptCount: 30,
+  "frc-sensors-guide": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
     lessons: [
-      { title: "What the Impact Award Is and Why It Matters", summary: "An introduction to FRC's most prestigious award, its history as the Chairman's Award, and what it recognizes.", href: "/guides/impact-award/understanding-the-impact-award/what-the-impact-award-is" },
-      { title: "Advancement, the Championship, and the Hall of Fame", summary: "How the Impact Award advances from Regional/District to the FIRST Championship and into the Hall of Fame.", href: "/guides/impact-award/building-a-program-worth-recognizing/advancement-and-hall-of-fame" },
-      { title: "Build a Living Impact Tracker (Spreadsheet Mini-Project)", summary: "Construct a single source of truth for every outreach activity, mapped to the official Impact Award definitions, so essay-writing becomes data lookup instead of memory hunting.", href: "/guides/impact-award/worked-examples-and-mini-projects/build-an-impact-tracker" },
-    ],
-  },
-  "frc-team-budget-worksheet": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
-    lessons: [
-      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
-      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
-      { title: "Regional vs District: How Your Region Changes the Math", summary: "The two FRC competition models cost very different amounts; know which one you are in.", href: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost" },
+      { title: "Absolute Encoders: Duty-Cycle, Analog, and the REV Through Bore", summary: "Encoders that know their angle the instant they power on, and why that matters for arms and swerve.", href: "/guides/programming-software/encoders/absolute-encoders" },
+      { title: "Limit Switches and Beam Breaks", summary: "Simple digital sensors that tell you when a mechanism reaches a hard stop or when a game piece is present.", href: "/guides/programming-software/sensing-fundamentals/limit-switches-beam-breaks" },
+      { title: "How Sensors Talk to the Robot Controller: DIO, Analog, and CAN", summary: "An overview of the three physical interfaces FRC sensors use and the trade-offs of each.", href: "/guides/programming-software/sensing-fundamentals/sensor-interfaces" },
     ],
   },
   "frc-sponsorship-letter-template": {
@@ -230,14 +250,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Designing Sponsorship Tiers", summary: "How to structure giving levels so companies can find a price that fits.", href: "/guides/business-operations/winning-corporate-sponsors/designing-sponsorship-tiers" },
     ],
   },
-  "frc-sensors-guide": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
+  "frc-team-budget-worksheet": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
     lessons: [
-      { title: "Limit Switches and Beam Breaks", summary: "Simple digital sensors that tell you when a mechanism reaches a hard stop or when a game piece is present.", href: "/guides/programming-software/sensing-fundamentals/limit-switches-beam-breaks" },
-      { title: "Distance Sensors and Current Sensing", summary: "Measuring how far away something is, and using motor current as a sensor in its own right.", href: "/guides/programming-software/sensing-fundamentals/distance-and-current-sensing" },
-      { title: "Absolute Encoders: Duty-Cycle, Analog, and the REV Through Bore", summary: "Encoders that know their angle the instant they power on, and why that matters for arms and swerve.", href: "/guides/programming-software/encoders/absolute-encoders" },
+      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
+      { title: "Regional vs District: How Your Region Changes the Math", summary: "The two FRC competition models cost very different amounts; know which one you are in.", href: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost" },
+      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
     ],
   },
   "frc-shooter-design-guide": {
@@ -339,16 +359,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Mini-Project 4: A Pivoting Roller Intake", summary: "Design a deploy-and-retract intake: size a small pivot motor, pick a roller motor and compliant wheels, and sequence deploy + spin with command-based code.", href: "/guides/mechanical-build/worked-examples-mini-projects/pivoting-roller-intake" },
     ],
   },
-  "frc-pdh-power-distribution-hub": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
-    lessons: [
-      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
-      { title: "Mini-Project 4: A Switchable Channel for Lights and Vision", summary: "Wire and code the REV PDH switchable channel to power LEDs, a fan, or a vision camera on demand.", href: "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project" },
-      { title: "The Main 120A Breaker", summary: "The single most important safety device on the robot: the main breaker that acts as the master switch.", href: "/guides/electrical-wiring/power-battery-breakers/main-120a-breaker" },
-    ],
-  },
   "frc-wheels-and-traction": {
     dept: "mechanical-build",
     deptName: "Mechanical, Build & Pneumatics",
@@ -387,24 +397,24 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Statbotics and the EPA Model", summary: "Statbotics computes EPA, a points-unit rating that builds on Elo, splits into auto/teleop/endgame components, and is more predictive than OPR.", href: "/guides/scouting-strategy/data-analysis-tba-statbotics/statbotics-epa" },
     ],
   },
-  "frc-world-championship-explained": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
-    lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
-      { title: "Alliances, Rankings, and Playoffs", summary: "How qualification rankings turn into alliance selection and the double-elimination playoff bracket that crowns an event winner.", href: "/guides/getting-started/the-season-and-the-game/alliances-rankings-and-playoffs" },
-      { title: "Data-Driven Strategy: Scouting, EPA/OPR, and Alliance Selection", summary: "Turn match data into pick-lists using scouting, Statbotics EPA, and The Blue Alliance to win alliance selection.", href: "/guides/getting-started/advanced-techniques-case-studies/data-driven-strategy" },
-    ],
-  },
-  "frc-radio-networking-guide": {
+  "frc-pdh-power-distribution-hub": {
     dept: "electrical-wiring",
     deptName: "Electrical & Wiring",
     deptCount: 35,
     lessons: [
-      { title: "The Radio, VRM, and Radio Power Module", summary: "Understand the VH-109 radio, how it must be powered for 2026, and the supporting VRM and RPM modules.", href: "/guides/electrical-wiring/control-system-components/radio-vrm-rpm" },
-      { title: "What Is the FRC Control System?", summary: "A high-level tour of the standard FRC electronics: the brain, the power distributor, the radio, and the muscles.", href: "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system" },
-      { title: "Mini-Project 3: A Live Power-Monitoring Dashboard", summary: "Use the WPILib PowerDistribution class to stream per-channel current, total current, voltage, and energy to your driver dashboard.", href: "/guides/electrical-wiring/worked-examples-mini-projects/power-monitoring-dashboard" },
+      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+      { title: "Mini-Project 4: A Switchable Channel for Lights and Vision", summary: "Wire and code the REV PDH switchable channel to power LEDs, a fan, or a vision camera on demand.", href: "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project" },
+      { title: "The Main 120A Breaker", summary: "The single most important safety device on the robot: the main breaker that acts as the master switch.", href: "/guides/electrical-wiring/power-battery-breakers/main-120a-breaker" },
+    ],
+  },
+  "frc-wpilib-installation-guide": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
+    lessons: [
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
     ],
   },
   "frc-scouting-app-guide": {
@@ -457,14 +467,24 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
   },
-  "frc-dashboards-shuffleboard-elastic": {
+  "frc-advantagescope-guide": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
+    lessons: [
+      { title: "Log Replay Architecture with AdvantageKit", summary: "Record every input to your robot code and re-run it bit-for-bit offline, so you can debug a real match from your couch and verify fixes deterministically.", href: "/guides/programming-software/advanced-techniques-case-studies/log-replay-advantagekit" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+    ],
+  },
+  "frc-roborio-guide": {
     dept: "programming-software",
     deptName: "Programming, Controls & Sensors",
     deptCount: 51,
     lessons: [
       { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-      { title: "A Systematic Debugging Workflow for FRC", summary: "A repeatable triage process and the four tools every programmer should reach for: the Driver Station, the DS log viewer, AdvantageScope, and Glass.", href: "/guides/programming-software/common-mistakes-troubleshooting/systematic-debugging-workflow" },
     ],
   },
   "frc-bumpers-guide": {
@@ -473,16 +493,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptCount: 28,
     lessons: [
       { title: "Inspection-Day Failures: Bumpers, Size, and Weight", summary: "The mechanical rule violations that get rookies bounced at robot inspection — and the 2026 numbers to build to.", href: "/guides/getting-started/common-mistakes-troubleshooting/inspection-failures" },
-    ],
-  },
-  "frc-advantagescope-guide": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
-    lessons: [
-      { title: "Log Replay Architecture with AdvantageKit", summary: "Record every input to your robot code and re-run it bit-for-bit offline, so you can debug a real match from your couch and verify fixes deterministically.", href: "/guides/programming-software/advanced-techniques-case-studies/log-replay-advantagekit" },
-      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
   },
   "frc-photonvision-setup": {
@@ -495,24 +505,24 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Mini-Project: Vision-Aligned Scoring with Limelight", summary: "Combine an AprilTag-relative aim controller with a pose-estimator vision fusion to drive up to a target and score reliably.", href: "/guides/programming-software/worked-examples-mini-projects/mini-project-vision-aligned-scoring" },
     ],
   },
-  "frc-wpilib-installation-guide": {
+  "frc-dashboards-shuffleboard-elastic": {
     dept: "programming-software",
     deptName: "Programming, Controls & Sensors",
     deptCount: 51,
     lessons: [
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
       { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
-      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "A Systematic Debugging Workflow for FRC", summary: "A repeatable triage process and the four tools every programmer should reach for: the Driver Station, the DS log viewer, AdvantageScope, and Glass.", href: "/guides/programming-software/common-mistakes-troubleshooting/systematic-debugging-workflow" },
     ],
   },
-  "frc-roborio-guide": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
+  "frc-radio-networking-guide": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
     lessons: [
-      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-      { title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot, from your laptop to the robot controller, and how they talk to each other.", href: "/guides/programming-software/foundations-tools-and-first-program/frc-software-stack" },
+      { title: "The Radio, VRM, and Radio Power Module", summary: "Understand the VH-109 radio, how it must be powered for 2026, and the supporting VRM and RPM modules.", href: "/guides/electrical-wiring/control-system-components/radio-vrm-rpm" },
+      { title: "The roboRIO: The Robot's Brain", summary: "What replaces the roboRIO in 2027 (Systemcore), plus the roboRIO's I/O, power, and CAN wiring for 2026 and older robots.", href: "/guides/electrical-wiring/control-system-components/the-roborio" },
+      { title: "The Legal Wiring Rules (Game Manual)", summary: "A guided tour of the FRC Game Manual electrical rules (R601-R626, R709) that inspectors check.", href: "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules" },
     ],
   },
   "frc-gear-ratios-explained": {
@@ -583,14 +593,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Driver and Operator", summary: "The two students at the controls. Learn how driving and operating divide up, why focus is everything, and how they work as a pair.", href: "/guides/drive-team/the-drive-team-and-its-roles/the-driver-and-operator" },
     ],
   },
-  "what-is-frc": {
+  "frc-kit-of-parts-explained": {
     dept: "getting-started",
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
-      { title: "For a New Student: How to Join a Team", summary: "Find a team, show up prepared, and learn the ropes even mid-season.", href: "/guides/getting-started/getting-started-your-first-steps/new-student-join-a-team" },
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
+      { title: "For a New Team: Registration and the Kit of Parts", summary: "The administrative roadmap to launch a rookie FRC team, including registration, mentors, fees, and what's in the kit.", href: "/guides/getting-started/getting-started-your-first-steps/new-team-registration-and-kit" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
   "frc-autonomous-pathplanner": {
@@ -603,44 +613,24 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Trajectories with PathPlanner and Choreo", summary: "Design smooth driving paths visually with PathPlanner or Choreo, then follow them in code.", href: "/guides/programming-software/autonomous-trajectories-simulation/trajectories-pathplanner-choreo" },
     ],
   },
+  "what-is-frc": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
+    lessons: [
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "For a New Student: How to Join a Team", summary: "Find a team, show up prepared, and learn the ropes even mid-season.", href: "/guides/getting-started/getting-started-your-first-steps/new-student-join-a-team" },
+      { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
+    ],
+  },
   "how-to-win-the-impact-award": {
     dept: "impact-award",
     deptName: "The Impact Award",
     deptCount: 30,
     lessons: [
       { title: "Advancement, the Championship, and the Hall of Fame", summary: "How the Impact Award advances from Regional/District to the FIRST Championship and into the Hall of Fame.", href: "/guides/impact-award/building-a-program-worth-recognizing/advancement-and-hall-of-fame" },
+      { title: "Case Studies in Advancement: From District to the Hall of Fame", summary: "Map the real advancement path and study recent Championship winners and finalists to understand what separates a banner from a Hall of Fame induction.", href: "/guides/impact-award/advanced-techniques-and-case-studies/advancement-to-hall-of-fame-case-studies" },
       { title: "What the Impact Award Is and Why It Matters", summary: "An introduction to FRC's most prestigious award, its history as the Chairman's Award, and what it recognizes.", href: "/guides/impact-award/understanding-the-impact-award/what-the-impact-award-is" },
-      { title: "Case Study: Deconstructing Team 5985's 2025 Winning Essay", summary: "Reverse-engineer the narrative architecture, density, and emotional craft of the 2025 Championship Impact Award winner's essay.", href: "/guides/impact-award/advanced-techniques-and-case-studies/case-study-5985-winning-essay" },
-    ],
-  },
-  "frc-java-vs-python-vs-cpp": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
-    lessons: [
-      { title: "Choosing a Language: Java, C++, or Python", summary: "WPILib officially supports three text-based languages: Java, C++, and Python (RobotPy). Learn the tradeoffs, and why LabVIEW isn't supported on the 2027 Systemcore controller.", href: "/guides/programming-software/foundations-tools-and-first-program/choosing-a-language" },
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-      { title: "Object-Oriented Java: Classes, Objects, and Inheritance", summary: "Discover how Java models the real world with classes and objects, and how inheritance lets you build on existing code instead of starting over.", href: "/guides/programming-software/prerequisites/oop-classes-objects-inheritance" },
-    ],
-  },
-  "frc-programming-tutorial": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
-    lessons: [
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-      { title: "Choosing a Language: Java, C++, or Python", summary: "WPILib officially supports three text-based languages: Java, C++, and Python (RobotPy). Learn the tradeoffs, and why LabVIEW isn't supported on the 2027 Systemcore controller.", href: "/guides/programming-software/foundations-tools-and-first-program/choosing-a-language" },
-      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
-    ],
-  },
-  "frc-led-lights": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
-    lessons: [
-      { title: "Mini-Project 4: A Switchable Channel for Lights and Vision", summary: "Wire and code the REV PDH switchable channel to power LEDs, a fan, or a vision camera on demand.", href: "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project" },
-      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
-      { title: "Reading the Lights: A Diagnostic Decision Tree", summary: "Turn the controller (Systemcore or roboRIO), PD, and motor controller LEDs into a fast diagnosis of what is actually wrong.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/reading-the-status-lights" },
     ],
   },
   "frc-drivetrain-types": {
@@ -663,34 +653,34 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Gene Haas, Intuitive & Foundation Grants", summary: "Two of the most popular open-eligibility foundation grants, plus how to find more.", href: "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants" },
     ],
   },
-  "frc-kit-of-parts-explained": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
+  "frc-programming-tutorial": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
     lessons: [
-      { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
-      { title: "For a New Team: Registration and the Kit of Parts", summary: "The administrative roadmap to launch a rookie FRC team, including registration, mentors, fees, and what's in the kit.", href: "/guides/getting-started/getting-started-your-first-steps/new-team-registration-and-kit" },
-      { title: "Project 2 — Deploy a Real Arcade-Drive Program", summary: "Write, deploy, and drive a TimedRobot arcade-drive program on an AM14U6 chassis using an Xbox controller.", href: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "Choosing a Language: Java, C++, or Python", summary: "WPILib officially supports three text-based languages: Java, C++, and Python (RobotPy). Learn the tradeoffs, and why LabVIEW isn't supported on the 2027 Systemcore controller.", href: "/guides/programming-software/foundations-tools-and-first-program/choosing-a-language" },
+      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
     ],
   },
-  "how-to-start-an-frc-team": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
+  "frc-java-vs-python-vs-cpp": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
     lessons: [
-      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
-      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
-      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
+      { title: "Choosing a Language: Java, C++, or Python", summary: "WPILib officially supports three text-based languages: Java, C++, and Python (RobotPy). Learn the tradeoffs, and why LabVIEW isn't supported on the 2027 Systemcore controller.", href: "/guides/programming-software/foundations-tools-and-first-program/choosing-a-language" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "Object-Oriented Java: Classes, Objects, and Inheritance", summary: "Discover how Java models the real world with classes and objects, and how inheritance lets you build on existing code instead of starting over.", href: "/guides/programming-software/prerequisites/oop-classes-objects-inheritance" },
     ],
   },
-  "frc-vs-ftc-vs-vex": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
+  "frc-control-system-explained": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
     lessons: [
-      { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
-      { title: "Project 2 — Deploy a Real Arcade-Drive Program", summary: "Write, deploy, and drive a TimedRobot arcade-drive program on an AM14U6 chassis using an Xbox controller.", href: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive" },
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "What Is the FRC Control System?", summary: "A high-level tour of the standard FRC electronics: the brain, the power distributor, the radio, and the muscles.", href: "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system" },
+      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+      { title: "The Radio, VRM, and Radio Power Module", summary: "Understand the VH-109 radio, how it must be powered for 2026, and the supporting VRM and RPM modules.", href: "/guides/electrical-wiring/control-system-components/radio-vrm-rpm" },
     ],
   },
   "frc-pid-tuning": {
@@ -713,22 +703,24 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
     ],
   },
-  "frc-control-system-explained": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
+  "frc-software-tools": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
     lessons: [
-      { title: "What Is the FRC Control System?", summary: "A high-level tour of the standard FRC electronics: the brain, the power distributor, the radio, and the muscles.", href: "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system" },
-      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
-      { title: "The Radio, VRM, and Radio Power Module", summary: "Understand the VH-109 radio, how it must be powered for 2026, and the supporting VRM and RPM modules.", href: "/guides/electrical-wiring/control-system-components/radio-vrm-rpm" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot, from your laptop to the robot controller, and how they talk to each other.", href: "/guides/programming-software/foundations-tools-and-first-program/frc-software-stack" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
   },
-  "what-happens-at-frc-kickoff": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
+  "how-to-start-an-frc-team": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
+      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
+      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
     ],
   },
   "frc-pneumatics-guide": {
@@ -800,24 +792,32 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The FRC Driver Station Software", summary: "The single program that controls your robot. Tour its tabs, indicators, and the critical enable/disable/E-stop controls.", href: "/guides/drive-team/driver-station-and-controls/the-frc-driver-station-software" },
     ],
   },
-  "frc-software-tools": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
+  "frc-vs-ftc-vs-vex": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
     lessons: [
-      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
-      { title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot, from your laptop to the robot controller, and how they talk to each other.", href: "/guides/programming-software/foundations-tools-and-first-program/frc-software-stack" },
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
+      { title: "Project 2 — Deploy a Real Arcade-Drive Program", summary: "Write, deploy, and drive a TimedRobot arcade-drive program on an AM14U6 chassis using an Xbox controller.", href: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
-  "how-to-wire-an-frc-robot": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
+  "what-happens-at-frc-kickoff": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
     lessons: [
-      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
-      { title: "Wire Gauge Selection by Current (AWG)", summary: "How to choose the correct AWG for any circuit so wires never overheat - and stay legal.", href: "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection" },
-      { title: "Wire Gauge, Fuses, and Electrical Safety Basics", summary: "Pick the right wire thickness and the right protection device, and you keep current under control instead of letting it start a fire.", href: "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+    ],
+  },
+  "frc-build-season-timeline": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
+      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
+      { title: "Gantt Charts and Build Schedules", summary: "Learn to build a realistic build-season schedule using Gantt charts that account for dependencies, deadlines, and slack time.", href: "/guides/business-operations/project-management-build-season/gantt-charts-build-schedules" },
     ],
   },
   "how-frc-competitions-work": {
@@ -840,24 +840,44 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
   },
+  "frc-systemcore": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
+    lessons: [
+      { title: "What Is the FRC Control System?", summary: "A high-level tour of the standard FRC electronics: the brain, the power distributor, the radio, and the muscles.", href: "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system" },
+      { title: "The roboRIO: The Robot's Brain", summary: "What replaces the roboRIO in 2027 (Systemcore), plus the roboRIO's I/O, power, and CAN wiring for 2026 and older robots.", href: "/guides/electrical-wiring/control-system-components/the-roborio" },
+      { title: "The Legal Wiring Rules (Game Manual)", summary: "A guided tour of the FRC Game Manual electrical rules (R601-R626, R709) that inspectors check.", href: "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules" },
+    ],
+  },
+  "how-to-wire-an-frc-robot": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
+    lessons: [
+      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+      { title: "Wire Gauge Selection by Current (AWG)", summary: "How to choose the correct AWG for any circuit so wires never overheat - and stay legal.", href: "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection" },
+      { title: "The Main 120A Breaker", summary: "The single most important safety device on the robot: the main breaker that acts as the master switch.", href: "/guides/electrical-wiring/power-battery-breakers/main-120a-breaker" },
+    ],
+  },
   "frc-simulation-wpilib": {
     dept: "programming-software",
     deptName: "Programming, Controls & Sensors",
     deptCount: 51,
     lessons: [
       { title: "Simulation: Test Without a Robot", summary: "Run robot code on your laptop with the WPILib Simulation GUI to debug logic, virtual joysticks, and field position before deploying.", href: "/guides/programming-software/autonomous-trajectories-simulation/simulation" },
-      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
     ],
   },
-  "frc-build-season-timeline": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
+  "frc-can-bus": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
     lessons: [
-      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
-      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
-      { title: "Gantt Charts and Build Schedules", summary: "Learn to build a realistic build-season schedule using Gantt charts that account for dependencies, deadlines, and slack time.", href: "/guides/business-operations/project-management-build-season/gantt-charts-build-schedules" },
+      { title: "CAN Bus Failures: Intermittent Devices and Dropped Comms", summary: "Find and fix the loose connections, ID conflicts, missing termination, and over-utilization that kill CAN devices.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures" },
+      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+      { title: "Wire Gauge, Fuses, and Electrical Safety Basics", summary: "Pick the right wire thickness and the right protection device, and you keep current under control instead of letting it start a fire.", href: "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety" },
     ],
   },
   "frc-vision-limelight-vs-photonvision": {
@@ -890,16 +910,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
     ],
   },
-  "frc-can-bus": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
-    lessons: [
-      { title: "CAN Bus Failures: Intermittent Devices and Dropped Comms", summary: "Find and fix the loose connections, ID conflicts, missing termination, and over-utilization that kill CAN devices.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures" },
-      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
-      { title: "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client", summary: "Bring a brand-new CAN device onto the bus, assign its ID, update firmware, and confirm it talks to the robot controller.", href: "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up" },
-    ],
-  },
   "frc-team-structure": {
     dept: "business-operations",
     deptName: "Business, Operations & Fundraising",
@@ -908,36 +918,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Student Leadership and Mentors", summary: "Learn the difference between student leadership and mentorship, common leadership roles, and how to build a leadership pipeline.", href: "/guides/business-operations/team-structure-and-leadership/student-leadership-and-mentors" },
       { title: "What an FRC Team Actually Is", summary: "Understand that an FRC team is a small nonprofit-style organization, not just a group that builds a robot, and why structure matters.", href: "/guides/business-operations/team-structure-and-leadership/what-an-frc-team-is" },
       { title: "Sub-Teams and the Org Chart", summary: "Map out the common sub-teams on an FRC team and see where business and operations fits in the overall organization.", href: "/guides/business-operations/team-structure-and-leadership/sub-teams-and-org-chart" },
-    ],
-  },
-  "frc-systemcore": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
-    lessons: [
-      { title: "What Is the FRC Control System?", summary: "A high-level tour of the standard FRC electronics: the brain, the power distributor, the radio, and the muscles.", href: "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system" },
-      { title: "The roboRIO: The Robot's Brain", summary: "What replaces the roboRIO in 2027 (Systemcore), plus the roboRIO's I/O, power, and CAN wiring for 2026 and older robots.", href: "/guides/electrical-wiring/control-system-components/the-roborio" },
-      { title: "Motor Controller Lineup", summary: "Meet the common FRC motor controllers and the motors they drive.", href: "/guides/electrical-wiring/motor-controllers-can-bus/motor-controller-lineup" },
-    ],
-  },
-  "frc-2027-season-calendar": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
-    lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
-      { title: "For a New Team: Registration and the Kit of Parts", summary: "The administrative roadmap to launch a rookie FRC team, including registration, mentors, fees, and what's in the kit.", href: "/guides/getting-started/getting-started-your-first-steps/new-team-registration-and-kit" },
-      { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
-    ],
-  },
-  "frc-inspection-checklist-guide": {
-    dept: "mechanical-build",
-    deptName: "Mechanical, Build & Pneumatics",
-    deptCount: 47,
-    lessons: [
-      { title: "Field-Ready Reliability: Inspection, Spares, and the Pit Checklist", summary: "Turn a working robot into a reliable one: failure-mode triage, a pre-match pit checklist, spare-parts kit, and CAN/wiring habits that prevent dead modules.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/field-reliability-pit-checklist" },
-      { title: "Required Components and Passing Inspection", summary: "The exact components inspectors require on any pneumatic robot, and how to be ready for inspection day.", href: "/guides/mechanical-build/safety-rules-testing/required-components-inspection" },
-      { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
     ],
   },
   "frc-offseason-events": {
@@ -950,14 +930,24 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Fundraising Events & In-Kind Drives", summary: "Community events and donation drives that raise money and build local goodwill.", href: "/guides/business-operations/grant-writing-events-crowdfunding/fundraising-events-and-in-kind" },
     ],
   },
-  "frc-status-lights-and-error-codes": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
+  "frc-2027-season-calendar": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
     lessons: [
-      { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
-      { title: "CTRE Phoenix 6: Talon FX, Kraken X60/X44, and Falcon 500", summary: "Control CTRE's Talon FX (which drives the Kraken X60, Kraken X44, and legacy Falcon 500) using the Phoenix 6 API: configuration objects and control requests.", href: "/guides/programming-software/motors-and-control/ctre-phoenix-6" },
-      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
+      { title: "Regional vs District: How Your Region Changes the Math", summary: "The two FRC competition models cost very different amounts; know which one you are in.", href: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost" },
+      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
+    ],
+  },
+  "frc-inspection-checklist-guide": {
+    dept: "mechanical-build",
+    deptName: "Mechanical, Build & Pneumatics",
+    deptCount: 47,
+    lessons: [
+      { title: "Field-Ready Reliability: Inspection, Spares, and the Pit Checklist", summary: "Turn a working robot into a reliable one: failure-mode triage, a pre-match pit checklist, spare-parts kit, and CAN/wiring habits that prevent dead modules.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/field-reliability-pit-checklist" },
+      { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
+      { title: "Required Components and Passing Inspection", summary: "The exact components inspectors require on any pneumatic robot, and how to be ready for inspection day.", href: "/guides/mechanical-build/safety-rules-testing/required-components-inspection" },
     ],
   },
   "frc-preseason-training-plan": {
@@ -980,6 +970,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
     ],
   },
+  "frc-status-lights-and-error-codes": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
+    lessons: [
+      { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
+      { title: "CTRE Phoenix 6: Talon FX, Kraken X60/X44, and Falcon 500", summary: "Control CTRE's Talon FX (which drives the Kraken X60, Kraken X44, and legacy Falcon 500) using the Phoenix 6 API: configuration objects and control requests.", href: "/guides/programming-software/motors-and-control/ctre-phoenix-6" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+    ],
+  },
   "frc-mentor-guide": {
     dept: "business-operations",
     deptName: "Business, Operations & Fundraising",
@@ -988,16 +988,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Governance, Risk & Compliance for a Mature Program", summary: "Build the unglamorous infrastructure that protects a program at scale: a real board, financial controls, youth-protection and insurance, and a compliance calendar.", href: "/guides/business-operations/advanced-techniques-case-studies/governance-risk-compliance" },
       { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
       { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
-    ],
-  },
-  "frc-wpilib-deploy-troubleshooting": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
-    lessons: [
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
-      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
     ],
   },
   "frc-swerve-module-offsets-calibration": {
@@ -1010,16 +1000,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Robot Won't Drive Straight (and Other Drivetrain Sins)", summary: "Diagnose veering, scrub, and inconsistent drive: mismatched feedforward, toed modules/wheels, uneven friction, and tread/encoder issues.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/drivetrain-veer-troubleshooting" },
     ],
   },
-  "frc-grants": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
-    lessons: [
-      { title: "Gene Haas, Intuitive & Foundation Grants", summary: "Two of the most popular open-eligibility foundation grants, plus how to find more.", href: "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants" },
-      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
-      { title: "Sponsorships and Grants", summary: "Learn how to fund your team through corporate sponsorships and the major FRC grant programs from FIRST and partners like NASA and Gene Haas.", href: "/guides/business-operations/budgeting-finance-fundraising/sponsorships-and-grants" },
-    ],
-  },
   "frc-recruiting-new-members": {
     dept: "business-operations",
     deptName: "Business, Operations & Fundraising",
@@ -1028,6 +1008,26 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
       { title: "What an FRC Team Actually Is", summary: "Understand that an FRC team is a small nonprofit-style organization, not just a group that builds a robot, and why structure matters.", href: "/guides/business-operations/team-structure-and-leadership/what-an-frc-team-is" },
       { title: "Recruitment and Retention", summary: "Learn how to attract new members and, just as importantly, keep them, building a stable membership base year over year.", href: "/guides/business-operations/sustainability-documentation-business-plan/recruitment-and-retention" },
+    ],
+  },
+  "frc-wpilib-deploy-troubleshooting": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
+    lessons: [
+      { title: "VS Code, the WPILib Extension, and Deploying Code", summary: "Create a project from a template, then build and deploy it to the robot controller (Systemcore or roboRIO) using the WPILib extension.", href: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
+    ],
+  },
+  "frc-grants": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "Gene Haas, Intuitive & Foundation Grants", summary: "Two of the most popular open-eligibility foundation grants, plus how to find more.", href: "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants" },
+      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
+      { title: "Sponsorships and Grants", summary: "Learn how to fund your team through corporate sponsorships and the major FRC grant programs from FIRST and partners like NASA and Gene Haas.", href: "/guides/business-operations/budgeting-finance-fundraising/sponsorships-and-grants" },
     ],
   },
 };
