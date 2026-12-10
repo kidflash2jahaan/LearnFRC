@@ -79,6 +79,1678 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "pneumatics-troubleshooting-koff-compressor-can-id",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The pneumatics troubleshooting quiz keyed a wrong answer about kOff, and the lesson misdescribed the Compressor class and CAN ID 0",
+    affects: [
+      {
+        title: "Pneumatics Won't Fire: A Full Diagnostic Tree",
+        path:
+          "/guides/mechanical-build/common-mistakes-troubleshooting/pneumatics-troubleshooting",
+      },
+    ],
+    raised:
+      "The quiz asked what happens at the cylinder when a double solenoid is set to kOff, and its key said both ports de-energize, so the cylinder is uncommanded and can drift. With both coils off, a double solenoid valve stays in its last position and keeps its last air state, as the site's pneumatics programming lesson says, so a reader who knew that was marked wrong. This lesson never covers kOff at all. Its Section 2 also said constructing a Compressor doesn't by itself start closed-loop control, and a takeaway told readers to enable the compressor by constructing a Compressor or calling enableDigital(), but WPILib's Compressor constructor turns on digital closed-loop control itself. Section 1 quoted a guide saying the PDP and PCM should always be CAN ID 0. That's the ID WPILib assumes when your code doesn't pass one, but the Solenoid, DoubleSolenoid, Compressor and PowerDistribution classes also have constructors that take an ID.",
+    outcome:
+      "Question 3 now asks what the lesson calls the #1 reason a fully wired legacy CTRE PCM never shows up for robot code, and keys a CAN ID other than 0, the ID the FRC libraries assume. Section 2 says constructing a Compressor turns on digital closed-loop control by itself, so you don't need enableDigital() for the default mode, and the takeaway says closed-loop control runs by default. Section 1 says to keep the PDP and PCM at CAN ID 0 because that's the ID the FRC libraries assume unless your code passes a different one to the constructor.",
+    quote: "also turns on digital closed-loop control by itself",
+    sources: [
+      {
+        title: "WPILib: Compressor.java (v2026.2.1)",
+        url:
+          "https://raw.githubusercontent.com/wpilibsuite/allwpilib/v2026.2.1/wpilibj/src/main/java/edu/wpi/first/wpilibj/Compressor.java",
+      },
+      {
+        title: "WPILib: Generating and Storing Pressure",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/hardware-apis/pneumatics/pressure.html",
+      },
+      {
+        title: "WPILib: Pneumatics APIs",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/hardware-apis/pneumatics/index.html",
+      },
+      {
+        title: "WPILib: Power Distribution Module",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/can-devices/power-distribution-module.html",
+      },
+    ],
+  },
+  {
+    id: "alliance-selection-declining-is-final",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Alliance selection pages said a team that declines an invitation can still end up on another alliance",
+    affects: [
+      {
+        title: "Alliance Selection at the Event",
+        path:
+          "/guides/scouting-strategy/strategy-picklists-and-match-play/alliance-selection-at-event",
+      },
+      {
+        title: "Mastering the Reverse-Snake Alliance Selection",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/alliance-selection-mechanics",
+      },
+      {
+        title: "Alliances, Rankings, and Playoffs",
+        path:
+          "/guides/getting-started/the-season-and-the-game/alliances-rankings-and-playoffs",
+      },
+    ],
+    raised:
+      "The alliance selection quiz asked what happens to a team that declines a captain's invitation and keyed \"That same alliance cannot re-invite it, but it stays otherwise eligible\". The reverse-snake lesson also said a borderline captain could decline and hold out hoping a stronger alliance picks it. Rule T606 in the 2026 Game Manual says no captain may invite a team that has declined, and declining teams can't be backup teams either, so a reader who followed the at-event lesson was marked wrong. Separately, a takeaway in the alliances lesson said every alliance ends with \"three teams plus a backup\", while the lesson says each alliance is only eligible for a fourth, backup team.",
+    outcome:
+      "The quiz now keys \"No alliance may invite it again, and it can't be a backup team either\", and the explanation notes that a declining captain keeps its own captain spot. The reverse-snake lesson and its takeaway say an invited captain either accepts and joins the stronger alliance or declines and stays captain of its own, and that declining is final. The alliances takeaway says each alliance ends with three teams plus eligibility for a backup.",
+    quote:
+      "Declining is final: under 2026's T606, a team that declines can't be invited by any other alliance",
+    sources: [
+      {
+        title:
+          "FIRST: 2026 FRC Game Manual (REBUILT, PDF), section 10.6.1 and rule T606",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "season-timeline-pit-hours-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The season timeline quiz keyed the old pit-hours rule as current, and two lessons misread the 2026 event rules",
+    affects: [
+      {
+        title: "The Season Timeline at a Glance",
+        path:
+          "/guides/business-operations/project-management-build-season/season-timeline",
+      },
+      {
+        title: "Business at Competition: Scouting, Strategy, and Logistics",
+        path:
+          "/guides/business-operations/sustainability-documentation-business-plan/business-at-competition",
+      },
+    ],
+    raised:
+      "The season timeline quiz asked when a team may work on its robot at an event \"under the current rules\" and keyed \"Robot work is limited to posted pit hours, except software and battery\". That was 2025's R304, which the lesson says FIRST removed starting with the 2026 season, and a takeaway still gave the old rule as current. The lesson's own text went too far the other way: it said teams could keep working on the robot at the venue outside pit hours, but the 2026 manual bars teams from their pit outside pit hours. The business at competition lesson said teams generally can't bring in outside work or parts after load-in, which overstated a rule that lists items that can still come in.",
+    outcome:
+      "The question now asks what changed for 2026 and keys \"FIRST removed the rule limiting robot work to pit hours\". Both lessons now say what the 2026 manual requires: teams can't be in their pit outside pit hours (E501), and robot items have to be loaded in by the end of the last Load-In period, with listed exceptions like raw stock, COTS parts with minor modifications and 3D printed parts (E401). The season timeline lesson adds that loaded-in items stay until Load-Out, and its takeaway says E401 still limits when robot items can enter or leave the venue.",
+    quote: "teams can't be in their pit outside pit hours (E501)",
+    sources: [
+      {
+        title: "FIRST: 2025 season event rule updates for 2026",
+        url:
+          "https://www.firstinspires.org/community-blog/2025-season-event-rule-updates-for-2026",
+      },
+      {
+        title:
+          "FIRST: 2026 FRC Game Manual (REBUILT, PDF), rules E401 and E501",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "FIRST: 2025 FRC Game Manual, Section 8 (old R304, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2025/Manual/Sections/2025GameManual-08ROBOTConstruction.pdf",
+      },
+    ],
+  },
+  {
+    id: "reefscape-barge-rp-14-points",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "A scouting quiz and two scouting lessons gave REEFSCAPE's Barge RP threshold as 16 points, which was only the Championship value",
+    affects: [
+      {
+        title: "Project 4: Build an EPA-Component Robot Ranking Sheet",
+        path:
+          "/guides/scouting-strategy/worked-examples-and-mini-projects/project-4-epa-component-ranking-sheet",
+      },
+      {
+        title: "Predictive Match Modeling and Win Probability",
+        path:
+          "/guides/scouting-strategy/advanced-techniques-and-case-studies/predictive-match-modeling-and-win-probability",
+      },
+      {
+        title: "Designing Custom Game-Specific Metrics",
+        path:
+          "/guides/scouting-strategy/advanced-techniques-and-case-studies/designing-custom-game-specific-metrics",
+      },
+    ],
+    raised:
+      "Project 4's quiz asked what it takes to clear the REEFSCAPE Barge RP and keyed \"The Barge RP needs 16 barge points, so two deep climbs worth 12 points each clear the bonus\". The lesson says 14 barge points at regular-season events and 16 only at the FIRST Championship, and no option offered 14, so a reader who followed the lesson had no right answer to pick. The predictive match modeling and custom metrics lessons also said the Barge RP took 16 barge points, and a takeaway called it \"REEFSCAPE's 16-point Barge RP\". Regular events and District Championships used 14. The 2025 FIRST Championship raised it to 16.",
+    outcome:
+      "The quiz question now asks about regular-season events and keys \"The Barge RP needs 14 barge points, so one deep climb plus one park is enough to clear it\". Both lessons give 14 barge points as the threshold and note that the 2025 Championship raised it to 16, and the takeaway no longer gives a number.",
+    quote: "threshold of 14 barge points (16 at the 2025 FIRST Championship)",
+    sources: [
+      {
+        title: "FIRST: 2025 REEFSCAPE Cheat Sheet (PDF)",
+        url:
+          "https://www.firstinspires.org/hubfs/web/volunteer/frc/2025-reefscape-cheat-sheet.pdf",
+      },
+      {
+        title:
+          "FIRST: REEFSCAPE Team Update 18 (District Championship RP thresholds, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2025/Manual/TeamUpdates/TeamUpdate18.pdf",
+      },
+      {
+        title:
+          "FIRST: REEFSCAPE Team Update 21 (FIRST Championship RP thresholds, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2025/Manual/TeamUpdates/TeamUpdate21.pdf",
+      },
+    ],
+  },
+  {
+    id: "quiz-second-correct-options-dec-9",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Thirteen quiz questions had a second option that was also right, so a correct answer could be marked wrong",
+    affects: [
+      {
+        title: "Project 5: A One-Button Autonomous Routine",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/one-button-autonomous",
+      },
+      {
+        title: "Shafts, Bearings, and Bushings",
+        path:
+          "/guides/mechanical-build/power-transmission/shafts-bearings-bushings",
+      },
+      {
+        title: "Mini-Project 2: A Single-Stage NEO/Kraken Gearbox",
+        path:
+          "/guides/cad-design/worked-examples-mini-projects/single-stage-gearbox",
+      },
+      {
+        title: "Manufacturability Mistakes That Become Scrap",
+        path:
+          "/guides/cad-design/common-mistakes-troubleshooting/manufacturability-mistakes",
+      },
+      {
+        title: "Case Study: FRC 6328's Modular Gusset-and-Tube Methodology",
+        path:
+          "/guides/cad-design/advanced-techniques-case-studies/case-study-6328-modular",
+      },
+      {
+        title: "Control Loop Tuning Problems",
+        path:
+          "/guides/programming-software/common-mistakes-troubleshooting/control-loop-tuning-problems",
+      },
+      {
+        title: "Scaling Impact: From Local Outreach to Systemic Advocacy",
+        path:
+          "/guides/business-operations/advanced-techniques-case-studies/scaling-impact-systemic-advocacy",
+      },
+      {
+        title: "Social Media Strategy",
+        path: "/guides/media-outreach/digital-presence/social-media-strategy",
+      },
+      {
+        title: "The Documentation Form and Proving Your Claims",
+        path:
+          "/guides/impact-award/building-the-written-submission/documentation-form",
+      },
+      {
+        title: "Choosing the Right Metrics",
+        path:
+          "/guides/scouting-strategy/scouting-fundamentals/choosing-the-right-metrics",
+      },
+      {
+        title: "Mapping Controllers to Robot Actions",
+        path:
+          "/guides/drive-team/driver-station-and-controls/mapping-controllers-to-robot-actions",
+      },
+      {
+        title: "Building Pick Lists That Survive Reality",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/building-pick-lists",
+      },
+      {
+        title: "Event and Pit Safety Rules",
+        path: "/guides/safety/events-and-program/event-and-pit-rules",
+      },
+    ],
+    raised:
+      "A December 9 check of every quiz found questions where an option marked wrong was also true by the lesson's own words. They were: an auto command that can run forever and block the rest (the one-button autonomous project); a load far above what FRC reaches, in a question that also asked why R8 bearings rarely fail from load; a 3.6 in gear center distance labeled with the right method, adding both pitch radii; bracket holes at twice the tube's 0.5 in pitch, which still land on the grid; two options in the modular gusset-and-tube case study that both described a mass budget kept in Onshape; adding feedforward for a steady offset, which the tuning lesson reaches for before the keyed kI; lobbying for STEM funding, which the outreach lesson puts on its top rung; tailoring posts to each platform, which the lesson describes; judges never looking at the Documentation Form, which can happen to teams that aren't shortlisted; a cycle definition that copied the key's; a hold-to-run button, which the controls lesson recommends for transient actions; a fragile, high-ceiling robot costing you the whole series, which the lesson warns about; and the 10-minute safety glasses exception ending after ten minutes.",
+    outcome:
+      "Each extra right answer was replaced with an option the lesson clearly rules out, or the question was narrowed so only one option fits. The keyed answers didn't change, except in the control loop tuning lesson, whose question now asks what a steady offset on the measured-vs-setpoint plot usually means and keys missing kG or feedforward. Two more questions like these, both about social media Reach, are in the entry on Reach.",
+    quote: "Missing kG or feedforward in the mechanism's model",
+  },
+  {
+    id: "drive-team-shared-student-pool",
+    date: "2026-12-09",
+    status: "corrected",
+    summary: "Four drive team lessons miscounted who can be on the drive team",
+    affects: [
+      {
+        title: "The Human Player",
+        path:
+          "/guides/drive-team/the-drive-team-and-its-roles/the-human-player",
+      },
+      {
+        title: "What the Drive Team Is (and the Rules That Define It)",
+        path:
+          "/guides/drive-team/the-drive-team-and-its-roles/what-the-drive-team-is",
+      },
+      {
+        title: "Pre-Match Strategy and the Drive Team",
+        path:
+          "/guides/scouting-strategy/strategy-picklists-and-match-play/pre-match-strategy-drive-team",
+      },
+      {
+        title: "The Drive Coach and the Technician",
+        path:
+          "/guides/drive-team/the-drive-team-and-its-roles/the-drive-coach-and-technician",
+      },
+    ],
+    raised:
+      "The 2026 Game Manual gives each team up to 3 students, shared between the driver and human player roles, plus a drive coach and a technician, and no more than one drive team member may be a non-student. The human player lesson's quiz keyed \"Up to three, all of them students\" for how many human players a team may field, and its takeaway said up to 3 student human players may be on a drive team. The drive team lesson's takeaway said up to 3 drivers and up to 3 human players are allowed, and the pre-match strategy takeaway allowed two drivers plus one or more human players, which could add up to more than three. The drive team lesson and the drive coach lesson's takeaway also called the coach the only role that may be a non-student, though Table 6-1 opens the technician role to any team member too.",
+    outcome:
+      "The human player, drive team and pre-match strategy takeaways now describe one pool of up to 3 students for drivers and human players. The human player question was rewritten to ask how the manual limits those roles and keys \"Up to 3 students total, shared between both roles\". The drive team lesson says the coach, like the technician, is open to any team member, so either can take the one non-student slot, and the coach takeaway says the same.",
+    quote: "Up to 3 students total, shared between both roles",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF), Table 6-1",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "build-season-not-six-weeks",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Quizzes, lessons and blog posts on 21 pages still called FRC build season a fixed six weeks",
+    affects: [
+      {
+        title: "What Makes the FIRST Robotics Competition Unique",
+        path:
+          "/guides/getting-started/what-first-and-frc-are/what-makes-frc-unique",
+      },
+      {
+        title: "Project Management and Working in Teams",
+        path:
+          "/guides/business-operations/prerequisites/project-management-and-working-in-teams",
+      },
+      {
+        title: "The Annual Season: Kickoff to Championship",
+        path:
+          "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship",
+      },
+      {
+        title: "The Season Timeline at a Glance",
+        path:
+          "/guides/business-operations/project-management-build-season/season-timeline",
+      },
+      {
+        title: "The FIRST Progression: FLL, FTC, and FRC",
+        path:
+          "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc",
+      },
+      {
+        title: "Gantt Charts and Build Schedules",
+        path:
+          "/guides/business-operations/project-management-build-season/gantt-charts-build-schedules",
+      },
+      {
+        title: "Budgeting 101: Income, Expenses, and Cash Flow",
+        path:
+          "/guides/business-operations/prerequisites/budgeting-101-income-expenses-cash-flow",
+      },
+      {
+        title: "Recruitment and Retention",
+        path:
+          "/guides/business-operations/sustainability-documentation-business-plan/recruitment-and-retention",
+      },
+      {
+        title: "FeatureScripts: Automating FRC CAD",
+        path:
+          "/guides/cad-design/vendor-libraries-mkcad-featurescripts/featurescripts-automating-frc-cad",
+      },
+      {
+        title: "Building a Content Pipeline That Survives Graduation",
+        path:
+          "/guides/media-outreach/advanced-techniques-case-studies/sustainable-content-pipeline",
+      },
+      {
+        title: "Foundations: Nonprofits, Budgets, and Teams",
+        path: "/guides/business-operations/prerequisites",
+      },
+      {
+        title: "Getting Started with FRC",
+        path: "/guides/getting-started",
+      },
+      {
+        title: "What Is FRC? FIRST Robotics Competition Explained",
+        path: "/blog/what-is-frc",
+      },
+      {
+        title: "Joining an FRC Team: Your First-Season Survival Guide",
+        path: "/blog/joining-your-first-frc-team",
+      },
+      {
+        title: "How to Start an FRC Team: A Complete Beginner's Guide",
+        path: "/blog/how-to-start-an-frc-team",
+      },
+      {
+        title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?",
+        path: "/blog/frc-vs-ftc-vs-vex",
+      },
+      {
+        title: "What Happens at FRC Kickoff (and How to Prepare)",
+        path: "/blog/what-happens-at-frc-kickoff",
+      },
+      {
+        title:
+          "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition",
+        path: "/blog/frc-build-season-timeline",
+      },
+      {
+        title:
+          "FRC Code Structure Best Practices: Command-Based Project Architecture",
+        path: "/blog/frc-code-structure-best-practices",
+      },
+      {
+        title:
+          "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety",
+        path: "/blog/frc-elevator-arm-design-guide",
+      },
+      {
+        title: "The FRC Offseason: What Strong Teams Do Between Seasons",
+        path: "/blog/frc-offseason-guide",
+      },
+    ],
+    raised:
+      "FIRST retired Stop Build Day starting with the 2020 season, so build season now runs from Kickoff to a team's first event. In 2026 that was about seven and a half weeks even for teams at Week 1 events. These pages still said teams get about six weeks to build, or leaned on a six-week build as a given. The What Makes FRC Unique quiz keyed \"Large robots over 100 pounds built in about six weeks\" as what sets FRC apart, and the project management quiz said scope creep would blow \"the tight six-week build-season deadline\". Lesson text, takeaways, summaries, a module overview and the Getting Started department page repeated the six weeks, and so did nine blog posts. The Kickoff post said build season runs seven to eight weeks or more but still headed that section \"the six weeks that follow\", and the build season timeline post opened with \"Seven weeks\" and then called them \"those six weeks\". That post also said FIRST retired Stop Build Day after the 2019-20 season, which reads as a year late: FIRST kept it for 2019 and retired it starting with the 2020 season.",
+    outcome:
+      "These pages now say build season runs from Kickoff to your first event, or just drop the fixed length. The What Makes FRC Unique question keys \"Robots over 100 pounds with industrial brushless motors\", and the project management quiz says scope creep would blow the build schedule before your first event. The season timeline lesson gives 2026's Kickoff and Week 1 dates as an example, the annual season lesson gives its Week 1 start, and the project management lesson still mentions the classic six-week rhythm as a habit many teams plan around. The timeline post says its plan covers the first six of those weeks and that FIRST retired Stop Build Day after the 2019 season, and the Kickoff post points to that timeline for the week-by-week plan.",
+    quote:
+      "teams have from January Kickoff until their first event to design and build a robot",
+    sources: [
+      {
+        title: "FIRST blog: Stop Build Day in 2019 and 2020",
+        url: "https://www.firstinspires.org/community-blog/2019-sbd-2020",
+      },
+      {
+        title: "FIRST blog: Stop Build Day and Shipping (September 2019)",
+        url:
+          "https://www.firstinspires.org/community-blog/2020-rule-changes-stop-build-day",
+      },
+      {
+        title: "FIRST blog: Welcome to REBUILT (2026 Kickoff and Week 1 dates)",
+        url: "https://www.firstinspires.org/community-blog/welcome-to-rebuilt",
+      },
+    ],
+  },
+  {
+    id: "impact-reach-followers-vs-single-post",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Impact Award lessons, quizzes and takeaways treated FIRST's rule for a single post as the whole definition of Reach",
+    affects: [
+      {
+        title: "The Official Definitions: Speak the Judges' Language",
+        path:
+          "/guides/impact-award/understanding-the-impact-award/official-definitions",
+      },
+      {
+        title: "Advanced Technique: Building a Quantified Impact System",
+        path:
+          "/guides/impact-award/advanced-techniques-and-case-studies/quantified-impact-system",
+      },
+      {
+        title: "Measuring and Documenting Impact",
+        path:
+          "/guides/impact-award/building-a-program-worth-recognizing/measuring-impact",
+      },
+    ],
+    raised:
+      "FIRST's Impact Award Definitions say a team's Reach is the people who observed or interacted with it, and give 700 Instagram followers as 700 people Reached. Counting only engagement applies to a specific post: one sent to 1,000 followers with 500 who engaged has Reached 500. The quantified impact system lesson and its quiz said the Definitions count Reach as only the people who engaged, the measuring impact lesson told teams to count social engagement, not raw follower counts, as a blanket rule, and takeaways in those lessons and the official definitions lesson said the same. The official definitions lesson told teams to count engagement, not just followers, then counted 700 followers as 700 reached in the same sentence, and its quiz asked what to count for social media in general, which made \"your total follower count\" arguably right. The measuring impact quiz offered \"count everyone who engaged\" next to the keyed 500, which is the same number, and said the post was seen by 1,000 followers, while FIRST's example is a post to 1,000 followers.",
+    outcome:
+      "The official definitions lesson now says FIRST counts an account's followers as Reached, but a specific post's Reach counts only the people who engaged with it, and the quantified impact system and measuring impact lessons now apply the engagement rule only to a specific post. The quizzes ask about the Reach of a single post and key the people who engaged with it, the measuring impact quiz replaced the duplicate option and describes a post sent to 1,000 followers, and the takeaways match. The quantified impact system lesson's resource title now uses FIRST's own wording for Reach: people who observed or interacted.",
+    quote: "FIRST counts an account's followers as Reached",
+    sources: [
+      {
+        title: "FIRST: FIRST Impact Award Definitions (Rev. Aug. 2026, PDF)",
+        url:
+          "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-definitions.pdf",
+      },
+    ],
+  },
+  {
+    id: "vrm-rpm-still-legal-for-om5p-china",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two wiring lessons and a quiz said the VRM and RPM couldn't legally power any radio in 2026",
+    affects: [
+      {
+        title: "The Radio, VRM, and Radio Power Module",
+        path:
+          "/guides/electrical-wiring/control-system-components/radio-vrm-rpm",
+      },
+      {
+        title: "The Legal Wiring Rules (Game Manual)",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules",
+      },
+    ],
+    raised:
+      "The radio lesson said the VRM and RPM are \"NO LONGER legal ways to power the radio\", its quiz keyed the RPM as \"now illegal\", and its takeaways and another quiz explanation said the VRM is no longer a legal radio power source. A takeaway in the legal wiring rules lesson said the same. The 2026 R616 only removed them for the VH-109: R616.B still let a VRM or RPM power OM5P radios, which were used only at events in China.",
+    outcome:
+      "Both lessons now say the VRM and RPM are no longer legal VH-109 power sources, and the radio lesson notes that R616 still allows them for OM5P radios at China events. The quiz answer now says the RPM is no longer legal for the VH-109.",
+    quote:
+      "R616 still allows them for OM5P radios, which are used only at China events",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "swerve-drivebase-layout-frame-size",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The swerve drivebase project and its quiz gave a frame size that's illegal in 2026 and mixed up frame and bumper sizes",
+    affects: [
+      {
+        title: "Mini-Project 1: A Layout-Sketch-Driven Swerve Drivebase",
+        path:
+          "/guides/cad-design/worked-examples-mini-projects/swerve-drivebase-layout",
+      },
+    ],
+    raised:
+      "Step 1 said a common footprint lands near a 28 to 30 in square once tube and bumpers are added, and that a 24 in track keeps you there, and the quiz keyed \"About a 28-30 in square once the 2x1 tube frame and the bumpers are added\" for a 24 in track. A 28 to 30 in frame fit 2025's 120 in limit, but in 2026's REBUILT the ROBOT PERIMETER, which doesn't count bumpers, can't exceed 110 in (R104), so a square frame tops out at 27.5 in. If the bumpers are part of the 28 to 30 in, the frame would be narrower than the track it has to hold. The MK4i pivot sits 2.625 in inside the frame edge, so a 24 in track needs a 29.25 in frame, a 117 in perimeter. Step 3 also said to extrude the frame tubes between the corners of the track rectangle, which are the module pivots.",
+    outcome:
+      "The example track is now 21.75 in. Step 1 says R104 caps the ROBOT PERIMETER at 110 in in 2026, so a square frame tops out at 27.5 in, that a 21.75 in track gives a 27 in frame with MK4i modules, and that bumpers add up to 4 in per side outside that. Step 3 puts the frame's outer edges 2.625 in outside the track rectangle. The quiz question was replaced with one on why the lesson inserts Origin Cube as the first feature.",
+    quote: "so a square frame tops out at 27.5 in a side",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "FIRST: 2025 FRC Game Manual (REEFSCAPE, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2025/Manual/2025GameManual.pdf",
+      },
+      {
+        title: "AndyMark: SDS MK4i layout drawing (am-4756, PDF)",
+        url:
+          "https://documents.andymark.com/98395bd67ab8e1796871f44e1ffed0c7e88fce99483e27b8900ad301276a8ca3/am-4756%20MK4i.pdf",
+      },
+      {
+        title: "Swerve Drive Specialties: MK4i Swerve Module",
+        url:
+          "https://www.swervedrivespecialties.com/products/mk4i-swerve-module",
+      },
+    ],
+  },
+  {
+    id: "perkins-v-signed-2018",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two case study lessons and their quizzes dated the Perkins V reauthorization to 2019",
+    affects: [
+      {
+        title: "Case Study: Hall of Fame Programs Decoded",
+        path:
+          "/guides/business-operations/advanced-techniques-case-studies/case-study-hall-of-fame-decoded",
+      },
+      {
+        title: "Scaling Impact: From Local Outreach to Systemic Advocacy",
+        path:
+          "/guides/business-operations/advanced-techniques-case-studies/scaling-impact-systemic-advocacy",
+      },
+    ],
+    raised:
+      "The scaling impact lesson's quiz keyed \"the 2019 Perkins Act reauthorization\", against the lesson's own 2018. The Hall of Fame case study lesson, its quiz and a takeaway also called it the 2019 Perkins reauthorization. Perkins V became Public Law 115-224 when it was signed on July 31, 2018.",
+    outcome:
+      "Both quizzes and the takeaway now say 2018. The Hall of Fame case study says the 2018 Perkins reauthorization (Perkins V) and notes that it took effect in July 2019.",
+    quote:
+      "the 2018 Perkins reauthorization (Perkins V, which took effect in July 2019)",
+    sources: [
+      {
+        title: "GovInfo: Public Law 115-224 (Perkins V)",
+        url: "https://www.govinfo.gov/app/details/PLAW-115publ224",
+      },
+      {
+        title: "GovInfo: Public Law 115-224 text, Sec. 4 Effective date",
+        url:
+          "https://www.govinfo.gov/content/pkg/PLAW-115publ224/html/PLAW-115publ224.htm",
+      },
+    ],
+  },
+  {
+    id: "battery-12-5v-swap-and-charge-not-retire",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two battery lessons said to retire a battery reading 12.5V, and a pit checklist quiz used 12.4V",
+    affects: [
+      {
+        title: "Mini-Project: A Battery Management & Logging System",
+        path:
+          "/guides/safety/safety-worked-examples-mini-projects/battery-management-logging-system",
+      },
+      {
+        title: "Battery Handling Mistakes That Cause Injuries and Fires",
+        path:
+          "/guides/safety/safety-common-mistakes-troubleshooting/battery-handling-mistakes",
+      },
+      {
+        title:
+          "Field-Ready Reliability: Inspection, Spares, and the Pit Checklist",
+        path:
+          "/guides/mechanical-build/common-mistakes-troubleshooting/field-reliability-pit-checklist",
+      },
+    ],
+    raised:
+      "The battery management project and the battery handling lesson listed 12.5V on an idle robot as a reason to retire a battery, in their text and their takeaways. WPILib's battery page says a battery reading 12.5V on an idle robot should be swapped and charged before a match, which is about charge, not wear. The pit checklist quiz also keyed a battery charged above 12.4 V at rest, while the lesson's checklist says above 12.5 V.",
+    outcome:
+      "Both battery lessons and their takeaways now say a battery reading 12.5V on an idle robot gets swapped and charged, and keep retirement for internal resistance above 0.020 Ohm (plus physical damage in the logging project). The pit checklist answer and explanation now say 12.5 V.",
+    quote:
+      "isn't a retirement case by itself: swap it and charge it before a match",
+    sources: [
+      {
+        title: "WPILib: Robot Battery Basics",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/hardware/hardware-basics/robot-battery.html",
+      },
+    ],
+  },
+  {
+    id: "pdh-temperature-power-energy-pdp-only",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two quizzes and a takeaway said the REV PDH reports temperature, power or energy",
+    affects: [
+      {
+        title: "Power Distribution: PDH vs PDP",
+        path:
+          "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp",
+      },
+      {
+        title: "Mini-Project 3: A Live Power-Monitoring Dashboard",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/power-monitoring-dashboard",
+      },
+    ],
+    raised:
+      "The PDH vs PDP quiz keyed \"Bus voltage, current, temperature\" as what both devices report, its takeaway said the PowerDistribution class reports power and energy without naming a device, and the power dashboard project's quiz said the class reads temperature from a PDP or PDH. WPILib's PowerDistribution documentation says getTemperature(), getTotalPower() and getTotalEnergy() aren't supported on the REV PDH and return 0, and the dashboard project's own code comments say the same.",
+    outcome:
+      "The quiz now keys \"Bus voltage and per-channel current\", and both explanations say temperature, power and energy come only from the CTRE PDP. The takeaway says power and energy come from the PDP only.",
+    quote: "Bus voltage and per-channel current",
+    sources: [
+      {
+        title: "WPILib: PowerDistribution (Java API docs)",
+        url:
+          "https://github.wpilib.org/allwpilib/docs/release/java/edu/wpi/first/wpilibj/PowerDistribution.html",
+      },
+    ],
+  },
+  {
+    id: "removed-and-renamed-apis-quizzes",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Quizzes and takeaways gave the wrong status or year for WPILib's Button class and REVLib's setReference(), plus a wrong feedforward value and motor default",
+    affects: [
+      {
+        title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex",
+        path: "/guides/programming-software/motors-and-control/revlib-spark",
+      },
+      {
+        title: "Reading Joysticks and Binding Triggers",
+        path:
+          "/guides/programming-software/robot-program-and-command-based/joysticks-and-triggers",
+      },
+      {
+        title: "Mini-Project: A Velocity-Controlled Shooter on REVLib",
+        path:
+          "/guides/programming-software/worked-examples-mini-projects/mini-project-rev-shooter",
+      },
+      {
+        title: "Project 1: Make a NEO Spin with REV Hardware Client 2",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/make-a-neo-spin",
+      },
+    ],
+    raised:
+      "The REVLib quiz keyed getClosedLoopController().setReference() even though the lesson says REVLib 2026 deprecates it in favor of the identical setSetpoint(). The joysticks quiz said the Button class and whenPressed/whenHeld \"are deprecated\", but WPILib removed them in 2024. The REV shooter project's takeaway said to use setSetpoint() \"In REVLib 2025\", when it's the 2026 method, and another takeaway put velocityFF at about 1/Kv, roughly 12 times the lesson's 1/free-speed-RPM value. A wrong option in the NEO spin project also called a brushed profile the SPARK MAX default, but REV lists brushless as the default motor type.",
+    outcome:
+      "The REVLib quiz keys setSetpoint() and says it replaced the deprecated setReference() in REVLib 2026. The joysticks explanation now says those APIs were removed in WPILib 2024. The shooter takeaways say REVLib 2026 and ~1/free-speed RPM, and the NEO option just describes a brushed profile with no encoder.",
+    quote: "were removed in WPILib 2024",
+    sources: [
+      {
+        title: "WPILib: New for 2024 (yearly changelog)",
+        url:
+          "https://docs.wpilib.org/en/2024/docs/yearly-overview/yearly-changelog.html",
+      },
+      {
+        title: "REV: SPARK MAX Configuration Parameters",
+        url: "https://docs.revrobotics.com/brushless/spark-max/parameters",
+      },
+    ],
+  },
+  {
+    id: "industrial-safety-award-2022-impact-award-name",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "A safety quiz gave the wrong year for the Industrial Safety Award's retirement, and a strategy quiz used the Chairman's Award name",
+    affects: [
+      {
+        title: "What a Culture of Safety Means in FIRST",
+        path: "/guides/safety/culture-and-roles/culture-of-safety",
+      },
+      {
+        title: "In-Match Strategy and Communication",
+        path:
+          "/guides/scouting-strategy/strategy-picklists-and-match-play/in-match-communication",
+      },
+    ],
+    raised:
+      "The culture of safety quiz keyed, and its takeaway said, that the Industrial Safety Award was retired in 2021, while the lesson says it was retired starting with the 2022 season, after an August 2021 announcement. A wrong option in the in-match communication quiz also named the Chairman's Award, which FIRST has called the FIRST Impact Award since 2023.",
+    outcome:
+      "The safety quiz and takeaway now say the award was retired starting with the 2022 season, and the communication option names the FIRST Impact Award.",
+    quote: "retired starting with the 2022 season",
+  },
+  {
+    id: "what-an-frc-team-is-quiz-rewrite",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The What an FRC Team Actually Is quiz tested facts the lesson doesn't teach, including a six-week build",
+    affects: [
+      {
+        title: "What an FRC Team Actually Is",
+        path:
+          "/guides/business-operations/team-structure-and-leadership/what-an-frc-team-is",
+      },
+    ],
+    raised:
+      "The quiz asked who founded FIRST, what defines the build season and whether team numbers are permanent. The lesson covers none of those, and the build season question keyed \"A roughly six-week design and build period\", a framing that's been out of date since FIRST retired Stop Build Day for the 2020 season.",
+    outcome:
+      "All three questions now come from the lesson: a team is a small organization that happens to build a robot each year, deliberate structure keeps knowledge and roles alive when seniors graduate, and the only roles FIRST requires are the two adult Lead Coaches.",
+    quote: "A small organization that happens to build a robot each year",
+  },
+  {
+    id: "programming-quiz-explanations-vs-lessons",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Four programming and driver station quiz questions explained things wrongly or against their own lessons",
+    affects: [
+      {
+        title: "Project 2: Deploy a Real Arcade-Drive Program",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive",
+      },
+      {
+        title: "Trajectories with PathPlanner and Choreo",
+        path:
+          "/guides/programming-software/autonomous-trajectories-simulation/trajectories-pathplanner-choreo",
+      },
+      {
+        title: "A Systematic Debugging Workflow for FRC",
+        path:
+          "/guides/programming-software/common-mistakes-troubleshooting/systematic-debugging-workflow",
+      },
+      {
+        title: "Connecting to the Field and FMS",
+        path:
+          "/guides/drive-team/driver-station-and-controls/connecting-to-the-field-and-fms",
+      },
+    ],
+    raised:
+      "The arcade drive project's keyed answer said to call arcadeDrive \"every loop, roughly every 100 ms\", which reads as a 100 ms loop. TimedRobot loops every 20 ms by default, and 100 ms is the Motor Safety timeout. The trajectories explanation said PathPlanner paths often need trial-and-error tuning, while the lesson says modern PathPlanner paths largely just work. The debugging quiz called reproducing the failure the recommended first step, though the lesson's triage starts with reading the Driver Station. The field connection quiz said a red Robot indicator points to the controller or its code, but the lesson says it means the controller isn't answering pings.",
+    outcome:
+      "The arcade drive answer now says to call arcadeDrive every loop so it's fed before the 100 ms timeout. The other three now match their lessons: Choreo solves for the fastest physically possible path while PathPlanner paths are shaped by hand, you reproduce the failure before you believe any fix, and a red Robot light with a green radio means the controller isn't answering pings. The keyed options stayed the same, apart from rewording the arcade drive one.",
+    quote:
+      "Calling it every loop, so it is fed before the 100 ms safety timeout",
+    sources: [
+      {
+        title:
+          "WPILib: Using the WPILib Classes to Drive your Robot (Motor Safety)",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/hardware-apis/motors/wpi-drive-classes.html",
+      },
+    ],
+  },
+  {
+    id: "coordinate-system-odometry-origin-corner",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The field coordinate lesson and a takeaway put WPILib's field origin at the wrong corner of the blue alliance wall",
+    affects: [
+      {
+        title: "The Field Coordinate System and Odometry",
+        path:
+          "/guides/programming-software/gyros-imus-orientation/coordinate-system-odometry",
+      },
+    ],
+    raised:
+      "The lesson said the origin is the bottom-left corner as you stand at the blue alliance wall looking downfield, and its first takeaway called it \"the blue-alliance bottom-left corner\", next to \"+Y is left\". With +X pointing downfield and +Y pointing to the blue drivers' left, the origin has to sit on their right. That's where the lesson's own quiz puts it, and WPILib's AprilTagFieldLayout documentation places it at the bottom-right corner of the blue alliance wall.",
+    outcome:
+      "The lesson now puts the origin at the right-hand corner of the blue alliance wall as you stand behind it looking downfield, and the takeaway says the right corner of the blue alliance wall as blue drivers face the field, with the same axis directions.",
+    quote:
+      "right-hand corner of the blue alliance wall as you stand behind it looking downfield",
+    sources: [
+      {
+        title: "WPILib: AprilTagFieldLayout (Java API docs)",
+        url:
+          "https://github.wpilib.org/allwpilib/docs/release/java/edu/wpi/first/apriltag/AprilTagFieldLayout.html",
+      },
+      {
+        title: "WPILib: Coordinate System",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/basic-programming/coordinate-system.html",
+      },
+    ],
+  },
+  {
+    id: "r604-limits-charge-current-not-charger-rating",
+    date: "2026-12-09",
+    status: "corrected",
+    summary: "Two lessons said battery chargers rated over 6A are banned",
+    affects: [
+      {
+        title: "The 12V SLA Battery and Anderson Connectors",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/battery-and-anderson-connectors",
+      },
+      {
+        title: "The Legal Wiring Rules (Game Manual)",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules",
+      },
+    ],
+    raised:
+      "The 12V SLA Battery lesson said \"chargers rated over 6A are banned from FRC pits,\" and the Legal Wiring Rules lesson said \"chargers over 6A are banned in pits.\" The 2026 rule R604 says a charger may not be used such that it exceeds a 6A average charge current, so it limits how a charger is used, not what it's rated for.",
+    outcome:
+      "Both lessons now say R604 caps the average charge current at 6A, and that a charger rated higher is fine if it's set to stay within that.",
+    quote:
+      "It limits how a charger is used, not its rating, so a bigger charger set to 6A or less is fine",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "r626-18-awg-only-with-poe-passthrough",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Three wiring lessons said R626 always requires 18 AWG on the VH-109 radio's 12V input",
+    affects: [
+      {
+        title: "Wire Gauge Selection by Current (AWG)",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection",
+      },
+      {
+        title: "The Radio, VRM, and Radio Power Module",
+        path:
+          "/guides/electrical-wiring/control-system-components/radio-vrm-rpm",
+      },
+      {
+        title: "The Legal Wiring Rules (Game Manual)",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules",
+      },
+    ],
+    raised:
+      "The Wire Gauge Selection, Radio and VRM, and Legal Wiring Rules lessons said 2026 rule R626 requires 18 AWG or larger on the VH-109's 12V input. R626 lists the conditions for using the radio's PoE passthrough output, and the 18 AWG wire is one of them, so it only applies when a team uses passthrough.",
+    outcome:
+      "All three lessons now say R626 requires 18 AWG or larger on the 12V input if you use the radio's PoE passthrough output.",
+    quote: "R626 requires that if you use the radio's PoE passthrough output",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "legal-wiring-r621-relay-limits",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The legal wiring rules lesson said every relay could go on a breaker up to 20A",
+    affects: [
+      {
+        title: "The Legal Wiring Rules (Game Manual)",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules",
+      },
+    ],
+    raised:
+      "The Legal Wiring Rules lesson summed up R621 as relays, PCM/PH and servo modules all going up to 20A. The 2026 Table 8-3 gives each relay its own limit: up to 40A for the Automation Direct 40A relay, 20A for the Spike and the Automation Direct 25A relay, and only 10A for the Automation Direct 12A relay. So a 20A breaker on that 12A relay wasn't legal.",
+    outcome:
+      "The R621 line now says PCM/PH and servo modules go up to 20A, and relays up to 10A, 20A or 40A depending on the model.",
+    quote: "relays up to 10A, 20A or 40A depending on the model",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "pdh-switchable-channel-fuse-and-negative",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The switchable channel project said the PDH's switched channel could take an ATC/ATO fuse and its negative could go to any PD terminal",
+    affects: [
+      {
+        title: "Mini-Project 4: A Switchable Channel for Lights and Vision",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project",
+      },
+    ],
+    raised:
+      "Mini-Project 4 said PDH channels can use an ATC/ATO fuse rated 10A or lower instead of an ATM/APM mini fuse. R620 does allow that fuse in any PD, but REV's PDH specs list ATM/APM as the size for the switched and low-current channels, so an ATC/ATO fuse only fits the high-current channels. The project also said to run the load's negative to any PD negative WAGO, but 2026 R610 requires each circuit to use a single protected connector pair on the PD.",
+    outcome:
+      "The project now says ATC/ATO fuses only fit the PDH's high-current channels, not the switchable one, and that the load's negative goes to that same channel's negative terminal.",
+    quote: "on the PDH those only fit the high-current channels, not this one",
+    sources: [
+      {
+        title: "REV: Power Distribution Hub Specifications",
+        url: "https://docs.revrobotics.com/ion-control/pdh/specs",
+      },
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "WPILib: Introduction to FRC Robot Wiring",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-1/intro-to-frc-robot-wiring.html",
+      },
+    ],
+  },
+  {
+    id: "roborio-r615-2026-wording-and-18-awg-source",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The roboRIO lesson gave the 2025 version of R615 and credited the 18 AWG power wire to it",
+    affects: [
+      {
+        title: "Systemcore and the roboRIO: The Robot's Brain",
+        path: "/guides/electrical-wiring/control-system-components/the-roborio",
+      },
+    ],
+    raised:
+      "The roboRIO lesson said the 2026 manual's R615 allows roboRIO power only from a PDP's dedicated terminals, PDH channels 20 to 22, or a fused PDP 2.0 channel. That list was the 2025 rule. The 2026 R615 is written for any legal PD: a non-switched pair of protected terminals with a 10A fuse or breaker and nothing else on it. A quiz question and a takeaway also tied the 18 AWG wire to R615, but that size comes from WPILib's wiring guide.",
+    outcome:
+      "The lesson now gives the 2026 R615 wording and lists the PDP, PDH and PDP 2.0 options as common choices. The quiz and takeaway credit 18 AWG to WPILib's wiring guide and the 10A channel to R615.",
+    quote:
+      "requires the roboRIO power input to connect directly to a non-switched pair of protected PD output terminals with a 10A fuse or breaker",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title:
+          "FIRST: 2025 FRC Game Manual, Section 8 Robot Construction Rules (PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2025/Manual/Sections/2025GameManual-08ROBOTConstruction.pdf",
+      },
+      {
+        title: "WPILib: Introduction to FRC Robot Wiring",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-1/intro-to-frc-robot-wiring.html",
+      },
+    ],
+  },
+  {
+    id: "wire-gauge-table-8-4-rows",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The wire gauge lesson's copy of Table 8-4 lost its less-than-or-equal signs and listed a roboRIO power feed the manual's table doesn't",
+    affects: [
+      {
+        title: "Wire Gauge Selection by Current (AWG)",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection",
+      },
+    ],
+    raised:
+      "The Wire Gauge Selection lesson's table showed \"=5A breaker / =10A fuse\", \"=2A fuse\" and \"=1A\" where 2026 Table 8-4 says ≤5A, ≤10A, ≤2A and ≤1A. Its 18 AWG row listed PDH-to-PCM/PH, PD-to-roboRIO and PDH-to-VRM/RPM, but the manual's row names the PDP's dedicated terminals to the VRM/RPM or PCM/PH plus the PCM/PH compressor outputs, and the table has no row for the roboRIO's power feed. The examples, a quiz explanation and a takeaway credited the roboRIO's 18 AWG to the 2026 rules, but R615 only sets the 10A channel, and Table 8-4's minimum on a 10A fuse is 22 AWG.",
+    outcome:
+      "The table's 18 AWG row and its less-than-or-equal signs now match Table 8-4. The roboRIO example says 18 AWG is the size WPILib's wiring guide uses, and that Table 8-4's own minimum is 18 AWG on a 10A breaker but 22 AWG on a 10A fuse. The quiz question now asks about a 6-20A breaker, and the takeaway credits the roboRIO's 18 AWG to WPILib.",
+    quote:
+      "Table 8-4's own minimum is 18 AWG on a 10A breaker but 22 AWG on a 10A fuse",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "WPILib: Introduction to FRC Robot Wiring",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/zero-to-robot/step-1/intro-to-frc-robot-wiring.html",
+      },
+    ],
+  },
+  {
+    id: "r621-motor-power-adapter-boards",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The main breaker lesson listed two of the six motor power adapter boards R621 permits and overstated how strict the rule is",
+    affects: [
+      {
+        title: "The Main 120A Breaker",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/main-120a-breaker",
+      },
+    ],
+    raised:
+      "The Main 120A Breaker lesson said that under R621 the only load that may share a branch breaker is a device downstream of \"a Kraken X60 Powerpole adapter board (WCP-1380, RF-4003).\" That was the 2025 wording. The 2026 R621 permits any of six motor power adapter boards placed between the PD and a motor controller: WCP-1380, WCP-1903, WCP-1904, RF-4003, RF-4004 and RF-4005. It also isn't the only way loads can share a breaker, because Table 8-3 sets how many of each device may share one: just one motor controller, but any number of custom circuits or fans.",
+    outcome:
+      "The lesson now says each branch breaker feeds only as many loads as Table 8-3 allows, like one motor controller, and names all six adapter boards as the exception.",
+    quote: "WCP-1380, WCP-1903, WCP-1904, RF-4003, RF-4004, RF-4005",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title:
+          "FIRST: 2025 FRC Game Manual, Section 8 Robot Construction Rules (PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2025/Manual/Sections/2025GameManual-08ROBOTConstruction.pdf",
+      },
+    ],
+  },
+  {
+    id: "r620-atc-ato-fuses-any-pd",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The branch circuit breakers lesson gave the 2025 limit on where ATC/ATO fuses can go",
+    affects: [
+      {
+        title: "Branch Circuit Breakers and Fuses",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/branch-circuit-breakers",
+      },
+    ],
+    raised:
+      "The Branch Circuit Breakers and Fuses lesson said R620 allows ATC/ATO fuses of 10A or lower only for the PDP 2.0. That was the 2025 wording. The 2026 R620 allows ATC/ATO fuses of 10A or lower in all PDs. It also said the PDH's one allowed 20A fuse was for a PCM/PH compressor, while R620 allows it for powering any PCM or PH.",
+    outcome:
+      "The fuse paragraph now says ATC/ATO fuses of 10A or lower are allowed in any PD, and that the PDH's single 20A fuse is for powering a PCM or PH.",
+    quote: "ATC/ATO fuses (10A or lower) in any PD",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title:
+          "FIRST: 2025 FRC Game Manual, Section 8 Robot Construction Rules (PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2025/Manual/Sections/2025GameManual-08ROBOTConstruction.pdf",
+      },
+    ],
+  },
+  {
+    id: "swerve-case-study-mx5-breaker-kraken-stall",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The swerve power case study used MX5-A breakers, which only fit the original PDP, and a takeaway understated Kraken stall current",
+    affects: [
+      {
+        title: "Case Study: Powering a Four-Kraken Swerve Drive",
+        path:
+          "/guides/electrical-wiring/advanced-techniques-case-studies/case-study-swerve-power",
+      },
+    ],
+    raised:
+      "The four-Kraken swerve case study, built on current-generation hardware, gave every Kraken \"its own 40A MX5-A breaker in the PD.\" AndyMark says its 40A MX5-style breaker isn't compatible with the AMPD, REV PDH or CTRE PDP 2.0, and CTRE's PDP guide shows the MX5 in the original PDP's 40A slots. A quiz option repeated the MX5-A name. A takeaway also said a Kraken X60 stalls at about 233A and that uncapped swerve can demand several hundred amps, while the lesson says about 366A and well over a thousand amps.",
+    outcome:
+      "The case study now gives each Kraken its own 40A breaker in the PD, an AT2 or ATO-style one on a PDH, PDP 2.0 or AMPD, and says the MX5-A only fits the original PDP. The quiz option now just says PD circuit breaker, and the takeaway says about 366A and well over a thousand amps.",
+    quote: "the MX5-A only fits the original PDP",
+    sources: [
+      {
+        title: "AndyMark: Snap Action Breakers",
+        url: "https://andymark.com/products/snap-action-breakers",
+      },
+      {
+        title: "CTR Electronics: PDP User's Guide (PDF)",
+        url:
+          "https://ctre.download/files/user-manual/PDP%20User%27s%20Guide.pdf",
+      },
+      {
+        title: "REV: Power Distribution Hub Specifications",
+        url: "https://docs.revrobotics.com/ion-control/pdh/specs",
+      },
+    ],
+  },
+  {
+    id: "electrical-rule-citations-breaker-can-gauge",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Electrical and safety lessons cited wrong rule numbers, an unlisted breaker part number and a 22 AWG minimum for CAN, and limited the one-wire rule to WAGOs",
+    affects: [
+      {
+        title: "The 12V SLA Battery and Anderson Connectors",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/battery-and-anderson-connectors",
+      },
+      {
+        title:
+          "Electrical Isolation and Wiring Mistakes Inspectors Fail You For",
+        path:
+          "/guides/safety/safety-common-mistakes-troubleshooting/electrical-isolation-wiring-mistakes",
+      },
+      {
+        title: "Stored-Energy Surprises: Pneumatics and Springs",
+        path:
+          "/guides/safety/safety-common-mistakes-troubleshooting/stored-energy-surprises",
+      },
+      {
+        title: "Wire Gauge Selection by Current (AWG)",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection",
+      },
+    ],
+    raised:
+      "This follows the earlier entry that labeled the electrical lessons' rule numbers as 2026 numbering. Some of the citations were wrong outright. The battery quiz explanation and the electrical isolation lesson said R607 and R609 require 6 AWG leads, but in the 2026 Game Manual R609 sets the gauge and R607 is the insulation rule. The stored energy takeaway cited R811 for the 60 psi regulator and R203 for springs, while R811 covers the relief valve, R808 sets working pressure and R608 limits non-battery stored energy like springs. The wire gauge takeaway listed 22 AWG for signal and CAN among the minimums, though the lesson's R622 table puts signal-level circuits, CAN included, at 28 AWG and calls 22 AWG a durability choice. The electrical isolation quiz and takeaway gave the main breaker as part number 185120F, which isn't on R609's approved list and doesn't match the CB285120F the lesson names. That lesson also said only one wire is permitted per WAGO terminal, and its takeaway said \"one wire per WAGO\", while R618 covers every terminal on the PD.",
+    outcome:
+      "The battery explanation and the isolation lesson now cite R609 alone for the 6 AWG leads. The stored energy takeaway cites R811 for the relief valve, R808 for the regulator and R608 for springs. The gauge takeaway says at least 28 AWG for signal and CAN, the isolation quiz and takeaway just say the 120A main breaker, and the isolation lesson and its takeaway say one wire per PD terminal.",
+    quote: "Only one wire is permitted per terminal on the PD, WAGO or not",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "software-gotchas-never-ending-command",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The software gotchas lesson and its quiz said a command that never ends blocks every later command on its subsystem",
+    affects: [
+      {
+        title:
+          "Software Gotchas: Inverted Drives, Scheduler Stalls, and Reading the RioLog",
+        path:
+          "/guides/getting-started/common-mistakes-troubleshooting/software-gotchas",
+      },
+    ],
+    raised:
+      "Gotcha 3 said a command that never finishes holds its subsystem forever and blocks every later command that requires it, and a quiz explanation repeated that. WPILib commands are interruptible by default, so scheduling another command that needs the same subsystem cancels the stuck one. Only a non-interruptible command blocks new ones.",
+    outcome:
+      "Gotcha 3 now says a never-ending command holds its subsystem until something interrupts it, so the next step of a sequence never starts and the default command never comes back, and that a non-interruptible one also blocks later commands that need the subsystem. The quiz explanation says the new command isn't scheduled because the running one is non-interruptible, which is what WPILib's docs describe.",
+    quote: "holds its subsystem until something interrupts it",
+    sources: [
+      {
+        title: "WPILib: The Command Scheduler",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/commandbased/command-scheduler.html",
+      },
+      {
+        title: "WPILib: Commands (getInterruptionBehavior)",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/commandbased/commands.html",
+      },
+    ],
+  },
+  {
+    id: "brownout-disables-outputs-not-reset",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The current sensing lesson said a brownout makes the roboRIO reset",
+    affects: [
+      {
+        title: "Distance Sensors and Current Sensing",
+        path:
+          "/guides/programming-software/sensing-fundamentals/distance-and-current-sensing",
+      },
+    ],
+    raised:
+      "The Distance Sensors and Current Sensing lesson said watching current helps you stay under the limits \"that cause the roboRIO to brown out and reset.\" WPILib's brownout page says a brownout (below 6.3V, or 6.75V by default on a roboRIO 2.0) disables the controller's outputs while it keeps running. Only below about 4.5V can the controller black out and reboot.",
+    outcome:
+      "The line now says watching current helps you stay under the limits that make the robot controller brown out and disable its outputs. It also says robot controller instead of roboRIO, since Systemcore replaces the roboRIO for 2027.",
+    quote:
+      "stay under the limits that make the robot controller brown out and disable its outputs",
+    sources: [
+      {
+        title: "WPILib: roboRIO Brownout and Understanding Current Draw",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/roborio-info/roborio-brownouts.html",
+      },
+    ],
+  },
+  {
+    id: "state-space-kalman-loop-order",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The state-space lesson listed the per-loop steps in a different order than its own code",
+    affects: [
+      {
+        title: "State-Space Control and Kalman Filtering",
+        path:
+          "/guides/programming-software/advanced-techniques-case-studies/state-space-kalman",
+      },
+    ],
+    raised:
+      "The State-Space Control and Kalman Filtering lesson said that each loop you correct with the measurement, set the next reference, predict, then apply the computed voltage. The code right below it calls setNextR first, and WPILib's flywheel walkthrough sets the reference first, then corrects with the measured speed, predicts and applies the voltage from getU.",
+    outcome:
+      "The sentence now lists the steps in the same order as the code and WPILib's example.",
+    quote:
+      "Each loop you set the next reference, correct with the measurement, predict, then apply the computed voltage",
+    sources: [
+      {
+        title: "WPILib: State-Space Control Walkthrough: Flywheel",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/advanced-controls/state-space/state-space-flywheel-walkthrough.html",
+      },
+    ],
+  },
+  {
+    id: "autonomous-period-length-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The autonomous routines lesson said auto lasts about 15 seconds, but 2026's REBUILT ran a 20-second auto",
+    affects: [
+      {
+        title: "Building Autonomous Routines",
+        path:
+          "/guides/programming-software/autonomous-trajectories-simulation/building-autonomous-routines",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on REBUILT's numbers. The Building Autonomous Routines lesson said the first ~15 seconds of every FRC match are autonomous, as if that were fixed, but the 2026 REBUILT manual set the autonomous period at 20 seconds.",
+    outcome:
+      "The Building Autonomous Routines lesson now says every match opens with an autonomous period and gives 20 seconds as REBUILT's 2026 value.",
+    quote:
+      "Every FRC match opens with an autonomous period (20 seconds in 2026's REBUILT)",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF), section 6.4",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "regional-impact-award-remote-interview",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two lessons misdescribed what a Regional Impact Award win got a team in 2026",
+    affects: [
+      {
+        title: "Regional vs District: How Your Region Changes the Math",
+        path:
+          "/guides/business-operations/understanding-the-cost/regional-vs-district-cost",
+      },
+      {
+        title: "Winning the FIRST Impact Award",
+        path:
+          "/guides/media-outreach/outreach-awards-sponsorship/winning-impact-award",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on Impact Award advancement. The cost lesson said a Regional Impact Award winner that didn't otherwise qualify was offered a remote interview for an at-large Championship spot, but under section 12.2.1 of the 2026 Game Manual that interview is so the team can still win the award at Championship. The Impact Award lesson said a Regional win advances a team to compete for the award at Championship, without saying that the win no longer came with a Championship slot.",
+    outcome:
+      "Both now say that under 2026's rules, a Regional winner that doesn't otherwise qualify gets a remote interview to compete for the Championship Impact Award instead of a Championship slot.",
+    quote:
+      "offered a remote interview so it can still compete for the Championship Impact Award",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF), section 12.2.1",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "FIRST: Championship Eligibility Criteria",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/championship-eligibility",
+      },
+    ],
+  },
+  {
+    id: "sponsor-example-event-fees",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two sponsor examples priced a second event and a District Championship at $3,000",
+    affects: [
+      {
+        title: "Corporate Outreach That Converts",
+        path:
+          "/guides/business-operations/winning-corporate-sponsors/corporate-outreach-that-converts",
+      },
+      {
+        title: "Reporting Impact & Keeping Sponsors Engaged",
+        path:
+          "/guides/business-operations/stewardship-and-relationships/reporting-impact-and-engagement",
+      },
+    ],
+    raised:
+      "This extends the earlier entries on the $3,200 additional Regional fee. The outreach lesson's sample ask said a $3,000 sponsorship sends a team to a second event, but an additional Regional costs $3,200 for 2026-2027. The impact report lesson's sample line said $3,000 sent a team to its District Championship, which costs $4,000.",
+    outcome:
+      "The sample ask now says $3,200 and the sample line says $4,000, matching FIRST's cost page.",
+    quote: "a $3,200 sponsorship sends us to a second event",
+    sources: [
+      {
+        title: "FIRST: Cost & Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+    ],
+  },
+  {
+    id: "registration-payment-due-in-fall",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The cash-flow lesson said the base registration fee opens in the fall, when fall is when it's due",
+    affects: [
+      {
+        title: "Budgeting & Cash-Flow Pitfalls",
+        path:
+          "/guides/business-operations/common-mistakes-troubleshooting-operations/budgeting-cashflow-pitfalls",
+      },
+    ],
+    raised:
+      "The Budgeting & Cash-Flow Pitfalls lesson said the $6,500 base registration opens in the fall, but fall is when that season fee is due, not when registration opens.",
+    outcome:
+      "The lesson now says the base registration is due in the fall, which matches FIRST's mid-November due date for the season fee.",
+    quote: "the $6,500 base registration is due in the fall",
+    sources: [
+      {
+        title: "FIRST: Cost & Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+    ],
+  },
+  {
+    id: "kickoff-first-or-second-saturday",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The project management lesson said Kickoff always falls on the second Saturday of January",
+    affects: [
+      {
+        title: "Project Management and Working in Teams",
+        path:
+          "/guides/business-operations/prerequisites/project-management-and-working-in-teams",
+      },
+    ],
+    raised:
+      "The Project Management and Working in Teams lesson said Kickoff is the second Saturday of January. That held in 2026, but 2025's Kickoff was January 4, the first Saturday.",
+    outcome:
+      "The lesson now says Kickoff lands on the first or second Saturday of January and keeps 2026's January 10 date as the example.",
+    quote: "the first or second Saturday of January",
+    sources: [
+      {
+        title: "Reefscape (2025 Kickoff date), Wikipedia",
+        url: "https://en.wikipedia.org/wiki/Reefscape",
+      },
+      {
+        title: "FIRST blog: Welcome to REBUILT (2026 Kickoff and Week 1 dates)",
+        url: "https://www.firstinspires.org/community-blog/welcome-to-rebuilt",
+      },
+    ],
+  },
+  {
+    id: "pre-match-strategy-three-opponents",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The intro scouting lesson said your drive team plans around two opposing robots, but the other alliance always has three",
+    affects: [
+      {
+        title: "Why Scouting Wins Matches",
+        path:
+          "/guides/scouting-strategy/scouting-fundamentals/why-scouting-wins-matches",
+      },
+    ],
+    raised:
+      "The Why Scouting Wins Matches lesson's pre-match strategy bullet said the drive team looks at data on \"the two opposing robots and your two partners\". Each alliance puts three robots on the field, so there are three opponents in every match.",
+    outcome:
+      "The bullet now says the drive team looks at data on the three opposing robots and your two partners.",
+    quote: "the three opposing robots and your two partners",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF), section 10.5.2",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "scouting-miscount-example-one-game",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "A scouting tip mixed two games, pairing a 2025 REEFSCAPE example with 2026 REBUILT's fuel and Tower",
+    affects: [
+      {
+        title: "Bad Data at the Source: Mislabeled, Missing, and Miscounted",
+        path:
+          "/guides/scouting-strategy/common-mistakes-and-troubleshooting/bad-data-mislabeled-missing-miscounted",
+      },
+    ],
+    raised:
+      "The miscounting section described a REEFSCAPE coral cycle, then told you to split scouts between fuel and the Tower, which come from 2026's REBUILT.",
+    outcome:
+      "The tip now puts one scout on coral and algae and another on the Barge endgame, so the whole example is REEFSCAPE.",
+    quote: "one scout tracks coral and algae, another tracks Barge/endgame",
+  },
+  {
+    id: "log-replay-advantagekit-template-source",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The AdvantageKit lesson called AdvantageKit's own swerve templates vendor templates",
+    affects: [
+      {
+        title: "Log Replay Architecture with AdvantageKit",
+        path:
+          "/guides/programming-software/advanced-techniques-case-studies/log-replay-advantagekit",
+      },
+    ],
+    raised:
+      "The Log Replay Architecture with AdvantageKit lesson and a takeaway said vendor swerve templates already follow the IO-interface pattern. The swerve templates it means are template projects that AdvantageKit itself provides, not vendor code.",
+    outcome:
+      "The lesson and takeaway now say AdvantageKit ships its own swerve templates that already follow the pattern.",
+    quote:
+      "AdvantageKit ships its own swerve templates that already follow the pattern",
+    sources: [
+      {
+        title: "AdvantageKit: TalonFX(S) Swerve Template",
+        url:
+          "https://docs.advantagekit.org/getting-started/template-projects/talonfx-swerve-template/",
+      },
+    ],
+  },
+  {
+    id: "brownouts-lesson-supply-limit-and-6v-rail",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The brownouts lesson's takeaways named a stator limit as the fix and misstated the 6.8V rule",
+    affects: [
+      {
+        title: "Brownouts: Why the Robot Goes Limp Mid-Match",
+        path:
+          "/guides/getting-started/common-mistakes-troubleshooting/brownouts",
+      },
+    ],
+    raised:
+      "This matches the earlier December 9 fix to the power and CAN faults lesson. The getting started brownouts lesson's first takeaway said the 6V PWM rail drops below 6.8V, but it's the battery voltage falling below 6.8V that makes the 6V rail start to sag. Its second takeaway named a TalonFX stator limit as the software fix for brownouts, while the lesson says to set a supply current limit, because supply limits cap the current drawn from the battery and stator limits cap current in the motor.",
+    outcome:
+      "The takeaways now say the roboRIO's 6V PWM rail sags once the battery drops below 6.8V, with the same brownout thresholds as before, and name the TalonFX supply current limit.",
+    quote: "The roboRIO's 6V PWM rail sags once the battery drops below 6.8V",
+    sources: [
+      {
+        title: "WPILib: roboRIO Brownout and Understanding Current Draw",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/roborio-info/roborio-brownouts.html",
+      },
+    ],
+  },
+  {
+    id: "roborio-named-as-controller-quizzes",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Quizzes, takeaways and two lesson lines named the roboRIO as the robot's controller with no date",
+    affects: [
+      {
+        title: "AprilTag Vision: Knowing Where You Are with PhotonVision",
+        path:
+          "/guides/getting-started/advanced-techniques-case-studies/apriltag-vision-photonvision",
+      },
+      {
+        title: "Wheels, Tread, and Motors",
+        path: "/guides/mechanical-build/drivetrains/wheels-tread-and-motors",
+      },
+      {
+        title: "Pneumatics Controllers: REV PH and CTRE PCM",
+        path:
+          "/guides/mechanical-build/pneumatic-components/controllers-ph-pcm",
+      },
+      {
+        title: "Wiring the Pneumatic Hub or PCM",
+        path:
+          "/guides/mechanical-build/build-wire-program/wiring-the-controller",
+      },
+      {
+        title: "The Radio, VRM, and Radio Power Module",
+        path:
+          "/guides/electrical-wiring/control-system-components/radio-vrm-rpm",
+      },
+    ],
+    raised:
+      "This extends the earlier entries on controller-neutral wording. These lines treated the roboRIO as the controller every robot uses. The PhotonVision takeaway said \"the roboRIO consumes results\", the wheels and motors lesson and its takeaway warned about browning out the roboRIO, the PH and PCM lesson said you can bench-test pneumatics with no roboRIO, both pneumatics controller quizzes asked how the PH or PCM talks to the roboRIO, and the radio quiz's explanation said the radio connects to the roboRIO over Ethernet. Systemcore replaces the roboRIO as the required robot controller for 2027.",
+    outcome:
+      "They now say \"your robot code\" or \"the robot controller\". The keyed answers didn't change in meaning, since the PH and PCM talk over the CAN bus either way.",
+    quote: "browning out the robot controller",
+  },
+  {
+    id: "roborio-clock-test-stand-blink",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Electrical quizzes and a takeaway overstated the roboRIO's clock and misdescribed a breaker, a NEO's leads and Blink",
+    affects: [
+      {
+        title: "Systemcore and the roboRIO: The Robot's Brain",
+        path: "/guides/electrical-wiring/control-system-components/the-roborio",
+      },
+      {
+        title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand",
+      },
+      {
+        title:
+          "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up",
+      },
+    ],
+    raised:
+      "The roboRIO takeaway said every roboRIO runs at 866 MHz, but the lesson gives that speed for the roboRIO 2.0, and the original runs at 667 MHz. The test stand quiz said the main breaker protects the main wiring on the whole battery-to-breaker-to-PD path, though the site's battery safety lesson says the run between the battery and the breaker is unprotected, and another question asked where the motor's two power leads connect and explained red to M+ and black to M-, but the lesson's motor is a NEO with three phase leads, and the lesson says an M+/M- hookup is only for brushed motors. The CAN bring-up quiz said Blink tells apart two devices that share an ID, but the lesson says duplicate-ID devices have to be connected one at a time and uses Blink to confirm you're configuring the right device.",
+    outcome:
+      "The takeaway gives 866 MHz for the 2.0 only. The test stand explanations say the breaker guards the wiring downstream of it and that the NEO's three phase leads land on the SPARK MAX's output terminals. The CAN question now asks how you confirm you're configuring the physical device you think you are.",
+    quote: "866 MHz on the 2.0",
+  },
+  {
+    id: "pigeon-2-magnetometer-heading-quiz",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "A gyro quiz said the Pigeon 2.0 fuses its magnetometer into its heading, which it doesn't do by default",
+    affects: [
+      {
+        title: "Gyros and IMUs: Pigeon 2.0, NavX2, and ADIS",
+        path:
+          "/guides/programming-software/gyros-imus-orientation/gyros-and-imus",
+      },
+    ],
+    raised:
+      "The gyros and IMUs quiz asked which sensors the Pigeon 2.0 fuses to produce a heading, and its explanation said it fuses a 3-axis gyroscope, 3-axis accelerometer and 3-axis magnetometer into a heading. CTRE's Phoenix 6 docs say magnetometer fusing (EnableCompass) is off by default and tell FRC users not to turn it on, since the robot's own magnetic influence would likely hurt the Pigeon's performance. The lesson only calls the Pigeon 2.0 a 9-degrees-of-freedom IMU and never says it fuses the magnetometer.",
+    outcome:
+      "The question now asks which three sensors give the Pigeon 2.0 its 9 degrees of freedom, and the explanation says it has three axes each from its gyroscope, accelerometer and magnetometer. The options and the keyed answer didn't change.",
+    quote: "three axes each from its gyroscope, accelerometer and magnetometer",
+    sources: [
+      {
+        title: "CTRE: Pigeon2FeaturesConfigs (Phoenix 6 Java API docs)",
+        url:
+          "https://api.ctr-electronics.com/phoenix6/stable/java/com/ctre/phoenix6/configs/Pigeon2FeaturesConfigs.html",
+      },
+    ],
+  },
+  {
+    id: "bearing-ratings-kitbot-not-wcd",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "A bearings quiz used the wrong R8 load ratings, and a drivetrain takeaway called the KitBot a West Coast Drive",
+    affects: [
+      {
+        title: "Shafts, Bearings, and Bushings",
+        path:
+          "/guides/mechanical-build/power-transmission/shafts-bearings-bushings",
+      },
+      {
+        title: "Tank and West Coast Drive",
+        path: "/guides/mechanical-build/drivetrains/tank-and-west-coast-drive",
+      },
+    ],
+    raised:
+      "The bearings quiz explanation rated a chrome-steel R8 at 880 lbf dynamic and 500 lbf static, while the lesson says 1,150 and 540. The drivetrain takeaway called the AM14U6 KitBot a ready-made West Coast Drive base, but the lesson says its wheels run on live axles between the side rails rather than cantilevered.",
+    outcome:
+      "The bearings explanation now uses 1,150 lbf and 540 lbf, and the KitBot takeaway calls it a drop-center base that isn't a true WCD.",
+    quote: "rated around 1,150 lbf dynamic and 540 lbf static radial load",
+  },
+  {
+    id: "electrical-rule-sources-2026-manual",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Six wiring and safety lessons and the Electrical & Wiring department page cited 2026 rules but linked the 2025 rule documents",
+    affects: [
+      {
+        title: "Branch Circuit Breakers and Fuses",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/branch-circuit-breakers",
+      },
+      {
+        title: "The Legal Wiring Rules (Game Manual)",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules",
+      },
+      {
+        title: "Wire Gauge Selection by Current (AWG)",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection",
+      },
+      {
+        title: "The 12V SLA Battery and Anderson Connectors",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/battery-and-anderson-connectors",
+      },
+      {
+        title: "Wire Gauge, Fuses, and Electrical Safety Basics",
+        path:
+          "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety",
+      },
+      {
+        title:
+          "Electrical Isolation and Wiring Mistakes Inspectors Fail You For",
+        path:
+          "/guides/safety/safety-common-mistakes-troubleshooting/electrical-isolation-wiring-mistakes",
+      },
+      {
+        title: "Electrical & Wiring",
+        path: "/guides/electrical-wiring",
+      },
+    ],
+    raised:
+      "These pages cite 2026 rules, but five of the lessons and the department page linked the 2025 manual's Section 8 PDF, in the lesson text, the resources list or the department's sources, while the electrical isolation lesson linked FIRST's 2025 Inspection Checklist. The 2025 text differs in places: its R620 only allowed ATC/ATO fuses in the PDP 2.0, and its checklist says copper wire only, while the 2026 rules allow copper-clad aluminum.",
+    outcome:
+      "The Game Manual links now go to the 2026 Game Manual, and the electrical isolation lesson links FIRST's 2026 Inspection Checklist.",
+    quote: "2026 FRC Game Manual (PDF), Section 8: Robot Construction Rules",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "FIRST: 2026 FRC Inspection Checklist (PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026FRCInspectionChecklist.pdf",
+      },
+    ],
+  },
+  {
+    id: "frc-media-case-studies-quiz-rewrite",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The media case studies quiz asked about an award and a founding year the lesson never covers",
+    affects: [
+      {
+        title: "Case Studies: Learning From the Best FRC Media Teams",
+        path:
+          "/guides/media-outreach/advanced-techniques-case-studies/frc-media-case-studies",
+      },
+    ],
+    raised:
+      "The quiz asked which award to benchmark media work against, what that award's judging criteria are, and what year the Open Alliance was founded. None of that is in the lesson, so a reader could only answer from outside knowledge.",
+    outcome:
+      "The quiz now tests the lesson's own case studies: why to pair a robot reveal with public CAD, what an explainer video has over a one-time reveal, and the routine of picking exactly one technique to implement this month.",
+    quote: "Pick exactly one technique to implement this month",
+  },
+  {
+    id: "connection-mistakes-strip-length-quiz",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The connection mistakes quiz tested a roboRIO strip length the lesson never gives",
+    affects: [
+      {
+        title: "Connection Mistakes: WAGOs, Crimps, and Strip Lengths",
+        path:
+          "/guides/electrical-wiring/common-mistakes-troubleshooting/connection-mistakes",
+      },
+    ],
+    raised:
+      "The first question keyed about 5/16 in as the strip length for the roboRIO's Weidmuller power connector. The lesson never gives that number, and its only strip-length rule is to strip to the length WAGO specifies for the terminal, so a reader couldn't answer from the lesson.",
+    outcome:
+      "The question now asks how long to strip a wire for a WAGO lever terminal on the PDH, and keys the lesson's rule: to the length WAGO specifies, so the full conductor clamps.",
+    quote: "To the length WAGO specifies, so the full conductor clamps",
+  },
+  {
     id: "tax-traps-quiz-answer-key",
     date: "2026-12-09",
     status: "corrected",
@@ -1430,7 +3102,7 @@ export const CORRECTIONS: Correction[] = [
       },
     ],
     raised:
-      "The Hall of Fame case-study lesson said \"a Regional Impact Award winner advances to Championship.\" Under FIRST's 2027 rules, a Regional winner that doesn't qualify through a direct slot or the Regional Pool is offered a remote interview instead. The same lesson's takeaway and a Blue Alliance API mini-project said the award was renamed in 2022, but FIRST used the Chairman's Award name through 2022 and the FIRST Impact Award name from 2023. The lesson's list of recent Championship winners stopped at 2025 without saying so, and the storytelling lesson said the 8-year Hall of Fame pre-qualification window applies \"currently\", while FIRST's eligibility page still describes the 2026 Championship.",
+      "The Hall of Fame case-study lesson said \"a Regional Impact Award winner advances to Championship.\" Under section 12.2.1 of FIRST's 2026 Game Manual, a Regional winner that doesn't qualify through a direct slot or the Regional Pool is offered a remote interview instead. The same lesson's takeaway and a Blue Alliance API mini-project said the award was renamed in 2022, but FIRST used the Chairman's Award name through 2022 and the FIRST Impact Award name from 2023. The lesson's list of recent Championship winners stopped at 2025 without saying so, and the storytelling lesson said the 8-year Hall of Fame pre-qualification window applies \"currently\", while FIRST's eligibility page still describes the 2026 Championship.",
     outcome:
       "The case-study lesson now explains the remote interview, labels its winners list 2023 to 2025 and notes that FIRST's Hall of Fame page lists the 2026 winner. Both rename mentions say the award was called the Chairman's Award through 2022, and the storytelling lesson ties the 8-year window to the 2026 Championship.",
     quote:

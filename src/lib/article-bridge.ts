@@ -56,7 +56,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
       { title: "Alliances, Rankings, and Playoffs", summary: "How qualification rankings turn into alliance selection and the double-elimination playoff bracket that crowns an event winner.", href: "/guides/getting-started/the-season-and-the-game/alliances-rankings-and-playoffs" },
       { title: "Data-Driven Strategy: Scouting, EPA/OPR, and Alliance Selection", summary: "Turn match data into pick-lists using scouting, Statbotics EPA, and The Blue Alliance to win alliance selection.", href: "/guides/getting-started/advanced-techniques-case-studies/data-driven-strategy" },
     ],
@@ -121,16 +121,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Systemcore and the roboRIO: The Robot's Brain", summary: "What replaces the roboRIO in 2027 (Systemcore), plus the roboRIO's I/O, power, and CAN wiring for 2026 and older robots.", href: "/guides/electrical-wiring/control-system-components/the-roborio" },
     ],
   },
-  "frc-impact-award-executive-summary-worksheet": {
-    dept: "impact-award",
-    deptName: "The Impact Award",
-    deptCount: 30,
-    lessons: [
-      { title: "Worked Example: Rewriting a 500-Character Executive Summary (2026 Format)", summary: "Rewrite a weak answer to one real exec-summary prompt from the old format into a strong, dense, judge-ready answer within the 500-character limit, then use the same drill to tighten your 2027 essays.", href: "/guides/impact-award/worked-examples-and-mini-projects/worked-example-executive-summary" },
-      { title: "Writing the Executive Summaries (Retired for 2027)", summary: "FIRST dropped the 500-character executive summaries for 2027, but writing them taught tight, data-driven, high-signal answers, and those habits carry straight into the three essays.", href: "/guides/impact-award/building-the-written-submission/writing-executive-summaries" },
-      { title: "Writing the Three 4,000-Character Essays", summary: "Turn your data into a narrative: structure, theme, evidence, and the discipline of 4,000 characters per essay.", href: "/guides/impact-award/building-the-written-submission/writing-the-essay" },
-    ],
-  },
   "frc-offseason-guide": {
     dept: "business-operations",
     deptName: "Business, Operations & Fundraising",
@@ -139,6 +129,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
       { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
       { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
+    ],
+  },
+  "frc-impact-award-executive-summary-worksheet": {
+    dept: "impact-award",
+    deptName: "The Impact Award",
+    deptCount: 30,
+    lessons: [
+      { title: "Worked Example: Rewriting a 500-Character Executive Summary (2026 Format)", summary: "Rewrite a weak answer to one real exec-summary prompt from the old format into a strong, dense, judge-ready answer within the 500-character limit, then use the same drill to tighten your 2027 essays.", href: "/guides/impact-award/worked-examples-and-mini-projects/worked-example-executive-summary" },
+      { title: "Writing the Executive Summaries (Retired for 2027)", summary: "FIRST dropped the 500-character executive summaries for 2027, but writing them taught tight, data-driven, high-signal answers, and those habits carry straight into the three essays.", href: "/guides/impact-award/building-the-written-submission/writing-executive-summaries" },
+      { title: "Writing the Three 4,000-Character Essays", summary: "Turn your data into a narrative: structure, theme, evidence, and the discipline of 4,000 characters per essay.", href: "/guides/impact-award/building-the-written-submission/writing-the-essay" },
     ],
   },
   "frc-scouting-sheet-template": {
@@ -178,7 +178,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     lessons: [
       { title: "Inspection-Day Failures: Bumpers, Size, and Weight", summary: "The mechanical rule violations that get rookies bounced at robot inspection — and the 2026 numbers to build to.", href: "/guides/getting-started/common-mistakes-troubleshooting/inspection-failures" },
       { title: "Recent Games: CRESCENDO, REEFSCAPE, and REBUILT", summary: "A tour of the 2024, 2025, and 2026 games to make the abstract concepts concrete with real game pieces and scoring.", href: "/guides/getting-started/the-season-and-the-game/recent-games-crescendo-reefscape-rebuilt" },
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
   "frc-alliance-selection-strategy": {
@@ -188,16 +188,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     lessons: [
       { title: "Alliances, Rankings, and Playoffs", summary: "How qualification rankings turn into alliance selection and the double-elimination playoff bracket that crowns an event winner.", href: "/guides/getting-started/the-season-and-the-game/alliances-rankings-and-playoffs" },
       { title: "Data-Driven Strategy: Scouting, EPA/OPR, and Alliance Selection", summary: "Turn match data into pick-lists using scouting, Statbotics EPA, and The Blue Alliance to win alliance selection.", href: "/guides/getting-started/advanced-techniques-case-studies/data-driven-strategy" },
-    ],
-  },
-  "frc-elevator-arm-design-guide": {
-    dept: "mechanical-build",
-    deptName: "Mechanical, Build & Pneumatics",
-    deptCount: 47,
-    lessons: [
-      { title: "Mini-Project 2: A Two-Stage Cascade Elevator", summary: "Build a cascade elevator: compute rigging ratio, size two motors with current limits, and write ElevatorFeedforward + motion profiling that holds position against gravity.", href: "/guides/mechanical-build/worked-examples-mini-projects/cascade-elevator" },
-      { title: "Mini-Project 1: A Single-Jointed Arm From Math to Motion", summary: "Size a gearbox for a gravity-loaded arm, pick real parts, and write a ProfiledPIDController + ArmFeedforward control loop with cosine gravity compensation.", href: "/guides/mechanical-build/worked-examples-mini-projects/single-jointed-arm" },
-      { title: "Simple Machines and Gear Ratio Basics", summary: "Meet the six building blocks of all machines and learn the single most important number in robot mechanisms: the gear ratio.", href: "/guides/mechanical-build/prerequisites/simple-machines-gear-ratios" },
     ],
   },
   "frc-odometry-pose-estimation": {
@@ -210,14 +200,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Fusing Vision with Odometry", summary: "Combining smooth, fast odometry with absolute, drift-free vision using a WPILib pose estimator.", href: "/guides/programming-software/vision-pose-estimation/fusing-vision-odometry" },
     ],
   },
-  "frc-code-structure-best-practices": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
+  "frc-elevator-arm-design-guide": {
+    dept: "mechanical-build",
+    deptName: "Mechanical, Build & Pneumatics",
+    deptCount: 47,
     lessons: [
-      { title: "Why Command-Based? Subsystems and the Scheduler", summary: "Adopt the modern command-based framework. Learn what subsystems are and how the command scheduler manages resources.", href: "/guides/programming-software/robot-program-and-command-based/command-based-subsystems" },
-      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-      { title: "Command-Based Pitfalls and How to Avoid Them", summary: "The recurring command-based mistakes -- missing requirements, reused command instances, fragile default commands, and float comparisons -- with the correct patterns.", href: "/guides/programming-software/common-mistakes-troubleshooting/command-based-pitfalls" },
+      { title: "Mini-Project 2: A Two-Stage Cascade Elevator", summary: "Build a cascade elevator: compute rigging ratio, size two motors with current limits, and write ElevatorFeedforward + motion profiling that holds position against gravity.", href: "/guides/mechanical-build/worked-examples-mini-projects/cascade-elevator" },
+      { title: "Mini-Project 1: A Single-Jointed Arm From Math to Motion", summary: "Size a gearbox for a gravity-loaded arm, pick real parts, and write a ProfiledPIDController + ArmFeedforward control loop with cosine gravity compensation.", href: "/guides/mechanical-build/worked-examples-mini-projects/single-jointed-arm" },
+      { title: "Simple Machines and Gear Ratio Basics", summary: "Meet the six building blocks of all machines and learn the single most important number in robot mechanisms: the gear ratio.", href: "/guides/mechanical-build/prerequisites/simple-machines-gear-ratios" },
     ],
   },
   "frc-games-by-year": {
@@ -260,6 +250,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Designing Sponsorship Tiers", summary: "How to structure giving levels so companies can find a price that fits.", href: "/guides/business-operations/winning-corporate-sponsors/designing-sponsorship-tiers" },
     ],
   },
+  "frc-code-structure-best-practices": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
+    lessons: [
+      { title: "Why Command-Based? Subsystems and the Scheduler", summary: "Adopt the modern command-based framework. Learn what subsystems are and how the command scheduler manages resources.", href: "/guides/programming-software/robot-program-and-command-based/command-based-subsystems" },
+      { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+      { title: "Command-Based Pitfalls and How to Avoid Them", summary: "The recurring command-based mistakes -- missing requirements, reused command instances, fragile default commands, and float comparisons -- with the correct patterns.", href: "/guides/programming-software/common-mistakes-troubleshooting/command-based-pitfalls" },
+    ],
+  },
   "frc-shooter-design-guide": {
     dept: "mechanical-build",
     deptName: "Mechanical, Build & Pneumatics",
@@ -300,13 +300,13 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     ],
   },
   "frc-districts-vs-regionals": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
     lessons: [
-      { title: "Regional vs District: How Your Region Changes the Math", summary: "The two FRC competition models cost very different amounts; know which one you are in.", href: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost" },
-      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
-      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "Alliances, Rankings, and Playoffs", summary: "How qualification rankings turn into alliance selection and the double-elimination playoff bracket that crowns an event winner.", href: "/guides/getting-started/the-season-and-the-game/alliances-rankings-and-playoffs" },
+      { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
     ],
   },
   "frc-swerve-modules-compared": {
@@ -600,7 +600,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     lessons: [
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
       { title: "For a New Team: Registration and the Kit of Parts", summary: "The administrative roadmap to launch a rookie FRC team, including registration, mentors, fees, and what's in the kit.", href: "/guides/getting-started/getting-started-your-first-steps/new-team-registration-and-kit" },
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
   "frc-autonomous-pathplanner": {
@@ -618,7 +618,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
       { title: "For a New Student: How to Join a Team", summary: "Find a team, show up prepared, and learn the ropes even mid-season.", href: "/guides/getting-started/getting-started-your-first-steps/new-student-join-a-team" },
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
     ],
@@ -673,13 +673,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Object-Oriented Java: Classes, Objects, and Inheritance", summary: "Discover how Java models the real world with classes and objects, and how inheritance lets you build on existing code instead of starting over.", href: "/guides/programming-software/prerequisites/oop-classes-objects-inheritance" },
     ],
   },
-  "joining-your-first-frc-team": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
+  "how-to-start-an-frc-team": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
     lessons: [
-      { title: "For a New Student: How to Join a Team", summary: "Find a team, show up prepared, and learn the ropes even mid-season.", href: "/guides/getting-started/getting-started-your-first-steps/new-student-join-a-team" },
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
+      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
+      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
     ],
   },
   "frc-pneumatics-guide": {
@@ -707,19 +708,9 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
       { title: "Inspection-Day Failures: Bumpers, Size, and Weight", summary: "The mechanical rule violations that get rookies bounced at robot inspection — and the 2026 numbers to build to.", href: "/guides/getting-started/common-mistakes-troubleshooting/inspection-failures" },
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
-    ],
-  },
-  "how-to-start-an-frc-team": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
-    lessons: [
-      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
-      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
-      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
     ],
   },
   "frc-software-tools": {
@@ -732,6 +723,15 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
     ],
   },
+  "joining-your-first-frc-team": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
+    lessons: [
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "For a New Student: How to Join a Team", summary: "Find a team, show up prepared, and learn the ropes even mid-season.", href: "/guides/getting-started/getting-started-your-first-steps/new-student-join-a-team" },
+    ],
+  },
   "frc-control-system-explained": {
     dept: "electrical-wiring",
     deptName: "Electrical & Wiring",
@@ -740,6 +740,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "What Is the FRC Control System?", summary: "A high-level tour of the standard FRC electronics: the brain, the power distributor, the radio, and the muscles.", href: "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system" },
       { title: "Systemcore and the roboRIO: The Robot's Brain", summary: "What replaces the roboRIO in 2027 (Systemcore), plus the roboRIO's I/O, power, and CAN wiring for 2026 and older robots.", href: "/guides/electrical-wiring/control-system-components/the-roborio" },
       { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+    ],
+  },
+  "frc-vs-ftc-vs-vex": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
+    lessons: [
+      { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
+      { title: "Project 2: Deploy a Real Arcade-Drive Program", summary: "Write, deploy, and drive a TimedRobot arcade-drive program on an AM14U6 chassis using an Xbox controller.", href: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
   "frc-apriltags-explained": {
@@ -792,22 +802,12 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The FRC Driver Station Software", summary: "The single program that controls your robot. Tour its tabs, indicators, and the critical enable/disable/E-stop controls.", href: "/guides/drive-team/driver-station-and-controls/the-frc-driver-station-software" },
     ],
   },
-  "frc-vs-ftc-vs-vex": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
-    lessons: [
-      { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
-      { title: "Project 2: Deploy a Real Arcade-Drive Program", summary: "Write, deploy, and drive a TimedRobot arcade-drive program on an AM14U6 chassis using an Xbox controller.", href: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive" },
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
-    ],
-  },
   "what-happens-at-frc-kickoff": {
     dept: "getting-started",
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
   "frc-team-structure": {
@@ -838,6 +838,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Feedforward and Motion Profiling", summary: "Add feedforward to predict required output, and use trapezoid motion profiles for smooth, fast moves.", href: "/guides/programming-software/motors-and-control/feedforward-and-motion-profiling" },
       { title: "Mini-Project: A Closed-Loop Elevator with Motion Magic", summary: "Build a complete elevator subsystem on a Kraken X60 (Talon FX) using Phoenix 6 Motion Magic to move smoothly between scoring heights.", href: "/guides/programming-software/worked-examples-mini-projects/mini-project-elevator-motion-magic" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
+    ],
+  },
+  "frc-build-season-timeline": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
+      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
+      { title: "Gantt Charts and Build Schedules", summary: "Learn to build a realistic build-season schedule using Gantt charts that account for dependencies, deadlines, and slack time.", href: "/guides/business-operations/project-management-build-season/gantt-charts-build-schedules" },
     ],
   },
   "how-to-wire-an-frc-robot": {
@@ -885,8 +895,8 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
       { title: "Inspection-Day Failures: Bumpers, Size, and Weight", summary: "The mechanical rule violations that get rookies bounced at robot inspection — and the 2026 numbers to build to.", href: "/guides/getting-started/common-mistakes-troubleshooting/inspection-failures" },
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
       { title: "Software Gotchas: Inverted Drives, Scheduler Stalls, and Reading the RioLog", summary: "The handful of code mistakes that break nearly every rookie's first program, and how to read the logs that reveal them.", href: "/guides/getting-started/common-mistakes-troubleshooting/software-gotchas" },
     ],
   },
@@ -908,16 +918,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "CAN Bus Failures: Intermittent Devices and Dropped Comms", summary: "Find and fix the loose connections, ID conflicts, missing termination, and over-utilization that kill CAN devices.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures" },
       { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
       { title: "Wire Gauge, Fuses, and Electrical Safety Basics", summary: "Pick the right wire thickness and the right protection device, and you keep current under control instead of letting it start a fire.", href: "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety" },
-    ],
-  },
-  "frc-build-season-timeline": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
-    lessons: [
-      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
-      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
-      { title: "Gantt Charts and Build Schedules", summary: "Learn to build a realistic build-season schedule using Gantt charts that account for dependencies, deadlines, and slack time.", href: "/guides/business-operations/project-management-build-season/gantt-charts-build-schedules" },
     ],
   },
   "frc-status-lights-and-error-codes": {
@@ -945,7 +945,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
       { title: "For a New Team: Registration and the Kit of Parts", summary: "The administrative roadmap to launch a rookie FRC team, including registration, mentors, fees, and what's in the kit.", href: "/guides/getting-started/getting-started-your-first-steps/new-team-registration-and-kit" },
     ],
   },
@@ -974,7 +974,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptName: "Getting Started with FRC",
     deptCount: 28,
     lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through build season to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
       { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
     ],
