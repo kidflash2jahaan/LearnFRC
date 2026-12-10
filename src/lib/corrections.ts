@@ -79,6 +79,1201 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "ranking-points-traversal-two-robots-dcmp-thresholds",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The ranking points lesson left out the championship thresholds, implied one robot could clear TRAVERSAL, and had a math slip",
+    affects: [
+      {
+        title: "Ranking Points Drive Your Match Goals",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/ranking-points-strategy",
+      },
+    ],
+    raised:
+      "This extends the two earlier December 9 entries on REBUILT's ranking points. The lesson gave the 100 and 360 Fuel and 50 Tower point bonus thresholds without the District Championship and Championship values. The lesson, a takeaway and a quiz explanation also said reaching the 50-point TRAVERSAL bar \"usually\" takes a coordinated climb, but one robot could earn at most 45 Tower points (15 for an auto Level 1 climb plus 30 for teleop Level 3), so it always took at least two. Its Plan A and Plan B example used SUPERCHARGED and TRAVERSAL as the two thresholds and gave Plan B 3 + 2 = 5 RP for crossing both, but an alliance that clears SUPERCHARGED's 360 Fuel also clears ENERGIZED's 100, so the math didn't add up. A coach's example also used a real team number as a made-up partner, with no source.",
+    outcome:
+      "The lesson now says 100, 360 and 50 were the regional and district values, that District Championships raised ENERGIZED to 240, and that the FIRST Championship used 360 for ENERGIZED and 500 for SUPERCHARGED, with TRAVERSAL at 50 everywhere. The lesson, takeaway and quiz say TRAVERSAL always took at least two robots. The example now uses ENERGIZED and TRAVERSAL, so the 3 RP and 5 RP figures add up, and the coach's example says \"our partner\".",
+    quote:
+      "One robot can earn at most 45 TOWER points (15 for an auto Level-1 climb plus 30 for teleop Level 3)",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "make-a-neo-spin-rhc2-layout",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The NEO spin project described a Basic tab that REV Hardware Client 2 doesn't have",
+    affects: [
+      {
+        title: "Project 1: Make a NEO Spin with REV Hardware Client 2",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/make-a-neo-spin",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entries on the NEO spin project and REV Hardware Client 2. Step 3 said to change the CAN ID \"In the device's Basic tab\" and to confirm Brushless mode, and a later line said to set the Smart Current Limit \"While you are here\". In REV's RHC2 Make it Spin guide, the CAN ID box sits under the device name above the tabs, Motor Type is under Configuration > Basic, and the Smart Current Limit is under Configuration > Current Limits.",
+    outcome:
+      "Step 3 now says to use the CAN ID box at the top of the device panel, then open Configuration > Basic to confirm Motor Type is brushless, and to set the Smart Current Limit under Configuration > Current Limits. The Step labels and a few sentences also got punctuation cleanups with no change in meaning.",
+    quote:
+      "In the CAN ID box at the top of the device panel, change the CAN ID from 0 to a unique value",
+    sources: [
+      {
+        title: "REV: Make it Spin! (REV Hardware Client 2)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/guides/run-motor",
+      },
+    ],
+  },
+  {
+    id: "rev-firmware-over-can-sparks-vs-hubs",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two REV pages needed a clearer rule on which devices can update over CAN behind a USB bridge",
+    affects: [
+      {
+        title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex",
+        path: "/guides/programming-software/motors-and-control/revlib-spark",
+      },
+      {
+        title: "FRC CAN Bus Explained (and How to Fix Common Problems)",
+        path: "/blog/frc-can-bus",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entries on REV Hardware Client 2 in lessons and articles. The REVLib lesson said RHC2 needs devices on 2026 firmware and that older ones go through Recovery Mode, without saying that only the device plugged into USB has to be updated that way: SPARKs behind it can then be updated over CAN. The CAN bus article scoped the rule to the device plugged into USB but didn't say what happens to the devices behind it. REV says SPARKs there can be updated over CAN, but its 26.1.0 notes for the PDH and Pneumatic Hub say their bootloader update \"must be done via DFU\", so a hub on older firmware can't be.",
+    outcome:
+      "The REVLib lesson now says SPARKs behind a USB device on 2026 firmware can be updated over CAN. The CAN bus article says the same and adds that a downstream PDH or Pneumatic Hub on 2025 or older firmware has to be plugged into USB and put through Recovery Mode too.",
+    quote:
+      "Once the device plugged into USB is on 2026 firmware, SPARKs behind it on the CAN bus can be updated over CAN instead.",
+    sources: [
+      {
+        title:
+          "REV: REV Hardware Client 2 troubleshooting (bridge device firmware)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/troubleshooting",
+      },
+      {
+        title: "REV: Power Distribution Hub firmware changelog (v26.1.0)",
+        url:
+          "https://docs.revrobotics.com/ion-control/pdh/power-distribution-hub-firmware-changelog",
+      },
+      {
+        title: "REV: Pneumatic Hub firmware changelog (v26.1.0)",
+        url: "https://docs.revrobotics.com/ion-control/ph/ph-changelog",
+      },
+    ],
+  },
+  {
+    id: "hall-of-fame-describe-phrase-misattributed",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The Hall of Fame case study tied FIRST's \"must be able to describe\" wording to the Impact Award",
+    affects: [
+      {
+        title: "Case Studies in Advancement: From District to the Hall of Fame",
+        path:
+          "/guides/impact-award/advanced-techniques-and-case-studies/advancement-to-hall-of-fame-case-studies",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entries on the Hall of Fame case-study lesson. Its list of what winners share said student-led storytelling was \"reinforced by the 2026 'must be able to describe' emphasis\". FIRST's 2026 award updates post added that phrase to several Team Attribute and Machine Attribute awards, and FIRST's Impact Award page doesn't use it. One takeaway also ran past the site's length limit.",
+    outcome:
+      "The parenthetical is gone, and the list now just says student-led storytelling shows up in the written submission and the interview. The takeaway was shortened to \"confirm advancement rules each season\" with no change in meaning.",
+    sources: [
+      {
+        title: "FIRST: 2026 Season Award Updates (October 3, 2025)",
+        url:
+          "https://www.firstinspires.org/community-blog/2025-season-award-updates-for-2026",
+      },
+      {
+        title: "FIRST: Team Awards",
+        url: "https://www.firstinspires.org/resources/library/frc/team-awards",
+      },
+      {
+        title: "FIRST: Submitted Awards (FIRST Impact Award section)",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+    ],
+  },
+  {
+    id: "intuitive-eligibility-and-report-rule",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The foundation grants lesson overstated Intuitive Foundation eligibility and its final report rule",
+    affects: [
+      {
+        title: "Gene Haas, Intuitive & Foundation Grants",
+        path:
+          "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entries on Gene Haas and Intuitive Foundation grants. A takeaway said the Intuitive Foundation grant is open to \"any non-rookie team that has competed once\". The foundation lists four requirements: a non-rookie team registered with FIRST, at least one official competition, registration for the current season, and the ability to receive funds through FIRST Finance. The lesson also said incomplete final reports cause disqualification, while the foundation says late or incomplete reports mean disqualification for the following season.",
+    outcome:
+      "The takeaway now lists all four requirements and keeps the early June to mid-August window, and the lesson's report line matches the foundation's wording. The Gene Haas takeaway was shortened to fit the site's length limit (the lesson still gives the application link), and a few dashes in the lesson became commas and a colon.",
+    quote:
+      "late or incomplete reports mean disqualification for the following season.",
+    sources: [
+      {
+        title: "Intuitive Foundation: FIRST Robotics",
+        url: "https://www.intuitive-foundation.org/first-robotics/",
+      },
+      {
+        title: "Gene Haas Foundation: GHF Team Competitions grant portal",
+        url: "https://webportalapp.com/sp/login/ghf_first_sae_competitions",
+      },
+    ],
+  },
+  {
+    id: "brownout-takeaway-6v-rail-wording",
+    date: "2026-12-09",
+    status: "corrected",
+    summary: "A brownout takeaway said the 6V PWM rail drops below 6.8V",
+    affects: [
+      {
+        title: "Power, Brown-Outs, and CAN Bus Faults",
+        path:
+          "/guides/programming-software/common-mistakes-troubleshooting/power-brownouts-can-faults",
+      },
+    ],
+    raised:
+      "The power and CAN faults lesson's first takeaway said \"the PWM 6V rail drops below 6.8V\". WPILib's brownout page says it's the input voltage dropping below 6.8V that makes the 6V PWM output start to sag. The takeaway also ran past the site's length limit, and the lesson and a quiz explanation used double hyphens as dashes.",
+    outcome:
+      "The takeaway now says that below 6.8V the PWM 6V rail sags, and keeps the same numbers: outputs disable at 6.3V on the roboRIO 1.0 and 6.75V by default on the 2.0, and Systemcore defaults to 6.75V. The double hyphens became colons, commas and parentheses with no change in meaning.",
+    quote: "below 6.8V the PWM 6V rail sags, and outputs disable at 6.3V (1.0)",
+    sources: [
+      {
+        title: "WPILib: roboRIO Brownout and Understanding Current Draw",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/roborio-info/roborio-brownouts.html",
+      },
+      {
+        title: "Limelight: systemcore-os-public README (brownout defaults)",
+        url: "https://github.com/LimelightVision/systemcore-os-public",
+      },
+    ],
+  },
+  {
+    id: "season-calendar-verified-date-wording",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The season calendar still said everything on it was verified as of August 3, 2026",
+    affects: [
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entries on the season calendar. Its intro and closing note said the whole page was verified against firstinspires.org \"as of August 3, 2026\", but the page now includes updates from December 6, 8 and 9, 2026, like the November 29 payment extension.",
+    outcome:
+      "Both spots now say the page was first verified on August 3, 2026, and has been updated since, and the closing note's list of what FIRST hadn't published is in the past tense.",
+    quote:
+      "first verified against firstinspires.org on August 3, 2026, and updated since",
+  },
+  {
+    id: "project-titles-and-comma-splices-dec-9",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Four project titles now use a colon, and a pneumatics lesson lost two comma splices",
+    affects: [
+      {
+        title: "Project 2: Deploy a Real Arcade-Drive Program",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive",
+      },
+      {
+        title: "Project 3: Refactor into a Command-Based Drive Subsystem",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/command-based-drive-subsystem",
+      },
+      {
+        title: "Project 4: Build a Fuel Launcher for REBUILT",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/build-fuel-launcher",
+      },
+      {
+        title: "Project 5: A One-Button Autonomous Routine",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/one-button-autonomous",
+      },
+      {
+        title: "Pneumatics Won't Fire: A Full Diagnostic Tree",
+        path:
+          "/guides/mechanical-build/common-mistakes-troubleshooting/pneumatics-troubleshooting",
+      },
+    ],
+    raised:
+      "Projects 2 to 5 in the getting-started mini-projects module used a dash in their titles, while Project 1 and the other modules' projects use a colon. The pneumatics troubleshooting lesson also had two comma splices.",
+    outcome:
+      "The titles now read \"Project 2: Deploy a Real Arcade-Drive Program\" through \"Project 5: A One-Button Autonomous Routine\", and their addresses didn't change. The two sentences in the pneumatics lesson were split or joined with \"so\". No facts changed in this entry.",
+  },
+  {
+    id: "impact-award-browser-warning-and-essay-wording",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two Impact Award lessons overstated FIRST's browser warning and described winners' writing as a single essay",
+    affects: [
+      {
+        title: "Impact Award Submission Errors That Cost You",
+        path:
+          "/guides/media-outreach/common-mistakes-troubleshooting/impact-award-submission-errors",
+      },
+      {
+        title: "Case Studies in Advancement: From District to the Hall of Fame",
+        path:
+          "/guides/impact-award/advanced-techniques-and-case-studies/advancement-to-hall-of-fame-case-studies",
+      },
+    ],
+    raised:
+      "The submission errors lesson's takeaway said Internet Explorer, Safari and mobile devices or tablets \"cause portal errors\". FIRST's Awards Submission Tips page is softer: it says IE and Safari may cause error messages, and that phones and tablets may not let you click some buttons or may not save correctly. The Hall of Fame case-study lesson's list of what Championship winners share also said \"Student-led storytelling in essay and interview\", which reads as one essay. Those 2023 to 2025 winners wrote under older formats, and 2027 submissions have three essays.",
+    outcome:
+      "The takeaway now says FIRST warns that these may cause portal errors. The case-study list says student-led storytelling shows up in the written submission and the interview, which fits every year's format.",
+    quote: "in the written submission and the interview",
+    sources: [
+      {
+        title: "FIRST: Awards Submission Tips",
+        url: "https://www.firstinspires.org/resources/library/frc/award-tips",
+      },
+      {
+        title: "FIRST: Submitted Awards (FIRST Impact Award section)",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+    ],
+  },
+  {
+    id: "grant-amounts-intuitive-haas-nasa-report",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "More grant lessons gave an unsourced Intuitive Foundation range, the old $3,000 Gene Haas figure and a fixed NASA report length",
+    affects: [
+      {
+        title: "Gene Haas, Intuitive & Foundation Grants",
+        path:
+          "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants",
+      },
+      {
+        title: "Sponsorships and Grants",
+        path:
+          "/guides/business-operations/budgeting-finance-fundraising/sponsorships-and-grants",
+      },
+      {
+        title: "Grant Application Mistakes That Get You Rejected",
+        path:
+          "/guides/business-operations/common-mistakes-troubleshooting-operations/grant-application-mistakes",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on Gene Haas, Dow and NASA grant figures. The grant application mistakes lesson and its takeaway still used a $3,000 Gene Haas grant as their example, though no current Gene Haas Foundation page lists an FRC amount and its grant portal tells teams not to request one. The foundation grants lesson said Intuitive Foundation team grants are \"typically in the ~$1,000-$2,000 range\", but the foundation's FIRST page lists no amount and says grants go through FIRST Finance toward registration fees. The sponsorships lesson said NASA-sponsored teams submit \"a 2-to-10-page annual report\", while NASA only says these reports are typically two to ten pages.",
+    outcome:
+      "The Gene Haas example no longer names an amount, and the lesson now says Gene Haas sets its own amount for each competition and tells teams not to request one. It keeps the rule that Gene Haas funds can't be spent on Haas Automation products. The Intuitive line says its grants are paid through FIRST Finance and applied to team registration fees, with no amount listed. The NASA line says the annual report typically runs two to ten pages.",
+    quote:
+      "Gene Haas sets its own amount for each competition and tells teams not to request one.",
+    sources: [
+      {
+        title: "Gene Haas Foundation: GHF Team Competitions grant portal",
+        url: "https://webportalapp.com/sp/login/ghf_first_sae_competitions",
+      },
+      {
+        title: "Gene Haas Foundation: Manufacturing Competition Grants",
+        url: "https://www.ghaasfoundation.org/mfgcomp",
+      },
+      {
+        title: "Intuitive Foundation: FIRST Robotics",
+        url: "https://www.intuitive-foundation.org/first-robotics/",
+      },
+      {
+        title:
+          "NASA: 2026-2027 FRC Sponsorship Grants (directions for the 2027 season)",
+        url: "https://robotics.nasa.gov/2026-2027-frc-sponsorship-grants/",
+      },
+    ],
+  },
+  {
+    id: "median-team-budget-figures-replace-team-example",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Cost pages used a 2018 team example and rounded figures instead of FIRST's July 2026 median budgets",
+    affects: [
+      {
+        title: "What an FRC Team Costs",
+        path:
+          "/guides/business-operations/budgeting-finance-fundraising/what-an-frc-team-costs",
+      },
+      {
+        title:
+          "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet",
+        path: "/blog/frc-team-budget-worksheet",
+      },
+      {
+        title: "How to Start an FRC Team: A Complete Beginner's Guide",
+        path: "/blog/how-to-start-an-frc-team",
+      },
+    ],
+    raised:
+      "The team cost lesson used one team's reported 2018 spending as its documented example. That figure was from 2018, and its only source was a team page that now redirects to a login screen. The start-a-team article gave FIRST's median for a U.S. Regional team as around $25,500, and the budget worksheet's intro rounded the U.S. medians to about $24,000 to $25,500, though FIRST's Median Team Budget (Rev. July 2026) lists $24,250 and $25,550. The worksheet intro also said a rookie grant can cover \"almost all\" of the $6,500 season fee, while the article's own NASA bullet says NASA's grant pays the first event registration, which is that fee.",
+    outcome:
+      "The cost lesson drops the 2018 example and gives FIRST's July 2026 medians instead: $24,250 for a U.S. District team, $25,550 for a U.S. Regional team and $28,550 for a team outside the U.S. The start-a-team article and the worksheet use the exact figures, and the worksheet says a rookie grant such as NASA's can cover the season fee.",
+    quote:
+      "The median budgets teams reported to FIRST are $24,250 for a U.S. District team, $25,550 for a U.S. Regional team and $28,550 for a team outside the U.S.",
+    sources: [
+      {
+        title: "FIRST: Median Team Budget for FRC (Rev. July 2026, PDF)",
+        url:
+          "https://info.firstinspires.org/hubfs/web/program/frc/resources/example-budget.pdf",
+      },
+      {
+        title:
+          "NASA: 2026-2027 FRC Sponsorship Grants (directions for the 2027 season)",
+        url: "https://robotics.nasa.gov/2026-2027-frc-sponsorship-grants/",
+      },
+      {
+        title: "FIRST: Cost and Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+    ],
+  },
+  {
+    id: "season-calendar-pricing-and-payment-leftovers",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The season calendar and grants article still had stale pricing notes and a November 17 target",
+    affects: [
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+      {
+        title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts",
+        path: "/blog/frc-grants",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on the November 29 payment extension. The grants article still said every grant \"exists to get you to November 17\", though the same paragraph already says FIRST moved the payment deadline to November 29. The season calendar's fee table said only FIRST Ontario and Pacific Northwest additional-event pricing was unpublished, but FIRST's cost page lists FIRST Israel's as \"More information coming soon\" too. Its closing note on what FIRST had published since August 3 also left out the Ontario and Pacific Northwest season fees and didn't say how direct kit shipping is priced.",
+    outcome:
+      "The grants article now says the grants exist to get you to that first payment deadline. The fee table adds FIRST Israel. The closing note lists the Ontario and Pacific Northwest season fees, says additional-event pricing for Israel, Ontario and the Pacific Northwest was still \"More information coming soon\" as of December 9, 2026, and says the direct kit shipping fee depends on your location and the items you receive and is shown at checkout.",
+    quote:
+      "Every grant in this article exists to get you to that first payment deadline with the bill already handled.",
+    sources: [
+      {
+        title: "FIRST: Cost and Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+      {
+        title: "FIRST: FRC Game and Season (kit shipping fees)",
+        url: "https://www.firstinspires.org/programs/frc/game-and-season",
+      },
+      {
+        title:
+          "FIRST: FRC team email, November 19, 2026 (payment extended through November 29)",
+        url: "https://info.firstinspires.org/frc-blast-11-19-26",
+      },
+    ],
+  },
+  {
+    id: "ranking-points-takeaways-labeled-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The ranking points lesson's takeaways still gave REBUILT's thresholds as current",
+    affects: [
+      {
+        title: "Ranking Points Drive Your Match Goals",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/ranking-points-strategy",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on REBUILT's fouls, scoring and ranking points. That pass labeled the ranking points lesson's heading and quiz as 2026, but two takeaways still gave REBUILT's RP values, bonus thresholds and Tower climb points with no year. They also didn't say the thresholds were the regional and district values, since District Championships and the Championship used higher Fuel thresholds.",
+    outcome:
+      "Both takeaways are now labeled 2026 REBUILT, and the thresholds (Fuel 100 and 360, Tower points 50) are scoped to regional and district events. The values didn't change.",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "make-a-neo-spin-retitled-rhc2",
+    date: "2026-12-09",
+    status: "corrected",
+    summary: "The NEO spin project is now titled for REV Hardware Client 2",
+    affects: [
+      {
+        title: "Project 1: Make a NEO Spin with REV Hardware Client 2",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/make-a-neo-spin",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on the retired REV Hardware Client. That pass updated this project's parts list and steps, but its title, its Run tab step, three quiz questions and its Make it Spin resource still pointed to the original client, which REV says has reached end of life. The resource linked REV's original guide, which now sends readers to a REV Hardware Client 2 version.",
+    outcome:
+      "The lesson is now \"Project 1: Make a NEO Spin with REV Hardware Client 2\", and its address didn't change. The Run tab step and the quiz questions name REV Hardware Client 2, the resource links REV's RHC2 Make it Spin guide, and one takeaway got a punctuation cleanup.",
+    quote: "Project 1: Make a NEO Spin with REV Hardware Client 2",
+    sources: [
+      {
+        title: "REV: Make it Spin! (REV Hardware Client 2)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/guides/run-motor",
+      },
+      {
+        title: "REV: REV Hardware Client (end-of-life notice)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client/home/rev-hardware-client-overview",
+      },
+      {
+        title: "REV: REV Hardware Client 2 overview",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/overview",
+      },
+    ],
+  },
+  {
+    id: "rev-hardware-client-2-pneumatic-hub-pages",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Pneumatics pages sent readers to the retired REV Hardware Client for the Pneumatic Hub",
+    affects: [
+      {
+        title: "Pneumatics Controllers: REV PH and CTRE PCM",
+        path:
+          "/guides/mechanical-build/pneumatic-components/controllers-ph-pcm",
+      },
+      {
+        title: "Pneumatics Won't Fire: A Full Diagnostic Tree",
+        path:
+          "/guides/mechanical-build/common-mistakes-troubleshooting/pneumatics-troubleshooting",
+      },
+      {
+        title: "Wiring the Pneumatic Hub or PCM",
+        path:
+          "/guides/mechanical-build/build-wire-program/wiring-the-controller",
+      },
+      {
+        title: "Programming Solenoids and the Compressor in WPILib",
+        path:
+          "/guides/mechanical-build/build-wire-program/programming-pneumatics",
+      },
+      {
+        title:
+          "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System",
+        path: "/blog/frc-pneumatics-guide",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on the retired REV Hardware Client. Four pneumatics lessons and the pneumatics guide told readers to use the original client with the REV Pneumatic Hub. REV says that client has reached end of life, its notes for PH firmware 26.1.0 say a PH on that firmware isn't compatible with the original client over USB, and REV Hardware Client 2 lists the PH as supported. The PH wiring lesson also said the client lets you fire solenoids and run the compressor on the bench, which is more than REV's docs describe, and the troubleshooting tree lumped the PCM and PH together under a \"self-test\", which is Phoenix Tuner's term.",
+    outcome:
+      "These pages now name REV Hardware Client 2. The wiring lesson says the PH's USB-C port and RHC2 let you test the pneumatics on the bench. The pneumatics guide says the port is for updating firmware and checking faults in RHC2, and credits bench testing to REV's PH docs, since RHC2's own docs don't cover solenoid or compressor control. The troubleshooting tree says to clear PCM faults in Phoenix Tuner and PH faults in RHC2.",
+    quote:
+      "REV's PH docs describe using that USB link to test a pneumatic system without a robot controller.",
+    sources: [
+      {
+        title: "REV: Pneumatic Hub overview",
+        url: "https://docs.revrobotics.com/ion-control/ph/overview",
+      },
+      {
+        title: "REV: Pneumatic Hub firmware changelog (v26.1.0)",
+        url: "https://docs.revrobotics.com/ion-control/ph/ph-changelog",
+      },
+      {
+        title: "REV: REV Hardware Client 2 overview",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/overview",
+      },
+      {
+        title: "REV: Navigating REV Hardware Client 2",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/navigation",
+      },
+      {
+        title: "REV: REV Hardware Client (end-of-life notice)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client/home/rev-hardware-client-overview",
+      },
+    ],
+  },
+  {
+    id: "rev-hardware-client-2-more-lessons",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Eleven more lessons, and one more line in the CAN bring-up project, named the retired REV Hardware Client",
+    affects: [
+      {
+        title:
+          "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up",
+      },
+      {
+        title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand",
+      },
+      {
+        title: "The FRC Control System: Hardware and Software",
+        path:
+          "/guides/getting-started/culture-teams-and-roles/the-frc-control-system",
+      },
+      {
+        title: "Choosing Your Hardware Ecosystem: REV vs CTRE",
+        path:
+          "/guides/getting-started/advanced-techniques-case-studies/rev-vs-ctre-ecosystem",
+      },
+      {
+        title: "Troubleshooting Electrical Faults",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/troubleshooting-electrical-faults",
+      },
+      {
+        title: "Power, Brown-Outs, and CAN Bus Faults",
+        path:
+          "/guides/programming-software/common-mistakes-troubleshooting/power-brownouts-can-faults",
+      },
+      {
+        title: "PWM vs CAN Control",
+        path: "/guides/electrical-wiring/motor-controllers-can-bus/pwm-vs-can",
+      },
+      {
+        title: "Power Distribution: PDH vs PDP",
+        path:
+          "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp",
+      },
+      {
+        title: "Building a Reliable CAN Bus",
+        path:
+          "/guides/electrical-wiring/motor-controllers-can-bus/building-a-reliable-can-bus",
+      },
+      {
+        title: "CAN Bus Gremlins: Missing and Conflicting Devices",
+        path:
+          "/guides/getting-started/common-mistakes-troubleshooting/can-bus-troubleshooting",
+      },
+      {
+        title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex",
+        path: "/guides/programming-software/motors-and-control/revlib-spark",
+      },
+      {
+        title: "Case Study: Hardening Software Before an Event",
+        path:
+          "/guides/programming-software/advanced-techniques-case-studies/case-study-event-hardening",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on the retired REV Hardware Client. A sweep found eleven more electrical, programming and getting-started lessons that still named the original client in their text, takeaways, quizzes or summary. REV says that client has reached end of life and is no longer supported. The CAN bring-up project also said you could reach the whole bus \"via the PDH/roboRIO\", but REV documents no roboRIO path for REV Hardware Client 2: it reaches other CAN devices through a USB-connected bridge device, which has to be on 2026 firmware. The REVLib lesson didn't mention RHC2's firmware requirement at all.",
+    outcome:
+      "These lessons now name REV Hardware Client 2 everywhere, including the CAN troubleshooting lesson's summary. The bring-up project says to reach the whole bus through a USB-connected PDH or SPARK that's on 2026 firmware. The REVLib lesson's client section says RHC2 replaced the end-of-life client and needs devices on 2026 (26.x) or newer firmware, and that older devices show up as an \"Outdated REV Device\" until they go through Recovery Mode, which erases their settings. Several takeaways also got punctuation cleanups with no change in meaning.",
+    quote:
+      "reach the whole bus through a USB-connected PDH or SPARK, which must itself be on 2026 firmware",
+    sources: [
+      {
+        title: "REV: REV Hardware Client (end-of-life notice)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client/home/rev-hardware-client-overview",
+      },
+      {
+        title: "REV: REV Hardware Client 2 overview",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/overview",
+      },
+      {
+        title:
+          "REV: REV Hardware Client 2 troubleshooting (bridge device firmware)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/troubleshooting",
+      },
+      {
+        title: "REV: REV Hardware Client 2 Recovery Mode",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/recovery",
+      },
+    ],
+  },
+  {
+    id: "rev-hardware-client-2-more-articles",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Five more articles, and the software toolbox article's closing section, named the retired REV Hardware Client",
+    affects: [
+      {
+        title:
+          "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId",
+        path: "/blog/frc-software-tools",
+      },
+      {
+        title:
+          "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve",
+        path: "/blog/frc-rev-robotics-ecosystem",
+      },
+      {
+        title:
+          "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)",
+        path: "/blog/frc-pdh-power-distribution-hub",
+      },
+      {
+        title: "FRC CAN Bus Explained (and How to Fix Common Problems)",
+        path: "/blog/frc-can-bus",
+      },
+      {
+        title: "FRC Status Lights & Blink Codes: The Complete Decoder",
+        path: "/blog/frc-status-lights-and-error-codes",
+      },
+      {
+        title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels",
+        path: "/blog/frc-swerve-module-offsets-calibration",
+      },
+    ],
+    raised:
+      "This extends the earlier December 9 entry on the retired REV Hardware Client. The software toolbox article's closing section and the REV ecosystem, PDH, CAN bus, status lights and swerve offsets articles still told readers to use the original client, which REV says has reached end of life. The ecosystem, PDH and CAN bus articles also didn't say that REV Hardware Client 2 needs the device plugged into USB to be on 2026 (26.x) firmware, or that a device on older firmware shows up as an \"Outdated REV Device\" and has to go through Recovery Mode, which erases its settings. The status lights article called the REV check a \"self-test\", which is Phoenix Tuner X's term.",
+    outcome:
+      "All six now name REV Hardware Client 2. The ecosystem, PDH and CAN bus articles add the firmware requirement and the Recovery Mode step, scoped to the device plugged into USB, and the ecosystem article says Spark controllers behind that device can then be updated over CAN. The status lights article points to RHC2's faults list, and the swerve offsets article links RHC2's Swerve Calibration guide, where its MAXSwerve calibration quotes come from.",
+    quote:
+      "Once that device is updated, Spark controllers behind it on the CAN bus can be updated over CAN.",
+    sources: [
+      {
+        title: "REV: REV Hardware Client (end-of-life notice)",
+        url: "https://docs.revrobotics.com/rev-hardware-client",
+      },
+      {
+        title: "REV: REV Hardware Client 2",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2",
+      },
+      {
+        title:
+          "REV: REV Hardware Client 2 troubleshooting (bridge device firmware)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/troubleshooting",
+      },
+      {
+        title: "REV: Power Distribution Hub firmware changelog (v26.1.0)",
+        url:
+          "https://docs.revrobotics.com/ion-control/pdh/power-distribution-hub-firmware-changelog",
+      },
+      {
+        title: "REV: Navigating REV Hardware Client 2",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/navigation",
+      },
+      {
+        title: "REV: Swerve Calibration (REV Hardware Client 2)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client-2/guides/swerve-calibration",
+      },
+    ],
+  },
+  {
+    id: "impact-award-submitters-video-url-dcmp-winners",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Impact Award lessons left out Lead Coach submitters and the video URL rule, and said one District Championship winner advances",
+    affects: [
+      {
+        title: "Case Studies in Advancement: From District to the Hall of Fame",
+        path:
+          "/guides/impact-award/advanced-techniques-and-case-studies/advancement-to-hall-of-fame-case-studies",
+      },
+      {
+        title: "Impact Award Submission Errors That Cost You",
+        path:
+          "/guides/media-outreach/common-mistakes-troubleshooting/impact-award-submission-errors",
+      },
+      {
+        title: "Producing the Optional 1 to 3 Minute Video",
+        path: "/guides/impact-award/presentation-interview-and-video/the-video",
+      },
+      {
+        title: "The Official Definitions: Speak the Judges' Language",
+        path:
+          "/guides/impact-award/understanding-the-impact-award/official-definitions",
+      },
+    ],
+    raised:
+      "The submission errors lesson only told readers to check their designated Student Award Submitter, but FIRST says Lead Coach 1 or 2 can also submit the Impact Award, and a student submitter has to be logged in to their own youth account, not a parent's. The video lesson didn't mention that FIRST locks the video URL once it's submitted but lets teams keep updating the file behind it. The Hall of Fame case-study lesson said \"the District Championship Impact winner advances to the FIRST Championship\", but each district decides how many Impact Awards to give at its District Championship, within a range FIRST sets, and those winners advance. Its takeaway also headed the 2023 to 2025 winners \"Recent Championship winners\", though FIRST's Hall of Fame page now lists a 2026 winner, and the official definitions lesson used \"Support\" where FIRST's definitions say \"Supported\".",
+    outcome:
+      "The submission errors lesson now says only a designated Student Award Submitter or Lead Coach 1 or 2 can submit, and that a student has to use their own youth account. The video lesson explains the locked URL and FIRST's tip to share a Google Drive folder with only one file in it at the event. The case-study lesson and its quiz say District Championship Impact Award winners advance, with each district setting its own number, the takeaway drops \"Recent\", and the definitions lesson uses \"Supported\".",
+    quote:
+      "Only a designated Student Award Submitter or Lead Coach 1 or 2 can submit.",
+    sources: [
+      {
+        title: "FIRST: Submitted Awards (FIRST Impact Award section)",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+      {
+        title: "FIRST: Awards Submission Tips",
+        url: "https://www.firstinspires.org/resources/library/frc/award-tips",
+      },
+      {
+        title: "FIRST: Championship Eligibility",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/championship-eligibility",
+      },
+      {
+        title: "FIRST: Hall of Fame",
+        url: "https://www.firstinspires.org/resources/library/frc/hall-of-fame",
+      },
+      {
+        title: "FIRST: FIRST Impact Award Definitions (Rev. Aug. 2026, PDF)",
+        url:
+          "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-definitions.pdf",
+      },
+    ],
+  },
+  {
+    id: "grant-credit-regrants-and-mentor-rules",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Grant lessons said portal grants only cover registration and that BAE and Dow grants require an employee mentor",
+    affects: [
+      {
+        title: "The FIRST Team Grant Opportunities Portal",
+        path:
+          "/guides/business-operations/first-grants-and-programs/first-team-grant-portal",
+      },
+      {
+        title: "Sponsorships and Grants",
+        path:
+          "/guides/business-operations/budgeting-finance-fundraising/sponsorships-and-grants",
+      },
+    ],
+    raised:
+      "The grant portal lesson said many portal grants post as \"a credit toward registration\", so the money \"never touches your bank account\" and is \"essentially impossible to misuse\". FIRST says awarded grants aren't restricted to registration starting with the 2027 season, and it can regrant the funds to a US FRC team as a check. The lesson, its takeaway and its quiz also said Boeing, BAE and Dow grants require an employee mentor. In FIRST's 2026-2027 listings only Boeing's does (an employee or retiree mentor). BAE's is open to teams within 75 miles of a BAE Systems site, and Dow and John Deere accept teams in their communities as well as teams with an employee mentor. The sponsorships lesson called BAE's grant one for US teams and said grant windows are \"often late summer through fall\", but some 2027-season FRC windows opened in May.",
+    outcome:
+      "The portal lesson now says grants post as a credit on your FIRST account, so the money starts out in FIRST's system instead of your bank account. It adds that a regrant comes as a check to the organization on your team's W-9, can only pay for costs of taking part in FIRST, and may be audited, so keep receipts. The mentor lines now say Boeing requires an employee or retiree mentor while BAE, Dow and John Deere also accept teams near their sites. The sponsorships lesson uses the 2026-2027 grant names, gives BAE's 75-mile rule, and says some 2027-season windows opened in May with most deadlines between June and early November.",
+    quote:
+      "A regrant comes as a check made out to the organization on your team's W-9, never to a person.",
+    sources: [
+      {
+        title: "FIRST: Team Grant Opportunities",
+        url: "https://www.firstinspires.org/programs/team-grant-opportunities",
+      },
+      {
+        title: "FIRST: Regrant Process, Procedures, and W-9",
+        url: "https://www.firstinspires.org/regrant-process-procedures-and-w9",
+      },
+      {
+        title: "FIRST: 2027 Season Checkout and Registration Changes",
+        url:
+          "https://www.firstinspires.org/community-blog/2027-season-checkout-and-registration-changes",
+      },
+    ],
+  },
+  {
+    id: "grant-amounts-gene-haas-dow-nasa",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Grant pages gave Gene Haas, Dow and NASA dollar figures that current sources don't back up",
+    affects: [
+      {
+        title: "The NASA FRC Sponsorship Grant",
+        path:
+          "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant",
+      },
+      {
+        title: "Gene Haas, Intuitive & Foundation Grants",
+        path:
+          "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants",
+      },
+      {
+        title: "Mini-Project 3: A Grant Pipeline & Deadline Tracker",
+        path:
+          "/guides/business-operations/worked-examples-business-toolkit/mini-project-grant-tracker",
+      },
+      {
+        title:
+          "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet",
+        path: "/blog/frc-team-budget-worksheet",
+      },
+    ],
+    raised:
+      "The Gene Haas lesson, its takeaway and quiz, and the grant tracker mini-project said FRC teams can apply for a $3,000 Gene Haas Foundation grant ($2,000 for FTC). None of the foundation's current pages list an FRC or FTC team amount, and its grant portal says it sets the amount for each competition it funds and teams shouldn't request one. The budget worksheet article called the NASA rookie grant about $6,000 and described a Dow grant of up to $3,000. NASA's 2026-2027 directions give no dollar figure, and the up-to-$3,000 amount came from the 2025-2026 Dow International listing, while the 2026-2027 Dow listings give none. The NASA lesson, takeaway and quiz also said Year-Two applicants \"typically\" need \"around\" $5,000 in corporate funds, when NASA's directions make it a requirement.",
+    outcome:
+      "The Gene Haas pages now say the foundation sets the amount for each competition and asks teams not to request one, and the quiz asks how the amount is decided. The budget worksheet drops both figures and says the NASA grant goes toward your first Regional or district registration, which is the $6,500 season fee for 2026-2027. The NASA pages say Year-Two teams are required to have secured $5,000 in corporate funds and be willing to mentor a robotics team.",
+    quote:
+      "the foundation sets a grant amount for each competition it funds and asks teams not to request a specific amount.",
+    sources: [
+      {
+        title: "Gene Haas Foundation: Manufacturing Competition Grants",
+        url: "https://www.ghaasfoundation.org/mfgcomp",
+      },
+      {
+        title: "Gene Haas Foundation: GHF Team Competitions grant portal",
+        url: "https://webportalapp.com/sp/login/ghf_first_sae_competitions",
+      },
+      {
+        title:
+          "NASA: 2026-2027 FRC Sponsorship Grants (directions for the 2027 season)",
+        url: "https://robotics.nasa.gov/2026-2027-frc-sponsorship-grants/",
+      },
+      {
+        title: "FIRST: Team Grant Opportunities",
+        url: "https://www.firstinspires.org/programs/team-grant-opportunities",
+      },
+      {
+        title: "FIRST: Cost and Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+    ],
+  },
+  {
+    id: "rebuilt-fouls-scoring-rp-past-tense",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Four lessons still described REBUILT's fouls, scoring and ranking points as current",
+    affects: [
+      {
+        title: "Playing and Surviving Defense in Eliminations",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/defense-in-eliminations",
+      },
+      {
+        title: "Project 4: Build a Fuel Launcher for REBUILT",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/build-fuel-launcher",
+      },
+      {
+        title: "Project 3: Build a Paper + Spreadsheet Scouting System",
+        path:
+          "/guides/drive-team/worked-examples-mini-projects/project-scouting-system",
+      },
+      {
+        title: "Ranking Points Drive Your Match Goals",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/ranking-points-strategy",
+      },
+    ],
+    raised:
+      "An earlier December 9 pass labeled most REBUILT examples as 2026, but a few lines were missed. The defense lesson and its takeaway gave REBUILT's foul values and pin-limit escalation in the present tense, the scouting system project did the same for its Fuel and Tower scoring, and the ranking points lesson had an unlabeled REBUILT heading and three present-tense quiz questions. A Fuel launcher quiz explanation also quoted its lesson as saying REBUILT \"is built around\" Fuel, though the lesson says \"was built around\".",
+    outcome:
+      "These lines are now labeled 2026 REBUILT and use the past tense, and the quiz explanation quotes the lesson correctly. The values didn't change: 5 points for a MINOR FOUL and 15 for a MAJOR FOUL, 1 point per Fuel in an active Hub, 15 for an auto Level 1 climb, and 10, 20 and 30 for teleop Tower climbs.",
+    quote:
+      "In 2026 REBUILT a MINOR FOUL gave the opponent 5 points and a MAJOR FOUL gave them 15",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "r609-wire-size-16-mm-squared",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "A wiring mini-project gave R609's metric wire size as 16 mm instead of 16 mm²",
+    affects: [
+      {
+        title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand",
+      },
+    ],
+    raised:
+      "The single-motor test stand mini-project and its quiz said the battery-to-breaker-to-PD path needs \"6 AWG / 16 mm\" wire. Rule R609 in the 2026 Game Manual says 6 AWG (7 SWG or 16 mm²), so the metric figure is a cross-sectional area, not a length or a diameter.",
+    outcome:
+      "Both now say 16 mm². The rule and the 6 AWG minimum didn't change.",
+    quote: "6 AWG / 16 mm² minimum on the battery-to-breaker-to-PD path",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "rev-hardware-client-2-replaces-v1",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Four pages sent readers to the original REV Hardware Client, which REV has retired",
+    affects: [
+      {
+        title:
+          "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up",
+      },
+      {
+        title: "CAN Bus Failures: Intermittent Devices and Dropped Comms",
+        path:
+          "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures",
+      },
+      {
+        title: "Project 1: Make a NEO Spin with REV Hardware Client 2",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/make-a-neo-spin",
+      },
+      {
+        title:
+          "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId",
+        path: "/blog/frc-software-tools",
+      },
+    ],
+    raised:
+      "The CAN bring-up and NEO spin projects, the CAN bus failures lesson and the software toolbox article told readers to use the REV Hardware Client. REV says that client has reached end of life and is no longer supported. Its replacement, REV Hardware Client 2, needs devices on 26.x firmware or newer, and a device on 2025 or older firmware shows up as an \"Outdated REV Device\" that has to go through Recovery Mode, which erases its settings. None of these pages said so. The bring-up quiz also said a PDH shows orange/red in fail-safe, which contradicted the lesson and REV's LED table, where blinking magenta means a keep-alive timeout and the orange pairs mark faults.",
+    outcome:
+      "All four pages now name REV Hardware Client 2 (RHC2). The toolbox article links its docs, and it and the NEO project say RHC2 runs on Windows, macOS and Linux. The bring-up and NEO projects add the Recovery Mode step for devices on 2025 firmware, and the bring-up project says to click Persist Parameters to save settings. The quiz now says a PDH is solid blue when powered but not communicating and blinks magenta if it loses CAN communication.",
+    quote: "REV's original Hardware Client has reached end of life.",
+    sources: [
+      {
+        title: "REV: REV Hardware Client (end-of-life notice)",
+        url:
+          "https://docs.revrobotics.com/rev-hardware-client/home/rev-hardware-client-overview",
+      },
+      {
+        title: "REV: REV Hardware Client 2",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2",
+      },
+      {
+        title: "REV: REV Hardware Client 2 Recovery Mode",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2/rhc2/recovery",
+      },
+      {
+        title: "REV: Power Distribution Hub Status LED Patterns",
+        url: "https://docs.revrobotics.com/ion-control/pdh/status-led",
+      },
+    ],
+  },
+  {
+    id: "advantagescope-2027-number-arrays-removed",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "The AdvantageScope article called the number-array format deprecated when AdvantageScope 2027 removes it",
+    affects: [
+      {
+        title: "AdvantageScope: Logging and Reviewing FRC Robot Data",
+        path: "/blog/frc-advantagescope-guide",
+      },
+    ],
+    raised:
+      "The AdvantageScope article's 2D/3D Field section and its FAQ said the old number-array format for poses is deprecated. That's true of AdvantageScope 2026, but the first 2027 beta (v27.0.0-beta-1) removed support for it. The article's live sources table also didn't reflect the beta's changes.",
+    outcome:
+      "Both spots now say the format is deprecated in AdvantageScope 2026 and removed in AdvantageScope 2027. A note after the live sources table says the 2027 beta renames \"NetworkTables 4\" to \"NetworkTables\" and adds two live sources: \"Systemcore Diagnostics\", which connects straight to Systemcore's built-in NetworkTables server, and \"Driver Station\", which streams match state, comms metrics, battery voltage and joystick inputs from a local Driver Station.",
+    quote:
+      "The old number-array convention is deprecated in AdvantageScope 2026 and removed in AdvantageScope 2027.",
+    sources: [
+      {
+        title: "AdvantageScope: v27.0.0-beta-1 release notes",
+        url:
+          "https://github.com/Mechanical-Advantage/AdvantageScope/releases/tag/v27.0.0-beta-1",
+      },
+    ],
+  },
+  {
+    id: "nov-29-extension-remaining-articles",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Five articles still gave November 17 as the live deadline after FIRST extended it to November 29",
+    affects: [
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+      {
+        title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts",
+        path: "/blog/frc-grants",
+      },
+      {
+        title: "FRC Offseason Events Fall 2026: The Full Calendar",
+        path: "/blog/frc-offseason-events",
+      },
+      {
+        title:
+          "The FRC Preseason Training Plan: A Week-by-Week Guide from September to Kickoff",
+        path: "/blog/frc-preseason-training-plan",
+      },
+      {
+        title: "The FRC Mentor Guide: Your First Season Without Taking Over",
+        path: "/blog/frc-mentor-guide",
+      },
+    ],
+    raised:
+      "FIRST extended the initial event registration payment and Kit and Kickoff registration from November 17 to November 29, 2026. An earlier December 9 pass fixed some of these lines, but the season calendar's description, intro, tables and checklist, the grants article's intro, date list and FAQ, and the offseason events, preseason training and mentor guides still gave November 17 as the deadline. The calendar's FAQ mentioned the payment extension but not the Kit and Kickoff one. The season calendar also said FIRST's pricing for FIRST Ontario and the Pacific Northwest was \"More information coming soon\", described the new Netherlands event only as a \"new Regional in the Netherlands\", and presented its August 3 checklist as current. The offseason article said Chezy Champs \"runs\" September 18 to 20, 2026.",
+    outcome:
+      "These pages now give November 17 as the original deadline and November 29 as the extended one, in the past tense. The season calendar gives FIRST Ontario's $9,500 CAD season fee and the Pacific Northwest's $6,500 to FIRST plus $5,500 to FIRST Washington, names the Western Europe Regional in Eindhoven (Week 5), notes four returning Regionals, and labels the checklist as it stood on August 3, 2026. The offseason article says Chezy Champs ran September 18 to 20. The same edits fixed broken FAQ headings on the grants, offseason and mentor articles.",
+    quote:
+      "For the 2027 season, the team registration fee was due November 17, 2026, and FIRST later extended that to November 29.",
+    sources: [
+      {
+        title:
+          "FIRST: FRC team email, November 19, 2026 (payment extended through November 29)",
+        url: "https://info.firstinspires.org/frc-blast-11-19-26",
+      },
+      {
+        title: "FIRST: FRC Kit of Parts",
+        url: "https://www.firstinspires.org/resources/library/frc/kit-of-parts",
+      },
+      {
+        title: "FIRST: Cost and Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+      {
+        title: "FIRST: BIOCORE events for 2027",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-biocore-events-for-2027",
+      },
+      {
+        title: "Chezy Champs (event site)",
+        url: "https://chezychamps.com/",
+      },
+    ],
+  },
+  {
+    id: "fll-ages-5-to-16-no-discover",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two lessons said FLL starts at age 4 and still listed FLL Discover as a division",
+    affects: [
+      {
+        title: "The FIRST Progression: FLL, FTC, and FRC",
+        path:
+          "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc",
+      },
+      {
+        title: "What Is FIRST?",
+        path: "/guides/getting-started/what-first-and-frc-are/what-is-first",
+      },
+    ],
+    raised:
+      "Two getting-started lessons said FIRST LEGO League covers ages 4 to 16 (grades PreK-8) and listed Discover, the LEGO DUPLO division, alongside Explore and Challenge. FIRST's FLL page lists ages 5 to 16, grades K-8, and the 2026-2027 BIOGLOW season has no Discover division: it runs Explore and Challenge as a Founders Edition, plus a Future Edition. The progression lesson's takeaway and quiz repeated the age 4 starting point.",
+    outcome:
+      "Both lessons now say FLL covers ages 5 to 16 (grades K-8) with Explore, Challenge and a Future Edition, and give FIRST's overall range as roughly 5 to 18. The progression lesson keeps Discover only as the LEGO DUPLO division from past seasons.",
+    quote:
+      "Explore and Challenge divisions, plus a Future Edition, for younger students (grades K-8 / ages 5-16)",
+    sources: [
+      {
+        title: "FIRST: FIRST LEGO League",
+        url: "https://www.firstinspires.org/programs/fll/",
+      },
+    ],
+  },
+  {
+    id: "faq-headings-and-small-fixes-dec-9",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Five articles had broken FAQ headings, and two lessons had small grammar and punctuation slips",
+    affects: [
+      {
+        title: "Automate Outreach Data with The Blue Alliance API",
+        path:
+          "/guides/impact-award/worked-examples-and-mini-projects/automate-data-with-tba-api",
+      },
+      {
+        title: "How an FRC Match Is Structured",
+        path: "/guides/drive-team/prerequisites/how-an-frc-match-is-structured",
+      },
+      {
+        title: "FRC 2027 BIOCORE: Everything We Know Before Kickoff",
+        path: "/blog/frc-2027-biocore",
+      },
+      {
+        title: "How to Pass FRC Robot Inspection: Full Walkthrough",
+        path: "/blog/frc-inspection-checklist-guide",
+      },
+      {
+        title: "FRC Status Lights & Blink Codes: The Complete Decoder",
+        path: "/blog/frc-status-lights-and-error-codes",
+      },
+      {
+        title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels",
+        path: "/blog/frc-swerve-module-offsets-calibration",
+      },
+      {
+        title: "WPILib Won't Deploy: Every Cause and How to Fix It",
+        path: "/blog/frc-wpilib-deploy-troubleshooting",
+      },
+    ],
+    raised:
+      "Eight articles each had two FAQ questions with broken markdown: one question ended in two stray asterisks, and another was written as an unclosed bold line instead of a heading. The page showed the loose asterisks, and the FAQ data the site builds for search engines folded the bold-line question into the answer above it. Five of those articles are listed here. The grants, offseason events and mentor guide articles are listed with the November 29 entry, since the same edits fixed them. Separately, a Blue Alliance API mini-project quiz asked \"Why does anchoring numeric claims to The Blue Alliance matters for Impact judging?\", and the match structure lesson's teleop line got a punctuation cleanup.",
+    outcome:
+      "The broken questions in all eight articles are now proper headings, so each one shows cleanly and counts as its own question. The quiz question now reads \"matter\". No facts changed in this entry.",
+  },
+  {
+    id: "onshape-ctre-and-cost-links-dec-9",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Nine links on seven pages went through redirects, a login page or pinned 2025 docs",
+    affects: [
+      {
+        title:
+          "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up",
+      },
+      {
+        title: "What an FRC Team Costs",
+        path:
+          "/guides/business-operations/budgeting-finance-fundraising/what-an-frc-team-costs",
+      },
+      {
+        title: "Mini-Project 4: A Lightened Structural Plate",
+        path:
+          "/guides/cad-design/worked-examples-mini-projects/lightened-structural-plate",
+      },
+      {
+        title: "Browser-Based FEA: Weight-Optimizing Real Structures",
+        path:
+          "/guides/cad-design/advanced-techniques-case-studies/fea-weight-optimization",
+      },
+      {
+        title: "Mate & Assembly Failures: Why Parts Float, Spin, or Won't Move",
+        path:
+          "/guides/cad-design/common-mistakes-troubleshooting/mate-assembly-failures",
+      },
+      {
+        title:
+          "Configurations vs. Parametric Variables: Designing One Model, Many Robots",
+        path:
+          "/guides/cad-design/advanced-techniques-case-studies/configurations-vs-variables",
+      },
+      {
+        title: "FRC Onshape Tutorial: How to CAD Your First Robot Part",
+        path: "/blog/frc-onshape-tutorial",
+      },
+    ],
+    raised:
+      "Onshape moved its help pages into new folders, so seven Onshape help links on five CAD pages (sketch, extrude, mates, simulation and configurations) only worked through redirects. The team cost lesson listed a team's own FRC fees page as a resource, and that page now redirects to a login screen. The CAN bring-up mini-project linked CTRE's Tuner X Device Details page in the 2025 docs instead of the current ones.",
+    outcome:
+      "The Onshape links now go straight to each page's new address, the CTRE link points at the stable docs, and the cost lesson's resource is now FIRST's Median Team Budget for FRC (Rev. July 2026).",
+    sources: [
+      {
+        title: "FIRST: Median Team Budget for FRC (Rev. July 2026, PDF)",
+        url:
+          "https://info.firstinspires.org/hubfs/web/program/frc/resources/example-budget.pdf",
+      },
+    ],
+  },
+  {
     id: "impact-award-video-length-and-2027-leftovers",
     date: "2026-12-09",
     status: "corrected",
@@ -1252,7 +2447,7 @@ export const CORRECTIONS: Correction[] = [
         path: "/guides/impact-award/building-the-written-submission/documentation-form",
       },
       {
-        title: "Producing the Optional 3-Minute Video",
+        title: "Producing the Optional 1 to 3 Minute Video",
         path: "/guides/impact-award/presentation-interview-and-video/the-video",
       },
       {
@@ -2577,7 +3772,7 @@ export const CORRECTIONS: Correction[] = [
     summary: "Pages still named the roboRIO as FRC's robot controller, but Systemcore is required for 2027",
     affects: [
       {
-        title: "The roboRIO: The Robot's Brain",
+        title: "Systemcore and the roboRIO: The Robot's Brain",
         path: "/guides/electrical-wiring/control-system-components/the-roborio",
       },
       {
@@ -2617,7 +3812,8 @@ export const CORRECTIONS: Correction[] = [
         path: "/blog/frc-control-system-explained",
       },
       {
-        title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain",
+        title:
+          "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026",
         path: "/blog/frc-roborio-guide",
       },
       {
@@ -3145,7 +4341,8 @@ export const CORRECTIONS: Correction[] = [
         path: "/blog/frc-control-system-explained",
       },
       {
-        title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain",
+        title:
+          "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026",
         path: "/blog/frc-roborio-guide",
       },
       {

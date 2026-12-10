@@ -226,18 +226,18 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptCount: 28,
     lessons: [
       { title: "Recent Games: CRESCENDO, REEFSCAPE, and REBUILT", summary: "A tour of the 2024, 2025, and 2026 games to make the abstract concepts concrete with real game pieces and scoring.", href: "/guides/getting-started/the-season-and-the-game/recent-games-crescendo-reefscape-rebuilt" },
-      { title: "Project 4 — Build a Fuel Launcher for REBUILT", summary: "Add a single-motor flywheel launcher subsystem that shoots the 2026 'Fuel' foam balls into the Hub on a button press.", href: "/guides/getting-started/worked-examples-mini-projects/build-fuel-launcher" },
+      { title: "Project 4: Build a Fuel Launcher for REBUILT", summary: "Add a single-motor flywheel launcher subsystem that shoots the 2026 'Fuel' foam balls into the Hub on a button press.", href: "/guides/getting-started/worked-examples-mini-projects/build-fuel-launcher" },
       { title: "How a Match Works: Auto, Teleop, and Endgame", summary: "An FRC match (2 minutes 40 seconds in 2026) broken into its three phases, with real examples from recent games.", href: "/guides/getting-started/the-season-and-the-game/how-a-match-works" },
     ],
   },
-  "frc-team-budget-worksheet": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
+  "frc-onshape-tutorial": {
+    dept: "cad-design",
+    deptName: "CAD & Design",
+    deptCount: 31,
     lessons: [
-      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
-      { title: "Regional vs District: How Your Region Changes the Math", summary: "The two FRC competition models cost very different amounts; know which one you are in.", href: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost" },
-      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
+      { title: "Setting Up Onshape and Navigating Documents", summary: "Create your free FRC education account, understand Onshape's document structure, and learn to navigate Part Studios and Assemblies.", href: "/guides/cad-design/onshape-fundamentals/onshape-setup-and-navigation" },
+      { title: "Choosing CAD Software: Onshape, SolidWorks, Fusion, Inventor", summary: "Compare the four CAD packages FRC teams actually use and understand why Onshape has become the community default for new and returning teams.", href: "/guides/cad-design/getting-started-cad-and-the-design-process/choosing-cad-software" },
+      { title: "FRCDesignLib: The Onshape FRC Parts Library", summary: "Learn what FRCDesignLib is, what it contains, and how to install the free FRCDesignApp so you can drop real, native FRC COTS parts into your Onshape designs.", href: "/guides/cad-design/vendor-libraries-mkcad-featurescripts/mkcad-frc-parts-library" },
     ],
   },
   "frc-sensors-guide": {
@@ -260,16 +260,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Designing Sponsorship Tiers", summary: "How to structure giving levels so companies can find a price that fits.", href: "/guides/business-operations/winning-corporate-sponsors/designing-sponsorship-tiers" },
     ],
   },
-  "frc-onshape-tutorial": {
-    dept: "cad-design",
-    deptName: "CAD & Design",
-    deptCount: 31,
-    lessons: [
-      { title: "Setting Up Onshape and Navigating Documents", summary: "Create your free FRC education account, understand Onshape's document structure, and learn to navigate Part Studios and Assemblies.", href: "/guides/cad-design/onshape-fundamentals/onshape-setup-and-navigation" },
-      { title: "Choosing CAD Software: Onshape, SolidWorks, Fusion, Inventor", summary: "Compare the four CAD packages FRC teams actually use and understand why Onshape has become the community default for new and returning teams.", href: "/guides/cad-design/getting-started-cad-and-the-design-process/choosing-cad-software" },
-      { title: "FRCDesignLib: The Onshape FRC Parts Library", summary: "Learn what FRCDesignLib is, what it contains, and how to install the free FRCDesignApp so you can drop real, native FRC COTS parts into your Onshape designs.", href: "/guides/cad-design/vendor-libraries-mkcad-featurescripts/mkcad-frc-parts-library" },
-    ],
-  },
   "frc-shooter-design-guide": {
     dept: "mechanical-build",
     deptName: "Mechanical, Build & Pneumatics",
@@ -287,6 +277,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Mini-Project 4: A Pivoting Roller Intake", summary: "Design a deploy-and-retract intake: size a small pivot motor, pick a roller motor and compliant wheels, and sequence deploy + spin with command-based code.", href: "/guides/mechanical-build/worked-examples-mini-projects/pivoting-roller-intake" },
       { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
       { title: "Mini-Project 2: A Two-Stage Cascade Elevator", summary: "Build a cascade elevator: compute rigging ratio, size two motors with current limits, and write ElevatorFeedforward + motion profiling that holds position against gravity.", href: "/guides/mechanical-build/worked-examples-mini-projects/cascade-elevator" },
+    ],
+  },
+  "frc-team-budget-worksheet": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
+      { title: "Regional vs District: How Your Region Changes the Math", summary: "The two FRC competition models cost very different amounts; know which one you are in.", href: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost" },
+      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
     ],
   },
   "frc-hex-shaft-bearings": {
@@ -359,6 +359,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Mini-Project 4: A Pivoting Roller Intake", summary: "Design a deploy-and-retract intake: size a small pivot motor, pick a roller motor and compliant wheels, and sequence deploy + spin with command-based code.", href: "/guides/mechanical-build/worked-examples-mini-projects/pivoting-roller-intake" },
     ],
   },
+  "frc-rev-robotics-ecosystem": {
+    dept: "programming-software",
+    deptName: "Programming, Controls & Sensors",
+    deptCount: 51,
+    lessons: [
+      { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
+    ],
+  },
   "frc-wheels-and-traction": {
     dept: "mechanical-build",
     deptName: "Mechanical, Build & Pneumatics",
@@ -379,12 +387,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Blue Alliance: The FRC Data Hub", summary: "The Blue Alliance is the central database for FRC schedules, results, rankings, and stats, accessible by website and a free API.", href: "/guides/scouting-strategy/data-analysis-tba-statbotics/the-blue-alliance" },
     ],
   },
-  "frc-rev-robotics-ecosystem": {
-    dept: "programming-software",
-    deptName: "Programming, Controls & Sensors",
-    deptCount: 51,
+  "frc-pdh-power-distribution-hub": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
     lessons: [
-      { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
+      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+      { title: "Mini-Project 4: A Switchable Channel for Lights and Vision", summary: "Wire and code the REV PDH switchable channel to power LEDs, a fan, or a vision camera on demand.", href: "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project" },
+      { title: "The Main 120A Breaker", summary: "The single most important safety device on the robot: the main breaker that acts as the master switch.", href: "/guides/electrical-wiring/power-battery-breakers/main-120a-breaker" },
     ],
   },
   "frc-opr-dpr-ccwm-explained": {
@@ -395,16 +405,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Understanding OPR, DPR, and CCWM", summary: "OPR estimates a team's average scoring contribution from match scores alone using least-squares math, but it has real blind spots.", href: "/guides/scouting-strategy/data-analysis-tba-statbotics/opr-dpr-ccwm" },
       { title: "The Blue Alliance: The FRC Data Hub", summary: "The Blue Alliance is the central database for FRC schedules, results, rankings, and stats, accessible by website and a free API.", href: "/guides/scouting-strategy/data-analysis-tba-statbotics/the-blue-alliance" },
       { title: "Statbotics and the EPA Model", summary: "Statbotics computes EPA, a points-unit rating that builds on Elo, splits into auto/teleop/endgame components, and is more predictive than OPR.", href: "/guides/scouting-strategy/data-analysis-tba-statbotics/statbotics-epa" },
-    ],
-  },
-  "frc-pdh-power-distribution-hub": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
-    lessons: [
-      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
-      { title: "Mini-Project 4: A Switchable Channel for Lights and Vision", summary: "Wire and code the REV PDH switchable channel to power LEDs, a fan, or a vision camera on demand.", href: "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project" },
-      { title: "The Main 120A Breaker", summary: "The single most important safety device on the robot: the main breaker that acts as the master switch.", href: "/guides/electrical-wiring/power-battery-breakers/main-120a-breaker" },
     ],
   },
   "frc-wpilib-installation-guide": {
@@ -682,14 +682,14 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
-  "how-to-start-an-frc-team": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
+  "frc-pneumatics-guide": {
+    dept: "mechanical-build",
+    deptName: "Mechanical, Build & Pneumatics",
+    deptCount: 47,
     lessons: [
-      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
-      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
-      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
+      { title: "The Two-Pressure Circuit: High Side vs Working Side", summary: "Every legal FRC pneumatic system splits into a high-pressure storage side and a lower working-pressure side, joined by the primary regulator. This lesson maps the whole circuit.", href: "/guides/mechanical-build/pneumatics-fundamentals/two-pressure-circuit" },
+      { title: "Compressor, Pressure Switch, and Analog Pressure Sensor", summary: "How air gets made and how the system knows when to stop. Covers the legal compressor, the Nason pressure switch, and the REV analog pressure sensor.", href: "/guides/mechanical-build/pneumatic-components/compressor-and-pressure-sensing" },
+      { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
     ],
   },
   "frc-pid-tuning": {
@@ -712,6 +712,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
     ],
   },
+  "how-to-start-an-frc-team": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
+      { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
+      { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
+    ],
+  },
   "frc-software-tools": {
     dept: "programming-software",
     deptName: "Programming, Controls & Sensors",
@@ -720,16 +730,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
       { title: "The FRC Software Stack: What Runs Where", summary: "A map of the software pieces in an FRC robot, from your laptop to the robot controller, and how they talk to each other.", href: "/guides/programming-software/foundations-tools-and-first-program/frc-software-stack" },
       { title: "Why Java for FRC and How to Read WPILib Code", summary: "See why Java is the most popular FRC language and learn to read a real WPILib robot file so the examples you'll meet all season stop looking like magic.", href: "/guides/programming-software/prerequisites/why-java-and-reading-wpilib" },
-    ],
-  },
-  "frc-pneumatics-guide": {
-    dept: "mechanical-build",
-    deptName: "Mechanical, Build & Pneumatics",
-    deptCount: 47,
-    lessons: [
-      { title: "The Two-Pressure Circuit: High Side vs Working Side", summary: "Every legal FRC pneumatic system splits into a high-pressure storage side and a lower working-pressure side, joined by the primary regulator. This lesson maps the whole circuit.", href: "/guides/mechanical-build/pneumatics-fundamentals/two-pressure-circuit" },
-      { title: "Compressor, Pressure Switch, and Analog Pressure Sensor", summary: "How air gets made and how the system knows when to stop. Covers the legal compressor, the Nason pressure switch, and the REV analog pressure sensor.", href: "/guides/mechanical-build/pneumatic-components/compressor-and-pressure-sensing" },
-      { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
     ],
   },
   "frc-control-system-explained": {
@@ -798,7 +798,7 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     deptCount: 28,
     lessons: [
       { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
-      { title: "Project 2 — Deploy a Real Arcade-Drive Program", summary: "Write, deploy, and drive a TimedRobot arcade-drive program on an AM14U6 chassis using an Xbox controller.", href: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive" },
+      { title: "Project 2: Deploy a Real Arcade-Drive Program", summary: "Write, deploy, and drive a TimedRobot arcade-drive program on an AM14U6 chassis using an Xbox controller.", href: "/guides/getting-started/worked-examples-mini-projects/deploy-arcade-drive" },
       { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
     ],
   },
@@ -870,16 +870,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Legal Wiring Rules (Game Manual)", summary: "A guided tour of the 2026 FRC Game Manual electrical rules (R601-R626, R709) that inspectors check.", href: "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules" },
     ],
   },
-  "frc-can-bus": {
-    dept: "electrical-wiring",
-    deptName: "Electrical & Wiring",
-    deptCount: 35,
-    lessons: [
-      { title: "CAN Bus Failures: Intermittent Devices and Dropped Comms", summary: "Find and fix the loose connections, ID conflicts, missing termination, and over-utilization that kill CAN devices.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures" },
-      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
-      { title: "Wire Gauge, Fuses, and Electrical Safety Basics", summary: "Pick the right wire thickness and the right protection device, and you keep current under control instead of letting it start a fire.", href: "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety" },
-    ],
-  },
   "frc-vision-limelight-vs-photonvision": {
     dept: "programming-software",
     deptName: "Programming, Controls & Sensors",
@@ -910,6 +900,16 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex", summary: "Control REV Robotics motors — the NEO and NEO Vortex via SPARK MAX / SPARK Flex — using the modern REVLib 2025 configuration API.", href: "/guides/programming-software/motors-and-control/revlib-spark" },
     ],
   },
+  "frc-can-bus": {
+    dept: "electrical-wiring",
+    deptName: "Electrical & Wiring",
+    deptCount: 35,
+    lessons: [
+      { title: "CAN Bus Failures: Intermittent Devices and Dropped Comms", summary: "Find and fix the loose connections, ID conflicts, missing termination, and over-utilization that kill CAN devices.", href: "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures" },
+      { title: "Power Distribution: PDH vs PDP", summary: "Compare the REV PDH and the CTRE PDP, and learn how each splits and protects power.", href: "/guides/electrical-wiring/control-system-components/power-distribution-pdh-vs-pdp" },
+      { title: "Wire Gauge, Fuses, and Electrical Safety Basics", summary: "Pick the right wire thickness and the right protection device, and you keep current under control instead of letting it start a fire.", href: "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety" },
+    ],
+  },
   "frc-build-season-timeline": {
     dept: "business-operations",
     deptName: "Business, Operations & Fundraising",
@@ -918,56 +918,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
       { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
       { title: "Gantt Charts and Build Schedules", summary: "Learn to build a realistic build-season schedule using Gantt charts that account for dependencies, deadlines, and slack time.", href: "/guides/business-operations/project-management-build-season/gantt-charts-build-schedules" },
-    ],
-  },
-  "frc-preseason-training-plan": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
-    lessons: [
-      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
-      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
-      { title: "Writing the Team Business Plan", summary: "Build a business plan that defines your team's mission, goals, budget, and sustainability strategy, the document that anchors fundraising and the Impact Award.", href: "/guides/business-operations/sustainability-documentation-business-plan/writing-the-business-plan" },
-    ],
-  },
-  "frc-offseason-events": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
-    lessons: [
-      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
-      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
-      { title: "Fundraising Events & In-Kind Drives", summary: "Community events and donation drives that raise money and build local goodwill.", href: "/guides/business-operations/grant-writing-events-crowdfunding/fundraising-events-and-in-kind" },
-    ],
-  },
-  "frc-2027-biocore": {
-    dept: "getting-started",
-    deptName: "Getting Started with FRC",
-    deptCount: 28,
-    lessons: [
-      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
-      { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
-      { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
-    ],
-  },
-  "frc-inspection-checklist-guide": {
-    dept: "mechanical-build",
-    deptName: "Mechanical, Build & Pneumatics",
-    deptCount: 47,
-    lessons: [
-      { title: "Field-Ready Reliability: Inspection, Spares, and the Pit Checklist", summary: "Turn a working robot into a reliable one: failure-mode triage, a pre-match pit checklist, spare-parts kit, and CAN/wiring habits that prevent dead modules.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/field-reliability-pit-checklist" },
-      { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
-      { title: "Required Components and Passing Inspection", summary: "The exact components inspectors require on any pneumatic robot, and how to be ready for inspection day.", href: "/guides/mechanical-build/safety-rules-testing/required-components-inspection" },
-    ],
-  },
-  "frc-2027-season-calendar": {
-    dept: "business-operations",
-    deptName: "Business, Operations & Fundraising",
-    deptCount: 49,
-    lessons: [
-      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
-      { title: "Regional vs District: How Your Region Changes the Math", summary: "The two FRC competition models cost very different amounts; know which one you are in.", href: "/guides/business-operations/understanding-the-cost/regional-vs-district-cost" },
-      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
     ],
   },
   "frc-status-lights-and-error-codes": {
@@ -980,6 +930,55 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Installing the Toolchain: WPILib and the Driver Station", summary: "Install WPILib (VS Code + extension) and the 2027 FIRST Driver Station, then update and configure a Systemcore from its web page. roboRIO robots still use NI's Game Tools and imaging.", href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain" },
     ],
   },
+  "frc-offseason-events": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "Registration & Event Fees in Detail", summary: "How season registration, additional events, and the FIRST Dashboard timeline actually work.", href: "/guides/business-operations/understanding-the-cost/registration-and-event-fees" },
+      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
+      { title: "Fundraising Events & In-Kind Drives", summary: "Community events and donation drives that raise money and build local goodwill.", href: "/guides/business-operations/grant-writing-events-crowdfunding/fundraising-events-and-in-kind" },
+    ],
+  },
+  "frc-2027-season-calendar": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
+    lessons: [
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "For a New Team: Registration and the Kit of Parts", summary: "The administrative roadmap to launch a rookie FRC team, including registration, mentors, fees, and what's in the kit.", href: "/guides/getting-started/getting-started-your-first-steps/new-team-registration-and-kit" },
+    ],
+  },
+  "frc-preseason-training-plan": {
+    dept: "business-operations",
+    deptName: "Business, Operations & Fundraising",
+    deptCount: 49,
+    lessons: [
+      { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
+      { title: "Mini-Project 1: A Working Season Budget Model", summary: "Build a real, formula-driven season budget in a spreadsheet using FIRST's official median budget figures, with a base/stretch scenario toggle and a fundraising-gap calculation.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model" },
+      { title: "Writing the Team Business Plan", summary: "Build a business plan that defines your team's mission, goals, budget, and sustainability strategy, the document that anchors fundraising and the Impact Award.", href: "/guides/business-operations/sustainability-documentation-business-plan/writing-the-business-plan" },
+    ],
+  },
+  "frc-inspection-checklist-guide": {
+    dept: "mechanical-build",
+    deptName: "Mechanical, Build & Pneumatics",
+    deptCount: 47,
+    lessons: [
+      { title: "Field-Ready Reliability: Inspection, Spares, and the Pit Checklist", summary: "Turn a working robot into a reliable one: failure-mode triage, a pre-match pit checklist, spare-parts kit, and CAN/wiring habits that prevent dead modules.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/field-reliability-pit-checklist" },
+      { title: "The Pneumatics Rules: 120 psi, 60 psi, and What's Legal", summary: "The core FRC pneumatic rules every team must follow, including the pressure limits, the COTS requirement, and the list of permitted devices.", href: "/guides/mechanical-build/safety-rules-testing/pneumatics-rules" },
+      { title: "Required Components and Passing Inspection", summary: "The exact components inspectors require on any pneumatic robot, and how to be ready for inspection day.", href: "/guides/mechanical-build/safety-rules-testing/required-components-inspection" },
+    ],
+  },
+  "frc-2027-biocore": {
+    dept: "getting-started",
+    deptName: "Getting Started with FRC",
+    deptCount: 28,
+    lessons: [
+      { title: "The Annual Season: Kickoff to Championship", summary: "The FRC calendar from the January game reveal through the six-week build to events and the World Championship.", href: "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship" },
+      { title: "The FIRST Progression: FLL, FTC, and FRC", summary: "Where FRC fits in the ladder of FIRST programs, and how skills carry from LEGO robots to 100-pound machines.", href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc" },
+      { title: "The FRC Control System: Hardware and Software", summary: "A plain-English tour of the standardized electronics every FRC robot must use and the official software that runs them.", href: "/guides/getting-started/culture-teams-and-roles/the-frc-control-system" },
+    ],
+  },
   "frc-mentor-guide": {
     dept: "business-operations",
     deptName: "Business, Operations & Fundraising",
@@ -988,16 +987,6 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
       { title: "Governance, Risk & Compliance for a Mature Program", summary: "Build the unglamorous infrastructure that protects a program at scale: a real board, financial controls, youth-protection and insurance, and a compliance calendar.", href: "/guides/business-operations/advanced-techniques-case-studies/governance-risk-compliance" },
       { title: "What FRC Actually Costs: The Big Picture", summary: "An honest accounting of a first-year and ongoing FRC budget, from registration to championship travel.", href: "/guides/business-operations/understanding-the-cost/what-frc-actually-costs" },
       { title: "The Season Timeline at a Glance", summary: "Understand the shape of an FRC season from Kickoff through build, competition, and off-season, including what changed when bag day was retired.", href: "/guides/business-operations/project-management-build-season/season-timeline" },
-    ],
-  },
-  "frc-swerve-module-offsets-calibration": {
-    dept: "mechanical-build",
-    deptName: "Mechanical, Build & Pneumatics",
-    deptCount: 47,
-    lessons: [
-      { title: "Mini-Project 5: Integrating a COTS Swerve Module", summary: "Take a COTS swerve module from box to driving: pick a module and ratio, mount it square, run SysId, and stand up a SwerveDrive with WPILib kinematics.", href: "/guides/mechanical-build/worked-examples-mini-projects/cots-swerve-integration" },
-      { title: "Swerve Drive", summary: "The omnidirectional drivetrain that lets a robot drive in any direction while pointing anywhere, now the dominant high-level architecture.", href: "/guides/mechanical-build/drivetrains/swerve-drive" },
-      { title: "The Robot Won't Drive Straight (and Other Drivetrain Sins)", summary: "Diagnose veering, scrub, and inconsistent drive: mismatched feedforward, toed modules/wheels, uneven friction, and tread/encoder issues.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/drivetrain-veer-troubleshooting" },
     ],
   },
   "frc-recruiting-new-members": {
@@ -1027,7 +1016,17 @@ export const ARTICLE_BRIDGE: Record<string, ArticleBridge> = {
     lessons: [
       { title: "Gene Haas, Intuitive & Foundation Grants", summary: "Two of the most popular foundation grants for established teams, plus how to find more.", href: "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants" },
       { title: "The NASA FRC Sponsorship Grant", summary: "NASA's grant can cover your first event registration; here is exactly who qualifies and how.", href: "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant" },
-      { title: "Sponsorships and Grants", summary: "Learn how to fund your team through corporate sponsorships and the major FRC grant programs from FIRST and partners like NASA and Gene Haas.", href: "/guides/business-operations/budgeting-finance-fundraising/sponsorships-and-grants" },
+      { title: "Mini-Project 3: A Grant Pipeline & Deadline Tracker", summary: "Build a grant tracker covering real FRC grant programs with deadlines, eligibility, status, and amounts so you apply on time and never repeat a rejected application blind.", href: "/guides/business-operations/worked-examples-business-toolkit/mini-project-grant-tracker" },
+    ],
+  },
+  "frc-swerve-module-offsets-calibration": {
+    dept: "mechanical-build",
+    deptName: "Mechanical, Build & Pneumatics",
+    deptCount: 47,
+    lessons: [
+      { title: "Mini-Project 5: Integrating a COTS Swerve Module", summary: "Take a COTS swerve module from box to driving: pick a module and ratio, mount it square, run SysId, and stand up a SwerveDrive with WPILib kinematics.", href: "/guides/mechanical-build/worked-examples-mini-projects/cots-swerve-integration" },
+      { title: "Swerve Drive", summary: "The omnidirectional drivetrain that lets a robot drive in any direction while pointing anywhere, now the dominant high-level architecture.", href: "/guides/mechanical-build/drivetrains/swerve-drive" },
+      { title: "The Robot Won't Drive Straight (and Other Drivetrain Sins)", summary: "Diagnose veering, scrub, and inconsistent drive: mismatched feedforward, toed modules/wheels, uneven friction, and tread/encoder issues.", href: "/guides/mechanical-build/common-mistakes-troubleshooting/drivetrain-veer-troubleshooting" },
     ],
   },
 };
