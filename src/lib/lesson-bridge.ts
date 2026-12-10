@@ -13,11 +13,6 @@
 export type BridgeArticle = { title: string; description: string; href: string; readMins: number | null };
 
 export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
-  "695c6e2f-5989-43b8-8e21-1b9a15ec4d49": [
-    { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
-    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-  ],
   "d9a0f5c1-f83f-447f-bec0-c5774a5659ea": [
     { title: "How to Tune PID on an FRC Robot: A Practical Guide", description: "A hands-on guide to tuning PID and feedforward on FRC mechanisms: a safe tuning order, fixing oscillation and steady-state error, and using WPILib SysId.", href: "/blog/frc-pid-tuning", readMins: 8 },
     { title: "PID Control in FRC, Explained Simply", description: "A beginner-friendly guide to PID control in FRC: what kP, kI, and kD actually do, how to tune them, and why most teams skip the I term.", href: "/blog/pid-control-frc", readMins: 4 },
@@ -38,10 +33,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
   ],
-  "cf20372d-5cd0-461b-a1e1-a6625126733c": [
-    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
-    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+  "695c6e2f-5989-43b8-8e21-1b9a15ec4d49": [
+    { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
   ],
   "e3d4db6d-9277-4da1-bfdb-bbe6ce386d55": [
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -70,6 +65,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "611eb2fc-a284-486d-b1d1-081feabf8d96": [
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
   ],
+  "3323f487-1e20-4395-92ad-072d023bbdcb": [
+    { title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?", description: "FRC vs FTC vs VEX compared: robot size, cost, age range, season length, and programming, plus how to choose the right robotics competition for you.", href: "/blog/frc-vs-ftc-vs-vex", readMins: 7 },
+    { title: "FRC Autonomous with PathPlanner: A Beginner's Guide to Auto Routines", description: "Learn how FRC teams build autonomous routines with PathPlanner (PPLib): paths vs autos, AutoBuilder, named commands, odometry, tuning, and Choreo.", href: "/blog/frc-autonomous-pathplanner", readMins: 8 },
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+  ],
   "639b1a05-fe54-4496-8c67-5c9a96dd7c51": [
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
@@ -83,7 +83,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "2361e81e-4680-4480-9eb6-ad6edeeb928e": [
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
     { title: "Practice FRC Programming Without a Robot: WPILib Simulation", description: "Practice FRC programming without a robot using WPILib simulation: run real robot code on your laptop, drive a virtual robot, model physics, and test.", href: "/blog/frc-simulation-wpilib", readMins: 7 },
-    { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
   ],
   "09940c2d-055f-456f-a213-5ce576152276": [
     { title: "PhotonVision Setup for FRC: Install, Pipelines & AprilTag Pose", description: "PhotonVision setup for FRC: install it on a Raspberry Pi or Orange Pi coprocessor, build an AprilTag pipeline, run multi-tag pose, and feed swerve odometry.", href: "/blog/frc-photonvision-setup", readMins: 20 },
@@ -125,20 +125,15 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Programming Tutorial: Getting Started with WPILib", description: "A beginner-friendly guide to programming an FRC robot with WPILib: pick a language, install the tools, write your first robot program, and deploy it.", href: "/blog/frc-programming-tutorial", readMins: 5 },
     { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
-  "686856b1-c1fc-4afa-96aa-06b0e9575c69": [
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
-    { title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?", description: "FRC vs FTC vs VEX compared: robot size, cost, age range, season length, and programming, plus how to choose the right robotics competition for you.", href: "/blog/frc-vs-ftc-vs-vex", readMins: 7 },
-  ],
   "a544989d-9f80-4788-b52c-dd59200ec0da": [
     { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "SystemCore: FRC's New 2027 Control System Explained", description: "SystemCore replaces the roboRIO for FRC 2027: price and availability, verified specs, ports, wiring changes, WPILib code updates, and what your team should do before kickoff.", href: "/blog/frc-systemcore", readMins: 12 },
   ],
-  "3323f487-1e20-4395-92ad-072d023bbdcb": [
-    { title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?", description: "FRC vs FTC vs VEX compared: robot size, cost, age range, season length, and programming, plus how to choose the right robotics competition for you.", href: "/blog/frc-vs-ftc-vs-vex", readMins: 7 },
+  "686856b1-c1fc-4afa-96aa-06b0e9575c69": [
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-    { title: "FRC Autonomous with PathPlanner: A Beginner's Guide to Auto Routines", description: "Learn how FRC teams build autonomous routines with PathPlanner (PPLib): paths vs autos, AutoBuilder, named commands, odometry, tuning, and Choreo.", href: "/blog/frc-autonomous-pathplanner", readMins: 8 },
+    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
+    { title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?", description: "FRC vs FTC vs VEX compared: robot size, cost, age range, season length, and programming, plus how to choose the right robotics competition for you.", href: "/blog/frc-vs-ftc-vs-vex", readMins: 7 },
   ],
   "46c8ddc2-f2b3-4636-aff2-b8028dceed01": [
     { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
@@ -195,11 +190,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Wheels and Traction: Tread, Durometer, and Choosing the Right Wheel", description: "How to choose FRC drivetrain wheels: coefficient of friction, Shore A durometer, tread compounds, Colson vs pneumatic vs traction, diameter, and pushing power.", href: "/blog/frc-wheels-and-traction", readMins: 18 },
     { title: "FRC Flywheel Shooter Design: Compression, Speed, Backspin, and Hooding", description: "How to design an FRC flywheel shooter: exit velocity, compression, flywheel inertia and RPM recovery, single vs dual wheels, backspin, hooding, motors, and tuning.", href: "/blog/frc-shooter-design-guide", readMins: 17 },
   ],
-  "3bf50da5-69df-4270-bc56-ed1770751e67": [
-    { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
-    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-  ],
   "958f5f24-1c77-478d-896b-bb7fa1c74659": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
     { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
@@ -220,6 +210,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
+  "3bf50da5-69df-4270-bc56-ed1770751e67": [
+    { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
+    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+  ],
   "c078c89b-ea7c-4ba9-996d-6ba02899bee5": [
     { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
   ],
@@ -232,11 +227,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
     { title: "Gracious Professionalism and Coopertition: FIRST's Core Values", description: "Gracious Professionalism and Coopertition are FIRST's core values, coined by Woodie Flowers. What they mean in FRC, and why judges weigh them heavily.", href: "/blog/frc-gracious-professionalism", readMins: 19 },
-  ],
-  "ab445757-af1c-4754-b0e4-cf3fba75e6ee": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
-    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
   ],
   "1f43f181-1d06-4548-891b-15e1daf921db": [
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
@@ -253,14 +243,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
-  "7e0de8b4-a2de-4684-9575-b33f2a014556": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
-  ],
-  "db205c3c-460b-4594-9c09-a5b2958e2b51": [
-    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
+  "ab445757-af1c-4754-b0e4-cf3fba75e6ee": [
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
+    { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
   ],
   "2391d5da-c6ed-4f67-a97d-52b718bfa886": [
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
@@ -282,11 +268,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
-  "d83e1d25-61d6-439f-93d7-b0402ac39b74": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
-    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
-  ],
   "42969989-d015-4d11-bba0-4eb95b2c535c": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
@@ -295,6 +276,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "3fd8f868-4558-4c1d-a252-2cc7638a24c5": [
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
+  ],
+  "d83e1d25-61d6-439f-93d7-b0402ac39b74": [
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
+    { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
   ],
   "af3a15ee-4301-4aad-95af-7f222c1f1e6d": [
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
@@ -324,15 +310,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
-  "dc9afff0-446e-46dc-b405-ff487180ac90": [
-    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
-    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-  ],
   "c6eb919f-5b53-4229-be3b-302d3dad75e5": [
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
     { title: "The Best CAD Software for FRC (and How to Choose)", description: "Onshape vs SolidWorks vs Fusion 360 for FRC: all three are free for teams. Here is how to pick the right CAD software for your robot.", href: "/blog/best-cad-software-for-frc", readMins: 4 },
-    { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
   ],
   "2b07e21f-f308-4aad-8dfd-b69f0ebcf47c": [
     { title: "FRC Districts vs Regionals: How the Two Qualification Systems Work", description: "FRC runs two event systems: regionals and districts. Learn how each works, how district points rank teams, and how to qualify for the FRC World Championship.", href: "/blog/frc-districts-vs-regionals", readMins: 18 },
@@ -347,6 +328,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "7458fc7c-b5c0-48f9-8824-0638d8359f9f": [
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
+  ],
+  "a4dc39b8-706f-4b81-a6c5-35eb165d97ae": [
+    { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
+    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
   ],
   "2c4ba593-2bd5-4aa0-89d0-650695fb8638": [
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
@@ -367,11 +353,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
     { title: "FRC Hex Shaft, Bearings, and Bushings: Sizes, Fits, and Why Shafts Wallow Out", description: "3/8\" vs 1/2\" hex shaft, flanged bearing vs bearing block vs bushing, press fit vs clearance fit, retaining a shaft, and why hex bores round off.", href: "/blog/frc-hex-shaft-bearings", readMins: 7 },
     { title: "10 Common FRC Rookie Mistakes (and How to Avoid Them)", description: "The 10 mistakes that trip up first-year FRC teams the most, with a concrete fix for each: scope, the game manual, driver practice, drivetrain, wiring, scouting, and more.", href: "/blog/frc-rookie-mistakes", readMins: 8 },
-  ],
-  "a4dc39b8-706f-4b81-a6c5-35eb165d97ae": [
-    { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
-    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
   ],
   "8d98d9ef-dd1b-419c-9ec0-5e89c01d19f3": [
     { title: "FRC Hex Shaft, Bearings, and Bushings: Sizes, Fits, and Why Shafts Wallow Out", description: "3/8\" vs 1/2\" hex shaft, flanged bearing vs bearing block vs bushing, press fit vs clearance fit, retaining a shaft, and why hex bores round off.", href: "/blog/frc-hex-shaft-bearings", readMins: 7 },
@@ -398,15 +379,15 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC CAN Bus Explained (and How to Fix Common Problems)", description: "How the FRC CAN bus works, the daisy-chain wiring with 120-ohm termination, avoiding device ID conflicts, and fixing the most common CAN failures.", href: "/blog/frc-can-bus", readMins: 8 },
     { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
-  "eb956f1f-6624-4d0a-9f3b-048fe7db4f82": [
-    { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
-    { title: "Gracious Professionalism and Coopertition: FIRST's Core Values", description: "Gracious Professionalism and Coopertition are FIRST's core values, coined by Woodie Flowers. What they mean in FRC, and why judges weigh them heavily.", href: "/blog/frc-gracious-professionalism", readMins: 19 },
-    { title: "FRC 2027 BIOCORE: Everything We Know Before Kickoff", description: "FRC's 2027 game BIOCORE presented by Haas is revealed Jan 9, 2027. Confirmed dates, the SystemCore control system switch, scoring elements, and how to prep.", href: "/blog/frc-2027-biocore", readMins: 14 },
-  ],
   "8a9c9d3e-3263-4fc4-a58d-ab483540c07a": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+  ],
+  "eb956f1f-6624-4d0a-9f3b-048fe7db4f82": [
+    { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
+    { title: "Gracious Professionalism and Coopertition: FIRST's Core Values", description: "Gracious Professionalism and Coopertition are FIRST's core values, coined by Woodie Flowers. What they mean in FRC, and why judges weigh them heavily.", href: "/blog/frc-gracious-professionalism", readMins: 19 },
+    { title: "FRC 2027 BIOCORE: Everything We Know Before Kickoff", description: "FRC's 2027 game BIOCORE presented by Haas is revealed Jan 9, 2027. Confirmed dates, the SystemCore control system switch, scoring elements, and how to prep.", href: "/blog/frc-2027-biocore", readMins: 14 },
   ],
   "c59a652c-d06f-4329-974b-b5e0122c22f6": [
     { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
@@ -423,11 +404,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The FRC Mentor Guide: Your First Season Without Taking Over", description: "What a first-year FRC mentor actually does: the teaching/building line, the real week-by-week time commitment, youth protection rules, and how to last past.", href: "/blog/frc-mentor-guide", readMins: 13 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
   ],
-  "d6c2de0c-7a2f-4295-8071-05451afd10e7": [
-    { title: "PID Control in FRC, Explained Simply", description: "A beginner-friendly guide to PID control in FRC: what kP, kI, and kD actually do, how to tune them, and why most teams skip the I term.", href: "/blog/pid-control-frc", readMins: 4 },
-    { title: "How to Tune PID on an FRC Robot: A Practical Guide", description: "A hands-on guide to tuning PID and feedforward on FRC mechanisms: a safe tuning order, fixing oscillation and steady-state error, and using WPILib SysId.", href: "/blog/frc-pid-tuning", readMins: 8 },
-    { title: "FRC Flywheel Shooter Design: Compression, Speed, Backspin, and Hooding", description: "How to design an FRC flywheel shooter: exit velocity, compression, flywheel inertia and RPM recovery, single vs dual wheels, backspin, hooding, motors, and tuning.", href: "/blog/frc-shooter-design-guide", readMins: 17 },
-  ],
   "7477452d-6a2b-4232-8f70-61868824196a": [
     { title: "PID Control in FRC, Explained Simply", description: "A beginner-friendly guide to PID control in FRC: what kP, kI, and kD actually do, how to tune them, and why most teams skip the I term.", href: "/blog/pid-control-frc", readMins: 4 },
     { title: "How to Tune PID on an FRC Robot: A Practical Guide", description: "A hands-on guide to tuning PID and feedforward on FRC mechanisms: a safe tuning order, fixing oscillation and steady-state error, and using WPILib SysId.", href: "/blog/frc-pid-tuning", readMins: 8 },
@@ -443,10 +419,15 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
     { title: "PID Control in FRC, Explained Simply", description: "A beginner-friendly guide to PID control in FRC: what kP, kI, and kD actually do, how to tune them, and why most teams skip the I term.", href: "/blog/pid-control-frc", readMins: 4 },
   ],
-  "ff42c451-66aa-4c0e-bb64-86378650a461": [
-    { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
-    { title: "FRC Ranking Points Explained: How Qualification Ranking Works", description: "FRC ranking points explained: how qualification ranking works, RP from wins vs bonus achievements, average RP seeding, and the exact FRC tiebreaker order.", href: "/blog/frc-ranking-points-explained", readMins: 12 },
-    { title: "How FRC Competitions Work: Matches, Ranking Points, Alliances, and Playoffs", description: "How FRC competitions work: qualification matches, ranking points, alliance selection, and the double-elimination playoff format, explained for new teams.", href: "/blog/how-frc-competitions-work", readMins: 7 },
+  "d6c2de0c-7a2f-4295-8071-05451afd10e7": [
+    { title: "PID Control in FRC, Explained Simply", description: "A beginner-friendly guide to PID control in FRC: what kP, kI, and kD actually do, how to tune them, and why most teams skip the I term.", href: "/blog/pid-control-frc", readMins: 4 },
+    { title: "How to Tune PID on an FRC Robot: A Practical Guide", description: "A hands-on guide to tuning PID and feedforward on FRC mechanisms: a safe tuning order, fixing oscillation and steady-state error, and using WPILib SysId.", href: "/blog/frc-pid-tuning", readMins: 8 },
+    { title: "FRC Flywheel Shooter Design: Compression, Speed, Backspin, and Hooding", description: "How to design an FRC flywheel shooter: exit velocity, compression, flywheel inertia and RPM recovery, single vs dual wheels, backspin, hooding, motors, and tuning.", href: "/blog/frc-shooter-design-guide", readMins: 17 },
+  ],
+  "dc9afff0-446e-46dc-b405-ff487180ac90": [
+    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
+    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "075d3c3b-2f6f-4fe3-ab63-9cd02809eb2c": [
     { title: "FRC Autonomous with PathPlanner: A Beginner's Guide to Auto Routines", description: "Learn how FRC teams build autonomous routines with PathPlanner (PPLib): paths vs autos, AutoBuilder, named commands, odometry, tuning, and Choreo.", href: "/blog/frc-autonomous-pathplanner", readMins: 8 },
@@ -456,6 +437,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "67c4a4e8-622b-40d3-ab52-b2c5188b47c7": [
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
     { title: "FRC Motion Profiling Explained: TrapezoidProfile and ProfiledPIDController", description: "How WPILib's TrapezoidProfile and ProfiledPIDController smooth mechanism motion, how to pick velocity and acceleration constraints, and when a profile beats plain PID.", href: "/blog/frc-motion-profiling", readMins: 7 },
+  ],
+  "3ea9d91c-700d-4ceb-9ec4-76b3ba8ffb9a": [
+    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
+    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "d2d1e5f1-0386-42dd-9ed8-128822055a3f": [
     { title: "FRC \"Loop Time of 0.02s Overrun\" & Watchdog Not Fed: Causes and Fixes", description: "What \"Loop time of 0.02s overrun\" and watchdog-not-fed warnings actually mean in FRC, how to read WPILib's epoch dump, and the usual causes.", href: "/blog/frc-loop-overrun", readMins: 7 },
@@ -487,6 +473,9 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
   ],
+  "8e2aaba3-d0cc-43b1-be60-7c89e1956236": [
+    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
+  ],
   "9dff1ef0-61af-4921-8374-af354e314da6": [
     { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
@@ -516,11 +505,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
     { title: "FRC Motion Profiling Explained: TrapezoidProfile and ProfiledPIDController", description: "How WPILib's TrapezoidProfile and ProfiledPIDController smooth mechanism motion, how to pick velocity and acceleration constraints, and when a profile beats plain PID.", href: "/blog/frc-motion-profiling", readMins: 7 },
   ],
-  "f0328d3b-e730-46ae-a4fb-f06cf77e9a86": [
-    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-  ],
   "929bc440-0452-4d9b-b0df-a110284abc5b": [
     { title: "FRC Hex Shaft, Bearings, and Bushings: Sizes, Fits, and Why Shafts Wallow Out", description: "3/8\" vs 1/2\" hex shaft, flanged bearing vs bearing block vs bushing, press fit vs clearance fit, retaining a shaft, and why hex bores round off.", href: "/blog/frc-hex-shaft-bearings", readMins: 7 },
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
@@ -536,6 +520,16 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels", description: "Zero your FRC swerve module offsets correctly, and fix wheels that spin backwards, modules that fight each other, and field-relative drive that feels rotated.", href: "/blog/frc-swerve-module-offsets-calibration", readMins: 13 },
     { title: "Swerve Drive Explained: How FRC's Most Popular Drivetrain Works", description: "A clear, beginner-friendly explanation of swerve drive in FRC — how the modules work, the math behind it, COTS options, and whether your team should run it.", href: "/blog/swerve-drive-explained", readMins: 6 },
   ],
+  "cf20372d-5cd0-461b-a1e1-a6625126733c": [
+    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
+  ],
+  "f0328d3b-e730-46ae-a4fb-f06cf77e9a86": [
+    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
+    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+  ],
   "c1a16fd1-4278-4710-8a57-5e76d1e8e91b": [
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
@@ -550,6 +544,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+  ],
+  "e42c3360-fbcf-4b26-a644-7c8684151d12": [
+    { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
+    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
+    { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
   ],
   "9fc13b45-b148-49b5-a17b-4c70f02d80b8": [
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
@@ -576,6 +575,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
+  "065e4be3-232b-425a-87c8-1c83e058d78d": [
+    { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
+  ],
   "edb4797a-b1f5-4cae-a993-86a2924bc55a": [
     { title: "FRC Sensors Explained: Encoders, Gyros, Beam Breaks, and Limit Switches", description: "A practical FRC guide to encoders (quadrature, absolute, CANcoder, through-bore), gyros (NavX2, Pigeon 2.0), limit switches, beam breaks, and current sensing.", href: "/blog/frc-sensors-guide", readMins: 17 },
   ],
@@ -583,6 +587,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
+  ],
+  "7e0de8b4-a2de-4684-9575-b33f2a014556": [
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
+    { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
   ],
   "75d3bf83-80e1-41d4-aa76-7693ecf23f94": [
     { title: "Gracious Professionalism and Coopertition: FIRST's Core Values", description: "Gracious Professionalism and Coopertition are FIRST's core values, coined by Woodie Flowers. What they mean in FRC, and why judges weigh them heavily.", href: "/blog/frc-gracious-professionalism", readMins: 19 },
@@ -597,11 +606,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
-  ],
-  "1ee8416e-349f-41d5-a341-8feae7a15488": [
-    { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
-    { title: "FRC Autonomous with PathPlanner: A Beginner's Guide to Auto Routines", description: "Learn how FRC teams build autonomous routines with PathPlanner (PPLib): paths vs autos, AutoBuilder, named commands, odometry, tuning, and Choreo.", href: "/blog/frc-autonomous-pathplanner", readMins: 8 },
-    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
   ],
   "8560a5f6-0771-4341-9da7-3d70009de5a2": [
     { title: "The FRC Robot Design Process, Step by Step", description: "A clear, beginner-friendly walkthrough of the FRC robot design process, from game analysis and strategic prioritization to prototyping, CAD, and iteration.", href: "/blog/frc-robot-design-process", readMins: 4 },
@@ -619,12 +623,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "c9d9c882-59fd-42f4-80bb-895a2c018ad8": [
     { title: "FRC Sensors Explained: Encoders, Gyros, Beam Breaks, and Limit Switches", description: "A practical FRC guide to encoders (quadrature, absolute, CANcoder, through-bore), gyros (NavX2, Pigeon 2.0), limit switches, beam breaks, and current sensing.", href: "/blog/frc-sensors-guide", readMins: 17 },
     { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
   ],
-  "32b241af-f170-42c7-9067-1322a2d8523d": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
-    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
+  "db205c3c-460b-4594-9c09-a5b2958e2b51": [
+    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
+    { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
   "96e2e1e2-dfda-4e0f-b2c0-151323add381": [
     { title: "10 Common FRC Rookie Mistakes (and How to Avoid Them)", description: "The 10 mistakes that trip up first-year FRC teams the most, with a concrete fix for each: scope, the game manual, driver practice, drivetrain, wiring, scouting, and more.", href: "/blog/frc-rookie-mistakes", readMins: 8 },
@@ -676,11 +679,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Tune PID on an FRC Robot: A Practical Guide", description: "A hands-on guide to tuning PID and feedforward on FRC mechanisms: a safe tuning order, fixing oscillation and steady-state error, and using WPILib SysId.", href: "/blog/frc-pid-tuning", readMins: 8 },
     { title: "FRC Motion Profiling Explained: TrapezoidProfile and ProfiledPIDController", description: "How WPILib's TrapezoidProfile and ProfiledPIDController smooth mechanism motion, how to pick velocity and acceleration constraints, and when a profile beats plain PID.", href: "/blog/frc-motion-profiling", readMins: 7 },
   ],
-  "44821741-0649-4f2b-bf98-ec19c784680e": [
-    { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
-  ],
   "53a7ea1f-b556-4fca-9774-c95b0677b630": [
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -694,7 +692,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "0d98fa25-2c52-4566-92b8-ff74db679e58": [
     { title: "FRC Ranking Points Explained: How Qualification Ranking Works", description: "FRC ranking points explained: how qualification ranking works, RP from wins vs bonus achievements, average RP seeding, and the exact FRC tiebreaker order.", href: "/blog/frc-ranking-points-explained", readMins: 12 },
     { title: "How FRC Competitions Work: Matches, Ranking Points, Alliances, and Playoffs", description: "How FRC competitions work: qualification matches, ranking points, alliance selection, and the double-elimination playoff format, explained for new teams.", href: "/blog/how-frc-competitions-work", readMins: 7 },
-    { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
+    { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
+  ],
+  "44821741-0649-4f2b-bf98-ec19c784680e": [
+    { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
   ],
   "a056131d-9101-4b76-9055-569e617498d0": [
     { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
@@ -711,15 +714,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
   ],
-  "3ac2f8bd-38e0-40c5-aaa0-4757b0d50df0": [
-    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
+  "32b241af-f170-42c7-9067-1322a2d8523d": [
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
-  ],
-  "28cf1ed1-6a5a-4340-a275-394e9e0ab4b6": [
-    { title: "The FRC World Championship: Divisions, Einstein & How Teams Qualify", description: "How the FRC World Championship works: the eight Houston divisions, the Einstein Field final, and every way teams qualify for the FIRST Championship.", href: "/blog/frc-world-championship-explained", readMins: 18 },
-    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "1c7e7bfc-e215-4cff-a689-f4b776a466e2": [
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
@@ -730,15 +728,20 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Programming Languages: Java vs C++ vs Python", description: "An honest, beginner-friendly comparison of the three WPILib-supported FRC languages — Java, C++, and Python (RobotPy) — with vendor support and how to choose.", href: "/blog/frc-java-vs-python-vs-cpp", readMins: 7 },
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
   ],
-  "642f5f03-aa82-4bb2-96c0-4f094681a2f9": [
-    { title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels", description: "Zero your FRC swerve module offsets correctly, and fix wheels that spin backwards, modules that fight each other, and field-relative drive that feels rotated.", href: "/blog/frc-swerve-module-offsets-calibration", readMins: 13 },
-    { title: "FRC Swerve Modules Compared: MK4/MK4i, MAXSwerve, WCP & Thrifty", description: "A practical FRC swerve module comparison: SDS MK4i and MK4n, REV MAXSwerve, WCP Swerve X2, and Thrifty Swerve on motors, wheels, ratios, and cost.", href: "/blog/frc-swerve-modules-compared", readMins: 12 },
-    { title: "Swerve Drive Explained: How FRC's Most Popular Drivetrain Works", description: "A clear, beginner-friendly explanation of swerve drive in FRC — how the modules work, the math behind it, COTS options, and whether your team should run it.", href: "/blog/swerve-drive-explained", readMins: 6 },
+  "28cf1ed1-6a5a-4340-a275-394e9e0ab4b6": [
+    { title: "The FRC World Championship: Divisions, Einstein & How Teams Qualify", description: "How the FRC World Championship works: the eight Houston divisions, the Einstein Field final, and every way teams qualify for the FIRST Championship.", href: "/blog/frc-world-championship-explained", readMins: 18 },
+    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
   ],
   "871260e0-c211-4f1b-a6d9-18e75640c819": [
     { title: "How to Set Up a Limelight on Your FRC Robot (Wiring, Pipelines, AprilTags)", description: "Set up a Limelight on your FRC robot: wiring, power, static IP networking, the web UI, building pipelines, AprilTag botpose, and NetworkTables in Java.", href: "/blog/frc-limelight-setup", readMins: 11 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC Driver Dashboards: Shuffleboard vs Elastic vs Glass", description: "Compare FRC dashboards — Shuffleboard, Elastic, Glass, and the Driver Station default — plus how to publish NetworkTables data and build a match-day layout.", href: "/blog/frc-dashboards-shuffleboard-elastic", readMins: 20 },
+  ],
+  "642f5f03-aa82-4bb2-96c0-4f094681a2f9": [
+    { title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels", description: "Zero your FRC swerve module offsets correctly, and fix wheels that spin backwards, modules that fight each other, and field-relative drive that feels rotated.", href: "/blog/frc-swerve-module-offsets-calibration", readMins: 13 },
+    { title: "FRC Swerve Modules Compared: MK4/MK4i, MAXSwerve, WCP & Thrifty", description: "A practical FRC swerve module comparison: SDS MK4i and MK4n, REV MAXSwerve, WCP Swerve X2, and Thrifty Swerve on motors, wheels, ratios, and cost.", href: "/blog/frc-swerve-modules-compared", readMins: 12 },
+    { title: "Swerve Drive Explained: How FRC's Most Popular Drivetrain Works", description: "A clear, beginner-friendly explanation of swerve drive in FRC — how the modules work, the math behind it, COTS options, and whether your team should run it.", href: "/blog/swerve-drive-explained", readMins: 6 },
   ],
   "7af554ef-aaab-419b-ae1b-41478a3f7b96": [
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
@@ -765,15 +768,15 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
     { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
-  "302300c9-d4f7-4f3a-af48-36ddafe92043": [
-    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?", description: "FRC vs FTC vs VEX compared: robot size, cost, age range, season length, and programming, plus how to choose the right robotics competition for you.", href: "/blog/frc-vs-ftc-vs-vex", readMins: 7 },
-    { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
-  ],
   "8138fc73-91fb-487e-b8d7-0cf262b6a380": [
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
+  ],
+  "3ac2f8bd-38e0-40c5-aaa0-4757b0d50df0": [
+    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
+    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
+    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
   "52ac167d-6c2b-4ca0-9177-c5abd7b6163f": [
     { title: "How to Get Your FRC Robot Under the Weight Limit (Without Weakening It)", description: "Where FRC robot weight actually concentrates, which cuts save pounds without losing strength, what to leave alone, and how to track weight from kickoff to ship week.", href: "/blog/frc-robot-weight-reduction", readMins: 7 },
@@ -785,20 +788,25 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
   ],
+  "302300c9-d4f7-4f3a-af48-36ddafe92043": [
+    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
+    { title: "FRC vs FTC vs VEX: Which Robotics Program Is Right for You?", description: "FRC vs FTC vs VEX compared: robot size, cost, age range, season length, and programming, plus how to choose the right robotics competition for you.", href: "/blog/frc-vs-ftc-vs-vex", readMins: 7 },
+    { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
+  ],
   "f2af085c-d9ab-4342-9f9e-3ac63ec70393": [
     { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
   ],
-  "c7d488e5-d4c4-481a-99da-d298aef1b119": [
-    { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
-    { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
-    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
-  ],
   "b9ce8e02-e87e-48f9-8a6e-f69f0c591266": [
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
     { title: "The FRC Robot Design Process, Step by Step", description: "A clear, beginner-friendly walkthrough of the FRC robot design process, from game analysis and strategic prioritization to prototyping, CAD, and iteration.", href: "/blog/frc-robot-design-process", readMins: 4 },
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
+  ],
+  "c7d488e5-d4c4-481a-99da-d298aef1b119": [
+    { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
+    { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
+    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
   "6c5bbb01-fd20-4b38-9215-2b337355217b": [
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
@@ -818,10 +826,20 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
   ],
+  "2411f38c-8437-4ce2-b47b-e59f4c4543a7": [
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
+    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+  ],
   "2a09e691-d7ab-4341-bb3d-4761be817709": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
+  ],
+  "1ee8416e-349f-41d5-a341-8feae7a15488": [
+    { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
+    { title: "FRC Autonomous with PathPlanner: A Beginner's Guide to Auto Routines", description: "Learn how FRC teams build autonomous routines with PathPlanner (PPLib): paths vs autos, AutoBuilder, named commands, odometry, tuning, and Choreo.", href: "/blog/frc-autonomous-pathplanner", readMins: 8 },
+    { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
   "3ffc9a28-eb9c-412d-ba03-e6774619779a": [
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
@@ -838,11 +856,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Robot Rules: Weight, Size, and Bumper Limits Explained", description: "A beginner's guide to FRC robot weight, size, frame perimeter, extension, and bumper rules - with the recent-season numbers and why you must check the current manual.", href: "/blog/frc-robot-rules-size-weight", readMins: 8 },
     { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
-  "963de4b2-d9d0-472c-86b9-14a909cae6f1": [
-    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
-    { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
-    { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
-  ],
   "70f6a0b0-9b15-4937-97f1-a7c9b496f2e6": [
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
@@ -858,19 +871,30 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Motors Compared: NEO vs Kraken X60 vs Falcon 500 vs NEO Vortex", description: "Compare FRC brushless motors: REV NEO, NEO Vortex, Kraken X60, and Falcon 500. Exact specs, FOC explained, and which motor to pick for drivetrain vs mechanisms.", href: "/blog/frc-motors-neo-kraken-falcon", readMins: 8 },
     { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
   ],
+  "963de4b2-d9d0-472c-86b9-14a909cae6f1": [
+    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
+    { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
+    { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
+  ],
   "8048d5a8-bc66-46fb-876f-dc5c16e08949": [
     { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
     { title: "SystemCore: FRC's New 2027 Control System Explained", description: "SystemCore replaces the roboRIO for FRC 2027: price and availability, verified specs, ports, wiring changes, WPILib code updates, and what your team should do before kickoff.", href: "/blog/frc-systemcore", readMins: 12 },
-    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
   ],
   "80c73a5c-96f3-488b-b3b1-d1f0746bba05": [
     { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
     { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
+    { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
   ],
   "160a851e-1d30-4c50-a107-8c7aac4de774": [
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
     { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
     { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
+  ],
+  "ff42c451-66aa-4c0e-bb64-86378650a461": [
+    { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
+    { title: "FRC Ranking Points Explained: How Qualification Ranking Works", description: "FRC ranking points explained: how qualification ranking works, RP from wins vs bonus achievements, average RP seeding, and the exact FRC tiebreaker order.", href: "/blog/frc-ranking-points-explained", readMins: 12 },
+    { title: "How FRC Competitions Work: Matches, Ranking Points, Alliances, and Playoffs", description: "How FRC competitions work: qualification matches, ranking points, alliance selection, and the double-elimination playoff format, explained for new teams.", href: "/blog/how-frc-competitions-work", readMins: 7 },
   ],
   "7dbd390b-9605-4280-9f29-0813dff4f3d1": [
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -882,25 +906,20 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
     { title: "The FRC Robot Design Process, Step by Step", description: "A clear, beginner-friendly walkthrough of the FRC robot design process, from game analysis and strategic prioritization to prototyping, CAD, and iteration.", href: "/blog/frc-robot-design-process", readMins: 4 },
   ],
-  "0059cb47-1960-4ccb-a3c6-08a95f562ffb": [
-    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
-    { title: "FRC Drivetrain Types: Tank, Swerve, and Mecanum", description: "A beginner-friendly guide to FRC drivetrains: how tank, swerve, and mecanum drives work, their tradeoffs, and how to pick one for your robot.", href: "/blog/frc-drivetrain-types", readMins: 4 },
-    { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
-  ],
   "db06e60a-d115-4c46-b8a1-d5155f0d5a90": [
     { title: "FRC Autonomous with PathPlanner: A Beginner's Guide to Auto Routines", description: "Learn how FRC teams build autonomous routines with PathPlanner (PPLib): paths vs autos, AutoBuilder, named commands, odometry, tuning, and Choreo.", href: "/blog/frc-autonomous-pathplanner", readMins: 8 },
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
+  "0059cb47-1960-4ccb-a3c6-08a95f562ffb": [
+    { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
+    { title: "FRC Drivetrain Types: Tank, Swerve, and Mecanum", description: "A beginner-friendly guide to FRC drivetrains: how tank, swerve, and mecanum drives work, their tradeoffs, and how to pick one for your robot.", href: "/blog/frc-drivetrain-types", readMins: 4 },
+    { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
+  ],
   "264ecad0-921a-4724-ac75-4daa57dcbd79": [
     { title: "The Best CAD Software for FRC (and How to Choose)", description: "Onshape vs SolidWorks vs Fusion 360 for FRC: all three are free for teams. Here is how to pick the right CAD software for your robot.", href: "/blog/best-cad-software-for-frc", readMins: 4 },
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
-  ],
-  "fe4e1ade-fb89-4881-8847-10a99679b494": [
-    { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
-    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "cd786d4e-251e-4860-b2a0-cafcb43d3670": [
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
@@ -910,10 +929,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "eafac4a7-7d86-47cb-b6f0-06f60a98e459": [
     { title: "FRC Power Transmission: Chain vs Belt, Sprockets, Pulleys, and Tensioning", description: "A practical FRC guide to moving power from motor to mechanism: #25 vs #35 chain, HTD/GT2 belts, sprocket ratios, center distance, tensioning, and failure modes.", href: "/blog/frc-chain-vs-belt-power-transmission", readMins: 18 },
   ],
-  "e42c3360-fbcf-4b26-a644-7c8684151d12": [
-    { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
-    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-    { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
+  "fe4e1ade-fb89-4881-8847-10a99679b494": [
+    { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
+    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "00baa0bd-d7f6-417e-8e78-db62c7064ce7": [
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
@@ -940,25 +959,20 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
     { title: "FRC Robot Rules: Weight, Size, and Bumper Limits Explained", description: "A beginner's guide to FRC robot weight, size, frame perimeter, extension, and bumper rules - with the recent-season numbers and why you must check the current manual.", href: "/blog/frc-robot-rules-size-weight", readMins: 8 },
   ],
-  "8fa0991e-b8d2-428d-ad7e-1fc6d1bcadd1": [
-    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
-  ],
   "63d7ffa9-0d96-44c0-8c9c-d5f0d35f97b7": [
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
     { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
     { title: "What Is Statbotics? FRC EPA (Expected Points Added) Explained", description: "Statbotics explained: what EPA (Expected Points Added) means in FRC, how it's calculated, how EPA compares to OPR, and how to use it for scouting.", href: "/blog/what-is-statbotics-frc-epa", readMins: 19 },
   ],
+  "8fa0991e-b8d2-428d-ad7e-1fc6d1bcadd1": [
+    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+  ],
   "13f4e450-9285-414a-9ab5-7cb83d3ee745": [
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
     { title: "FRC Command-Based Programming: Subsystems, Commands, and the Scheduler", description: "A beginner-friendly guide to WPILib command-based programming in Java: subsystems, commands, the CommandScheduler, triggers, and composing commands.", href: "/blog/frc-command-based-programming", readMins: 9 },
     { title: "How to Program FRC Swerve Drive with WPILib", description: "A practical guide to programming FRC swerve drive with WPILib: kinematics, SwerveModuleState, field-relative control, odometry, and where PathPlanner fits.", href: "/blog/frc-swerve-code-tutorial", readMins: 20 },
-  ],
-  "c230be7a-d4a2-489b-87f7-f2424953114c": [
-    { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
-    { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
-    { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
   ],
   "372b64f0-1ad8-49ac-8b87-abf6368be3d1": [
     { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
@@ -974,6 +988,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
     { title: "FRC Programming Languages: Java vs C++ vs Python", description: "An honest, beginner-friendly comparison of the three WPILib-supported FRC languages — Java, C++, and Python (RobotPy) — with vendor support and how to choose.", href: "/blog/frc-java-vs-python-vs-cpp", readMins: 7 },
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
+  ],
+  "c230be7a-d4a2-489b-87f7-f2424953114c": [
+    { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
+    { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
+    { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
   ],
   "e076e749-e108-4f85-80f7-1da5b64a41bd": [
     { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
@@ -993,17 +1012,12 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "2ee64150-a9cb-40f8-8da1-f98368174848": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
-    { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
+    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
   ],
   "a8f9fc54-3f70-48da-af12-c98c8d1c14c7": [
     { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
-  ],
-  "2411f38c-8437-4ce2-b47b-e59f4c4543a7": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
   ],
   "44ebb8ad-bbe0-45d4-baf6-bc4a1048bb7d": [
     { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
@@ -1145,15 +1159,15 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
   ],
-  "2f403d62-50f0-4165-8f41-382375ae2ee4": [
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
-    { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
-    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
-  ],
   "946773e0-b734-43d3-84d8-9146a5a07e52": [
     { title: "FRC Drive Team Guide: Roles and How to Win", description: "A clear, accurate guide to FRC drive team roles - drivers, coach, human player, and technician - plus practical tips for winning more matches.", href: "/blog/frc-drive-team-guide", readMins: 4 },
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
     { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
+  ],
+  "2f403d62-50f0-4165-8f41-382375ae2ee4": [
+    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
+    { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
   ],
   "1dd5d6cb-34c5-47c0-99e4-16562d8d4285": [
     { title: "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup", description: "A ready-to-print FRC scouting sheet plus a Google Form to Sheets setup that auto-averages one row per scout into per-team stats, with a 2026 REBUILT note.", href: "/blog/frc-scouting-sheet-template", readMins: 6 },
@@ -1185,9 +1199,9 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "What Is Statbotics? FRC EPA (Expected Points Added) Explained", description: "Statbotics explained: what EPA (Expected Points Added) means in FRC, how it's calculated, how EPA compares to OPR, and how to use it for scouting.", href: "/blog/what-is-statbotics-frc-epa", readMins: 19 },
   ],
   "757051f4-817d-4bd5-bcf5-ea0dc7ed1c38": [
-    { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
     { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
-    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
+    { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
+    { title: "The FRC Preseason Training Plan: A Week-by-Week Guide from September to Kickoff", description: "A concrete week-by-week FRC preseason plan from September to kickoff, with a training robot, subteam curriculum order, and real deliverables at each phase.", href: "/blog/frc-preseason-training-plan", readMins: 6 },
   ],
   "e12909ef-4d0f-4b99-8399-63cdb777261d": [
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
@@ -1241,6 +1255,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels", description: "Zero your FRC swerve module offsets correctly, and fix wheels that spin backwards, modules that fight each other, and field-relative drive that feels rotated.", href: "/blog/frc-swerve-module-offsets-calibration", readMins: 13 },
   ],
+  "7efb215b-c44c-4927-bdf5-7e1db116ea8d": [
+    { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
+    { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
+    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
+  ],
   "9a6df71d-204d-42b0-92b7-6704dea5cd71": [
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
     { title: "FRC Motion Profiling Explained: TrapezoidProfile and ProfiledPIDController", description: "How WPILib's TrapezoidProfile and ProfiledPIDController smooth mechanism motion, how to pick velocity and acceleration constraints, and when a profile beats plain PID.", href: "/blog/frc-motion-profiling", readMins: 7 },
@@ -1259,10 +1278,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
     { title: "The FRC Software Toolbox: Driver Station, Dashboards, AdvantageScope & SysId", description: "A beginner-friendly tour of the FRC software ecosystem beyond robot code: Driver Station, dashboards (Glass, Elastic, AdvantageScope), SysId, and vendor tools.", href: "/blog/frc-software-tools", readMins: 8 },
   ],
-  "7efb215b-c44c-4927-bdf5-7e1db116ea8d": [
-    { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
-    { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
-    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
+  "87e35528-64f0-49d4-ae34-603d977ea986": [
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
+    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
+    { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
   ],
   "ff8d62b1-a285-4c89-b71f-43b52693bf04": [
     { title: "FRC Hex Shaft, Bearings, and Bushings: Sizes, Fits, and Why Shafts Wallow Out", description: "3/8\" vs 1/2\" hex shaft, flanged bearing vs bearing block vs bushing, press fit vs clearance fit, retaining a shaft, and why hex bores round off.", href: "/blog/frc-hex-shaft-bearings", readMins: 7 },
@@ -1278,11 +1297,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-  ],
-  "87e35528-64f0-49d4-ae34-603d977ea986": [
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
-    { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
   ],
   "856527ee-22ee-44d2-8442-401bcc0694b9": [
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
@@ -1306,10 +1320,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "1d2a06d9-b8e8-491b-b8b3-6bd3843412bd": [
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
     { title: "FRC Odometry and Pose Estimation: Field-Centric Control with WPILib", description: "How an FRC robot tracks its field position with WPILib: wheel odometry vs pose estimation, gyro heading, fusing AprilTag vision, and field-centric driving.", href: "/blog/frc-odometry-pose-estimation", readMins: 15 },
-    { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
-  ],
-  "8e2aaba3-d0cc-43b1-be60-7c89e1956236": [
-    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
+    { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
   ],
   "830668fe-7038-4c1e-b96b-71f2d5d41450": [
     { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
@@ -1321,8 +1332,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
     { title: "FRC Scouting Guide: How to Scout and Build a Picklist", description: "Learn how FRC scouting works, what OPR and EPA actually measure, and how to turn match data into a ranked picklist for alliance selection.", href: "/blog/frc-scouting-guide", readMins: 4 },
   ],
-  "ca86c4f4-a453-4149-8a1b-773baa47d22e": [
-    { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
+  "bf63dd91-e0ef-44a3-8fd3-0ae797204f53": [
+    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
+    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
+    { title: "FRC Status Lights & Blink Codes: The Complete Decoder", description: "Decode every FRC status light: roboRIO, Systemcore (pre-release), PDH/PDP, SPARK MAX, Kraken/Talon FX, CANcoder, VH-109 radio, and Driver Station error codes.", href: "/blog/frc-status-lights-and-error-codes", readMins: 13 },
   ],
   "ec979867-5559-4b1e-93d9-716e4db22cea": [
     { title: "FRC Autonomous with PathPlanner: A Beginner's Guide to Auto Routines", description: "Learn how FRC teams build autonomous routines with PathPlanner (PPLib): paths vs autos, AutoBuilder, named commands, odometry, tuning, and Choreo.", href: "/blog/frc-autonomous-pathplanner", readMins: 8 },
@@ -1339,20 +1352,13 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
     { title: "WPILib Won't Deploy: Every Cause and How to Fix It", description: "WPILib deploy failing? Work the decision tree: wrong folder in VS Code, team number, roboRIO image, JDK, macOS network privacy, plus what changes on Systemcore.", href: "/blog/frc-wpilib-deploy-troubleshooting", readMins: 13 },
   ],
-  "bf63dd91-e0ef-44a3-8fd3-0ae797204f53": [
-    { title: "FRC Brownout: Why Your Robot Goes Limp and How to Actually Fix It", description: "The exact brownout voltages for the roboRIO and the 2027 Systemcore, how to spot one in the Driver Station log, and the fixes ranked by payoff: current limits, battery health, gearing, and compressor scheduling.", href: "/blog/frc-brownout", readMins: 7 },
-    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
-    { title: "FRC Status Lights & Blink Codes: The Complete Decoder", description: "Decode every FRC status light: roboRIO, Systemcore (pre-release), PDH/PDP, SPARK MAX, Kraken/Talon FX, CANcoder, VH-109 radio, and Driver Station error codes.", href: "/blog/frc-status-lights-and-error-codes", readMins: 13 },
+  "ca86c4f4-a453-4149-8a1b-773baa47d22e": [
+    { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
   ],
   "2ceceb26-2e16-4558-bb10-ada02330053b": [
     { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },
-  ],
-  "49014adc-ffee-4cf1-bd15-97e43e406e40": [
-    { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
-    { title: "FRC Ranking Points Explained: How Qualification Ranking Works", description: "FRC ranking points explained: how qualification ranking works, RP from wins vs bonus achievements, average RP seeding, and the exact FRC tiebreaker order.", href: "/blog/frc-ranking-points-explained", readMins: 12 },
-    { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
   ],
   "700ef810-be77-40ae-8c08-c2a48989268b": [
     { title: "FRC Code Structure Best Practices: Command-Based Project Architecture", description: "How to structure an FRC command-based robot project the right way — subsystems, commands, RobotContainer, and Constants — verified against official WPILib docs.", href: "/blog/frc-code-structure-best-practices", readMins: 13 },
@@ -1363,6 +1369,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Odometry and Pose Estimation: Field-Centric Control with WPILib", description: "How an FRC robot tracks its field position with WPILib: wheel odometry vs pose estimation, gyro heading, fusing AprilTag vision, and field-centric driving.", href: "/blog/frc-odometry-pose-estimation", readMins: 15 },
     { title: "PhotonVision Setup for FRC: Install, Pipelines & AprilTag Pose", description: "PhotonVision setup for FRC: install it on a Raspberry Pi or Orange Pi coprocessor, build an AprilTag pipeline, run multi-tag pose, and feed swerve odometry.", href: "/blog/frc-photonvision-setup", readMins: 20 },
     { title: "FRC Vision: Limelight vs PhotonVision and AprilTag Tracking", description: "Compare Limelight and PhotonVision for FRC vision: AprilTag tracking, pose estimation with addVisionMeasurement, MegaTag2, latency, calibration, and cost.", href: "/blog/frc-vision-limelight-vs-photonvision", readMins: 8 },
+  ],
+  "49014adc-ffee-4cf1-bd15-97e43e406e40": [
+    { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
+    { title: "FRC Ranking Points Explained: How Qualification Ranking Works", description: "FRC ranking points explained: how qualification ranking works, RP from wins vs bonus achievements, average RP seeding, and the exact FRC tiebreaker order.", href: "/blog/frc-ranking-points-explained", readMins: 12 },
+    { title: "Playing Defense in FRC: Legal Defense, Positioning, and Picklist Value", description: "Playing defense in FRC done right: when it pays off, legal vs. illegal defense and pinning rules, driving technique, counter-defense, and picklist value.", href: "/blog/frc-defense-strategy", readMins: 20 },
   ],
   "73335b44-15b5-4ffd-a378-5381f855ec07": [
     { title: "CTRE Phoenix for FRC: Kraken X60/X44, TalonFX, Phoenix 6, CANcoder & Pigeon 2", description: "A practical guide to the CTRE Phoenix ecosystem for FRC: Kraken X60/X44 motors, TalonFX, Phoenix 6 API, Pro/FOC licensing, CANcoder, Pigeon 2 & CANivore.", href: "/blog/frc-ctre-phoenix-ecosystem", readMins: 18 },
@@ -1396,7 +1407,7 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "04de94a8-5f1f-4381-8f5e-5fd4c08456b1": [
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
-    { title: "Installing WPILib and VS Code for FRC (Step by Step)", description: "Learn how to install WPILib and VS Code for FRC step by step: download the installer, create a robot project, add vendordeps, and deploy to your robot.", href: "/blog/frc-wpilib-installation-guide", readMins: 20 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "e6d6b1d2-f402-44b5-8ef9-17de467e7c8f": [
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
@@ -1529,11 +1540,6 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Onshape Tutorial: How to CAD Your First Robot Part", description: "A beginner Onshape tutorial for FRC: sign up free, learn Part Studios and Assemblies, sketch and extrude your first part, and pull in COTS parts.", href: "/blog/frc-onshape-tutorial", readMins: 8 },
     { title: "FRC Motors Compared: NEO vs Kraken X60 vs Falcon 500 vs NEO Vortex", description: "Compare FRC brushless motors: REV NEO, NEO Vortex, Kraken X60, and Falcon 500. Exact specs, FOC explained, and which motor to pick for drivetrain vs mechanisms.", href: "/blog/frc-motors-neo-kraken-falcon", readMins: 8 },
   ],
-  "d0de383a-b20d-4527-9e89-e36932a19a54": [
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-    { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
-    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
-  ],
   "423bf136-c97b-49f0-abe6-aea00ae945ce": [
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "AdvantageScope: Logging and Reviewing FRC Robot Data", description: "Learn AdvantageScope, the free FRC tool for logging and reviewing robot data: connect live NetworkTables, open WPILOG and DS logs, and debug with every tab.", href: "/blog/frc-advantagescope-guide", readMins: 19 },
@@ -1546,6 +1552,11 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   ],
   "edf805a5-4957-4318-a379-ee6236577f1e": [
     { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
+  ],
+  "d0de383a-b20d-4527-9e89-e36932a19a54": [
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
+    { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
+    { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
   ],
   "910adfbc-849d-43f8-99d7-28753ae53afc": [
     { title: "The FRC Robot Design Process, Step by Step", description: "A clear, beginner-friendly walkthrough of the FRC robot design process, from game analysis and strategic prioritization to prototyping, CAD, and iteration.", href: "/blog/frc-robot-design-process", readMins: 4 },
@@ -1619,37 +1630,32 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
   "e88534a8-524e-49b7-b9d6-b42f5702df4d": [
     { title: "FRC Sensors Explained: Encoders, Gyros, Beam Breaks, and Limit Switches", description: "A practical FRC guide to encoders (quadrature, absolute, CANcoder, through-bore), gyros (NavX2, Pigeon 2.0), limit switches, beam breaks, and current sensing.", href: "/blog/frc-sensors-guide", readMins: 17 },
     { title: "REV Robotics for FRC: NEO Motors, Spark MAX/Flex, PDH & MAXSwerve", description: "A practical guide to the REV Robotics FRC ecosystem: NEO, NEO Vortex and NEO 550 motors, Spark MAX and Spark Flex controllers, the PDH, and MAXSwerve.", href: "/blog/frc-rev-robotics-ecosystem", readMins: 20 },
-    { title: "FRC Swerve Module Offsets: Calibration & Backwards Wheels", description: "Zero your FRC swerve module offsets correctly, and fix wheels that spin backwards, modules that fight each other, and field-relative drive that feels rotated.", href: "/blog/frc-swerve-module-offsets-calibration", readMins: 13 },
-  ],
-  "065e4be3-232b-425a-87c8-1c83e058d78d": [
-    { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
-    { title: "FRC Manufacturing and Fabrication: COTS vs Custom, Tools, Materials, and Tolerances", description: "How FRC parts get made: COTS vs custom tradeoffs, shop tools, 3D printing, materials like 6061 and 7075 aluminum and polycarbonate, hole/tap standards, and tolerances.", href: "/blog/frc-manufacturing-fabrication", readMins: 17 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
-  ],
-  "fbd14d4d-9b9a-43ee-b475-894fa69b7a0b": [
-    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
-    { title: "SystemCore: FRC's New 2027 Control System Explained", description: "SystemCore replaces the roboRIO for FRC 2027: price and availability, verified specs, ports, wiring changes, WPILib code updates, and what your team should do before kickoff.", href: "/blog/frc-systemcore", readMins: 12 },
-    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
   ],
   "a457d766-149c-49fa-ac8d-8d6f23eb2d7c": [
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
   ],
+  "fbd14d4d-9b9a-43ee-b475-894fa69b7a0b": [
+    { title: "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026", description: "Image, set up, and wire the roboRIO 2.0 and 1.0 (FRC's controller through 2026; 2027 robots use Systemcore): the Imaging Tool, microSD flashing, team number, I/O ports, power, and deploying code.", href: "/blog/frc-roborio-guide", readMins: 13 },
+    { title: "SystemCore: FRC's New 2027 Control System Explained", description: "SystemCore replaces the roboRIO for FRC 2027: price and availability, verified specs, ports, wiring changes, WPILib code updates, and what your team should do before kickoff.", href: "/blog/frc-systemcore", readMins: 12 },
+    { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
+  ],
   "7e9afd2d-079a-4351-b7d9-ddae442ece37": [
     { title: "FRC Robot Radio & Networking: Setup, IP Addresses & the 2026 Wiring Change", description: "Set up your FRC robot radio and networking right: the VH-109, the 10.TE.AM.x IP scheme for Systemcore and roboRIO, the 2026 direct-wire power change, and fixing connection drops.", href: "/blog/frc-radio-networking-guide", readMins: 13 },
     { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
     { title: "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between", description: "The FRC control system explained: how Systemcore (the required 2027 controller), the REV PDH, radio, motor controllers, and CAN bus connect to make your robot drive, plus where the roboRIO still fits.", href: "/blog/frc-control-system-explained", readMins: 8 },
   ],
-  "d2fc9c84-999a-4556-b670-a66b872c1f34": [
-    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
-    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
-    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
-  ],
   "e63d577c-b07b-4d35-b9fb-91f98ca56f73": [
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
     { title: "How to Read the FRC Game Manual (Without Getting Lost)", description: "The FRC game manual is the season's official rulebook. Here's how to read the FRC manual without getting lost: structure, rule prefixes, scoring, and Team Updates.", href: "/blog/how-to-read-the-frc-game-manual", readMins: 7 },
     { title: "FRC Offseason Events Fall 2026: The Full Calendar", description: "Every confirmed FRC offseason event from August to December 2026 — dates, cities, fees, registration — including the ones official lists leave out.", href: "/blog/frc-offseason-events", readMins: 13 },
+  ],
+  "d2fc9c84-999a-4556-b670-a66b872c1f34": [
+    { title: "FRC PDH: The Power Distribution Hub Explained (Channels, Fuses & Wiring)", description: "A complete guide to the REV PDH (Power Distribution Hub): all 24 channels, breaker and fuse sizing, clean wiring, the switchable channel, CAN telemetry, and PDH vs PDP.", href: "/blog/frc-pdh-power-distribution-hub", readMins: 19 },
+    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
+    { title: "How to Wire an FRC Robot: A Beginner Electrical Guide", description: "A beginner-friendly, accurate guide to wiring an FRC robot: battery, 120A breaker, PDH, Systemcore (or roboRIO), radio, CAN bus, and the wire-gauge rules that pass inspection.", href: "/blog/how-to-wire-an-frc-robot", readMins: 5 },
   ],
   "516d04cd-30fc-425f-988e-2124caf92755": [
     { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
@@ -1669,20 +1675,10 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "The 2027 FRC Season Calendar: Every Deadline & Fee", description: "Every verified 2027 FRC deadline and fee: event registration rounds from Sept 24, payment due Nov 17, Kickoff on Jan 9, and what the $6,500 fee covers.", href: "/blog/frc-2027-season-calendar", readMins: 14 },
     { title: "The FRC Mentor Guide: Your First Season Without Taking Over", description: "What a first-year FRC mentor actually does: the teaching/building line, the real week-by-week time commitment, youth protection rules, and how to last past.", href: "/blog/frc-mentor-guide", readMins: 13 },
   ],
-  "3ea9d91c-700d-4ceb-9ec4-76b3ba8ffb9a": [
-    { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
-    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-  ],
   "c3cd4930-c83f-4cd2-bd21-74235805ac46": [
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-  ],
-  "0248ac9b-3ff3-43f1-bd70-1764fae4cbac": [
-    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-    { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
   ],
   "1ebef049-6ba2-4ca9-ab8c-d0d0c775ff10": [
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
@@ -1694,19 +1690,24 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Sponsorship Letter Template (Free, Copy-Paste) + 3 Examples", description: "A free, fill-in-the-blank FRC sponsorship letter template with a strong ask paragraph, sponsor tiers, tax/fiscal-sponsor language, and 3 worked examples.", href: "/blog/frc-sponsorship-letter-template", readMins: 8 },
     { title: "The FRC World Championship: Divisions, Einstein & How Teams Qualify", description: "How the FRC World Championship works: the eight Houston divisions, the Einstein Field final, and every way teams qualify for the FIRST Championship.", href: "/blog/frc-world-championship-explained", readMins: 18 },
   ],
+  "0248ac9b-3ff3-43f1-bd70-1764fae4cbac": [
+    { title: "The Blue Alliance (TBA): How to Use FRC's Match & Team Database", description: "The Blue Alliance (TBA) is FRC's free match and team database. Navigate team, event, and match pages, set up myTBA notifications, and use its read API.", href: "/blog/the-blue-alliance-tba-guide", readMins: 18 },
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+    { title: "Building an FRC Scouting App: Data Model, TBA/Statbotics APIs, and Picklists", description: "Build an FRC scouting app: match and pit scouting, a simple data model, pulling schedules and EPA from the TBA and Statbotics APIs, and building a picklist.", href: "/blog/frc-scouting-app-guide", readMins: 20 },
+  ],
   "10ab9564-bd1f-4788-9f15-b43953c5cdda": [
     { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
     { title: "Every FRC Game by Year: REBUILT, REEFSCAPE, CRESCENDO, and How to Read a New One", description: "What REBUILT, REEFSCAPE, CRESCENDO, and past FRC games actually scored, plus the patterns that help you read a new game manual on kickoff day.", href: "/blog/frc-games-by-year", readMins: 7 },
     { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
   ],
-  "c3201ef7-35a0-49f5-b111-ddf4f2f924ba": [
-    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
-    { title: "The FRC Mentor Guide: Your First Season Without Taking Over", description: "What a first-year FRC mentor actually does: the teaching/building line, the real week-by-week time commitment, youth protection rules, and how to last past.", href: "/blog/frc-mentor-guide", readMins: 13 },
-    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
-  ],
   "8d346ac1-c387-464a-9b43-132de7845713": [
     { title: "FIRST Impact Award Executive Summary Questions (Dropped for 2027) + Essay Prep Worksheet", description: "FIRST dropped the Impact Award (formerly Chairman's) executive summary for 2027. Here are the 2026 questions, the new three-essay format, and a fill-in worksheet that turns the old questions into material for your essays.", href: "/blog/frc-impact-award-executive-summary-worksheet", readMins: 7 },
     { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+    { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
+  ],
+  "c3201ef7-35a0-49f5-b111-ddf4f2f924ba": [
+    { title: "FRC Awards Explained: Every FIRST Robotics Competition Award (Impact, EI, Autonomous & More)", description: "A complete guide to every FIRST Robotics Competition award — Impact, Engineering Inspiration, Autonomous, Innovation in Control, FIRST Leadership Award and more — with judged criteria and how to win.", href: "/blog/frc-awards-explained", readMins: 13 },
+    { title: "The FRC Mentor Guide: Your First Season Without Taking Over", description: "What a first-year FRC mentor actually does: the teaching/building line, the real week-by-week time commitment, youth protection rules, and how to last past.", href: "/blog/frc-mentor-guide", readMins: 13 },
     { title: "How to Win the FIRST Impact Award (FRC's Most Prestigious Award)", description: "What the FIRST Impact Award is, how it's judged, and how to write the three essays and the pitch that win FRC's most prestigious award, updated for the 2027 format.", href: "/blog/how-to-win-the-impact-award", readMins: 7 },
   ],
   "5c27fb62-fff7-42c5-ad68-54f53ca24eef": [
@@ -1840,28 +1841,28 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Vision: Limelight vs PhotonVision and AprilTag Tracking", description: "Compare Limelight and PhotonVision for FRC vision: AprilTag tracking, pose estimation with addVisionMeasurement, MegaTag2, latency, calibration, and cost.", href: "/blog/frc-vision-limelight-vs-photonvision", readMins: 8 },
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
   ],
+  "24567c09-04a8-4f1c-a026-7d1562c07458": [
+    { title: "FRC Hex Shaft, Bearings, and Bushings: Sizes, Fits, and Why Shafts Wallow Out", description: "3/8\" vs 1/2\" hex shaft, flanged bearing vs bearing block vs bushing, press fit vs clearance fit, retaining a shaft, and why hex bores round off.", href: "/blog/frc-hex-shaft-bearings", readMins: 7 },
+  ],
   "ddef137e-be16-4b35-936c-1f7a4f44cd6d": [
     { title: "FRC Shop Safety and PPE: Eye Protection Rules, Machine Rules, and Real Inspections", description: "FRC shop safety: when eye protection is required, machine-specific rules, the pit safety kit, and how to run a real safety inspection.", href: "/blog/frc-shop-safety-ppe", readMins: 7 },
     { title: "FRC Battery Guide: Charging, Care, Testing, and Safety", description: "FRC battery guide: how to charge, care for, test with a Battery Beak, wire the SB50 connector, and safely handle your 12V FRC battery fleet.", href: "/blog/frc-battery-guide", readMins: 8 },
     { title: "How to Recruit FRC Team Members (and Actually Keep Them)", description: "Club fair tactics, a first meeting that doesn't scare people off, real week-one work for rookies, and why teams lose members before build season even starts.", href: "/blog/frc-recruiting-new-members", readMins: 7 },
-  ],
-  "24567c09-04a8-4f1c-a026-7d1562c07458": [
-    { title: "FRC Hex Shaft, Bearings, and Bushings: Sizes, Fits, and Why Shafts Wallow Out", description: "3/8\" vs 1/2\" hex shaft, flanged bearing vs bearing block vs bushing, press fit vs clearance fit, retaining a shaft, and why hex bores round off.", href: "/blog/frc-hex-shaft-bearings", readMins: 7 },
   ],
   "cf4cf9e2-f01c-4815-a62b-7b8735eaac29": [
     { title: "FRC \"Loop Time of 0.02s Overrun\" & Watchdog Not Fed: Causes and Fixes", description: "What \"Loop time of 0.02s overrun\" and watchdog-not-fed warnings actually mean in FRC, how to read WPILib's epoch dump, and the usual causes.", href: "/blog/frc-loop-overrun", readMins: 7 },
     { title: "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition", description: "A practical week-by-week FRC build season timeline, from Kickoff and game analysis through prototyping, CAD, fabrication, wiring, programming, and driver practice.", href: "/blog/frc-build-season-timeline", readMins: 8 },
     { title: "The FRC Mentor Guide: Your First Season Without Taking Over", description: "What a first-year FRC mentor actually does: the teaching/building line, the real week-by-week time commitment, youth protection rules, and how to last past.", href: "/blog/frc-mentor-guide", readMins: 13 },
   ],
-  "52887c79-61da-4c6b-baab-a90e30d5ec69": [
-    { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
-    { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
-    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
-  ],
   "d33657bb-bed0-4be2-ae80-1ef3f2cdfd6d": [
     { title: "FRC Ranking Points Explained: How Qualification Ranking Works", description: "FRC ranking points explained: how qualification ranking works, RP from wins vs bonus achievements, average RP seeding, and the exact FRC tiebreaker order.", href: "/blog/frc-ranking-points-explained", readMins: 12 },
     { title: "How FRC Competitions Work: Matches, Ranking Points, Alliances, and Playoffs", description: "How FRC competitions work: qualification matches, ranking points, alliance selection, and the double-elimination playoff format, explained for new teams.", href: "/blog/how-frc-competitions-work", readMins: 7 },
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
+  ],
+  "52887c79-61da-4c6b-baab-a90e30d5ec69": [
+    { title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts", description: "Every FRC grant for the 2027 BIOCORE season — BAE, Boston Scientific, Gene Haas, Intuitive, John Deere, NASA — with amounts, eligibility, and deadlines.", href: "/blog/frc-grants", readMins: 13 },
+    { title: "How to Get FRC Sponsors: A Fundraising Guide", description: "A practical guide to funding your FIRST Robotics Competition team: where to find sponsors, grants like NASA and BAE, and how to ask the right way.", href: "/blog/how-to-get-frc-sponsors", readMins: 4 },
+    { title: "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet", description: "What a rookie FRC season really costs in 2026-27: the $6,500 registration, travel, tools, and spares, plus a copyable budget worksheet and the grants that offset it.", href: "/blog/frc-team-budget-worksheet", readMins: 7 },
   ],
   "fd0014c4-4dab-424a-bb88-e6663f256480": [
     { title: "FRC Alliance Selection Strategy: How Picks, Scouting, and Playoffs Work", description: "A complete, rules-accurate guide to FRC alliance selection: how the serpentine draft works, first- vs second-pick strategy, the scouting inputs behind a pick list, and the double-elimination playoff.", href: "/blog/frc-alliance-selection-strategy", readMins: 13 },
@@ -1903,15 +1904,15 @@ export const LESSON_BRIDGE: Record<string, BridgeArticle[]> = {
     { title: "FRC Status Lights & Blink Codes: The Complete Decoder", description: "Decode every FRC status light: roboRIO, Systemcore (pre-release), PDH/PDP, SPARK MAX, Kraken/Talon FX, CANcoder, VH-109 radio, and Driver Station error codes.", href: "/blog/frc-status-lights-and-error-codes", readMins: 13 },
     { title: "FRC \"No Robot Code\" & Driver Station Won't Connect: Full Fix Checklist", description: "A verified, step-by-step FRC troubleshooting decision tree for \"No Robot Code\" and a Driver Station that won't connect, for 2027 Systemcore robots and roboRIO robots, most common causes first.", href: "/blog/frc-no-robot-code-driver-station-troubleshooting", readMins: 7 },
   ],
-  "ddcbb6a1-a03c-4359-ac75-2d5e42339ada": [
-    { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
-    { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
-    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
-  ],
   "0c06249a-c24d-47ab-9cc9-689c677bed11": [
     { title: "FRC Bumpers: Rules, How to Build Them, and Common Mistakes", description: "FRC bumpers explained: 2026 rules and dimensions, approved materials, color and weight, a step-by-step build, mounting, and common inspection mistakes.", href: "/blog/frc-bumpers-guide", readMins: 13 },
     { title: "FRC Robot Rules: Weight, Size, and Bumper Limits Explained", description: "A beginner's guide to FRC robot weight, size, frame perimeter, extension, and bumper rules - with the recent-season numbers and why you must check the current manual.", href: "/blog/frc-robot-rules-size-weight", readMins: 8 },
     { title: "How to Pass FRC Robot Inspection: Full Walkthrough", description: "A step-by-step guide to passing FRC robot inspection: bumpers, weight, wiring, pneumatics, and the checks that fail teams — with the 2026 rule numbers.", href: "/blog/frc-inspection-checklist-guide", readMins: 13 },
+  ],
+  "ddcbb6a1-a03c-4359-ac75-2d5e42339ada": [
+    { title: "FRC Pneumatics: How to Design, Wire, and Program a Pneumatic System", description: "Complete FRC pneumatics guide: components, the REV Pneumatic Hub vs PCM, single vs double solenoids, safe wiring, WPILib programming, and the 60/120 psi limits.", href: "/blog/frc-pneumatics-guide", readMins: 9 },
+    { title: "FRC Elevator and Arm Design: Staging, Rigging, Motors, Gravity, and Safety", description: "A primary-source FRC guide to designing elevators and arms: cascade vs continuous rigging, staging, motor and gear-ratio sizing, gravity math, and safe holding.", href: "/blog/frc-elevator-arm-design-guide", readMins: 16 },
+    { title: "FRC LED Lights: Wiring, Power Budgeting, and the WPILib AddressableLED API", description: "How to wire addressable LEDs off the PDH's switchable channel, budget their current draw, and use WPILib's AddressableLED API to signal robot state.", href: "/blog/frc-led-lights", readMins: 7 },
   ],
   "a0ce7400-5eaa-4b51-8061-c67e376083cb": [
     { title: "FRC Pit Checklist and Competition Packing List (Printable, 2026)", description: "A complete, printable FRC pit and competition packing list — tools, spares, batteries, safety, laptop/software, paperwork — plus a robot self-inspection pre-check mapped to the 2026 rules.", href: "/blog/frc-pit-checklist-competition-packing-list", readMins: 7 },

@@ -79,6 +79,1129 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "impact-award-video-length-and-2027-leftovers",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Impact Award pages called the optional video 3 minutes and framed the Documentation Form rules as 2026-only",
+    affects: [
+      {
+        title: "The Presentation, Interview, and Video",
+        path: "/guides/impact-award/presentation-interview-and-video",
+      },
+      {
+        title: "Producing the Optional 1 to 3 Minute Video",
+        path: "/guides/impact-award/presentation-interview-and-video/the-video",
+      },
+      {
+        title: "Writing the Executive Summaries (Retired for 2027)",
+        path:
+          "/guides/impact-award/building-the-written-submission/writing-executive-summaries",
+      },
+      {
+        title: "Structuring the 7-Minute Presentation",
+        path:
+          "/guides/impact-award/presentation-interview-and-video/the-presentation",
+      },
+      {
+        title: "Mini-Project: Assemble a Bulletproof Documentation Form",
+        path:
+          "/guides/impact-award/worked-examples-and-mini-projects/assemble-documentation-form",
+      },
+    ],
+    raised:
+      "A few 2026 leftovers survived the December 8 Impact Award update. The video lesson's title and its module overview called it the \"optional 3-minute video\", but FIRST's rule is no shorter than 1 minute and no longer than 3. The retired executive summaries lesson said the portal \"enforces the character cap strictly\" as if that format were still in use, and a presentation quiz still talked about a single essay. The Documentation Form mini-project framed the portal process as a 2026 rule, didn't say where the file has to be hosted, and only said to build it \"in February\".",
+    outcome:
+      "The lesson is now \"Producing the Optional 1 to 3 Minute Video\" and the module overview matches. The executive summaries lesson gives the 2026 limit (500 characters per answer) next to the 2027 one (4,000 per essay), and the quiz talks about the three essays. The Documentation Form mini-project says the process is unchanged for 2027, that the form goes in as a public Dropbox, Box or Google Drive link whose URL can't be changed once submitted, and that the link is due February 11, 2027 at 3:00 PM ET with the file final a week before each event.",
+    quote:
+      "That's unchanged for 2027, so this is a deliverable you assemble in advance",
+    sources: [
+      {
+        title: "FIRST: Submitted Awards (FIRST Impact Award section)",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+      {
+        title: "FIRST: FIRST Impact Award Refresh (August 28, 2026)",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-first-impact-award-refresh",
+      },
+      {
+        title: "FIRST: Judging the FIRST Impact Award (Rev. Sep. 2026, PDF)",
+        url:
+          "https://www.firstinspires.org/hubfs/web/program/frc/awards/fia-judging-guidelines.pdf",
+      },
+      {
+        title:
+          "Internet Archive: FIRST Submitted Awards page as of August 19, 2026 (2026 limits)",
+        url:
+          "https://web.archive.org/web/20260819025116/https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+    ],
+  },
+  {
+    id: "impact-award-advancement-and-chairmans-name",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Impact Award lessons misdated the Chairman's Award rename and said Regional winners advance automatically",
+    affects: [
+      {
+        title: "The Impact Award as a Multi-Year Storytelling Discipline",
+        path:
+          "/guides/media-outreach/advanced-techniques-case-studies/impact-award-storytelling",
+      },
+      {
+        title: "Automate Outreach Data with The Blue Alliance API",
+        path:
+          "/guides/impact-award/worked-examples-and-mini-projects/automate-data-with-tba-api",
+      },
+      {
+        title: "Case Studies in Advancement: From District to the Hall of Fame",
+        path:
+          "/guides/impact-award/advanced-techniques-and-case-studies/advancement-to-hall-of-fame-case-studies",
+      },
+    ],
+    raised:
+      "The Hall of Fame case-study lesson said \"a Regional Impact Award winner advances to Championship.\" Under FIRST's 2027 rules, a Regional winner that doesn't qualify through a direct slot or the Regional Pool is offered a remote interview instead. The same lesson's takeaway and a Blue Alliance API mini-project said the award was renamed in 2022, but FIRST used the Chairman's Award name through 2022 and the FIRST Impact Award name from 2023. The lesson's list of recent Championship winners stopped at 2025 without saying so, and the storytelling lesson said the 8-year Hall of Fame pre-qualification window applies \"currently\", while FIRST's eligibility page still describes the 2026 Championship.",
+    outcome:
+      "The case-study lesson now explains the remote interview, labels its winners list 2023 to 2025 and notes that FIRST's Hall of Fame page lists the 2026 winner. Both rename mentions say the award was called the Chairman's Award through 2022, and the storytelling lesson ties the 8-year window to the 2026 Championship.",
+    quote:
+      "FIRST offers it a remote interview so it can still win at Championship.",
+    sources: [
+      {
+        title: "FIRST: Submitted Awards (FIRST Impact Award section)",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/submitted-awards",
+      },
+      {
+        title: "FIRST: Hall of Fame",
+        url: "https://www.firstinspires.org/resources/library/frc/hall-of-fame",
+      },
+      {
+        title: "FIRST: Championship Eligibility",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/championship-eligibility",
+      },
+    ],
+  },
+  {
+    id: "safety-manager-replaces-ul-safety-advisor",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Safety lessons still named the retired UL Safety Advisor role and tied Safety Managers to UL Solutions",
+    affects: [
+      {
+        title: "Common Safety Mistakes & Troubleshooting",
+        path: "/guides/safety/safety-common-mistakes-troubleshooting",
+      },
+      {
+        title: "Safety Worked Examples & Mini-Projects",
+        path: "/guides/safety/safety-worked-examples-mini-projects",
+      },
+      {
+        title:
+          "Safety Managers, the Safety All Star, and the Safety Animation Award",
+        path:
+          "/guides/safety/culture-and-roles/safety-managers-and-recognition",
+      },
+      {
+        title: "Mini-Project: Run a Mock Pit Safety Inspection",
+        path:
+          "/guides/safety/safety-worked-examples-mini-projects/mock-pit-safety-inspection",
+      },
+      {
+        title: "Pit and Shop Conduct Mistakes That Hurt Your Judging",
+        path:
+          "/guides/safety/safety-common-mistakes-troubleshooting/pit-shop-conduct-mistakes",
+      },
+      {
+        title: "Incident Investigation and Root-Cause Analysis",
+        path:
+          "/guides/safety/safety-advanced-engineering-case-studies/incident-investigation-root-cause",
+      },
+      {
+        title: "Mini-Project: A Battery Management & Logging System",
+        path:
+          "/guides/safety/safety-worked-examples-mini-projects/battery-management-logging-system",
+      },
+      {
+        title: "Mini-Project: Assemble a Competition Pit Safety Kit",
+        path:
+          "/guides/safety/safety-worked-examples-mini-projects/competition-pit-safety-kit",
+      },
+    ],
+    raised:
+      "Several safety lessons, their quizzes and two module overviews told teams to get ready for a \"UL Safety Advisor\" visit, and the Safety Managers lesson said event Safety Managers are \"supported by UL Solutions\". The December 8 safety update didn't catch these. The Safety Advisor title isn't in the 2024-25, Rev. Oct. 2025 or Rev. Sep. 2026 Safety Manuals, which all use Safety Managers, and neither the Rev. Sep. 2026 manual nor FIRST's Safety Manager volunteer page mentions UL Solutions.",
+    outcome:
+      "These pages now say Safety Manager (or event Safety Manager) throughout, including the quizzes, takeaways and a resource title, and describe Safety Managers as event volunteers.",
+    quote:
+      "The best preparation for a Safety Manager's visit is to inspect yourselves before they do.",
+    sources: [
+      {
+        title: "FIRST: Safety Manual (Rev. Sep. 2026, PDF)",
+        url:
+          "https://www.firstinspires.org/hubfs/web/program/all/safety-manual.pdf",
+      },
+      {
+        title: "FIRST: Safety Manager (event volunteer role)",
+        url:
+          "https://www.firstinspires.org/community/volunteers/roles/safety-manager",
+      },
+    ],
+  },
+  {
+    id: "safety-manual-carts-and-flammables-sep-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two safety lessons still followed the Rev. Oct. 2025 Safety Manual on carts and flammable materials",
+    affects: [
+      {
+        title: "Safe Robot Lifting, Handling, and Transport",
+        path: "/guides/safety/events-and-program/robot-lifting-and-transport",
+      },
+      {
+        title: "Stored Energy, Soldering, and Chemical Safety",
+        path: "/guides/safety/ppe-and-shop-safety/stored-energy-and-chemicals",
+      },
+    ],
+    raised:
+      "The lifting and transport lesson said a Safety Manager can require an unsafe cart to be made safe. In the Rev. Sep. 2026 Safety Manual (section 5.2) that call belongs to the FTA. The stored-energy lesson's takeaway still said to never use highly flammable materials at events, a line the Rev. Sep. 2026 manual dropped. Section 3.6 now only says to store flammable chemicals in non-flammable storage when they aren't in use.",
+    outcome:
+      "The transport lesson now says a cart the FTA flags as unsafe must be made safe before it's used. The takeaway gives the storage rule and keeps flammables away from events as smart practice, not a rule.",
+    quote:
+      "If the FTA (FIRST Technical Advisor) flags a cart as unsafe, it must be made safe before it can be used.",
+    sources: [
+      {
+        title: "FIRST: Safety Manual (Rev. Sep. 2026, PDF)",
+        url:
+          "https://www.firstinspires.org/hubfs/web/program/all/safety-manual.pdf",
+      },
+    ],
+  },
+  {
+    id: "grants-2026-27-nasa-gene-haas-portal",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Grant lessons still described NASA's, Gene Haas's and FIRST's 2025-2026 grant cycles",
+    affects: [
+      {
+        title: "Business, Operations & Fundraising",
+        path: "/guides/business-operations",
+      },
+      {
+        title: "The NASA FRC Sponsorship Grant",
+        path:
+          "/guides/business-operations/first-grants-and-programs/nasa-frc-sponsorship-grant",
+      },
+      {
+        title: "Sponsorships and Grants",
+        path:
+          "/guides/business-operations/budgeting-finance-fundraising/sponsorships-and-grants",
+      },
+      {
+        title: "Gene Haas, Intuitive & Foundation Grants",
+        path:
+          "/guides/business-operations/first-grants-and-programs/gene-haas-intuitive-foundation-grants",
+      },
+      {
+        title: "Mini-Project 3: A Grant Pipeline & Deadline Tracker",
+        path:
+          "/guides/business-operations/worked-examples-business-toolkit/mini-project-grant-tracker",
+      },
+      {
+        title: "The FIRST Team Grant Opportunities Portal",
+        path:
+          "/guides/business-operations/first-grants-and-programs/first-team-grant-portal",
+      },
+      {
+        title:
+          "How Much Does an FRC Team Cost? A Rookie Season Budget Worksheet",
+        path: "/blog/frc-team-budget-worksheet",
+      },
+      {
+        title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts",
+        path: "/blog/frc-grants",
+      },
+    ],
+    raised:
+      "The NASA lesson described the 2025-2026 cycle: two eligibility categories, a September 30, 2025 deadline and a rule that selected teams put \"NASA\" in their team name. NASA's 2026-2027 cycle, for the 2027 season, added a New Veteran category and dropped the team-name rule. It closed September 30, 2026, and NASA posted awards November 9, 2026. The Gene Haas Foundation link (ghaasfoundation.org/apply-now) returned a 404, and no lesson said the foundation isn't funding new applicants or rookie teams for 2026/2027. The grant portal lesson listed 2025-2026 grants and deadlines and missed FIRST's 2027 change that lets awarded grant money cover more than registration. The Boeing grant was described as for teams with Boeing employee mentors. The budget worksheet article still described NASA's 2026 cycle in the present tense, and the grants article's FAQ said NASA hadn't published a 2027 application page.",
+    outcome:
+      "The NASA and sponsorship lessons now describe the 2026-2027 cycle: Rookie, New Veteran and Year-Two teams, no veteran grants, a school support letter and no team-name rule. Gene Haas links go to its Manufacturing Competition Grants page, with the May 1 opening and the 2026/2027 limits. The portal lesson lists the 2026-2027 FRC grants as closed, explains the new grant rules and says the Boeing grant takes an employee or retiree mentor. The business department's sources now link NASA's 2026-2027 page and FIRST's 2026-2027 pricing post.",
+    quote:
+      "The 2026-season directions also required \"NASA\" in the team's official name; the 2027-season directions don't.",
+    sources: [
+      {
+        title:
+          "NASA: 2026-2027 FRC Sponsorship Grants (directions for the 2027 season)",
+        url: "https://robotics.nasa.gov/2026-2027-frc-sponsorship-grants/",
+      },
+      {
+        title: "NASA: 2027 FIRST Robotics Competition grant awards",
+        url:
+          "https://robotics.nasa.gov/2027-nasas-first-robotics-competition-grant-awards/",
+      },
+      {
+        title: "Gene Haas Foundation: Manufacturing Competition Grants",
+        url: "https://www.ghaasfoundation.org/mfgcomp",
+      },
+      {
+        title: "FIRST: Team Grant Opportunities",
+        url: "https://www.firstinspires.org/programs/team-grant-opportunities",
+      },
+      {
+        title:
+          "FIRST: 2026-2027 Season Pricing and Registration Updates (May 27, 2026)",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-2027-season-pricing-and-registration-updates",
+      },
+    ],
+  },
+  {
+    id: "fees-2026-27-district-and-championship",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Cost lessons said district fees weren't published and left out the 2027 Championship fee",
+    affects: [
+      {
+        title: "Registration & Event Fees in Detail",
+        path:
+          "/guides/business-operations/understanding-the-cost/registration-and-event-fees",
+      },
+      {
+        title: "What FRC Actually Costs: The Big Picture",
+        path:
+          "/guides/business-operations/understanding-the-cost/what-frc-actually-costs",
+      },
+      {
+        title: "Mini-Project 1: A Working Season Budget Model",
+        path:
+          "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model",
+      },
+      {
+        title: "Budgeting 101: Income, Expenses, and Cash Flow",
+        path:
+          "/guides/business-operations/prerequisites/budgeting-101-income-expenses-cash-flow",
+      },
+    ],
+    raised:
+      "Two cost lessons said extra district events and the District Championship are priced by each district. FIRST's cost page now lists 2026-2027 prices: $1,000 for each additional U.S. district event (due January 21, 2027) and $4,000 for a District Championship. The season budget mini-project used a $5,000 placeholder for Championship and said FIRST publishes no fixed fee, but FIRST's cost page sets 2027 FRC Championship registration at $6,000. A budgeting quiz had its $6,500 registration bill due in January, though the lesson says registration is due in the fall and the 2027 season payment was due in November. Three lessons also linked FIRST's 2025-2026 pricing post.",
+    outcome:
+      "The lessons now give the $1,000, $4,000 and $6,000 figures (with FIRST Israel, FIRST Ontario and the Pacific Northwest still to be announced), the budget model's Championship row uses 6000 and adds a District Championship row, the quiz says November, and the pricing links go to FIRST's 2026-2027 post.",
+    quote:
+      "FIRST's cost page sets 2027 FIRST Championship registration at $6,000.",
+    sources: [
+      {
+        title: "FIRST: Cost and Registration",
+        url: "https://www.firstinspires.org/programs/cost-and-registration",
+      },
+      {
+        title:
+          "FIRST: 2026-2027 Season Pricing and Registration Updates (May 27, 2026)",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-2027-season-pricing-and-registration-updates",
+      },
+    ],
+  },
+  {
+    id: "electrical-rule-numbers-2026-manual",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Electrical lessons cited rule numbers like R601 and R609 without saying they come from the 2026 manual",
+    affects: [
+      {
+        title: "Electrical & Wiring",
+        path: "/guides/electrical-wiring",
+      },
+      {
+        title: "What Is the FRC Control System?",
+        path:
+          "/guides/electrical-wiring/control-system-components/what-is-the-frc-control-system",
+      },
+      {
+        title: "Mini-Project 1: A Single-Motor Test Stand from Battery to Spin",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/single-motor-test-stand",
+      },
+      {
+        title: "Battery & Electrical Safety",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/battery-and-electrical-safety",
+      },
+      {
+        title: "The 12V SLA Battery and Anderson Connectors",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/battery-and-anderson-connectors",
+      },
+      {
+        title: "Branch Circuit Breakers and Fuses",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/branch-circuit-breakers",
+      },
+      {
+        title: "Wire Gauge Selection by Current (AWG)",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/wire-gauge-selection",
+      },
+      {
+        title: "Mini-Project 4: A Switchable Channel for Lights and Vision",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/switchable-channel-project",
+      },
+      {
+        title: "Battery Management Like a Pro Team",
+        path:
+          "/guides/electrical-wiring/advanced-techniques-case-studies/battery-management-program",
+      },
+      {
+        title: "Case Study: Powering a Four-Kraken Swerve Drive",
+        path:
+          "/guides/electrical-wiring/advanced-techniques-case-studies/case-study-swerve-power",
+      },
+      {
+        title: "The Legal Wiring Rules (Game Manual)",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/legal-wiring-rules",
+      },
+      {
+        title: "Brownouts: Why the Robot Goes Limp",
+        path:
+          "/guides/electrical-wiring/common-mistakes-troubleshooting/diagnosing-brownouts",
+      },
+      {
+        title: "Connection Mistakes: WAGOs, Crimps, and Strip Lengths",
+        path:
+          "/guides/electrical-wiring/common-mistakes-troubleshooting/connection-mistakes",
+      },
+      {
+        title: "Crimping and Connectors Done Right",
+        path:
+          "/guides/electrical-wiring/connections-rules-troubleshooting/crimping-and-connectors",
+      },
+      {
+        title: "The Main 120A Breaker",
+        path:
+          "/guides/electrical-wiring/power-battery-breakers/main-120a-breaker",
+      },
+    ],
+    raised:
+      "The Electrical & Wiring department and 14 of its lessons cited Game Manual rules by number with no year, including in quiz questions and takeaways: R601 (one battery), R607 (insulation), R609 (6 AWG on the battery path), R612 (the main breaker), R610 and R619 to R622 (circuit protection and wire gauge), and the whole R601-R626 and R709 range. Those numbers come from Section 8 of the 2026 Game Manual. The 2027 BIOCORE manual doesn't come out until Kickoff on January 9, 2027, so they can't be checked against it yet.",
+    outcome:
+      "Every rule number on these pages is now labeled as 2026 Game Manual numbering. The rules and values themselves didn't change.",
+    quote: "Wire gauge here is mandated by rule R609 in the 2026 Game Manual",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "FIRST: Programs calendar (2027 Kickoff, January 9, 2027)",
+        url: "https://www.firstinspires.org/programs/calendar",
+      },
+    ],
+  },
+  {
+    id: "systemcore-roborio-titles-dec-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two roboRIO titles and two control system lines still read as if the roboRIO were current",
+    affects: [
+      {
+        title: "Systemcore and the roboRIO: The Robot's Brain",
+        path: "/guides/electrical-wiring/control-system-components/the-roborio",
+      },
+      {
+        title:
+          "The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026",
+        path: "/blog/frc-roborio-guide",
+      },
+      {
+        title:
+          "The FRC Control System Explained: Systemcore, PDH, Radio, and Everything Between",
+        path: "/blog/frc-control-system-explained",
+      },
+      {
+        title: "SystemCore: FRC's New 2027 Control System Explained",
+        path: "/blog/frc-systemcore",
+      },
+    ],
+    raised:
+      "The electrical lesson titled \"The roboRIO: The Robot's Brain\" already opened with a Systemcore section, and the roboRIO guide's title presented it as FRC's current robot brain. Systemcore is required for the 2027 season and is the only legal main robot controller at official 2027 events. The SystemCore article also called the roboRIO \"the system you will compete with through the end of the 2026 season\", and the control system article said the radio lesson pins down how the radio must be powered \"for the current season\", though that lesson covers the 2026 rules.",
+    outcome:
+      "The lesson is now \"Systemcore and the roboRIO: The Robot's Brain\" and the article is \"The roboRIO 2.0: Imaging, Setup & Managing FRC's Robot Brain Through 2026\". Their addresses didn't change. The SystemCore article says teams competed with the roboRIO through the 2026 season, and the control system article says the radio lesson covers the 2026 rules.",
+    quote: "Systemcore and the roboRIO: The Robot's Brain",
+    sources: [
+      {
+        title: "FIRST: Systemcore Pricing and Availability",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+    ],
+  },
+  {
+    id: "rebuilt-numbers-point-to-2027-manual",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Match length, foul and robot size numbers sent readers to the 2026 REBUILT manual as if it were current",
+    affects: [
+      {
+        title: "How an FRC Match Is Structured",
+        path: "/guides/drive-team/prerequisites/how-an-frc-match-is-structured",
+      },
+      {
+        title: "Project 5: The One-Page Pre-Match Strategy Brief",
+        path:
+          "/guides/drive-team/worked-examples-mini-projects/project-pre-match-brief",
+      },
+      {
+        title: "Playing and Surviving Defense in Eliminations",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/defense-in-eliminations",
+      },
+      {
+        title: "Inspection-Day Failures: Bumpers, Size, and Weight",
+        path:
+          "/guides/getting-started/common-mistakes-troubleshooting/inspection-failures",
+      },
+      {
+        title: "Ranking Points Drive Your Match Goals",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/ranking-points-strategy",
+      },
+      {
+        title: "How a Match Works: Auto, Teleop, and Endgame",
+        path:
+          "/guides/getting-started/the-season-and-the-game/how-a-match-works",
+      },
+      {
+        title: "Why FRC Teams CAD Their Robots",
+        path:
+          "/guides/cad-design/getting-started-cad-and-the-design-process/why-frc-teams-cad",
+      },
+      {
+        title: "Joining an FRC Team: Your First-Season Survival Guide",
+        path: "/blog/joining-your-first-frc-team",
+      },
+      {
+        title:
+          "FRC Scouting Sheet Template: Printable Paper Sheet + Google Form to Sheets Setup",
+        path: "/blog/frc-scouting-sheet-template",
+      },
+    ],
+    raised:
+      "These pages told readers to check \"this year's\" or \"the current 2026 REBUILT\" Game Manual for auto length, match length, the pin limit, foul values, bonus ranking point thresholds and robot size and weight limits. With the 2026 season over, that points people at last season's rules. The match lesson's summary also gave 2 minutes 30 seconds, which was 2025's length, while the lesson itself said 2:40.",
+    outcome:
+      "The numbers stay as clearly labeled 2026 REBUILT examples (a 20-second auto, 2:40 matches, the 110 in perimeter and 115 lb weight limit), and each page says BIOCORE's 2027 numbers come with its Game Manual at Kickoff on January 9, 2027. The match lesson's summary now says 2 minutes 40 seconds in 2026.",
+    quote:
+      "BIOCORE's 2027 auto length comes with its Game Manual at Kickoff on January 9, 2027.",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "FIRST: Programs calendar (2027 Kickoff, January 9, 2027)",
+        url: "https://www.firstinspires.org/programs/calendar",
+      },
+    ],
+  },
+  {
+    id: "rebuilt-examples-labeled-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Strategy, scouting and programming lessons described REBUILT as the current game",
+    affects: [
+      {
+        title: "Advanced Techniques & Case Studies",
+        path: "/guides/getting-started/advanced-techniques-case-studies",
+      },
+      {
+        title: "Project 5: A One-Button Autonomous Routine",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/one-button-autonomous",
+      },
+      {
+        title: "Project 2: A Drivetrain That Survives a Whole Match",
+        path:
+          "/guides/drive-team/worked-examples-mini-projects/project-survivable-drivetrain",
+      },
+      {
+        title: "Project 3: Build a Paper + Spreadsheet Scouting System",
+        path:
+          "/guides/drive-team/worked-examples-mini-projects/project-scouting-system",
+      },
+      {
+        title: "In-Match Strategy and Communication",
+        path:
+          "/guides/scouting-strategy/strategy-picklists-and-match-play/in-match-communication",
+      },
+      {
+        title: "Closed-Loop Control: PID + Feedforward for a Consistent Shot",
+        path:
+          "/guides/getting-started/advanced-techniques-case-studies/pid-feedforward-shooter",
+      },
+      {
+        title: "Swerve Drive: Omnidirectional Movement with YAGSL",
+        path:
+          "/guides/getting-started/advanced-techniques-case-studies/swerve-drive-yagsl",
+      },
+      {
+        title:
+          "Data-Driven Strategy: Scouting, EPA/OPR, and Alliance Selection",
+        path:
+          "/guides/getting-started/advanced-techniques-case-studies/data-driven-strategy",
+      },
+      {
+        title: "Ideal Alliance Strategy and How to Disrupt It",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/ideal-alliance-strategy",
+      },
+      {
+        title: "Project 4: Pull Live OPR & EPA Data with Python",
+        path:
+          "/guides/drive-team/worked-examples-mini-projects/project-tba-statbotics-data",
+      },
+      {
+        title: "Project 4: Build a Fuel Launcher for REBUILT",
+        path:
+          "/guides/getting-started/worked-examples-mini-projects/build-fuel-launcher",
+      },
+      {
+        title:
+          "Mini-Project 5: Auto-Pull Match Results from The Blue Alliance API",
+        path:
+          "/guides/media-outreach/worked-examples-mini-projects/blue-alliance-api-match-results",
+      },
+      {
+        title:
+          "Mini-Project 4: Auto-Generate a Sponsor Impact Report from The Blue Alliance API",
+        path:
+          "/guides/business-operations/worked-examples-business-toolkit/mini-project-sponsor-impact-report-tba",
+      },
+    ],
+    raised:
+      "A dozen lessons and a module overview used 2026's REBUILT in the present tense with no sign it's last season's game, for example \"REBUILT gives robots a 20-second autonomous period\" and scouting sheets \"tailored to REBUILT scoring\". Two Blue Alliance API mini-projects also pulled year-2026 data while calling it \"this season\".",
+    outcome:
+      "These pages keep REBUILT as the worked example but label it 2026 and use the past tense. The scouting project says to swap in BIOCORE's scoring after Kickoff on January 9, 2027, and the API projects say 2026 and tell readers to use 2027 for this season.",
+    quote:
+      "2026's REBUILT gave robots a 20-second autonomous period at the start of each match.",
+    sources: [
+      {
+        title: "FIRST: 2026 FRC Game Manual (REBUILT, PDF)",
+        url:
+          "https://firstfrc.blob.core.windows.net/frc2026/Manual/2026GameManual.pdf",
+      },
+      {
+        title: "The Blue Alliance: API v3 documentation",
+        url: "https://www.thebluealliance.com/apidocs/v3",
+      },
+      {
+        title: "FIRST: Programs calendar (2027 Kickoff, January 9, 2027)",
+        url: "https://www.firstinspires.org/programs/calendar",
+      },
+    ],
+  },
+  {
+    id: "registration-payment-extended-nov-29-kitbot-list",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Pages missed FIRST's November 29 payment extension and the 2027 KitBot shopping list",
+    affects: [
+      {
+        title: "Registration & Event Fees in Detail",
+        path:
+          "/guides/business-operations/understanding-the-cost/registration-and-event-fees",
+      },
+      {
+        title: "FRC 2027 BIOCORE: Everything We Know Before Kickoff",
+        path: "/blog/frc-2027-biocore",
+      },
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+      {
+        title: "Every FRC Grant for the 2027 Season: Deadlines & Amounts",
+        path: "/blog/frc-grants",
+      },
+    ],
+    raised:
+      "FIRST moved the initial event registration payment and the kit option and Kickoff Kit shipping deadline from November 17 to November 29, 2026, but four pages still gave November 17 as the deadline. The BIOCORE article told readers to watch for the 2027 KitBot list, which FIRST posted on December 9, 2026. The season calendar also said Kickoff Kits start shipping in December and that FIRST hadn't published the 2027 opt-out voucher values. FIRST says kits shipped directly to teams don't go out until after Kickoff, and its Kit of Parts page lists the vouchers.",
+    outcome:
+      "The pages now give November 17 as the original deadline and November 29 as the extended one. The BIOCORE article sums up the KitBot shopping list (plywood, 3D-printed or PVC spacers, foam noodles, red and blue fabric, and tape), and the calendar gives the vouchers ($450 AndyMark for the drive base, $125 AndyMark plus $125 REV for the Black Tote, expiring May 28, 2027) and says direct kit shipments go out after Kickoff.",
+    quote:
+      "Initial payment was due November 17, 2026, and FIRST later extended it to November 29, 2026.",
+    sources: [
+      {
+        title: "FIRST: 2027 KitBot Shopping List (December 9, 2026)",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-kitbot-shopping-list-for-2027",
+      },
+      {
+        title:
+          "FIRST: FRC team email, November 19, 2026 (payment extended through November 29)",
+        url: "https://info.firstinspires.org/frc-blast-11-19-26",
+      },
+      {
+        title: "FIRST: Systemcore On-Sale Date Update",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-systemcore-on-sale-date-update",
+      },
+      {
+        title: "FIRST: FRC Kit of Parts",
+        url: "https://www.firstinspires.org/resources/library/frc/kit-of-parts",
+      },
+      {
+        title: "FIRST: FRC Game and Season",
+        url: "https://www.firstinspires.org/programs/frc/game-and-season",
+      },
+    ],
+  },
+  {
+    id: "fall-2026-windows-marked-past",
+    date: "2026-12-09",
+    status: "corrected",
+    summary: "Season articles still listed fall 2026 windows as upcoming",
+    affects: [
+      {
+        title: "Building a Winning Submission",
+        path:
+          "/guides/business-operations/first-impact-award/building-a-winning-submission",
+      },
+      {
+        title:
+          "The FRC Preseason Training Plan: A Week-by-Week Guide from September to Kickoff",
+        path: "/blog/frc-preseason-training-plan",
+      },
+      {
+        title: "FRC Offseason Events Fall 2026: The Full Calendar",
+        path: "/blog/frc-offseason-events",
+      },
+      {
+        title: "FRC 2027 BIOCORE: Everything We Know Before Kickoff",
+        path: "/blog/frc-2027-biocore",
+      },
+      {
+        title: "The 2027 FRC Season Calendar: Every Deadline & Fee",
+        path: "/blog/frc-2027-season-calendar",
+      },
+    ],
+    raised:
+      "These pages still said the Kit and Kickoff selection window runs September 24 to November 17, that Round 1 preferencing opens September 24 and Inter-District registration opens November 5, that the pre-kickoff virtual kit releases November 12, that MySite roll-over is December 1 and that the Impact Award window opens October 29. The BIOCORE article also said BIOBUZZ hadn't been released, that frc-events listed no 2027 season and that a Netherlands Regional was only planned. The season calendar called NASA \"the big open question\" in a paragraph that already said NASA had run its 2026-2027 cycle.",
+    outcome:
+      "These lines are now in the past tense. The BIOCORE article notes BIOBUZZ's September 12 reveal, the 2027 season on frc-events and the new Western Europe Regional in Eindhoven in Week 5, and its update log has a December 9 entry. The Impact Award lines say the window opened October 29 and closes February 11, 2027 at 3:00 PM ET.",
+    quote:
+      "FIRST has since published its new and returning event list, including the new Western Europe Regional in Eindhoven, Netherlands, in Week 5.",
+    sources: [
+      {
+        title: "FIRST: Programs calendar (2027 Kickoff, January 9, 2027)",
+        url: "https://www.firstinspires.org/programs/calendar",
+      },
+      {
+        title: "FIRST: BIOCORE events for 2027",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-biocore-events-for-2027",
+      },
+      {
+        title: "FIRST: FRC Events, 2027 season",
+        url: "https://frc-events.firstinspires.org/2027",
+      },
+      {
+        title: "FIRST: Kickoff of BIOBUZZ is almost here",
+        url:
+          "https://www.firstinspires.org/community-blog/kickoff-of-biobuzz-is-almost-here",
+      },
+      {
+        title: "FIRST: FIRST Impact Award Resources",
+        url:
+          "https://www.firstinspires.org/resources/library/frc/fia-resources",
+      },
+    ],
+  },
+  {
+    id: "advantagescope-beta-library-matrix-revlib-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "AdvantageScope's 2027 beta, the Systemcore library matrix and REVLib 2026 firmware",
+    affects: [
+      {
+        title:
+          "Mini-Project 5: CAN Device Bring-Up with Tuner X and the Hardware Client",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/can-device-bring-up",
+      },
+      {
+        title: "CAN Bus Failures: Intermittent Devices and Dropped Comms",
+        path:
+          "/guides/electrical-wiring/common-mistakes-troubleshooting/can-bus-failures",
+      },
+      {
+        title: "AdvantageScope: Logging and Reviewing FRC Robot Data",
+        path: "/blog/frc-advantagescope-guide",
+      },
+      {
+        title: "SystemCore: FRC's New 2027 Control System Explained",
+        path: "/blog/frc-systemcore",
+      },
+    ],
+    raised:
+      "The AdvantageScope article didn't mention the first AdvantageScope 2027 beta (v27.0.0-beta-1, released in late November 2026), which changes how you connect to a Systemcore. The SystemCore article described only an old snapshot of the SystemcoreTesting library matrix, when two libraries had builds for the newest WPILib alpha; by December every library in it lists one. Two CAN lessons tied SPARK firmware to REVLib 2025, while REVLib 2026 is the current release and warns about SPARK devices that aren't on 2026 firmware.",
+    outcome:
+      "The AdvantageScope article says the 2027 beta defaults to robot.local, downloads Systemcore logs over SFTP and has Systemcore USB and Wi-Fi address shortcuts. The SystemCore article dates the old snapshot to mid-June 2026, lists the December builds (including CTRE Phoenix 6 v26.70.0-alpha-2) and still says to check vendor release pages too. The CAN lessons say to match SPARK firmware to your installed REVLib.",
+    quote:
+      "AdvantageScope 2027 is built for Systemcore (its first beta, v27.0.0-beta-1, came out in late November 2026).",
+    sources: [
+      {
+        title: "AdvantageScope: v27.0.0-beta-1 release notes",
+        url:
+          "https://github.com/Mechanical-Advantage/AdvantageScope/releases/tag/v27.0.0-beta-1",
+      },
+      {
+        title: "AdvantageScope docs: What's New",
+        url: "https://docs.advantagescope.org/whats-new/",
+      },
+      {
+        title: "WPILib: SystemcoreTesting (third-party library compatibility)",
+        url: "https://github.com/wpilibsuite/SystemcoreTesting",
+      },
+      {
+        title: "REV: REVLib changelog",
+        url: "https://docs.revrobotics.com/revlib/changelog",
+      },
+      {
+        title: "REV: REV Hardware Client 2",
+        url: "https://docs.revrobotics.com/rev-hardware-client-2",
+      },
+    ],
+  },
+  {
+    id: "fll-bioglow-final-season",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "Two lessons said FLL was moving to an age-based structure, but BIOGLOW is its final season",
+    affects: [
+      {
+        title: "The FIRST Progression: FLL, FTC, and FRC",
+        path:
+          "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc",
+      },
+      {
+        title: "What Is FIRST?",
+        path: "/guides/getting-started/what-first-and-frc-are/what-is-first",
+      },
+    ],
+    raised:
+      "Two lessons said FIRST is moving FIRST LEGO League to an age-based structure, or retiring its division names, starting in 2026. FIRST now says the 2026-2027 BIOGLOW season is FLL's last, run as a Founders Edition and a Future Edition, and that new K-8 programs with new names launch in 2027-2028.",
+    outcome:
+      "Both lessons now say BIOGLOW is the final FLL season and describe the 2027-2028 replacements, one for grades K-2 and one for grades 3-8. Two moved FIRST links on these lessons were also updated.",
+    quote: "2026-2027 BIOGLOW is the final FIRST LEGO League season.",
+    sources: [
+      {
+        title: "FIRST: FIRST LEGO League",
+        url: "https://www.firstinspires.org/programs/fll/",
+      },
+      {
+        title: "FIRST: New K-8 programs",
+        url: "https://www.firstinspires.org/programs/k-8",
+      },
+    ],
+  },
+  {
+    id: "moved-and-dead-links-dec-9-2026",
+    date: "2026-12-09",
+    status: "corrected",
+    summary:
+      "68 moved or dead links on 56 pages now point to current addresses",
+    affects: [
+      {
+        title: "Getting Started with FRC",
+        path: "/guides/getting-started",
+      },
+      {
+        title: "Programming, Controls & Sensors",
+        path: "/guides/programming-software",
+      },
+      {
+        title: "Drive Team",
+        path: "/guides/drive-team",
+      },
+      {
+        title: "Media, Branding & Outreach",
+        path: "/guides/media-outreach",
+      },
+      {
+        title: "Business, Operations & Fundraising",
+        path: "/guides/business-operations",
+      },
+      {
+        title: "Safety",
+        path: "/guides/safety",
+      },
+      {
+        title: "The Impact Award",
+        path: "/guides/impact-award",
+      },
+      {
+        title: "Multi-Year Financial Modeling: Reserves, Runway & Endowments",
+        path:
+          "/guides/business-operations/advanced-techniques-case-studies/multi-year-financial-modeling",
+      },
+      {
+        title: "Case Studies in Advancement: From District to the Hall of Fame",
+        path:
+          "/guides/impact-award/advanced-techniques-and-case-studies/advancement-to-hall-of-fame-case-studies",
+      },
+      {
+        title: "Building a Winning Submission",
+        path:
+          "/guides/business-operations/first-impact-award/building-a-winning-submission",
+      },
+      {
+        title: "The FIRST Progression: FLL, FTC, and FRC",
+        path:
+          "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc",
+      },
+      {
+        title: "The Annual Season: Kickoff to Championship",
+        path:
+          "/guides/getting-started/the-season-and-the-game/annual-season-kickoff-to-championship",
+      },
+      {
+        title: "What an FRC Team Costs",
+        path:
+          "/guides/business-operations/budgeting-finance-fundraising/what-an-frc-team-costs",
+      },
+      {
+        title: "What FRC Actually Costs: The Big Picture",
+        path:
+          "/guides/business-operations/understanding-the-cost/what-frc-actually-costs",
+      },
+      {
+        title: "What Makes a Great Drive Team",
+        path: "/guides/drive-team/prerequisites/what-makes-a-great-drive-team",
+      },
+      {
+        title: "Mini-Project 1: A Working Season Budget Model",
+        path:
+          "/guides/business-operations/worked-examples-business-toolkit/mini-project-season-budget-model",
+      },
+      {
+        title: "Grant Writing & Nonprofit Structure",
+        path:
+          "/guides/business-operations/grant-writing-events-crowdfunding/grant-writing-and-nonprofit-structure",
+      },
+      {
+        title: "FIRST Core Values: Gracious Professionalism and Coopertition",
+        path:
+          "/guides/getting-started/culture-teams-and-roles/core-values-gp-and-coopertition",
+      },
+      {
+        title: "How an FRC Match Is Structured",
+        path: "/guides/drive-team/prerequisites/how-an-frc-match-is-structured",
+      },
+      {
+        title: "The Drive Coach and the Technician",
+        path:
+          "/guides/drive-team/the-drive-team-and-its-roles/the-drive-coach-and-technician",
+      },
+      {
+        title: "Advancement, the Championship, and the Hall of Fame",
+        path:
+          "/guides/impact-award/building-a-program-worth-recognizing/advancement-and-hall-of-fame",
+      },
+      {
+        title: "Mini-Project: Assemble a Competition Pit Safety Kit",
+        path:
+          "/guides/safety/safety-worked-examples-mini-projects/competition-pit-safety-kit",
+      },
+      {
+        title: "Mini-Project 2: A Sponsor CRM in a Spreadsheet",
+        path:
+          "/guides/business-operations/worked-examples-business-toolkit/mini-project-sponsor-crm",
+      },
+      {
+        title: "Mini-Project: Run a Mock Pit Safety Inspection",
+        path:
+          "/guides/safety/safety-worked-examples-mini-projects/mock-pit-safety-inspection",
+      },
+      {
+        title: "What a Nonprofit Is (and 501(c)(3) Basics)",
+        path:
+          "/guides/business-operations/prerequisites/what-a-nonprofit-is-501c3-basics",
+      },
+      {
+        title: "Budgeting 101: Income, Expenses, and Cash Flow",
+        path:
+          "/guides/business-operations/prerequisites/budgeting-101-income-expenses-cash-flow",
+      },
+      {
+        title: "Composition Basics: Framing and the Rule of Thirds",
+        path:
+          "/guides/media-outreach/prerequisites/composition-basics-framing-rule-of-thirds",
+      },
+      {
+        title: "What a Culture of Safety Means in FIRST",
+        path: "/guides/safety/culture-and-roles/culture-of-safety",
+      },
+      {
+        title: "Wire Gauge, Fuses, and Electrical Safety Basics",
+        path:
+          "/guides/electrical-wiring/prerequisites/wire-gauge-fuses-and-safety",
+      },
+      {
+        title: "Communication During Matches",
+        path:
+          "/guides/drive-team/driver-practice-and-match-performance/communication-during-matches",
+      },
+      {
+        title: "REVLib: SPARK MAX / SPARK Flex with NEO and NEO Vortex",
+        path: "/guides/programming-software/motors-and-control/revlib-spark",
+      },
+      {
+        title: "Turning Numbers into Decisions",
+        path:
+          "/guides/scouting-strategy/prerequisites/turning-numbers-into-decisions",
+      },
+      {
+        title: "For a New Team: Registration and the Kit of Parts",
+        path:
+          "/guides/getting-started/getting-started-your-first-steps/new-team-registration-and-kit",
+      },
+      {
+        title: "Mastering the Reverse-Snake Alliance Selection",
+        path:
+          "/guides/drive-team/advanced-strategy-case-studies/alliance-selection-mechanics",
+      },
+      {
+        title: "Mini-Project 2: Current-Limited Drivetrain (CTRE and REV)",
+        path:
+          "/guides/electrical-wiring/worked-examples-mini-projects/current-limited-drivetrain",
+      },
+      {
+        title: "Budgeting & Cash-Flow Pitfalls",
+        path:
+          "/guides/business-operations/common-mistakes-troubleshooting-operations/budgeting-cashflow-pitfalls",
+      },
+      {
+        title: "Grant Application Mistakes That Get You Rejected",
+        path:
+          "/guides/business-operations/common-mistakes-troubleshooting-operations/grant-application-mistakes",
+      },
+      {
+        title: "Social Media Strategy",
+        path: "/guides/media-outreach/digital-presence/social-media-strategy",
+      },
+      {
+        title: "The Season Timeline at a Glance",
+        path:
+          "/guides/business-operations/project-management-build-season/season-timeline",
+      },
+      {
+        title: "Why Branding Matters in FRC",
+        path: "/guides/media-outreach/team-brand-identity/why-branding-matters",
+      },
+      {
+        title: "Registration & Event Fees in Detail",
+        path:
+          "/guides/business-operations/understanding-the-cost/registration-and-event-fees",
+      },
+      {
+        title: "The Impact Award as a Multi-Year Storytelling Discipline",
+        path:
+          "/guides/media-outreach/advanced-techniques-case-studies/impact-award-storytelling",
+      },
+      {
+        title: "Renewals, Records & Building a Sustainable Program",
+        path:
+          "/guides/business-operations/stewardship-and-relationships/renewals-records-sustainability",
+      },
+      {
+        title: "Reporting Impact & Keeping Sponsors Engaged",
+        path:
+          "/guides/business-operations/stewardship-and-relationships/reporting-impact-and-engagement",
+      },
+      {
+        title:
+          "Safety Managers, the Safety All Star, and the Safety Animation Award",
+        path:
+          "/guides/safety/culture-and-roles/safety-managers-and-recognition",
+      },
+      {
+        title: "Writing a Brand Guidelines Document",
+        path:
+          "/guides/media-outreach/team-brand-identity/brand-guidelines-document",
+      },
+      {
+        title: "Endgame Execution",
+        path:
+          "/guides/drive-team/driver-practice-and-match-performance/endgame-execution",
+      },
+      {
+        title: "Pit and Shop Conduct Mistakes That Hurt Your Judging",
+        path:
+          "/guides/safety/safety-common-mistakes-troubleshooting/pit-shop-conduct-mistakes",
+      },
+      {
+        title:
+          "Field-Ready Reliability: Inspection, Spares, and the Pit Checklist",
+        path:
+          "/guides/mechanical-build/common-mistakes-troubleshooting/field-reliability-pit-checklist",
+      },
+      {
+        title: "Governance, Risk & Compliance for a Mature Program",
+        path:
+          "/guides/business-operations/advanced-techniques-case-studies/governance-risk-compliance",
+      },
+      {
+        title: "FRC Robot Rules: Weight, Size, and Bumper Limits Explained",
+        path: "/blog/frc-robot-rules-size-weight",
+      },
+      {
+        title: "FRC Scholarships: How FIRST Can Help Pay for College",
+        path: "/blog/frc-scholarships",
+      },
+      {
+        title: "FRC Onshape Tutorial: How to CAD Your First Robot Part",
+        path: "/blog/frc-onshape-tutorial",
+      },
+      {
+        title: "How to Start an FRC Team: A Complete Beginner's Guide",
+        path: "/blog/how-to-start-an-frc-team",
+      },
+      {
+        title:
+          "FRC Build Season Timeline: A Week-by-Week Plan from Kickoff to Competition",
+        path: "/blog/frc-build-season-timeline",
+      },
+      {
+        title: "How to Structure an FRC Team: Subteams, Roles, and Leadership",
+        path: "/blog/frc-team-structure",
+      },
+    ],
+    raised:
+      "A link check on December 9, 2026 found 68 outdated links on 56 pages. Most still worked only through a redirect, since FIRST moved many pages away from addresses under /robotics/frc, /resource-library and community.firstinspires.org. A few were broken: the old FIRST Championship link returned a 404, the old Stop Build Day blog link landed on a list of posts instead of the post, and WPILib's old robot wiring page had become a redirect stub.",
+    outcome:
+      "Each link now goes straight to the page's current address. Where the old Impact Award winners link duplicated a link the page already had, it now points to FIRST's 2026 winners PDF instead.",
+  },
+  {
     id: "impact-award-2027-three-essays",
     date: "2026-12-08",
     status: "corrected",
@@ -926,7 +2049,7 @@ export const CORRECTIONS: Correction[] = [
     outcome:
       "Fixed on 2026-12-06. The lesson now says the Kickoff Kit ships free to the Kickoff a team picks, explains Direct Kit Ship (FIRST's cost page still calls it MySite), and gives the 2027 deadline for that choice. It also adds the FIRST Choice dates from FIRST's Kit of Parts page.",
     quote:
-      "For the 2027 season that choice was due by noon ET on November 17, 2026. FIRST Choice opens with a priority-list round on Kickoff day (January 9 to 18, 2027), and open ordering runs January 29 to April 21, 2027.",
+      "For the 2027 season that choice was originally due by noon ET on November 17, 2026, and FIRST extended it to November 29. FIRST Choice opens with a priority-list round on Kickoff day (January 9 to 18, 2027), and open ordering runs January 29 to April 21, 2027.",
     sources: [
       {
         title: "FIRST: FRC Game and Season (Kickoff and Direct Kit Ship)",
