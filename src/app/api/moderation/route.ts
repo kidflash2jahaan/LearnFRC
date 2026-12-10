@@ -1,6 +1,14 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { QUIZ_RULE_TEXT, TAKEAWAY_RULE_TEXT } from "@/lib/quiz-rules";
+import {
+  checkExtras,
+  parseDecision,
+  readDecisions,
+  readQuery,
+  type ItemError,
+} from "@/lib/moderation-decisions";
 
 export const dynamic = "force-dynamic";
 
@@ -8,9 +16,16 @@ export const dynamic = "force-dynamic";
  * Endpoint the scheduled AI moderator calls. It keeps all DB/email credentials
  * on the server: the routine only needs the shared secret + the site URL.
  *
- *  GET  ?secret=CRON_SECRET  -> pending edits + submissions to review (or {disabled:true})
- *  POST ?secret=CRON_SECRET  -> { decisions: [...] } : apply, log, and email ONE digest
- *                               (only if anything was actually acted on)
+ *  GET  ?secret=CRON_SECRET  -> pending edits + submissions to review (or {disabled:true}),
+ *                               plus `rules` for the quiz and key takeaways
+ *  POST ?secret=CRON_SECRET  -> { decisions: [...] } : validate, apply, log; returns
+ *                               { applied, done, errors }. The routine emails `done`
+ *                               through /api/digest.
+ *  POST ...&dry_run=1        -> same lookups and validation, writes nothing
+ *
+ * Approving a submission needs a quiz and key takeaways that pass
+ * src/lib/quiz-rules.ts; lesson edits may replace them; article edits can't.
+ * Request and decision checks live in src/lib/moderation-decisions.ts.
  */
 
 function authed(req: Request): boolean {
@@ -28,6 +43,9 @@ function slugify(s: string): string {
   );
 }
 
+// Same rule text the validators enforce, so the routine never drifts from the code.
+const RULES = { quiz: QUIZ_RULE_TEXT, key_takeaways: TAKEAWAY_RULE_TEXT };
+
 export async function GET(req: Request) {
   if (!authed(req)) return new NextResponse(null, { status: 401 });
   const admin = createAdminClient();
@@ -38,7 +56,7 @@ export async function GET(req: Request) {
     .eq("key", "moderation_enabled")
     .maybeSingle();
   if (cfg && cfg.value === false)
-    return NextResponse.json({ disabled: true, edits: [], submissions: [] });
+    return NextResponse.json({ disabled: true, edits: [], submissions: [], rules: RULES });
 
   const [{ data: edits }, { data: subs }] = await Promise.all([
     admin
@@ -53,15 +71,17 @@ export async function GET(req: Request) {
       .limit(30),
   ]);
 
-  // Enrich edits with the lesson/article title; submissions with dept/module names.
+  // Enrich edits with the lesson/article title (and a lesson's live quiz and
+  // takeaways); submissions with dept/module names.
   const lessonIds = [...new Set((edits ?? []).map((e) => e.lesson_id).filter(Boolean))] as string[];
   const artIds = [...new Set((edits ?? []).map((e) => e.article_id).filter(Boolean))] as string[];
   const deptIds = [...new Set((subs ?? []).map((s) => s.department_id as string))];
   const modIds = [...new Set((subs ?? []).map((s) => s.module_id).filter(Boolean))] as string[];
+  type LessonRow = { id: string; title: string; quiz: unknown; key_takeaways: unknown };
   const [lessons, arts, depts, mods] = await Promise.all([
     lessonIds.length
-      ? admin.from("lessons").select("id, title").in("id", lessonIds)
-      : Promise.resolve({ data: [] as { id: string; title: string }[] }),
+      ? admin.from("lessons").select("id, title, quiz, key_takeaways").in("id", lessonIds)
+      : Promise.resolve({ data: [] as LessonRow[] }),
     artIds.length
       ? admin.from("articles").select("id, title").in("id", artIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
@@ -72,22 +92,29 @@ export async function GET(req: Request) {
       ? admin.from("modules").select("id, title").in("id", modIds)
       : Promise.resolve({ data: [] as { id: string; title: string }[] }),
   ]);
-  const lt = new Map((lessons.data ?? []).map((l) => [l.id, l.title]));
+  const lb = new Map(((lessons.data ?? []) as LessonRow[]).map((l) => [l.id, l]));
   const at = new Map((arts.data ?? []).map((a) => [a.id, a.title]));
   const dt = new Map((depts.data ?? []).map((d) => [d.id, d.name]));
   const mt = new Map((mods.data ?? []).map((m) => [m.id, m.title]));
 
   return NextResponse.json({
-    edits: (edits ?? []).map((e) => ({
-      id: e.id,
-      lessonTitle:
-        e.content_type === "article"
+    rules: RULES,
+    edits: (edits ?? []).map((e) => {
+      const isArticle = e.content_type === "article";
+      const lesson = isArticle ? undefined : lb.get(e.lesson_id as string);
+      return {
+        id: e.id,
+        content_type: isArticle ? "article" : "lesson",
+        lessonTitle: isArticle
           ? (at.get(e.article_id as string) ?? "Unknown article")
-          : (lt.get(e.lesson_id as string) ?? "Unknown lesson"),
-      note: e.note,
-      original_content: e.original_content,
-      proposed_content: e.proposed_content,
-    })),
+          : (lesson?.title ?? "Unknown lesson"),
+        note: e.note,
+        original_content: e.original_content,
+        proposed_content: e.proposed_content,
+        current_quiz: lesson?.quiz ?? null,
+        current_key_takeaways: lesson?.key_takeaways ?? null,
+      };
+    }),
     submissions: (subs ?? []).map((s) => ({
       id: s.id,
       title: s.title,
@@ -102,39 +129,83 @@ export async function GET(req: Request) {
   });
 }
 
-type Decision = {
-  kind: "edit" | "submission";
-  id: string;
-  decision: "approved" | "rejected" | "edited_and_approved";
-  corrected_content?: string;
-  reason?: string;
-  sources?: string[];
+type Done = {
+  kind: string;
+  title: string;
+  decision: string;
+  reason: string;
+  quiz_questions?: number;
+  key_takeaways?: number;
 };
 
 export async function POST(req: Request) {
   if (!authed(req)) return new NextResponse(null, { status: 401 });
+  // Fails closed: a misspelled dry-run flag is a 400, never a real run.
+  const query = readQuery(new URL(req.url).searchParams);
+  if ("error" in query) return NextResponse.json({ error: query.error }, { status: 400 });
+  const dryRun = query.dryRun;
   const admin = createAdminClient();
 
-  let body: { decisions?: Decision[] } = {};
+  let body: unknown = {};
   try {
     body = await req.json();
   } catch {
     return NextResponse.json({ error: "bad json" }, { status: 400 });
   }
-  const decisions = Array.isArray(body.decisions) ? body.decisions : [];
-  if (!decisions.length) return NextResponse.json({ applied: 0 });
 
-  const done: { kind: string; title: string; decision: string; reason: string }[] = [];
+  const errors: ItemError[] = [];
+  const read = readDecisions(body);
+  if ("error" in read) errors.push(read.error);
+  const decisions = "decisions" in read ? read.decisions : [];
 
-  for (const d of decisions) {
+  const done: Done[] = [];
+  const wouldApply: (Omit<Done, "reason"> & { id: string })[] = [];
+  const seen = new Set<string>();
+  // Set once lesson or article content is actually written, for revalidation.
+  let published = false;
+
+  for (const raw of decisions) {
+    let kind = "unknown";
+    let id = "";
+    let title: string | undefined;
+    let wrote = false;
+    // A module this decision created, removed again if its lesson insert fails.
+    let newModuleId: string | null = null;
+    const fail = (msgs: string[]) => errors.push({ kind, id, ...(title ? { title } : {}), errors: msgs });
+
     try {
+      const parsed = parseDecision(raw);
+      if ("error" in parsed) {
+        errors.push(parsed.error);
+        continue;
+      }
+      const d = parsed.d;
+      kind = d.kind;
+      id = d.id;
+      const approve = d.decision !== "rejected";
+
+      if (seen.has(`${d.kind}:${d.id}`)) {
+        fail(["Duplicate decision for this item in the same batch; send one decision per item."]);
+        continue;
+      }
+      seen.add(`${d.kind}:${d.id}`);
+
       if (d.kind === "edit") {
-        const { data: edit } = await admin
+        // Lookups and validation first; nothing is written unless all of it passes.
+        const { data: edit, error: lookupErr } = await admin
           .from("content_edits")
           .select("id, content_type, lesson_id, article_id, proposed_content, status")
           .eq("id", d.id)
           .maybeSingle();
-        if (!edit || edit.status !== "pending") continue;
+        if (lookupErr) throw new Error(`Couldn't look up this edit (check the id): ${lookupErr.message}`);
+        if (!edit) {
+          fail(["No edit with this id. Copy the id exactly from the GET, or drop this decision if the item is gone."]);
+          continue;
+        }
+        if (edit.status !== "pending") {
+          fail([`This edit was already reviewed (status "${edit.status}"). Drop this decision.`]);
+          continue;
+        }
         const isArticle = edit.content_type === "article";
         const targetTable = isArticle ? "articles" : "lessons";
         const targetId = (isArticle ? edit.article_id : edit.lesson_id) as string;
@@ -143,38 +214,84 @@ export async function POST(req: Request) {
           .select("title")
           .eq("id", targetId)
           .maybeSingle();
-        const title = (target?.title as string) ?? (isArticle ? "article" : "lesson");
-        if (d.decision === "approved" || d.decision === "edited_and_approved") {
+        title = (target?.title as string) ?? (isArticle ? "article" : "lesson");
+        const x = checkExtras(d, isArticle ? "article" : "lesson");
+        if (x.errors.length) {
+          fail(x.errors);
+          continue;
+        }
+        const counts = {
+          ...(x.quiz ? { quiz_questions: x.quiz.length } : {}),
+          ...(x.takeaways ? { key_takeaways: x.takeaways.length } : {}),
+        };
+        if (dryRun) {
+          wouldApply.push({ kind: "edit", id: d.id, title, decision: d.decision, ...counts });
+          continue;
+        }
+
+        if (approve) {
           const content =
             d.decision === "edited_and_approved" && d.corrected_content
               ? d.corrected_content
               : (edit.proposed_content as string);
-          await admin.from(targetTable).update({ content }).eq("id", targetId);
+          const update: Record<string, unknown> = { content };
+          if (x.quiz) update.quiz = x.quiz;
+          if (x.takeaways) update.key_takeaways = x.takeaways;
+          const { error } = await admin.from(targetTable).update(update).eq("id", targetId);
+          if (error) throw new Error(`Couldn't update the ${isArticle ? "article" : "lesson"}: ${error.message}`);
+          published = wrote = true;
         }
-        await admin
+        const { error: statusErr } = await admin
           .from("content_edits")
-          .update({ status: d.decision === "rejected" ? "rejected" : "accepted", reviewed_at: new Date().toISOString() })
+          .update({ status: approve ? "accepted" : "rejected", reviewed_at: new Date().toISOString() })
           .eq("id", d.id);
-        await admin.from("moderation_log").insert({
+        const { error: logErr } = await admin.from("moderation_log").insert({
           kind: "edit",
           ref_id: d.id,
           title,
           decision: d.decision,
           reason: d.reason ?? null,
-          sources: d.sources ?? [],
+          sources: d.sources,
         });
-        done.push({ kind: "edit", title, decision: d.decision, reason: d.reason ?? "" });
-      } else if (d.kind === "submission") {
-        const { data: sub } = await admin
+        done.push({ kind: "edit", title, decision: d.decision, reason: d.reason ?? "", ...counts });
+        const after = [
+          statusErr && `Applied, but marking the edit reviewed failed: ${statusErr.message}`,
+          logErr && `Applied, but the moderation log insert failed: ${logErr.message}`,
+        ].filter((m): m is string => !!m);
+        if (after.length) fail(after);
+      } else {
+        const { data: sub, error: lookupErr } = await admin
           .from("content_submissions")
           .select("*")
           .eq("id", d.id)
           .maybeSingle();
-        if (!sub || sub.status !== "pending") continue;
-        const title = sub.title as string;
-        let createdLessonId: string | null = null;
+        if (lookupErr) throw new Error(`Couldn't look up this submission (check the id): ${lookupErr.message}`);
+        if (!sub) {
+          fail([
+            "No submission with this id. Copy the id exactly from the GET, or drop this decision if the item is gone.",
+          ]);
+          continue;
+        }
+        title = sub.title as string;
+        if (sub.status !== "pending") {
+          fail([`This submission was already reviewed (status "${sub.status}"). Drop this decision.`]);
+          continue;
+        }
+        const x = checkExtras(d, "submission");
+        if (x.errors.length) {
+          fail(x.errors);
+          continue;
+        }
+        const counts = approve
+          ? { quiz_questions: x.quiz!.length, key_takeaways: x.takeaways!.length }
+          : {};
+        if (dryRun) {
+          wouldApply.push({ kind: "submission", id: d.id, title, decision: d.decision, ...counts });
+          continue;
+        }
 
-        if (d.decision === "approved" || d.decision === "edited_and_approved") {
+        let createdLessonId: string | null = null;
+        if (approve) {
           // resolve module
           let moduleId = sub.module_id as string | null;
           if (!moduleId) {
@@ -198,7 +315,7 @@ export async function POST(req: Request) {
               if (!clash) break;
               slug = `${base}-${i}`;
             }
-            const { data: mod } = await admin
+            const { data: mod, error: modErr } = await admin
               .from("modules")
               .insert({
                 department_id: sub.department_id as string,
@@ -208,7 +325,9 @@ export async function POST(req: Request) {
               })
               .select("id")
               .single();
-            moduleId = mod!.id as string;
+            if (modErr || !mod) throw new Error(`Couldn't create the module: ${modErr?.message ?? "no row"}`);
+            wrote = true;
+            moduleId = newModuleId = mod.id as string;
           }
           const { data: maxLes } = await admin
             .from("lessons")
@@ -234,7 +353,7 @@ export async function POST(req: Request) {
               ? d.corrected_content
               : (sub.content as string);
           const words = content.split(/\s+/).length;
-          const { data: les } = await admin
+          const { data: les, error: lesErr } = await admin
             .from("lessons")
             .insert({
               module_id: moduleId,
@@ -244,37 +363,61 @@ export async function POST(req: Request) {
               content,
               estimated_minutes: Math.max(1, Math.round(words / 200)),
               sort_order: ((maxLes?.sort_order as number) ?? 0) + 1,
+              quiz: x.quiz,
+              key_takeaways: x.takeaways,
             })
             .select("id")
             .single();
-          createdLessonId = les!.id as string;
+          if (lesErr || !les) throw new Error(`Couldn't create the lesson: ${lesErr?.message ?? "no row"}`);
+          createdLessonId = les.id as string;
+          newModuleId = null;
+          published = wrote = true;
         }
-        await admin
+        const { error: statusErr } = await admin
           .from("content_submissions")
           .update({
-            status: d.decision === "rejected" ? "rejected" : "accepted",
+            status: approve ? "accepted" : "rejected",
             reviewed_at: new Date().toISOString(),
             created_lesson_id: createdLessonId,
           })
           .eq("id", d.id);
-        await admin.from("moderation_log").insert({
+        const { error: logErr } = await admin.from("moderation_log").insert({
           kind: "submission",
           ref_id: d.id,
           title,
           decision: d.decision,
           reason: d.reason ?? null,
-          sources: d.sources ?? [],
+          sources: d.sources,
         });
-        done.push({ kind: "submission", title, decision: d.decision, reason: d.reason ?? "" });
+        done.push({ kind: "submission", title, decision: d.decision, reason: d.reason ?? "", ...counts });
+        const after = [
+          statusErr && `Published, but marking the submission reviewed failed: ${statusErr.message}`,
+          logErr && `Published, but the moderation log insert failed: ${logErr.message}`,
+        ].filter((m): m is string => !!m);
+        if (after.length) fail(after);
       }
-    } catch {
-      /* skip a bad decision, keep going */
+    } catch (e) {
+      // One bad decision can't break the batch, but it is reported.
+      let msg = e instanceof Error ? e.message : String(e);
+      // Don't leave an empty module behind; a retry would create another one.
+      if (newModuleId) {
+        try {
+          const { error: delErr } = await admin.from("modules").delete().eq("id", newModuleId);
+          if (delErr) throw new Error(delErr.message);
+          wrote = false;
+        } catch (de) {
+          msg += `; the new empty module it created couldn't be removed (${de instanceof Error ? de.message : String(de)})`;
+        }
+      }
+      fail([`${wrote ? "Partly applied, check it by hand" : "Not applied"}: ${msg}`]);
     }
   }
 
+  if (dryRun) return NextResponse.json({ dry_run: true, applied: 0, would_apply: wouldApply, errors });
+
   // Revalidate cached content if anything was published, so it goes live.
-  if (done.some((x) => x.decision !== "rejected")) revalidateTag("catalog", "max");
+  if (published) revalidateTag("catalog", "max");
 
   // No email here: the scheduled routine folds `done` into one combined digest.
-  return NextResponse.json({ applied: done.length, done });
+  return NextResponse.json({ applied: done.length, done, errors });
 }
