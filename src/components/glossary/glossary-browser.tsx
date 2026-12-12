@@ -50,21 +50,27 @@ export function GlossaryBrowser({
     return counts;
   }, [terms]);
 
-  const filtered = React.useMemo(() => {
+  // When nothing contains the query, fall back to close spellings, so a
+  // typo like "odometery" still lands on Odometry instead of an empty list.
+  const { filtered, fuzzy } = React.useMemo(() => {
     const q = query.trim().toLowerCase();
-    return terms
+    const pool = terms
       .filter((t) => activeCategory === "All" || t.category === activeCategory)
       .filter(
         (t) => activeLetter === "All" || (t.term[0] ?? "").toUpperCase() === activeLetter
       )
-      .filter(
-        (t) =>
-          !q ||
-          t.term.toLowerCase().includes(q) ||
-          (t.abbr ?? "").toLowerCase().includes(q) ||
-          t.definition.toLowerCase().includes(q)
-      )
       .sort((a, b) => a.term.localeCompare(b.term));
+    const exact = pool.filter(
+      (t) =>
+        !q ||
+        t.term.toLowerCase().includes(q) ||
+        (t.abbr ?? "").toLowerCase().includes(q) ||
+        (t.alsoCalled ?? []).some((a) => a.toLowerCase().includes(q)) ||
+        t.definition.toLowerCase().includes(q)
+    );
+    if (exact.length > 0 || q.length < 4) return { filtered: exact, fuzzy: false };
+    const close = pool.filter((t) => isCloseSpelling(q, t));
+    return { filtered: close, fuzzy: close.length > 0 };
   }, [terms, query, activeCategory, activeLetter]);
 
   const chips = ["All", ...categories];
@@ -157,9 +163,18 @@ export function GlossaryBrowser({
       >
         {/* A real h2: the page heading is the h1 and every term below is an h3. */}
         <h2 className="h4">
-          <span className="num">{filtered.length}</span>{" "}
-          {filtered.length === 1 ? "term" : "terms"}
-          {hasFilters ? " match" : ""}
+          {fuzzy ? (
+            <>
+              No exact match for &ldquo;{query.trim()}&rdquo;, so here{" "}
+              {filtered.length === 1 ? "is the closest spelling" : "are the closest spellings"}
+            </>
+          ) : (
+            <>
+              <span className="num">{filtered.length}</span>{" "}
+              {filtered.length === 1 ? "term" : "terms"}
+              {hasFilters ? " match" : ""}
+            </>
+          )}
         </h2>
         {hasFilters && (
           <button type="button" onClick={clearFilters} className="btn btn--ghost btn--sm">
@@ -216,6 +231,39 @@ export function GlossaryBrowser({
       )}
     </div>
   );
+}
+
+/**
+ * True when the query is a typo away from the term's name, abbreviation, an
+ * alternate name, or one word of the name: one edit for short queries, two
+ * from six letters up.
+ */
+function isCloseSpelling(q: string, t: GlossaryTerm): boolean {
+  const limit = q.length < 6 ? 1 : 2;
+  const names = [t.term, t.abbr ?? "", ...(t.alsoCalled ?? [])]
+    .map((n) => n.toLowerCase())
+    .filter(Boolean);
+  const words = names.flatMap((n) => n.split(/[^a-z0-9]+/)).filter((w) => w.length >= 4);
+  return [...names, ...words].some(
+    (c) => Math.abs(c.length - q.length) <= limit && editDistance(q, c) <= limit
+  );
+}
+
+/** Levenshtein distance between two short strings. */
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(
+        prev[j] + 1,
+        cur[j - 1] + 1,
+        prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+    prev = cur;
+  }
+  return prev[b.length];
 }
 
 /** One 44px letter toggle. A letter with no terms is disabled, not hidden,

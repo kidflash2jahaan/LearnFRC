@@ -380,7 +380,7 @@ export default async function GlossaryTermPage({
             {lessons.length > 0 && (
               <section className="mt-16" aria-labelledby="lessons-h">
                 <h2 id="lessons-h" className="h3">
-                  {lessons.length === 1 ? "A lesson" : `${lessons.length} lessons`} that use {shortName}
+                  {lessons.length === 1 ? "A lesson that uses" : `${lessons.length} lessons that use`} {shortName}
                 </h2>
                 <p className="small mt-2">Free to read, and none of them need an account.</p>
 

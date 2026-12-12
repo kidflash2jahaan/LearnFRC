@@ -429,6 +429,19 @@ export const GLOSSARY: GlossaryTerm[] = [
     related: ["PID Controller", "Encoder", "Gear Ratio"],
   },
   {
+    term: "Kinematics",
+    category: "Software",
+    definition:
+      "The math that turns how you want the whole robot to move (forward, sideways and turning speed) into each wheel's speed and angle, and back again.",
+    link: "https://docs.wpilib.org/en/stable/docs/software/kinematics-and-odometry/intro-and-chassis-speeds.html",
+    internalLink: "/blog/frc-odometry-pose-estimation",
+    inMatch:
+      "Kinematics sits between the driver's joystick and the motors. The driver asks for a robot velocity (forward, sideways, turning) and the kinematics class works out what every swerve module or drivetrain side has to do to make it happen. Run it backwards on the measured wheel speeds and you get how the robot actually moved, which is exactly what odometry adds up over time.",
+    alsoCalled: ["Drive kinematics", "Swerve kinematics"],
+    lessonCues: ["kinematics"],
+    related: ["Odometry", "Swerve Drive", "Mecanum Drive"],
+  },
+  {
     term: "Odometry",
     category: "Software",
     definition:
@@ -438,7 +451,7 @@ export const GLOSSARY: GlossaryTerm[] = [
       "Odometry lets an autonomous routine say “drive to the scoring position” instead of “drive forward for 2.1 seconds”. Wheel encoders and a gyro integrate into a field position — and that position drifts, especially after a collision or a wheel slip. The drift is exactly why teams fuse AprilTag measurements into a pose estimator rather than trusting encoders alone.",
     alsoCalled: ["Pose estimation", "Dead reckoning"],
     lessonCues: ["odometry", "pose estimation", "kinematics"],
-    related: ["Encoder", "Gyroscope / IMU", "AprilTag"],
+    related: ["Kinematics", "Encoder", "Gyroscope / IMU", "AprilTag"],
   },
   {
     term: "PathPlanner",
@@ -475,6 +488,19 @@ export const GLOSSARY: GlossaryTerm[] = [
   },
 
   // ---- Electrical ----
+  {
+    term: "Telemetry",
+    category: "Software",
+    definition:
+      "Data the robot reports about itself while it runs, like motor currents, sensor readings and its estimated position, sent live to a dashboard or saved to a log.",
+    link: "https://docs.wpilib.org/en/stable/docs/software/telemetry/telemetry.html",
+    internalLink: "/blog/frc-advantagescope-guide",
+    inMatch:
+      "Telemetry is how you find out why the robot did something strange in a match you only watched from the stands. Values go out over NetworkTables to a dashboard while you drive, and a data log on the robot keeps the whole match so you can replay it in AdvantageScope afterwards. WPILib's 2027 alphas for Systemcore replace SmartDashboard and Sendable with new Telemetry and Tunables APIs.",
+    alsoCalled: ["Logging", "Data logging"],
+    lessonCues: ["telemetry"],
+    related: ["Driver Station", "Systemcore", "Odometry"],
+  },
   {
     term: "Systemcore",
     category: "Electrical",
