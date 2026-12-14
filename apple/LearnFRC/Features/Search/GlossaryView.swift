@@ -35,8 +35,8 @@ struct GlossaryView: View {
     /// 820pt page.
     private static let wideContent: CGFloat = 754
 
-    private var filtered: [GlossaryTerm] {
-        GlossaryRules.filter(reference.glossary, query: query, category: category)
+    private var searched: (terms: [GlossaryTerm], closeSpellings: Bool) {
+        GlossaryRules.search(reference.glossary, query: query, category: category)
     }
 
     private var hasFilters: Bool {
@@ -44,7 +44,8 @@ struct GlossaryView: View {
     }
 
     var body: some View {
-        let terms = filtered
+        let result = searched
+        let terms = result.terms
         let sections = Self.sections(terms)
         FoldReader { geometry, fold in
             let margins = geometry.lfPageMargins
@@ -63,7 +64,7 @@ struct GlossaryView: View {
                         } else {
                             filters(sections: sections, proxy: proxy, spread: spread)
                                 .padding(.top, 40)
-                            countLine(terms.count)
+                            countLine(terms.count, closeSpellings: result.closeSpellings)
                                 .padding(.top, 40)
                             if terms.isEmpty {
                                 noMatch
@@ -345,9 +346,16 @@ struct GlossaryView: View {
         .accessibilityLabel(enabled ? "Jump to \(letter), \(count == 1 ? "1 term" : "\(count) terms")" : "No terms under \(letter)")
     }
 
-    private func countLine(_ count: Int) -> some View {
+    private func countLine(_ count: Int, closeSpellings: Bool) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 16) {
-            Text("\(Text(count.formatted()).monospacedDigit()) \(count == 1 ? "term" : "terms")\(hasFilters ? " match" : "")")
+            Group {
+                if closeSpellings {
+                    // The same sentence as learnfrc.com/glossary when only typos matched.
+                    Text("No exact match for \u{201C}\(query.trimmingCharacters(in: .whitespacesAndNewlines))\u{201D}, so here \(count == 1 ? "is the closest spelling" : "are the closest spellings")")
+                } else {
+                    Text("\(Text(count.formatted()).monospacedDigit()) \(count == 1 ? "term" : "terms")\(hasFilters ? " match" : "")")
+                }
+            }
                 .lfText(.h4)
                 .accessibilityAddTraits(.updatesFrequently)
             Spacer(minLength: 0)

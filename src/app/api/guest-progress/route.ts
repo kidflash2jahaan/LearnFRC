@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { rateLimit } from "@/lib/rate-limit";
+import { gradeQuizCheck, networkKey, waitMessage } from "@/lib/app/quiz-grade";
 
 export const dynamic = "force-dynamic";
 
@@ -78,9 +79,7 @@ export async function POST(req: Request) {
     return err(400, "validation", "Something went wrong. Try again.");
 
   const complete = body.complete !== false; // default true
-  const answers = Array.isArray(body.answers)
-    ? (body.answers as unknown[]).map((n) => (typeof n === "number" ? n : -1))
-    : null;
+  const answers = Array.isArray(body.answers) ? (body.answers as unknown[]) : null;
 
   // 429, not a silent 204. The client parks unconfirmed writes in a retry queue
   // and needs to tell "saved" apart from "dropped". The old 204-on-limit was
@@ -102,39 +101,49 @@ export async function POST(req: Request) {
     return NextResponse.json({ saved: false }, { headers: NO_STORE });
   }
 
-  // Server-enforced quiz gate, the same rule as src/app/actions/progress.ts.
-  const { data: lesson } = await admin
-    .from("lessons")
-    .select("quiz")
-    .eq("id", lessonId)
-    .maybeSingle();
-  if (!lesson) return err(404, "not_found", "We couldn't find that lesson.");
-
-  const quiz = (lesson.quiz as { answer: number }[] | null) ?? [];
+  // Server-enforced quiz gate, graded by gradeQuizCheck (src/lib/app/quiz-grade.ts),
+  // which logs the check and enforces the wait after a miss, the same as every
+  // other door. The website's quiz card now checks through checkLessonQuiz,
+  // which writes the verified row itself; this route stays for the queued
+  // retries that follow it and for app versions that grade on the phone.
   let quizPassed = false;
-  if (quiz.length > 0) {
-    const verified =
-      !!answers &&
-      answers.length === quiz.length &&
-      quiz.every((q, i) => answers[i] === q.answer);
-    if (verified) {
+  if (answers) {
+    const grade = await gradeQuizCheck(admin, {
+      lessonId,
+      answers,
+      visitor,
+      net: await networkKey(),
+      source: "guest-progress",
+    });
+    if (grade.status === "not_found")
+      return err(404, "not_found", "We couldn't find that lesson.");
+    if (grade.status === "error") return err(500, "server", "Couldn't save that. Try again.");
+    if (grade.status === "wait")
+      return err(429, "rate_limited", waitMessage(grade.retryAfter), {
+        "Retry-After": String(grade.retryAfter),
+      });
+    if (grade.status === "passed") quizPassed = true;
+    if (grade.status === "no_quiz") {
+      // Nothing to pass: save it as before, without a verified flag.
+    } else if (!quizPassed) {
+      if (!(await hasVerifiedRow(admin, visitor, lessonId)))
+        return err(422, "validation", "Answer every quiz question correctly to complete this lesson.");
       quizPassed = true;
-    } else {
-      // No answers on this request, so it is a retry from the pending queue or a
-      // stale client. Accept it only if this visitor already has a verified row
-      // for the lesson.
-      const { data: existing } = await admin
-        .from("guest_progress")
-        .select("quiz_passed")
-        .eq("visitor", visitor)
-        .eq("lesson_id", lessonId)
-        .maybeSingle();
-      if (!existing?.quiz_passed)
-        return err(
-          422,
-          "validation",
-          "Answer every quiz question correctly to complete this lesson."
-        );
+    }
+  } else {
+    const { data: lesson } = await admin
+      .from("lessons")
+      .select("quiz")
+      .eq("id", lessonId)
+      .maybeSingle();
+    if (!lesson) return err(404, "not_found", "We couldn't find that lesson.");
+    const quizLength = Array.isArray(lesson.quiz) ? lesson.quiz.length : 0;
+    if (quizLength > 0) {
+      // No answers on this request, so it is a retry from the pending queue or
+      // a save right after a passed check. Accept it only if this visitor
+      // already has a verified row for the lesson.
+      if (!(await hasVerifiedRow(admin, visitor, lessonId)))
+        return err(422, "validation", "Answer every quiz question correctly to complete this lesson.");
       quizPassed = true;
     }
   }
@@ -149,4 +158,19 @@ export async function POST(req: Request) {
   if (error) return err(500, "server", "Couldn't save that. Try again.");
 
   return NextResponse.json({ saved: true }, { headers: NO_STORE });
+}
+
+/** True when this visitor already passed this lesson's quiz on the server. */
+async function hasVerifiedRow(
+  admin: ReturnType<typeof createAdminClient>,
+  visitor: string,
+  lessonId: string
+): Promise<boolean> {
+  const { data } = await admin
+    .from("guest_progress")
+    .select("quiz_passed")
+    .eq("visitor", visitor)
+    .eq("lesson_id", lessonId)
+    .maybeSingle();
+  return !!data?.quiz_passed;
 }

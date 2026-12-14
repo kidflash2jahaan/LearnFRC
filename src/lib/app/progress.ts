@@ -16,6 +16,7 @@ import {
   type AwardedAchievement,
 } from "@/lib/app/achievements";
 import { fail, type AppClients, type AppUser, type Result } from "@/lib/app/result";
+import { gradeQuizCheck, waitMessage } from "@/lib/app/quiz-grade";
 
 /**
  * Lesson completion and the per-user progress reads, shared by:
@@ -49,50 +50,68 @@ export type CompleteOutcome = {
   newAchievements: AwardedAchievement[];
 };
 
-type LessonGateRow = {
-  quiz: { answer: number }[] | null;
-  modules: { departments: { slug: string } | null } | null;
-};
+const QUIZ_REQUIRED = "Answer every quiz question correctly to complete this lesson.";
 
 /**
- * Record a lesson as complete for a verified user.
+ * Record a lesson as complete for a verified user, with the answers it was
+ * passed on.
  *
- * The quiz gate and rate limits run first; only then is the row written, with
- * the service-role client scoped to `user.id` (never an id from the request),
- * so the direct `authenticated` INSERT on lesson_progress can be revoked
- * without breaking either door. XP is awarded by the on_lesson_completed
- * trigger, never here.
+ * The answers are graded on the server by gradeQuizCheck, which logs the
+ * attempt and enforces the wait after a miss, so this door can't be used to
+ * try answer combinations faster than the quiz card allows. The website's quiz
+ * card and the new app check answers through checkQuiz (src/lib/app/quiz.ts)
+ * instead, which grades and then calls recordCompletion directly; this door
+ * stays for the app versions that grade on the phone and send a passing set.
  */
 export async function completeLesson(
   user: AppUser,
-  { supabase, admin }: AppClients,
+  clients: AppClients,
   input: CompleteInput
 ): Promise<Result<CompleteOutcome>> {
   const { lessonId } = input;
 
-  // Server-enforced quiz gate: if the lesson has a quiz, it only counts as
-  // complete when every answer is correct. Verified here, not just in the UI,
-  // so a completion can't be recorded by calling a door directly.
-  const { data: lessonData, error: lessonError } = await supabase
-    .from("lessons")
-    .select("quiz, modules(departments(slug))")
-    .eq("id", lessonId)
-    .maybeSingle();
-  // Fail closed: a lesson that can't be read can't have its quiz checked.
-  if (lessonError) return fail("server", "Couldn't save that. Try again.");
-  if (!lessonData) return fail("not_found", "We couldn't find that lesson.");
-  const lesson = lessonData as unknown as LessonGateRow;
-  const quiz = lesson.quiz ?? [];
-  if (quiz.length > 0) {
-    const a = Array.isArray(input.answers) ? (input.answers as unknown[]) : [];
-    const allCorrect =
-      a.length === quiz.length && quiz.every((q, i) => a[i] === q.answer);
-    if (!allCorrect)
-      return fail(
-        "validation",
-        "Answer every quiz question correctly to complete this lesson."
-      );
+  const grade = await gradeQuizCheck(clients.admin, {
+    lessonId,
+    answers: input.answers,
+    userId: user.id,
+    source: "complete",
+  });
+  switch (grade.status) {
+    case "passed":
+    case "no_quiz":
+      break;
+    case "not_found":
+      return fail("not_found", "We couldn't find that lesson.");
+    case "wait":
+      return fail("rate_limited", waitMessage(grade.retryAfter), grade.retryAfter);
+    case "missed":
+    case "invalid":
+      return fail("validation", QUIZ_REQUIRED);
+    default:
+      // Fail closed: a quiz that can't be graded can't be passed.
+      return fail("server", "Couldn't save that. Try again.");
   }
+
+  return recordCompletion(user, clients, { lessonId, deptSlug: input.deptSlug });
+}
+
+/**
+ * Write a completion whose quiz has ALREADY been passed on the server (or
+ * whose lesson has no quiz). Callers: completeLesson above and checkQuiz in
+ * src/lib/app/quiz.ts, both right after gradeQuizCheck said "passed". Never
+ * call it for a lesson with a quiz without that.
+ *
+ * Applies the completion rate limits, writes the row with the service-role
+ * client scoped to `user.id` (never an id from the request), awards
+ * achievements and records the funnel events. XP is awarded by the
+ * on_lesson_completed trigger, never here.
+ */
+export async function recordCompletion(
+  user: AppUser,
+  { admin }: AppClients,
+  input: { lessonId: string; deptSlug?: string }
+): Promise<Result<CompleteOutcome>> {
+  const { lessonId } = input;
 
   // Leaderboard integrity: a real learner reads before completing, so no one
   // legitimately marks dozens of lessons done per minute. Cap the rate per
@@ -141,8 +160,19 @@ export async function completeLesson(
   if (completedCount >= 2)
     await recordFunnelEvent({ step: "second_lesson_completed", userId: user.id });
 
-  revalidateAfterProgress(input.deptSlug ?? lesson.modules?.departments?.slug);
+  revalidateAfterProgress(input.deptSlug ?? (await lessonDeptSlug(admin, lessonId)));
   return { ok: true, inserted, completedCount, newAchievements };
+}
+
+/** The department slug of a lesson, for revalidation when the caller didn't pass it. */
+async function lessonDeptSlug(admin: SupabaseClient, lessonId: string): Promise<string | undefined> {
+  const { data } = await admin
+    .from("lessons")
+    .select("modules(departments(slug))")
+    .eq("id", lessonId)
+    .maybeSingle();
+  const row = data as unknown as { modules: { departments: { slug: string } | null } | null } | null;
+  return row?.modules?.departments?.slug ?? undefined;
 }
 
 /**
@@ -165,17 +195,7 @@ export async function uncompleteLesson(
     return fail("server", "Couldn't save that. Try again.");
   }
 
-  let deptSlug = input.deptSlug;
-  if (deptSlug === undefined) {
-    const { data } = await supabase
-      .from("lessons")
-      .select("modules(departments(slug))")
-      .eq("id", input.lessonId)
-      .maybeSingle();
-    deptSlug = (data as unknown as Pick<LessonGateRow, "modules"> | null)?.modules
-      ?.departments?.slug;
-  }
-  revalidateAfterProgress(deptSlug);
+  revalidateAfterProgress(input.deptSlug ?? (await lessonDeptSlug(supabase, input.lessonId)));
   return { ok: true };
 }
 

@@ -14,6 +14,7 @@ import Synchronization
 ///                                          ground above them, so nothing shows faded under the
 ///                                          toolbar
 ///     -LFShotQuiz 2,3                      tick these answers on the quiz, in question order
+///                                          (options in stored order, not shuffled)
 ///     -LFShotTab community                 start on this tab (a tab with no link of its own)
 ///     -LFShotGuest YES                     start as a guest on a Mac that's signed in: the session
 ///                                          lives in memory for this run, and the sign-in saved in
@@ -67,10 +68,12 @@ enum ScreenshotScript {
         return picks.isEmpty ? nil : picks
     }
 
-    /// A fresh sheet with the picks ticked, ungraded.
+    /// A fresh sheet with the picks ticked (original option indexes), not checked. The
+    /// options stay in stored order, so every screenshot run draws the same quiz.
     static func ticked(_ sheet: QuizSheet) -> QuizSheet {
         guard let quizPicks else { return sheet }
         var sheet = sheet
+        sheet.useStoredOrder()
         for (question, option) in quizPicks.enumerated() {
             sheet.select(option, for: question)
         }

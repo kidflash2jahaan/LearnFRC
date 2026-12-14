@@ -245,7 +245,14 @@ struct LessonSummary: Codable, Hashable, Sendable, Identifiable {
     }
 }
 
-/// One quiz question. `answer` is the 0-based index of the right option.
+/// One quiz question, as `lessons.quiz` stores it.
+///
+/// `answer` (the 0-based index of the right option) and `explanation` are still decoded,
+/// because the table still has them (app versions before server grading graded on the
+/// phone), but this app never grades or shows from them: "Check my answers" goes to the
+/// server (`ProgressStore.checkQuiz`), and the pass recap uses the explanations the server
+/// sends back. A question with no `answer` at all still decodes (as -1), so the quiz keeps
+/// working if the catalog stops sending answers.
 struct QuizQuestion: Codable, Hashable, Sendable {
     let question: String
     let options: [String]
@@ -264,7 +271,8 @@ struct QuizQuestion: Codable, Hashable, Sendable {
     init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let options = c.stringArray(forKey: .options)
-        guard let answer = c.flexibleInt(forKey: .answer), options.indices.contains(answer) else {
+        let answer = c.flexibleInt(forKey: .answer) ?? -1
+        guard !options.isEmpty, answer == -1 || options.indices.contains(answer) else {
             throw DecodingError.dataCorruptedError(forKey: .answer, in: c, debugDescription: "Answer index out of range")
         }
         self.init(
@@ -275,7 +283,6 @@ struct QuizQuestion: Codable, Hashable, Sendable {
         )
     }
 
-    func isCorrect(_ choice: Int?) -> Bool { choice == answer }
 }
 
 /// The body of a lesson: markdown, takeaways, resources and the quiz.
@@ -323,10 +330,6 @@ struct LessonBody: Codable, Hashable, Sendable, Identifiable {
         )
     }
 
-    /// Grades a full set of answers the way the server does: every question right.
-    func passes(_ answers: [Int]) -> Bool {
-        answers.count == quiz.count && zip(answers, quiz).allSatisfy { $0 == $1.answer }
-    }
 }
 
 /// Where a lesson lives: department, module and the lesson itself.

@@ -29,7 +29,7 @@ The server checks it with the auth server on every call (`supabase.auth.getUser(
 | `unauthorized` | 401 | Missing or bad token, or a failed sign-in. On a Bearer route it means the session ended (the app says "You're signed out"). On the sign-in and sign-up routes, which take no token, it's the answer itself: show `error` as sent. |
 | `forbidden` | 403 | Signed in, but this account's site role can't do this (the admin routes below). The session is fine: stay signed in, show the locked screen or `error` as sent. Never sent for "signed out". |
 | `validation` | 400 | The input broke a rule. `error` is the site's own sentence; show it as sent. |
-| `rate_limited` | 429 | Too many tries. The response has a `Retry-After` header in seconds. |
+| `rate_limited` | 429 | Too many tries. The response has a `Retry-After` header in seconds, and the body carries the same number as `retryAfter` (added 2026-12, see below). |
 | `not_found` | 404 | No such lesson, learner or profile. |
 | `conflict` | 409 | A username is taken, or the profile changed underneath the request. |
 | `server` | 500 | Something failed on our side. Safe to retry later. |
@@ -37,6 +37,8 @@ The server checks it with the auth server on every call (`supabase.auth.getUser(
 `error` strings are the website's copy, unchanged, so the app and the site say the same thing.
 
 A failure about one input can also carry `field` naming it, like `{ "error": "Keep the note under 1000 characters.", "code": "validation", "field": "note" }`. Only the application decision route sends it today. Mark that control invalid; ignore the key when it's absent.
+
+Every 429 from an `/api/app/*` route also carries `retryAfter` (Int, seconds, the same number as the `Retry-After` header), like `{ "error": "Take 20 seconds to look back over the lesson, then check again.", "code": "rate_limited", "retryAfter": 20 }`. Added 2026-12 with the quiz check (`apiError` in `src/lib/app/http.ts`). A server from before then sends only the header, so fall back to the header when the key is missing. `POST /api/guest-progress` isn't an `/api/app/*` route and still sends only the header.
 
 **Caching.** Per-user routes answer `Cache-Control: no-store`. Public routes are cached at the CDN (see each route).
 
@@ -372,9 +374,125 @@ Response 200:
 
 Errors: 401.
 
+### POST /api/app/quiz/check
+
+Optional Bearer. `Cache-Control: no-store`. Added 2026-12.
+
+"Check my answers". The server grades the answers against `lessons.quiz`, logs the check, and on a pass completes the lesson in the same call. It uses `checkQuiz` from `src/lib/app/quiz.ts`, the same function the website's quiz card calls (`checkLessonQuiz` in `src/app/actions/progress.ts`), and every check is graded by the `grade_quiz_check` database function (`supabase/migrations/20261213120000_quiz_checks.sql`). New app builds check quizzes here. `POST /api/app/progress/complete` and `POST /api/guest-progress` stay for older builds, which grade on the device, and for lessons with no quiz.
+
+Signed in, send the Bearer token: a pass records the completion and answers with the same fields as `POST /api/app/progress/complete`. Signed out, send no token and the app's guest `visitorId`: a pass writes the verified guest row that `POST /api/app/migrate-guest` carries into the account at sign-up. A token that's sent but invalid gets 401 (refresh and retry once), never the guest answer.
+
+Request, signed in:
+
+```json
+{ "lessonId": "3ac2f8bd-38e0-40c5-aaa0-4757b0d50df0", "answers": [2, 0, 3] }
+```
+
+Request, guest (no token):
+
+```json
+{ "lessonId": "3ac2f8bd-38e0-40c5-aaa0-4757b0d50df0", "answers": [2, 0, 3], "visitorId": "a7d1e0c2-6b3f-4f0e-9a7e-1f2b3c4d5e6f" }
+```
+
+| Field | Type | Rule |
+|---|---|---|
+| `lessonId` | String | The lesson's UUID. |
+| `answers` | [Int] | One option index (0-based) per question, in question order. Always the option's original index in the stored `options`, however the options were shuffled on screen. The list must be as long as the quiz, and each index a whole number from 0 to 31. An index past a question's last option is graded as wrong. |
+| `visitorId` | String? | Guests only, ignored with a token: the app's visitor id (1 to 64 characters), the same one sent to `/api/guest-progress` and `/api/app/migrate-guest`. |
+
+The rules:
+
+- **Original indexes.** The website shuffles the options on every attempt, and the app may too. Map each pick back to its index in the stored `options` before sending.
+- **Count only.** A miss says how many answers were right, never which. No response ever carries the right answers, and `explanations` only comes with a pass.
+- **The wait after a miss.** The next check on that lesson waits 10 seconds after the first miss in a row, 20 after the second, and 30 after each one after that. A pass resets it. It's counted per person per lesson: the account for a signed-in learner (shared with the website and every other door that grades answers), the visitor id for a guest. Guests also share a wait per network (added 2026-12-13): five misses in a row on one lesson from one network within 10 minutes, with no pass between them, start a 10, then 20 second wait for every guest check on that lesson from that network, so a new visitor id doesn't skip it. The network is stored only as a salted hash. A check sent during the wait isn't graded or logged; it gets 429 with the seconds left. The database takes a lock per person per lesson (and per guest network per lesson), so many checks sent at once still grade only one before the wait starts.
+- **Caps across lessons.** These stop anyone working through many quizzes in parallel: 20 checks a minute and 200 an hour per person (the account id, or the visitor id for a guest), and for guests also 600 an hour per network. Every request that gets past the lesson id and visitor id checks counts toward them, whatever its answer.
+- **Every check is logged** on the server in `quiz_checks` (service role only): the lesson, the account or visitor id, the answers, how many were right, pass or miss, where it came from (`app` signed in, `app-guest` for a guest), and for a guest the network hash. Rows are kept 90 days, and a guest's rows are deleted when their progress migrates into an account. A request turned away before grading (the wait, the caps, a missing answer, an unknown lesson) isn't logged.
+- **A pass completes the lesson** in the same call, so don't also call `/api/app/progress/complete` or `/api/guest-progress` for it. A pass on a lesson that's already complete succeeds, is logged, and changes nothing (`alreadyCompleted` true, `xpAwarded` 0).
+- **It needs a connection.** Only the server grades, so there's no offline queue for this route. Builds that grade on the device can still queue a passing set for `/api/app/progress/complete`.
+
+A miss is a normal 200 answer, not an error. Decode on `result` first.
+
+Response 200, signed in, passed:
+
+```json
+{
+  "result": "passed",
+  "correct": 3,
+  "total": 3,
+  "explanations": [
+    "Swerve modules steer each wheel on its own, so the robot can drive one way while it faces another.",
+    "",
+    "Odometry adds up wheel motion, so small slips build into drift over a match."
+  ],
+  "ok": true,
+  "alreadyCompleted": false,
+  "xpAwarded": 11,
+  "xp": 1251,
+  "level": 13,
+  "newAchievements": [
+    { "id": "2d0b7c55-7f43-4f1e-8a43-5b1f0f0a9c21", "slug": "ten-lessons", "name": "Committed", "description": "Complete 10 lessons.", "icon": "Flame" }
+  ],
+  "completedCount": 10,
+  "rhythm": { "...": "Rhythm" },
+  "rhythmCopy": { "...": "RhythmCopy" },
+  "rhythmMicrocopy": "3 more makes the week."
+}
+```
+
+Response 200, guest, passed:
+
+```json
+{
+  "result": "passed",
+  "correct": 3,
+  "total": 3,
+  "explanations": ["Swerve modules steer each wheel on its own, so the robot can drive one way while it faces another.", "", "Odometry adds up wheel motion, so small slips build into drift over a match."],
+  "saved": true
+}
+```
+
+Response 200, missed (signed in or guest):
+
+```json
+{ "result": "missed", "correct": 2, "total": 3, "retryAfter": 10, "message": "2 of 3 right. Look back over the lesson and try again." }
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `result` | String | `passed` or `missed`. |
+| `correct` | Int | How many answers were right. Equal to `total` on a pass. |
+| `total` | Int | Questions in the quiz. |
+| `explanations` | [String] | Pass only. One per question, in question order: why the right answer is right. `""` for a question that has none. |
+| `ok`, `alreadyCompleted`, `xpAwarded`, `xp`, `level`, `newAchievements`, `completedCount`, `rhythm`, `rhythmCopy`, `rhythmMicrocopy` | | Signed-in pass only. Exactly as `POST /api/app/progress/complete` sends them (see there). |
+| `saved` | Bool | Guest pass only, always true: the verified guest row is on the server, so the lesson migrates at sign-up. A guest pass has no `ok`. |
+| `retryAfter` | Int | Miss only. Seconds before the next check on this lesson is allowed: 10, 20 or 30. Keep the check button off for that long, timed from when the response arrives. |
+| `message` | String | Miss only. `{correct} of {total} right. Look back over the lesson and try again.` Show it as sent. |
+
+Errors:
+
+| Status | `code` | `error` |
+|---|---|---|
+| 400 | `validation` | `That request wasn't in the format we expected.` (the body isn't a JSON object) |
+| 400 | `validation` | `That lesson id isn't valid.` |
+| 400 | `validation` | `Something went wrong. Try again.` (no token and no usable `visitorId`) |
+| 400 | `validation` | `Answer every question before you check.` (`answers` missing, not a list of whole numbers from 0 to 31, or not one per question) |
+| 400 | `validation` | `This lesson doesn't have a quiz.` (complete it through `POST /api/app/progress/complete` with no `answers`, or `POST /api/guest-progress` for a guest) |
+| 404 | `not_found` | `We couldn't find that lesson.` |
+| 429 | `rate_limited` | `Take 7 seconds to look back over the lesson, then check again.` (the wait after a miss is still running; `Retry-After` and `retryAfter` are the seconds left, at least 1, and the sentence says `1 second` for 1) |
+| 429 | `rate_limited` | `You're checking answers unusually fast. Take a breather and try again in a minute.` (the per-minute cap across lessons; `Retry-After` 60) |
+| 429 | `rate_limited` | `You've checked a lot of answers this hour. Take a break and try again later.` (the hourly caps: 200 per person, or 600 per network for guests; `Retry-After` 3600) |
+| 429 | `rate_limited` | `You're completing lessons unusually fast. Take a breather and try again in a minute.` (signed-in pass only: the completion limits of `POST /api/app/progress/complete`, 12 a minute and 120 an hour; `Retry-After` 60 or 3600. The pass was logged, so checking again later grades again with no wait.) |
+| 500 | `server` | `Couldn't check your answers. Try again.` (grading failed) |
+| 500 | `server` | `Couldn't save that. Try again.` (the answers passed but the completion or the guest row couldn't be written) |
+| 401, 500 | | |
+
+On any 429, show `error` as sent and keep the check button off for `retryAfter` seconds.
+
 ### POST /api/app/progress/complete
 
-Bearer. Completes a lesson. The server re-grades the quiz (every answer must be right), applies the rate limits (12 a minute, 120 an hour), writes the row, awards XP (database trigger) and badges, and records the funnel events, using `completeLesson` from `src/lib/app/progress.ts`, the same function the website's quiz card calls.
+Bearer. Completes a lesson. The server grades the answers (every one must be right) through `gradeQuizCheck` (`src/lib/app/quiz-grade.ts`), the same logged check as `POST /api/app/quiz/check`, then applies the rate limits (12 a minute, 120 an hour), writes the row, awards XP (database trigger) and badges, and records the funnel events, using `completeLesson` from `src/lib/app/progress.ts`, the same function as the website's `setLessonComplete`.
+
+New app builds check a quiz with `POST /api/app/quiz/check`, whose pass completes the lesson in the same call. This route stays for older builds, which grade on the device and send a passing set, and for lessons with no quiz (send no `answers`). Since 2026-12 the answers sent here are graded by the same logged check as the quiz check (logged with source `complete`): a set with a wrong answer is a miss that starts the same wait (10, 20, then 30 seconds), and a request sent while that wait is running, after a miss here or anywhere else on the same lesson, gets 429 `rate_limited` with the wait sentence.
 
 Request:
 
@@ -415,13 +533,15 @@ Errors:
 
 | Status | `code` | `error` |
 |---|---|---|
-| 400 | `validation` | `Answer every quiz question correctly to complete this lesson.` |
+| 400 | `validation` | `Answer every quiz question correctly to complete this lesson.` (a wrong answer, which is logged as a miss and starts the wait, or `answers` missing or not one per question, which isn't logged) |
 | 400 | `validation` | `That lesson id isn't valid.` |
 | 404 | `not_found` | `We couldn't find that lesson.` |
+| 429 | `rate_limited` | `Take 20 seconds to look back over the lesson, then check again.` (since 2026-12: the wait after a miss on this lesson is still running; `Retry-After` and `retryAfter` are the seconds left) |
 | 429 | `rate_limited` | `You're completing lessons unusually fast. Take a breather and try again in a minute.` (`Retry-After` 60 or 3600) |
+| 500 | `server` | `Couldn't save that. Try again.` |
 | 401, 500 | | |
 
-Offline: queue `{ lessonId, answers }` and POST it when the connection returns. The server stamps the completion time when it arrives.
+Offline: queue `{ lessonId, answers }` and POST it when the connection returns. The server stamps the completion time when it arrives. On a 429 of either kind, keep it queued and send it again after `Retry-After`.
 
 ### DELETE /api/app/progress/complete?lessonId={uuid}
 
@@ -814,7 +934,7 @@ Errors: 400 `validation` (`That request wasn't in the format we expected.` when 
 
 ### POST /api/app/migrate-guest
 
-Bearer. After sign-in or sign-up, moves the lessons this device completed as a guest into the account (`migrateGuestProgress`, the same function as the website's /api/migrate-guest). Guest completions are saved with `POST /api/guest-progress { visitorId, lessonId, complete: true, answers }`, an existing public route with its own quiz check; only rows the server holds migrate, with their original dates, and XP comes from the database trigger. Call it once after each sign-in; calling it again is harmless.
+Bearer. After sign-in or sign-up, moves the lessons this device completed as a guest into the account (`migrateGuestProgress`, the same function as the website's /api/migrate-guest). Guest completions are saved by a passed `POST /api/app/quiz/check` with the guest's `visitorId` (new builds), or with `POST /api/guest-progress { visitorId, lessonId, complete: true, answers }` (older builds, and lessons with no quiz), a public route whose answers go through the same logged check; only rows the server holds migrate, with their original dates, and XP comes from the database trigger. Call it once after each sign-in; calling it again is harmless.
 
 Request:
 
@@ -833,6 +953,8 @@ Response 200:
 Errors: 400 `validation` (missing `visitorId`), 429 `rate_limited` (`Too many tries. Try again in a bit.`, 30 an hour), 500 `server` (`Couldn't move your guest progress. Try again in a moment.`), 401.
 
 `POST /api/guest-progress` (no auth) answers `{ "saved": true }`, or `{ "saved": false }` for `complete: false`. Its errors use the same `{ error, code }` shape: 400 `validation` (`Something went wrong. Try again.`), 404 `not_found` (`We couldn't find that lesson.`), 422 `validation` (`Answer every quiz question correctly to complete this lesson.`), 429 `rate_limited` (`Too many attempts. Wait a minute and try again.`, 120 an hour per network, `Retry-After` 3600), 500 `server` (`Couldn't save that. Try again.`). Keep a completion queued on 429 and 5xx; drop it on 400, 404 and 422.
+
+Since 2026-12 the `answers` sent to `POST /api/guest-progress` are graded by the same logged check as `POST /api/app/quiz/check` (logged with source `guest-progress`, counted per visitor id). A set with a wrong answer is logged as a miss and starts the same wait (10, 20, then 30 seconds), and a request with answers sent while that wait is running gets 429 `rate_limited` with the wait sentence, like `Take 20 seconds to look back over the lesson, then check again.` (`Retry-After` is the seconds left; this route's 429s carry no `retryAfter` in the body). A request without `answers` for a lesson with a quiz is accepted only when the visitor already has a verified row for it, which a passed guest check creates (`/api/app/quiz/check`, or a passing set sent here); a wrong or incomplete set is accepted on the same condition, otherwise it's the 422. A lesson with no quiz saves with or without answers. New app builds check a guest's quiz with `POST /api/app/quiz/check` and the `visitorId`, whose pass writes the verified row itself, so they don't need this route for a quiz lesson. It stays for older builds, for queued retries after a pass, and for lessons with no quiz.
 
 ### DELETE /api/app/account
 
@@ -1583,5 +1705,7 @@ Errors: 404 `not_found` (`There's no open application to withdraw.`), 500 `serve
 ## What the app reads directly from Supabase
 
 Not covered here, read with the publishable key: `departments`, `modules`, `lessons` (including `quiz`), `articles`, `achievements`; the signed-in user's own `bookmarks` (read, insert, delete under RLS).
+
+`lessons.quiz` still carries each question's `answer` and `explanation`. Builds from before 2026-12 grade on the device with them, so keep both in the table and in the app's `QuizQuestion` model. A build that checks through `POST /api/app/quiz/check` doesn't need them: the server grades, and the explanations come back with a pass. The website no longer sends either to the browser. `quiz_checks`, the log of every graded check, is locked to the service role.
 
 `lessons.verified_at`, `verified_by`, `verified_note` and `verified_sources` are no longer shown anywhere and the current app doesn't select them. App copies built before the verified mark came off still put all four in their lesson-body select (`SupabaseQueries.lessonBodySelect`), and PostgREST fails the whole request if a named column is missing, so keep the columns in place and readable with the publishable key. Those copies show their old badge on any lesson where `verified_at` isn't null. The app never writes `lesson_progress` or `user_achievements` directly, and never reads `profiles`. Admin data (`site_admins`, `admin_applications`, `marketers`, `feedback`, the admin views) is RLS-locked to the service role, so it only ever comes through the routes above. So are `user_reports` (service role only) and `user_blocks` (an account may read its own rows under RLS, but the app uses the routes, which also resolve handles). Every live classes table is locked to the service role too (the one exception, `class_chat_messages`, is read by class members inside the website's room), so the app only sees classes through `GET /api/app/classes`.

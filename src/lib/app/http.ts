@@ -51,10 +51,12 @@ export function apiError(
 ): NextResponse {
   const headers: Record<string, string> = { ...NO_STORE };
   if (code === "rate_limited") headers["Retry-After"] = String(opts.retryAfter ?? 60);
-  return NextResponse.json(
-    opts.field ? { error, code, field: opts.field } : { error, code },
-    { status: opts.status ?? STATUS[code], headers }
-  );
+  const body: Record<string, unknown> = { error, code };
+  if (opts.field) body.field = opts.field;
+  // Added with the quiz check (2026-12): a rate-limited answer also says how
+  // many seconds to wait in the body, the same number as Retry-After.
+  if (code === "rate_limited") body.retryAfter = opts.retryAfter ?? 60;
+  return NextResponse.json(body, { status: opts.status ?? STATUS[code], headers });
 }
 
 /** Turn a shared function's failure into the matching HTTP response. */

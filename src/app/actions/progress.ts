@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { completeLesson, uncompleteLesson } from "@/lib/app/progress";
+import { checkQuiz, readVisitorId } from "@/lib/app/quiz";
+import type { AwardedAchievement } from "@/lib/app/achievements";
 import { clientsFor } from "@/lib/app/result";
+import { isUuid } from "@/lib/app/http";
 
 /**
  * The website's door onto lesson completion. The rules themselves (quiz gate,
@@ -29,6 +32,86 @@ export async function setLessonComplete(
     : await uncompleteLesson(user, clients, { lessonId, deptSlug });
   if (!result.ok) return { error: result.error };
   return { ok: true, completed };
+}
+
+export type QuizCheckResponse =
+  | {
+      result: "passed";
+      correct: number;
+      total: number;
+      /** One per question, in order. */
+      explanations: string[];
+      /** Signed in only. */
+      completedCount?: number;
+      newAchievements?: AwardedAchievement[];
+      /** Guest only: the verified row is on the server. */
+      guestSaved?: boolean;
+    }
+  | { result: "missed"; correct: number; total: number; retryAfter: number; message: string }
+  | { error: string; code: string; retryAfter?: number };
+
+/**
+ * "Check my answers" on the website's quiz card. The answers are graded on
+ * the server (checkQuiz in src/lib/app/quiz.ts, shared with the app's
+ * /api/app/quiz/check), and a pass completes the lesson in the same call.
+ * Signed out, `visitorId` (lf_vid) is who the check and the guest completion
+ * belong to.
+ */
+export async function checkLessonQuiz(
+  lessonId: string,
+  deptSlug: string,
+  answers: number[],
+  visitorId?: string
+): Promise<QuizCheckResponse> {
+  if (!isUuid(lessonId)) return { error: "We couldn't find that lesson.", code: "not_found" };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const clients = clientsFor(supabase);
+
+  let r;
+  if (user) {
+    r = await checkQuiz(
+      { kind: "user", user, clients },
+      { lessonId, answers, deptSlug, source: "web" }
+    );
+  } else {
+    const visitor = readVisitorId(visitorId);
+    if (!visitor) return { error: "Something went wrong. Try again.", code: "validation" };
+    r = await checkQuiz(
+      { kind: "guest", visitor, clients },
+      { lessonId, answers, deptSlug, source: "web-guest" }
+    );
+  }
+
+  if (!r.ok) {
+    return r.retryAfter
+      ? { error: r.error, code: r.code, retryAfter: r.retryAfter }
+      : { error: r.error, code: r.code };
+  }
+  if (r.result === "missed") {
+    return {
+      result: "missed",
+      correct: r.correct,
+      total: r.total,
+      retryAfter: r.retryAfter,
+      message: r.message,
+    };
+  }
+  return {
+    result: "passed",
+    correct: r.correct,
+    total: r.total,
+    explanations: r.explanations,
+    ...(r.completion
+      ? {
+          completedCount: r.completion.completedCount,
+          newAchievements: r.completion.newAchievements,
+        }
+      : {}),
+    ...(r.guestSaved ? { guestSaved: true } : {}),
+  };
 }
 
 export async function toggleBookmark(

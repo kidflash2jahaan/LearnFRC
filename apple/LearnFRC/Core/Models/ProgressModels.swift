@@ -1,7 +1,7 @@
 import Foundation
 
-// Progress shapes from `/api/app/me/progress` and `/api/app/progress/complete`
-// (camelCase). Rhythm, DayCell, RhythmCopy and NextUnlock mirror
+// Progress shapes from `/api/app/me/progress`, `/api/app/progress/complete` and
+// `/api/app/quiz/check` (camelCase). Rhythm, DayCell, RhythmCopy and NextUnlock mirror
 // `src/lib/streaks.ts` and `src/app/api/me/progress/route.ts` exactly.
 
 /// The phases `computeRhythm` can return.
@@ -467,6 +467,31 @@ struct CompletionResult: Codable, Hashable, Sendable {
 
     var isConfirmed: Bool { delivery == .server }
     var isQueued: Bool { delivery == .queued }
+}
+
+/// What `POST /api/app/quiz/check` answered (`APIClient.checkQuiz`). The server grades: the
+/// app never sees which answers were right.
+enum QuizCheckReply: Hashable, Sendable {
+    /// Every answer right, and the lesson is already complete on the server. Signed in,
+    /// `completion` carries the same fields as `POST /api/app/progress/complete`
+    /// (`delivery == .server`); for a guest it's nil (the server wrote the verified guest row).
+    /// `explanations` has one entry per question, in order, and an entry can be "".
+    case passed(completion: CompletionResult?, explanations: [String])
+    /// Not every answer right: how many were (never which), the server's sentence, and the
+    /// seconds before the next check is allowed.
+    case missed(correct: Int, total: Int, message: String, retryAfter: Int)
+    /// The check came too soon (429 `rate_limited`): nothing was graded. The server's sentence
+    /// and the seconds still to wait.
+    case wait(message: String, retryAfter: Int)
+}
+
+/// What `ProgressStore.checkQuiz` hands the quiz card.
+enum QuizCheckOutcome: Hashable, Sendable {
+    /// Passed, and the completion is recorded on this device: `.server` signed in (the real XP
+    /// and badges), `.guest` signed out. `explanations` as in `QuizCheckReply.passed`.
+    case passed(CompletionResult, explanations: [String])
+    case missed(correct: Int, total: Int, message: String, retryAfter: Int)
+    case wait(message: String, retryAfter: Int)
 }
 
 /// `DELETE /api/app/progress/complete?lessonId=`

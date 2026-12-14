@@ -75,7 +75,12 @@ export async function migrateGuestProgress(
     guest.push(...chunk);
     if (chunk.length < PAGE) break;
   }
-  if (!guest.length) return { status: "ok", migrated: 0, xp: 0, lessonIds: [] };
+  if (!guest.length) {
+    // Nothing to move, but a guest who only ever missed still has quiz check
+    // rows under this id. They go too, so nothing stays keyed to the old id.
+    await admin.from("quiz_checks").delete().eq("visitor", visitorId).is("user_id", null);
+    return { status: "ok", migrated: 0, xp: 0, lessonIds: [] };
+  }
 
   const lessonIds = [...new Set(guest.map((g) => g.lesson_id))];
 
@@ -128,8 +133,10 @@ export async function migrateGuestProgress(
     await awardAchievements(admin, user.id);
   }
 
-  // The guest rows are redundant now, the account owns this progress.
+  // The guest rows are redundant now, the account owns this progress. The
+  // guest's quiz check log goes too, so nothing stays keyed to the old id.
   await admin.from("guest_progress").delete().eq("visitor", visitorId);
+  await admin.from("quiz_checks").delete().eq("visitor", visitorId).is("user_id", null);
 
   return { status: "ok", migrated, xp, lessonIds: [...seen] };
 }

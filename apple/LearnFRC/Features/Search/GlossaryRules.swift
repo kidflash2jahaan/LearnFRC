@@ -151,17 +151,63 @@ nonisolated enum GlossaryRules {
     /// The catalogue's filter: a category, then the text anywhere in the term, its short
     /// form, its other names or its definition. Alphabetical.
     static func filter(_ terms: [GlossaryTerm], query: String, category: String?) -> [GlossaryTerm] {
+        search(terms, query: query, category: category).terms
+    }
+
+    /// The filter, plus a fallback for typos, the same as learnfrc.com/glossary: when
+    /// nothing contains the words (4 letters or more), the terms a typo away from them
+    /// come back with `closeSpellings` true, so "odometery" still finds Odometry.
+    static func search(_ terms: [GlossaryTerm], query: String, category: String?) -> (terms: [GlossaryTerm], closeSpellings: Bool) {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        return terms
+        let pool = terms
             .filter { category == nil || $0.category == category }
-            .filter { term in
-                guard !q.isEmpty else { return true }
-                func has(_ text: String?) -> Bool {
-                    text?.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
-                }
-                return has(term.term) || has(term.abbr) || has(term.definition) || term.alsoCalled.contains { has($0) }
-            }
             .sorted { $0.term.localizedCompare($1.term) == .orderedAscending }
+        let exact = pool.filter { term in
+            guard !q.isEmpty else { return true }
+            func has(_ text: String?) -> Bool {
+                text?.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+            }
+            return has(term.term) || has(term.abbr) || has(term.definition) || term.alsoCalled.contains { has($0) }
+        }
+        guard exact.isEmpty, q.count >= 4 else { return (exact, false) }
+        let close = pool.filter { isCloseSpelling(q, $0) }
+        return (close, !close.isEmpty)
+    }
+
+    /// True when the words are a typo away from the term's name, short form, another name,
+    /// or one word of those: one edit for short words, two from six letters up.
+    static func isCloseSpelling(_ query: String, _ term: GlossaryTerm) -> Bool {
+        let q = Array(query.lowercased())
+        let limit = q.count < 6 ? 1 : 2
+        let names = ([term.term, term.abbr ?? ""] + term.alsoCalled)
+            .map { $0.lowercased() }
+            .filter { !$0.isEmpty }
+        let words = names.flatMap { name in
+            name.split { !($0.isLetter || $0.isNumber) }.map(String.init)
+        }.filter { $0.count >= 4 }
+        return (names + words).contains { candidate in
+            let c = Array(candidate)
+            return abs(c.count - q.count) <= limit && editDistance(q, c) <= limit
+        }
+    }
+
+    /// Levenshtein distance between two short strings.
+    static func editDistance(_ a: [Character], _ b: [Character]) -> Int {
+        guard !a.isEmpty else { return b.count }
+        guard !b.isEmpty else { return a.count }
+        var previous = Array(0...b.count)
+        for i in 1...a.count {
+            var current = [i] + Array(repeating: 0, count: b.count)
+            for j in 1...b.count {
+                current[j] = min(
+                    previous[j] + 1,
+                    current[j - 1] + 1,
+                    previous[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1)
+                )
+            }
+            previous = current
+        }
+        return previous[b.count]
     }
 
     /// The letter a term is filed under: A to Z, or "#" for anything else.

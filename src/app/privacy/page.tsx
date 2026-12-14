@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-const UPDATED = "December 1, 2026";
+const UPDATED = "December 13, 2026";
 // The contact form. It needs no account and no email address, so it stays the
 // first way to reach us. The address is the second, for anyone who would
 // rather write an email: PUBLIC_CONTACT_EMAIL, the one public contact address
@@ -335,10 +335,16 @@ function sectionsFor(classes: boolean): Section[] {
           <p>
             <strong>Your learning.</strong>{" "}Lessons you finish, quizzes you
             pass, XP, streaks, badges, certificates, bookmarks and calculator
-            scenarios you save. If you read
+            scenarios you save. Each time you check quiz answers we log the
+            answers you picked, how many were right and when, so we can grade
+            them and stop people guessing their way up the leaderboard. That log
+            is kept for 90 days. If you read
             without an account, lessons you finish are saved under a random ID in
             your browser or the app and on our server, and they move into your
-            account if you make one.
+            account if you make one. Without an account, a quiz check also
+            stores a scrambled code made from your network address (never the
+            address itself), so guests on one network can&rsquo;t skip the wait
+            after a wrong answer.
           </p>
           <p>
             <strong>What you send us.</strong>{" "}Messages through the contact

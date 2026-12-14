@@ -1,129 +1,139 @@
 import Foundation
 
-/// The answer sheet's rules, exactly as the website runs them (`lesson-complete.tsx`):
+/// The answer sheet's rules, the same as learnfrc.com's quiz card:
 ///
-/// - Every question must be right for the lesson to count. Options stay in stored order.
-/// - Submitting grades every question. A right answer is banked (locked) and stays
-///   answered and untouchable on every retry; only the wrong ones come back.
-/// - From the second miss on the same question, its explanation is shown, and it stays
-///   shown through the retry. The correct option is never marked: only the learner's own
-///   pick is graded, and an unselected option always looks neutral.
-/// - Retakes are unlimited. Marking the lesson unread hands back a fresh sheet.
+/// - The app never grades. "Check my answers" sends the picks to the server
+///   (`ProgressStore.checkQuiz`, `POST /api/app/quiz/check`), which answers pass or miss.
+///   Every question must be right for the lesson to count.
+/// - A miss says how many answers were right, never which: no option is ever marked right or
+///   wrong. The picks stay, and the next check waits the seconds the server gives (10 after
+///   the first miss in a row, 20 after the second, 30 after each one after that).
+/// - Each question's options are shuffled for every attempt: on a fresh sheet and again after
+///   every miss. Picks are kept by original option index, so a pick stays picked through a
+///   reshuffle, and the answers go to the server as original indexes in question order.
+/// - Retakes are unlimited. Marking the lesson not done hands back a fresh sheet.
 ///
 /// A value type with no UI in it, so the rules can be checked on their own.
 struct QuizSheet: Hashable, Sendable {
-    /// From this many misses on the same question, its explanation is shown.
-    static let explainAfterMisses = 2
+    /// What the last check said when it missed: how many were right out of how many, and the
+    /// server's sentence ("2 of 3 right. Look back over the lesson and try again.").
+    struct Miss: Hashable, Sendable {
+        let correct: Int
+        let total: Int
+        let message: String
+    }
 
-    /// The right option for each question, in order.
-    let key: [Int]
     /// Each question's options count (so a stray index can't be selected).
     let optionCounts: [Int]
+    /// The questions and options this sheet was made for, so a kept sheet is only reused for
+    /// the same quiz.
+    let fingerprint: [String]
 
-    /// The learner's current picks, question index to option index.
+    /// The order each question's options are shown in: `order[question][position]` is the
+    /// original index of the option drawn at that position.
+    private(set) var order: [[Int]]
+    /// The learner's picks: question index to original option index.
     private(set) var answers: [Int: Int] = [:]
-    /// Questions answered right in an earlier graded attempt. Never cleared by a retry.
-    private(set) var locked: Set<Int> = []
-    /// Wrong answers per question, across attempts.
-    private(set) var misses: [Int: Int] = [:]
-    /// True between a submit and the next retry.
-    private(set) var graded = false
+    /// Checks the server has graded on this sheet.
     private(set) var attempts = 0
+    /// The last graded check, when it missed. Cleared only by `reset()`.
+    private(set) var lastMiss: Miss?
+    /// The server's sentence when a check came too soon (a 429), shown while the wait runs.
+    private(set) var waitNote: String?
+    /// When the next check is allowed. nil, or a time already past: now.
+    private(set) var waitUntil: Date?
 
-    init(quiz: [QuizQuestion]) {
-        key = quiz.map(\.answer)
+    /// A fresh sheet. `shuffled: false` keeps every question's options in stored order
+    /// (previews and the App Store screenshots, which need the same picture every run).
+    init(quiz: [QuizQuestion], shuffled: Bool = true) {
         optionCounts = quiz.map(\.options.count)
+        fingerprint = quiz.map { ([$0.question] + $0.options).joined(separator: "\u{1F}") }
+        order = optionCounts.map { Array(0..<$0) }
+        if shuffled { reshuffle() }
     }
 
     // MARK: Reading the sheet
 
-    var count: Int { key.count }
-    var hasQuiz: Bool { !key.isEmpty }
-    var answeredCount: Int { key.indices.filter { answers[$0] != nil }.count }
+    var count: Int { optionCounts.count }
+    var hasQuiz: Bool { !optionCounts.isEmpty }
+    var answeredCount: Int { optionCounts.indices.filter { answers[$0] != nil }.count }
     var allAnswered: Bool { hasQuiz && answeredCount == count }
-    var correctCount: Int { key.indices.filter { answers[$0] == key[$0] }.count }
-    var passed: Bool { hasQuiz && correctCount == count }
-    var lockedCount: Int { locked.count }
-    /// Questions still to get right.
-    var remaining: Int { count - lockedCount }
 
-    /// What the progress meter counts: answered before the first submit, banked after.
-    var meterCount: Int { attempts > 0 ? lockedCount : answeredCount }
-
+    /// The original option index picked for `question`.
     func selection(_ question: Int) -> Int? { answers[question] }
-    func isLocked(_ question: Int) -> Bool { locked.contains(question) }
-    func missCount(_ question: Int) -> Int { misses[question] ?? 0 }
 
-    /// Graded and not banked: the question to take again.
-    func wasWrong(_ question: Int) -> Bool { graded && !locked.contains(question) }
-
-    /// The explanation is handed over once the same question has been missed twice.
-    func showsExplanation(_ question: Int) -> Bool {
-        !locked.contains(question) && missCount(question) >= Self.explainAfterMisses
+    /// The original indexes of `question`'s options, in the order they're shown.
+    func options(for question: Int) -> [Int] {
+        order.indices.contains(question) ? order[question] : []
     }
 
-    /// An option can be picked only on an ungraded sheet and an unbanked question.
-    func canSelect(_ question: Int) -> Bool { !graded && !locked.contains(question) }
+    /// The answers for the server: one original option index per question, in question
+    /// order. Unanswered questions are -1 (the server refuses those as unanswered).
+    var submission: [Int] { optionCounts.indices.map { answers[$0] ?? -1 } }
 
-    /// How one option looks. Only the learner's own pick is ever graded.
-    func state(question: Int, option: Int) -> OptionState {
-        let isSelected = answers[question] == option
-        guard isSelected else { return .idle }
-        if locked.contains(question) { return .correct }
-        if graded { return .wrong }
-        return .selected
+    /// The wait after a miss is still running at `now`.
+    func isWaiting(at now: Date) -> Bool {
+        guard let waitUntil else { return false }
+        return now < waitUntil
     }
 
-    enum OptionState: Hashable, Sendable {
-        case idle, selected, correct, wrong
+    /// Whole seconds left on the wait at `now`, rounded up. 0 once it's over.
+    func secondsLeft(at now: Date) -> Int {
+        guard let waitUntil, now < waitUntil else { return 0 }
+        return Int(waitUntil.timeIntervalSince(now).rounded(.up))
     }
-
-    /// The answers in question order, for the server's re-grade. Unanswered questions are -1.
-    var submission: [Int] { key.indices.map { answers[$0] ?? -1 } }
 
     // MARK: Changing it
 
+    /// Picks original option `option` for `question`. Allowed any time, the wait included:
+    /// looking back over the lesson and changing answers is what the wait is for.
     mutating func select(_ option: Int, for question: Int) {
-        guard key.indices.contains(question), canSelect(question),
+        guard optionCounts.indices.contains(question),
               (0..<optionCounts[question]).contains(option) else { return }
         answers[question] = option
     }
 
-    /// Grades every question: banks the right ones, counts a miss against the rest.
-    /// Returns true when the whole sheet is right.
-    @discardableResult
-    mutating func grade() -> Bool {
-        guard allAnswered else { return false }
-        for question in key.indices {
-            if answers[question] == key[question] {
-                locked.insert(question)
-            } else {
-                misses[question, default: 0] += 1
-            }
-        }
+    /// The server graded a check and it missed: keep the picks, start the wait, and shuffle
+    /// every question's options for the next attempt.
+    mutating func recordMiss(correct: Int, total: Int, message: String, retryAfter: Int, at now: Date) {
         attempts += 1
-        graded = true
-        return passed
+        lastMiss = Miss(correct: correct, total: total, message: message)
+        waitNote = nil
+        waitUntil = now.addingTimeInterval(TimeInterval(max(0, retryAfter)))
+        reshuffle()
     }
 
-    /// Retry without losing ground: only the questions still wrong are cleared.
-    mutating func retry() {
-        graded = false
-        answers = answers.filter { locked.contains($0.key) }
+    /// The server refused a check because the wait wasn't over (or checks came too fast
+    /// overall). Nothing was graded, so the options stay where they are.
+    mutating func recordWait(message: String, retryAfter: Int, at now: Date) {
+        waitNote = message
+        waitUntil = now.addingTimeInterval(TimeInterval(max(0, retryAfter)))
     }
 
-    /// The pass didn't stick (the save failed): hand the sheet back ready to submit again,
-    /// answers kept.
-    mutating func reopen() {
-        graded = false
-    }
-
-    /// A fresh sheet (after "Mark it unread again").
+    /// A fresh sheet (after "Mark it not done again"), freshly shuffled.
     mutating func reset() {
         answers = [:]
-        locked = []
-        misses = [:]
-        graded = false
         attempts = 0
+        lastMiss = nil
+        waitNote = nil
+        waitUntil = nil
+        reshuffle()
+    }
+
+    /// Every question's options in stored order (the App Store screenshots).
+    mutating func useStoredOrder() {
+        order = optionCounts.map { Array(0..<$0) }
+    }
+
+    /// A new order for every question. A question with two or more options always moves, so
+    /// a reshuffle after a miss is never the same order again.
+    private mutating func reshuffle() {
+        var generator = SystemRandomNumberGenerator()
+        order = order.map { current in
+            guard current.count > 1 else { return current }
+            var next = current.shuffled(using: &generator)
+            while next == current { next.shuffle(using: &generator) }
+            return next
+        }
     }
 }

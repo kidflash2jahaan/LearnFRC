@@ -3,11 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { setLessonComplete } from "@/app/actions/progress";
+import {
+  checkLessonQuiz,
+  setLessonComplete,
+  type QuizCheckResponse,
+} from "@/app/actions/progress";
 import { Confetti } from "@/components/lesson/confetti";
 import { scrollToElement, useStaticMotion } from "@/components/perf-mode";
 import { Arrow, Caret, OptMark } from "@/components/ui/icons";
-import { Led } from "@/components/ui/led";
 import { ProgressRing } from "@/components/ui/progress-ring";
 import {
   LessonMilestoneShare,
@@ -18,6 +21,7 @@ import {
 import { LessonNewsletter } from "@/components/lesson/lesson-newsletter";
 import { LessonStickyCta } from "@/components/lesson/lesson-sticky-cta";
 import {
+  getVisitorId,
   readGuestLessons,
   saveGuestLesson,
   subscribeGuestProgress,
@@ -25,24 +29,40 @@ import {
 import { sendFunnelEvent } from "@/lib/funnel-client";
 import { cn } from "@/lib/utils";
 import { undash } from "@/components/guides/undash";
-import type { QuizQuestion } from "@/lib/types";
+import type { QuizPrompt } from "@/lib/types";
 
 /**
  * The lesson's quiz, and the "done" panel it turns into once it is cleared.
  *
- * HOW IT IS DRAWN. One card, one question at a time: the question, its four
- * options (`.opt`), Back and Next. "Check my answers" grades the whole set at
- * once, exactly as before, then the card shows each of your answers being
- * checked in turn (the tick or cross draws, the score ring fills) and offers
- * the retry. Only your own pick is ever marked; the right option is never
- * revealed, so a retry is still a real answer. Every state is carried by a
- * mark AND a word, never by the green or red alone.
+ * HOW IT IS DRAWN. One card, one question at a time: the question, its options
+ * (`.opt`), Back and Next. "Check my answers" sends every pick at once to the
+ * server (checkLessonQuiz in src/app/actions/progress.ts), which grades them
+ * against the lesson's real answers and logs the check. The browser never has
+ * the right answers or the explanations: the lesson page only passes the
+ * questions and their options.
+ *
+ * A MISS says how many were right ("2 of 3 right") and never which. So nothing
+ * on this card marks a question or an option right or wrong; that would hand
+ * the answer over. The reader's picks stay, the options are shuffled into a new
+ * order, and "Check my answers" counts down the short wait the server sets
+ * after a miss (10 seconds, then longer if the misses keep coming). The server
+ * enforces the wait; the countdown only shows it.
+ *
+ * A PASS completes the lesson on the server in the same call, signed in or
+ * not, and brings back the explanations for the recap. The card then follows
+ * what the server did (account or guest row), not the progress store's idea of
+ * who is signed in, which is only asked once per page load.
+ *
+ * SHUFFLE. Each question's options appear in a random order, drawn again after
+ * every miss. Picks are stored by the option's ORIGINAL index, so a reshuffle
+ * moves a pick without losing it, and the server always gets original indexes.
+ * The server render and hydration use the written order and the shuffle swaps
+ * in right after, so the two never disagree.
  *
  * Guest (no-account) progress lives in src/lib/guest-progress.ts: localStorage
  * for the instant local copy, plus a server row keyed to the anonymous visitor
  * id (lf_vid), which is the copy that migrates into a real account at signup.
- * Writes that do not reach the server are queued and retried there, so "sign up
- * and keep your progress" stays true.
+ * A guest's pass writes that verified row during the check itself.
  */
 
 /**
@@ -58,18 +78,56 @@ import type { QuizQuestion } from "@/lib/types";
  */
 const MOMENTUM_TARGET = 5;
 
-/**
- * A learner who has missed the SAME question twice is stuck, not being tested.
- * From the second miss onward that question's explanation is shown so the retry
- * can teach instead of punish. Every one of the 1,225 questions in the catalogue
- * ships with an `explanation` and, before this, not one was ever rendered
- * anywhere in the product.
- *
- * Note what this still does NOT do: it never marks which OPTION is correct. The
- * first retry is unaided and every retry is still a real answer, so the quality
- * bar the gate exists to enforce is intact.
- */
-const EXPLAIN_AFTER_MISSES = 2;
+/** 0 to n-1 in a random order. */
+function shuffled(n: number): number[] {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** A fresh option order for every question, different from `prev` where the
+    question has room for that, so a reshuffle is something the reader sees. */
+function shuffleAll(quiz: QuizPrompt[] | null | undefined, prev?: number[][]): number[][] {
+  return (quiz ?? []).map((q, qi) => {
+    const n = q.options.length;
+    const before = prev?.[qi];
+    let next = shuffled(n);
+    for (let tries = 0; n > 1 && before && tries < 6; tries++) {
+      if (next.some((v, i) => v !== before[i])) break;
+      next = shuffled(n);
+    }
+    return next;
+  });
+}
+
+const noopSubscribe = () => () => {};
+
+/** False for the server render and hydration, true from then on. */
+function useHydrated(): boolean {
+  return React.useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  );
+}
+
+/** "8s" under a minute, "2 min" past it. For the button. */
+function shortWait(s: number): string {
+  return s < 60 ? `${s}s` : `${Math.ceil(s / 60)} min`;
+}
+
+/** "8 seconds", "1 minute". For screen readers. */
+function longWait(s: number): string {
+  if (s < 60) return `${s} second${s === 1 ? "" : "s"}`;
+  const m = Math.ceil(s / 60);
+  return `${m} minute${m === 1 ? "" : "s"}`;
+}
+
+/** What the card says after a check that didn't pass. `score` only for a miss. */
+type Notice = { text: string; score?: { correct: number; total: number } };
 
 export function LessonComplete({
   lessonId,
@@ -90,7 +148,7 @@ export function LessonComplete({
   lessonPath: string;
   authed: boolean;
   initialCompleted: boolean;
-  quiz: QuizQuestion[];
+  quiz: QuizPrompt[];
   nextHref?: string | null;
   referrerUsername?: string | null;
   alreadySubscribed?: boolean;
@@ -98,37 +156,49 @@ export function LessonComplete({
       once it lands. Drives the "get to five" meter; ignored for guests. */
   completedCount?: number;
   // False until the client progress store has loaded (/api/me/progress). While
-  // false the true auth state is unknown, so completion is disabled and persist
-  // no-ops, critical, so a signed-in user's completion is never written to the
-  // guest bucket (localStorage / /api/guest-progress) during the fetch window.
+  // false the true auth state is unknown, so completion and checking are
+  // disabled and persist no-ops, critical, so a signed-in user's completion is
+  // never written to the guest bucket (localStorage / /api/guest-progress)
+  // during the fetch window.
   ready?: boolean;
   // Keeps the static lesson page's client progress store in sync with an authed
   // completion made here (chip, rail, contents list, mobile strip).
   onCompletedChange?: (completed: boolean) => void;
 }) {
   const [completed, setCompleted] = React.useState(initialCompleted);
+  // The last `initialCompleted` this card followed (see the sync below).
+  const [syncedInitial, setSyncedInitial] = React.useState(initialCompleted);
   const [pending, startTransition] = React.useTransition();
   const [burst, setBurst] = React.useState(0);
+  // The reader's pick for each question, as the ORIGINAL option index, so the
+  // shuffle below never changes what a pick means.
   const [answers, setAnswers] = React.useState<Record<number, number>>({});
-  const [graded, setGraded] = React.useState(false);
-  // Questions already answered correctly in an earlier graded attempt. They are
-  // banked: a retry never asks them again and never clears them.
-  const [locked, setLocked] = React.useState<Record<number, boolean>>({});
-  // How many times each question has been answered wrongly, so a reader who is
-  // genuinely stuck gets the explanation instead of another blind guess.
-  const [misses, setMisses] = React.useState<Record<number, number>>({});
-  const [attempts, setAttempts] = React.useState(0);
+  // For each question, the original option indexes in the order shown. Drawn
+  // once here, shown only after hydration (see `hydrated`), drawn again after
+  // every miss.
+  const [order, setOrder] = React.useState<number[][]>(() => shuffleAll(quiz));
+  const hydrated = useHydrated();
+  // The last check that didn't pass, and the wait the server set after it.
+  const [notice, setNotice] = React.useState<Notice | null>(null);
+  const [waitUntil, setWaitUntil] = React.useState<number | null>(null);
+  const [now, setNow] = React.useState(0);
+  // Screen reader announcements, set only at the start and end of a wait so a
+  // ticking countdown never floods the live region.
+  const [announce, setAnnounce] = React.useState("");
+  // Why each answer was right, sent back by the server with a pass.
+  const [explanations, setExplanations] = React.useState<string[]>([]);
   // True only for a pass that happened in THIS session, which gates the recap so
   // revisiting an already-finished lesson never shows it.
   const [justPassed, setJustPassed] = React.useState(false);
   // The block itself. Doubles as the scroll target and as the element
   // <LessonStickyCta/> watches to know when it would be redundant.
   const panelRef = React.useRef<HTMLDivElement>(null);
-  // Presentation only: which question is on screen, and how many graded
-  // answers the "checking" moment has revealed so far. Neither touches the
-  // answers, the grading or what gets saved.
+  // Presentation only: which question is on screen.
   const [cur, setCur] = React.useState(0);
-  const [checked, setChecked] = React.useState(0);
+  // A question whose text should take focus once it is on screen.
+  const focusQuestion = React.useRef<number | null>(null);
+  // A guest id for this page only, when storage is blocked and there is no lf_vid.
+  const fallbackVisitor = React.useRef("");
   const staticMotion = useStaticMotion();
   const prevCompleted = React.useRef(initialCompleted);
 
@@ -140,7 +210,36 @@ export function LessonComplete({
   const resolveMilestone = useLessonMilestone(lessonId);
   const [milestone, setMilestone] = React.useState<LessonMilestone | null>(null);
 
-  React.useEffect(() => setCompleted(initialCompleted), [initialCompleted]);
+  // Whether the server saw a session on the last pass in this visit (it
+  // completes the lesson on the account if so, as a guest if not). `authed` is
+  // what the progress store learned once, on mount, so a sign-in or sign-out in
+  // another tab since then leaves it stale. After a pass the server's answer
+  // wins, and it stays the best answer this card has until the next one.
+  const [serverAuthed, setServerAuthed] = React.useState<boolean | null>(null);
+  const onAccount = serverAuthed ?? authed;
+
+  /** A fresh, usable quiz: no picks, a new shuffle, no leftover score,
+      countdown or recap. */
+  const resetQuiz = () => {
+    setCur(0);
+    setAnswers({});
+    setOrder((prev) => shuffleAll(quiz, prev));
+    setNotice(null);
+    setWaitUntil(null);
+    setAnnounce("");
+    setExplanations([]);
+    setJustPassed(false);
+  };
+
+  // Follow the store when it changes underneath us: it loads after mount, and
+  // the header's "Completed" button can mark the lesson not done. Adjusted
+  // during render rather than in an effect, so there is no extra pass. A lesson
+  // that goes back to not done gets a fresh quiz, the same as markIncomplete.
+  if (syncedInitial !== initialCompleted) {
+    setSyncedInitial(initialCompleted);
+    setCompleted(initialCompleted);
+    if (!initialCompleted) resetQuiz();
+  }
 
   // When a quiz is passed the tall answer sheet collapses into a short panel,
   // which makes the browser clamp the scroll position and jump. Instead, gently
@@ -152,17 +251,38 @@ export function LessonComplete({
     prevCompleted.current = completed;
   }, [completed, quiz]);
 
-  const hasQuiz = quiz && quiz.length > 0;
+  // Move focus to a question once it has rendered, so a keyboard or screen
+  // reader user lands on it rather than on a button that just changed meaning.
+  React.useEffect(() => {
+    if (focusQuestion.current === null) return;
+    document.getElementById(`quiz-q-${focusQuestion.current}`)?.focus();
+    focusQuestion.current = null;
+  });
+
+  // The countdown. Worked out from the deadline, not by counting ticks, so a
+  // throttled background tab still shows the right number when it comes back.
+  React.useEffect(() => {
+    if (waitUntil === null) return;
+    const id = window.setInterval(() => {
+      const t = Date.now();
+      if (t >= waitUntil) {
+        setWaitUntil(null);
+        setAnnounce("You can check your answers again.");
+      } else {
+        setNow(t);
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [waitUntil]);
+
+  const hasQuiz = !!quiz && quiz.length > 0;
   const allAnswered = hasQuiz && quiz.every((_, i) => answers[i] !== undefined);
-  const correctCount = hasQuiz
-    ? quiz.filter((q, i) => answers[i] === q.answer).length
-    : 0;
-  const passed = hasQuiz && correctCount === quiz.length;
   const answeredCount = hasQuiz
     ? quiz.filter((_, i) => answers[i] !== undefined).length
     : 0;
-  const lockedCount = hasQuiz ? quiz.filter((_, i) => locked[i]).length : 0;
-  const remaining = hasQuiz ? quiz.length - lockedCount : 0;
+  const secondsLeft =
+    waitUntil === null ? 0 : Math.max(0, Math.ceil((waitUntil - now) / 1000));
+  const waiting = secondsLeft > 0;
 
   // Guests: reflect what this browser has already finished, and keep the running
   // total live so the sign-off can say what is at stake. Read in an effect, never
@@ -170,7 +290,7 @@ export function LessonComplete({
   // `guestDone` stays 0 for signed-in readers.
   const [guestDone, setGuestDone] = React.useState(0);
   React.useEffect(() => {
-    if (!ready || authed) return;
+    if (!ready || onAccount) return;
     const read = () => {
       const set = readGuestLessons();
       setGuestDone(set.size);
@@ -178,8 +298,81 @@ export function LessonComplete({
     };
     read();
     return subscribeGuestProgress(read);
-  }, [ready, authed, lessonId]);
+  }, [ready, onAccount, lessonId]);
 
+  /** Speak `text` through the live region, even when it repeats the last one. */
+  const say = (text: string) =>
+    setAnnounce((prev) => (prev === text ? `${text} ` : text));
+
+  /** Start the server's wait after a miss: `seconds` from now. */
+  const startWait = (seconds: number) => {
+    const s = Math.max(0, Math.ceil(seconds));
+    if (s === 0) {
+      setWaitUntil(null);
+      return;
+    }
+    const t = Date.now();
+    setNow(t);
+    setWaitUntil(t + s * 1000);
+  };
+
+  /** Who a guest's check belongs to: lf_vid, or a page-only id without storage. */
+  const guestVisitorId = () => {
+    const stored = getVisitorId();
+    if (stored) return stored;
+    if (!fallbackVisitor.current) {
+      fallbackVisitor.current = `p-${Date.now().toString(36)}-${Math.random()
+        .toString(36)
+        .slice(2, 12)}`;
+    }
+    return fallbackVisitor.current;
+  };
+
+  /**
+   * A guest completion: this browser's copy, the server post, the funnel and
+   * the toast. `onServer` is true after a passed check, which has already
+   * written the verified row; the post then only confirms it. `signedOut` is
+   * for a reader this page still thought was signed in.
+   */
+  const finishGuest = (onServer: boolean, signedOut = false) => {
+    void saveGuestLesson(lessonId, true).then((saved) => {
+      const synced = saved || onServer;
+      if (synced) {
+        // Funnel: the guest half of activation. A logged-out reader has no
+        // profiles row and no lesson_progress row, so funnel_summary() cannot
+        // derive ANY of their steps, without these two calls the anonymous
+        // column shows lesson opens and quiz attempts that never once become a
+        // completion, which is not what happens. Gated on the server holding
+        // the row, never on an optimistic local write.
+        sendFunnelEvent("lesson_completed");
+        // Read AFTER the save: saveGuestLesson writes localStorage
+        // synchronously before it posts, so this set already contains the
+        // lesson that just landed.
+        if (readGuestLessons().size >= 2) sendFunnelEvent("second_lesson_completed");
+      }
+      toast.success(
+        signedOut
+          ? "Lesson complete, saved in this browser. You're signed out, so sign in again to add it to your account."
+          : synced
+            ? "Lesson complete, saved in this browser."
+            : "Lesson complete, saved in this browser. We'll finish syncing it next time you're online."
+      );
+    });
+  };
+
+  /** Tell the page's progress store about an account completion, but only a
+      store that knows about the session. One that still thinks this is a
+      guest holds the guest set, and its next re-read would drop the lesson and
+      flip this card back to the quiz. */
+  const syncStore = (done: boolean) => {
+    if (authed) onCompletedChange?.(done);
+  };
+
+  /**
+   * Completion without a quiz check: "Mark complete" on a lesson with no quiz,
+   * and "Mark it not done again" (value false) on any lesson. A quiz pass
+   * doesn't come through here, the server completes it during the check.
+   */
   const persist = (value: boolean) => {
     // Auth state not yet known (store still loading), no-op, so a signed-in
     // user's completion is never misrouted into the guest bucket below.
@@ -187,36 +380,16 @@ export function LessonComplete({
     // Guests learn without an account: saved in this browser and recorded
     // against the anonymous visitor id server-side, which is the copy that
     // migrates into a real account at signup. No sign-up required to earn it.
-    if (!authed) {
+    // `onAccount`, not `authed`, so undoing a pass goes back through the same
+    // door the server recorded it through.
+    if (!onAccount) {
       setCompleted(value);
-      if (value) setBurst((b) => b + 1);
-      // The quiz answers travel with the write: /api/guest-progress re-grades
-      // them server-side, exactly as setLessonComplete does for signed-in
-      // readers. Guests clear the same bar, so their migrated progress is real.
-      const answerArr = value && hasQuiz ? quiz.map((_, i) => answers[i]) : undefined;
-      void saveGuestLesson(lessonId, value, answerArr).then((saved) => {
-        if (!value) return;
-        if (saved) {
-          // Funnel: the guest half of activation. A logged-out reader has no
-          // profiles row and no lesson_progress row, so funnel_summary() cannot
-          // derive ANY of their steps, without these two calls the anonymous
-          // column shows lesson opens and quiz attempts that never once become a
-          // completion, which is not what happens. Gated on `saved` so the
-          // milestone follows the server-verified write (the same quiz gate
-          // setLessonComplete enforces), never an optimistic local one.
-          sendFunnelEvent("lesson_completed");
-          // Read AFTER the save: saveGuestLesson writes localStorage
-          // synchronously before it posts, so this set already contains the
-          // lesson that just landed.
-          if (readGuestLessons().size >= 2)
-            sendFunnelEvent("second_lesson_completed");
-        }
-        toast.success(
-          saved
-            ? "Lesson complete, saved in this browser."
-            : "Lesson complete, saved in this browser. We'll finish syncing it next time you're online."
-        );
-      });
+      if (value) {
+        setBurst((b) => b + 1);
+        finishGuest(false);
+      } else {
+        void saveGuestLesson(lessonId, false);
+      }
       return;
     }
 
@@ -227,17 +400,21 @@ export function LessonComplete({
     const earned = value ? resolveMilestone() : null;
     setMilestone(earned);
     setCompleted(value);
-    onCompletedChange?.(value);
+    syncStore(value);
     if (value) setBurst((b) => b + 1);
-    // Send the quiz answers so the server can verify the pass (the gate is
-    // enforced server-side, not just here).
-    const answerArr =
-      value && hasQuiz ? quiz.map((_, i) => answers[i]) : undefined;
     startTransition(async () => {
-      const r = await setLessonComplete(lessonId, deptSlug, value, answerArr);
+      // Caught here: a server action that can't reach the server rejects, and
+      // a rejection inside a transition would replace the whole lesson page
+      // with the error screen instead of rolling this back with a toast.
+      let r: Awaited<ReturnType<typeof setLessonComplete>>;
+      try {
+        r = await setLessonComplete(lessonId, deptSlug, value);
+      } catch {
+        r = { error: "Couldn't save that. Check your connection and try again." };
+      }
       if (r?.error) {
         setCompleted(!value);
-        onCompletedChange?.(!value);
+        syncStore(!value);
         // The completion did not stick, so do not spend the milestone on it.
         setMilestone(null);
         toast.error(r.error);
@@ -254,100 +431,98 @@ export function LessonComplete({
 
   const onSubmitQuiz = () => {
     // Auth state not yet known, ignore the submit until the store loads.
-    if (!ready) return;
+    if (!ready || pending || waiting || !allAnswered) return;
 
     // Funnel: `quiz_attempted`. Recorded on the ATTEMPT, before grading, because
     // the question the funnel has to answer is how many readers reach the gate
-    // at all, not how many clear it. Quiz grading is pure client state, so this
-    // call site is the only place in the product where the step is observable;
-    // without it the panel infers quiz attempts from completions and therefore
-    // reports that 100% of the people who try a quiz pass it. Fire-and-forget:
-    // it cannot throw, and nothing below waits on it.
+    // at all, not how many clear it. The server logs every check in
+    // quiz_checks too, but the funnel panel reads funnel events, so this call
+    // stays. Fire-and-forget: it cannot throw, and nothing below waits on it.
     sendFunnelEvent("quiz_attempted");
 
-    // Bank every question that is right and count a miss against the rest, so
-    // the retry can be narrowed to what the reader actually got wrong.
-    const nextLocked = { ...locked };
-    const nextMisses = { ...misses };
-    quiz.forEach((q, i) => {
-      if (answers[i] === q.answer) nextLocked[i] = true;
-      else nextMisses[i] = (nextMisses[i] ?? 0) + 1;
-    });
-    setLocked(nextLocked);
-    setMisses(nextMisses);
-    setAttempts((n) => n + 1);
-    setGraded(true);
-    // The checking moment starts from nothing revealed (or everything, when
-    // motion is off), and the effect below steps it forward.
-    setChecked(staticMotion ? quiz.length : 0);
-    if (correctCount === quiz.length) {
-      setJustPassed(true);
-      persist(true);
-    }
-  };
+    // Original option indexes, one per question, in question order.
+    const picks = quiz.map((_, i) => answers[i]);
+    // Sent signed in too. The server ignores it when there's a session, and
+    // without one (signed out in another tab, or an expired session the store
+    // hasn't noticed) it's who a guest check belongs to, instead of a check
+    // that can never succeed.
+    const visitorId = guestVisitorId();
 
-  /**
-   * Retry WITHOUT losing ground. This used to be `setAnswers({})`, which wiped
-   * every answer including the ones already correct: a reader who scored 2/3 had
-   * to re-answer all three, blind, and a second slip cost them the two they had
-   * right. Now only the outstanding questions are cleared, so failing costs
-   * exactly the questions you failed and nothing else.
-   */
-  const retry = () => {
-    setGraded(false);
-    // Land on the first question that still needs an answer.
-    const firstOpen = quiz.findIndex((_, i) => !locked[i]);
-    setCur(firstOpen === -1 ? 0 : firstOpen);
-    setAnswers((prev) => {
-      const kept: Record<number, number> = {};
-      for (const [key, value] of Object.entries(prev)) {
-        if (locked[Number(key)]) kept[Number(key)] = value;
+    startTransition(async () => {
+      let r: QuizCheckResponse;
+      try {
+        r = await checkLessonQuiz(lessonId, deptSlug, picks, visitorId);
+      } catch {
+        toast.error("Couldn't check your answers. Check your connection and try again.");
+        return;
       }
-      return kept;
+
+      if ("error" in r) {
+        // Still inside the wait (a reload during it, or a check that raced the
+        // countdown), or past the cap on checks across lessons: same countdown.
+        if (r.code === "rate_limited" && r.retryAfter) {
+          setNotice({ text: r.error });
+          startWait(r.retryAfter);
+          say(r.error);
+        } else {
+          toast.error(r.error);
+        }
+        return;
+      }
+
+      if (r.result === "missed") {
+        // How many, never which. Picks stay; the options move; the reader goes
+        // back to the first question to look again.
+        const s = Math.max(0, Math.ceil(r.retryAfter));
+        setNotice({ text: r.message, score: { correct: r.correct, total: r.total } });
+        startWait(s);
+        setOrder((prev) => shuffleAll(quiz, prev));
+        say(s > 0 ? `${r.message} You can check again in ${longWait(s)}.` : r.message);
+        focusQuestion.current = 0;
+        setCur(0);
+        return;
+      }
+
+      // Passed. The server has already completed the lesson, so this only
+      // brings the page up to date and celebrates. It follows where the server
+      // put it (guestSaved means a guest row, anything else the account), not
+      // `authed`: a completion sent down the wrong path would land a signed-in
+      // reader's lesson in this browser's guest bucket.
+      setNotice(null);
+      setWaitUntil(null);
+      setExplanations(r.explanations);
+      setJustPassed(true);
+      setBurst((b) => b + 1);
+      if (r.guestSaved !== true) {
+        // Resolved before the store hears about the completion, as in persist.
+        const earned = resolveMilestone();
+        setMilestone(earned);
+        setServerAuthed(true);
+        setCompleted(true);
+        syncStore(true);
+        if (earned) rememberMilestone(earned.key);
+        toast.success("Lesson complete. +10 XP");
+      } else {
+        setServerAuthed(false);
+        setCompleted(true);
+        finishGuest(true, authed);
+      }
     });
   };
 
   /**
-   * Marking a lesson incomplete has to hand back a usable quiz. It previously
-   * left `graded` true with every answer correct, a state in which neither the
-   * submit button (needs !graded) nor the retry button (needs a failed grade)
-   * renders, stranding the reader with no way to complete the lesson again.
+   * Marking a lesson incomplete has to hand back a fresh, usable quiz: no
+   * picks, a new shuffle, no leftover score or countdown.
    */
   const markIncomplete = () => {
-    setGraded(false);
-    setCur(0);
-    setChecked(0);
-    setAnswers({});
-    setLocked({});
-    setMisses({});
-    setAttempts(0);
-    setJustPassed(false);
+    resetQuiz();
     persist(false);
   };
 
-  // The checking moment: after a graded attempt, reveal one answer's mark
-  // every 280ms. It is triggered by the click on "Check my answers", never by
-  // scrolling, and under reduced motion it has already jumped to the end.
-  React.useEffect(() => {
-    if (!graded || !hasQuiz || checked >= quiz.length) return;
-    const t = window.setTimeout(() => setChecked((n) => n + 1), checked === 0 ? 160 : 280);
-    return () => window.clearTimeout(t);
-  }, [graded, hasQuiz, checked, quiz]);
-
-  // Stepping through the questions. A retry steps only through the ones that
-  // still need an answer; banked ones are skipped.
-  const stepFrom = (from: number, dir: 1 | -1) => {
-    for (let i = from + dir; i >= 0 && i < (quiz?.length ?? 0); i += dir) {
-      if (!locked[i]) return i;
-    }
-    return -1;
-  };
   const go = (to: number) => {
     if (to < 0) return;
+    focusQuestion.current = to;
     setCur(to);
-    // Move focus to the new question so a keyboard or screen reader user
-    // lands on it, rather than on a button that has just changed meaning.
-    requestAnimationFrame(() => document.getElementById(`quiz-q-${to}`)?.focus());
   };
 
   // Fixed-position, so where the lesson page mounts this component in the DOM
@@ -363,11 +538,17 @@ export function LessonComplete({
 
   // ---- Done ----
   if (completed) {
-    // The momentum meter is honest or absent: it needs a real signed-in count,
-    // and it retires the moment the reader is past the threshold it tracks.
+    // The momentum meter is honest or absent: it needs a real signed-in count
+    // (so the store and the server both have to agree there's an account), and
+    // it retires the moment the reader is past the threshold it tracks.
     const showMomentum =
-      authed && ready && completedCount >= 1 && completedCount <= MOMENTUM_TARGET;
+      authed &&
+      onAccount &&
+      ready &&
+      completedCount >= 1 &&
+      completedCount <= MOMENTUM_TARGET;
     const toGo = MOMENTUM_TARGET - completedCount;
+    const showRecap = justPassed && hasQuiz && explanations.some((e) => !!e);
 
     return (
       <>
@@ -392,7 +573,7 @@ export function LessonComplete({
                 That one is done
               </h2>
               <p className="small mt-1 text-[15px]">
-                {authed
+                {onAccount
                   ? "Your progress is saved to your account."
                   : guestDone > 1
                     ? `That's ${guestDone} lessons finished in this browser.`
@@ -433,7 +614,7 @@ export function LessonComplete({
               and the XP. It is framed around what an account GAINS; the sibling
               ask in lesson-signup-hook.tsx is written the same way, so keep the
               two in step. */}
-          {!authed &&
+          {!onAccount &&
             (guestDone > 1 ? (
               <div className="well mt-6">
                 <p>
@@ -495,10 +676,11 @@ export function LessonComplete({
             </div>
           )}
 
-          {/* The reward for passing: the reasoning behind every question.
-              Folded away, below the primary action, so it informs without
-              standing between the reader and the next lesson. */}
-          {justPassed && hasQuiz && (
+          {/* The reward for passing: the reasoning behind every question, sent
+              by the server with the pass. Folded away, below the primary
+              action, so it informs without standing between the reader and the
+              next lesson. */}
+          {showRecap && (
             <details className="group mt-6 border-t border-line pt-3">
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
                 <span>Why those answers were right</span>
@@ -506,10 +688,10 @@ export function LessonComplete({
               </summary>
               <ul className="m-0 mt-3 grid list-none gap-4 p-0">
                 {quiz.map((q, qi) =>
-                  q.explanation ? (
+                  explanations[qi] ? (
                     <li key={qi} className="text-[15px] leading-relaxed">
                       <p className="font-medium">{undash(q.question)}</p>
-                      <p className="mt-1 text-muted">{undash(q.explanation)}</p>
+                      <p className="mt-1 text-muted">{undash(explanations[qi])}</p>
                     </li>
                   ) : null
                 )}
@@ -528,16 +710,11 @@ export function LessonComplete({
   // ---- The quiz: every question right, or the lesson is not marked ----
   if (hasQuiz) {
     const n = quiz.length;
-    const showCheck = graded && !passed;
-    const nextIdx = stepFrom(cur, 1);
-    const prevIdx = stepFrom(cur, -1);
+    const nextIdx = cur + 1 < n ? cur + 1 : -1;
+    const prevIdx = cur - 1;
     const curAnswered = answers[cur] !== undefined;
-    const progressNow = attempts > 0 ? lockedCount : answeredCount;
-    const progressText =
-      attempts > 0 ? `${lockedCount} of ${n} banked` : `${answeredCount} of ${n} answered`;
-    // How many of the revealed answers were right: the ring counts up as the
-    // checking moment steps through them.
-    const revealedRight = quiz.filter((_, i) => i < checked && locked[i]).length;
+    const showCheck = allAnswered || nextIdx < 0;
+    const progressText = `${answeredCount} of ${n} answered`;
 
     return (
       <>
@@ -556,226 +733,161 @@ export function LessonComplete({
             <p className="small flex-1 max-sm:order-3 max-sm:basis-full">
               {n} {n === 1 ? "question" : "questions"}. No account needed.
             </p>
+            {/* Where you are in the set, nothing more: a pip never says
+                whether an answer was right. */}
             <div
               className="qpips"
               role="progressbar"
               aria-label="Quiz progress"
               aria-valuemin={0}
               aria-valuemax={n}
-              aria-valuenow={progressNow}
+              aria-valuenow={answeredCount}
               aria-valuetext={progressText}
             >
-              {quiz.map((_, i) => {
-                const revealed = !showCheck || i < checked;
-                const cls = locked[i] && revealed
-                  ? "is-right"
-                  : showCheck && revealed
-                    ? "is-wrong"
-                    : !graded && i === cur
-                      ? "is-now"
-                      : undefined;
-                return <i key={i} className={cls} />;
-              })}
+              {quiz.map((_, i) => (
+                <i key={i} className={i === cur ? "is-now" : undefined} />
+              ))}
             </div>
           </div>
           <p className="small mt-2 max-w-[58ch]">
-            Get all {n} right to finish the lesson. Miss one and only that question
-            comes back: anything you already got right stays banked.
+            {n === 1
+              ? "Get it right to finish the lesson. Miss it and you can try again after a short wait."
+              : `Get all ${n} right to finish the lesson. Miss any and you'll see how many you got right, then you can try again after a short wait.`}
           </p>
 
-          {showCheck ? (
-            /* ---- the check: each of your answers, marked in turn ---- */
-            <div className="mt-7">
-              <ol className="m-0 grid list-none gap-5 p-0">
-                {quiz.map((q, qi) => {
-                  const pick = answers[qi];
-                  const right = !!locked[qi];
-                  const revealed = qi < checked;
-                  const showExplain =
-                    !right && (misses[qi] ?? 0) >= EXPLAIN_AFTER_MISSES && !!q.explanation;
-                  return (
-                    <li key={qi} className="q is-done">
-                      <p className="label">Question {qi + 1}</p>
-                      <p className="mt-1 font-medium leading-snug">{undash(q.question)}</p>
-                      <div
+          {/* The last check that didn't pass: how many were right, never
+              which. It stays up until the next check so the number is there
+              while the reader looks back over the lesson. */}
+          {notice && (
+            <div className="well mt-6 flex items-center gap-4">
+              {notice.score && (
+                <ProgressRing
+                  value={notice.score.correct}
+                  max={notice.score.total}
+                  size={48}
+                  label={`${notice.score.correct} of ${notice.score.total} right`}
+                  className="shrink-0"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="text-[16px] font-medium leading-snug text-ink">
+                  {notice.text}
+                </p>
+                {notice.score && (
+                  <p className="small mt-1">
+                    Your picks are still selected. The options are in a new order.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+          <p className="sr-only" role="status" aria-live="polite">
+            {announce}
+          </p>
+
+          {/* ---- one question at a time ---- */}
+          {(() => {
+            const q = quiz[cur];
+            const qi = cur;
+            const selected = answers[qi];
+            const saved = order[qi];
+            // The written order until hydration is over (so the server render
+            // matches), the shuffled one after.
+            const shown =
+              hydrated && saved && saved.length === q.options.length
+                ? saved
+                : q.options.map((_, i) => i);
+            return (
+              <div key={qi} className="q mt-7">
+                <p className="label">
+                  Question {qi + 1} of {n}
+                </p>
+                <p
+                  id={`quiz-q-${qi}`}
+                  tabIndex={-1}
+                  className="q__text mt-2 outline-none"
+                >
+                  {undash(q.question)}
+                </p>
+
+                <div className="q__opts" role="radiogroup" aria-labelledby={`quiz-q-${qi}`}>
+                  {shown.map((oi, pos) => {
+                    const isSelected = selected === oi;
+                    return (
+                      <button
+                        // Keyed by the original index, so a reshuffle moves
+                        // the button (and the pick, and any focus) with it.
+                        key={oi}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        disabled={pending}
+                        onClick={() => setAnswers((a) => ({ ...a, [qi]: oi }))}
                         className={cn(
-                          "opt mt-3",
-                          revealed && (right ? "is-right" : "is-wrong")
+                          "opt",
+                          // Picked: the ink edge, and the key turns ink so the
+                          // choice reads at a glance.
+                          isSelected &&
+                            "is-picked [&>span:first-child]:bg-ink [&>span:first-child]:text-surface"
                         )}
                       >
                         <span className="opt__key" aria-hidden="true">
-                          {String.fromCharCode(65 + (pick ?? 0))}
+                          {String.fromCharCode(65 + pos)}
                         </span>
-                        <span>
-                          <span className="sr-only">Your answer: </span>
-                          {pick !== undefined ? undash(q.options[pick]) : ""}
-                          <span className="sr-only">
-                            {revealed ? (right ? ", correct" : ", not right") : ", checking"}
-                          </span>
-                        </span>
+                        <span>{undash(q.options[oi])}</span>
                         <OptMark />
-                      </div>
-                      {revealed && showExplain && (
-                        <p className="q__why is-in">
-                          <strong>Here&rsquo;s the idea. </strong>
-                          {undash(q.explanation)}
-                        </p>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-4 border-t border-line pt-6">
-                <ProgressRing
-                  value={revealedRight}
-                  max={n}
-                  size={56}
-                  label={`${lockedCount} of ${n} right`}
-                />
-                <p
-                  className="min-w-0 flex-1 basis-[16rem] text-[15px] leading-snug text-muted"
-                  role="status"
-                  aria-live="polite"
-                >
-                  {lockedCount > 0 ? (
-                    <>
-                      <strong className="font-medium text-ink">
-                        {lockedCount} of {n} banked.
-                      </strong>{" "}
-                      Just {remaining} to go, the rest stay saved.
-                    </>
-                  ) : (
-                    <>
-                      Not this time. Nothing is lost, take another run at{" "}
-                      {n === 1 ? "it" : "them"}.
-                    </>
-                  )}
-                </p>
-                <button type="button" onClick={retry} className="btn btn--go">
-                  {remaining === n
-                    ? "Try again"
-                    : remaining === 1
-                      ? "Retry that one"
-                      : `Retry those ${remaining}`}
-                </button>
-              </div>
-            </div>
-          ) : (
-            /* ---- one question at a time ---- */
-            (() => {
-              const q = quiz[cur];
-              const qi = cur;
-              const selected = answers[qi];
-              const isLocked = !!locked[qi];
-              // Stuck, not tested: hand over the reasoning. It stays visible
-              // through the retry so it can actually be used, and it never says
-              // which option is the right one.
-              const showExplain =
-                !isLocked && (misses[qi] ?? 0) >= EXPLAIN_AFTER_MISSES && !!q.explanation;
-              return (
-                <div key={qi} className={cn("q mt-7", isLocked && "is-done")}>
-                  <p className="label flex flex-wrap items-center gap-2.5">
-                    Question {qi + 1} of {n}
-                    {isLocked && (
-                      <span className="chip chip--go">
-                        <Led on size="sm" />
-                        Banked
-                      </span>
-                    )}
-                  </p>
-                  <p
-                    id={`quiz-q-${qi}`}
-                    tabIndex={-1}
-                    className="q__text mt-2 outline-none"
-                  >
-                    {undash(q.question)}
-                  </p>
-
-                  <div className="q__opts" role="radiogroup" aria-labelledby={`quiz-q-${qi}`}>
-                    {q.options.map((opt, oi) => {
-                      const isSelected = selected === oi;
-                      return (
-                        <button
-                          key={oi}
-                          type="button"
-                          role="radio"
-                          aria-checked={isSelected}
-                          aria-label={
-                            isSelected && isLocked
-                              ? `${undash(opt)}, your answer, correct`
-                              : undash(opt)
-                          }
-                          disabled={graded || isLocked}
-                          onClick={() => setAnswers((a) => ({ ...a, [qi]: oi }))}
-                          className={cn(
-                            "opt",
-                            isLocked && isSelected && "is-right",
-                            // Picked but not checked yet: the ink edge, and
-                            // the key turns ink so the choice reads at a glance.
-                            !isLocked &&
-                              isSelected &&
-                              "is-picked [&>span:first-child]:bg-ink [&>span:first-child]:text-surface"
-                          )}
-                        >
-                          <span className="opt__key" aria-hidden="true">
-                            {String.fromCharCode(65 + oi)}
-                          </span>
-                          <span>{undash(opt)}</span>
-                          <OptMark />
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {showExplain && (
-                    <p className="q__why is-in">
-                      <strong>Here&rsquo;s the idea. </strong>
-                      {undash(q.explanation)}
-                    </p>
-                  )}
-
-                  <div className="mt-6 flex flex-wrap items-center gap-3">
-                    {prevIdx >= 0 && (
-                      <button
-                        type="button"
-                        onClick={() => go(prevIdx)}
-                        className="btn btn--ghost btn--sm"
-                      >
-                        Back
                       </button>
-                    )}
-                    {allAnswered || nextIdx < 0 ? (
-                      <button
-                        type="button"
-                        disabled={!allAnswered || pending || !ready}
-                        aria-busy={pending}
-                        onClick={onSubmitQuiz}
-                        className="btn btn--go"
-                      >
-                        {pending ? "Saving…" : "Check my answers"}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={!curAnswered && !isLocked}
-                        onClick={() => go(nextIdx)}
-                        className="btn btn--ink"
-                      >
-                        Next question
-                        <Arrow />
-                      </button>
-                    )}
-                    <span className="label ml-auto max-sm:ml-0 max-sm:basis-full">
-                      {!allAnswered && nextIdx < 0
-                        ? "Answer every question to check them."
-                        : progressText}
-                    </span>
-                  </div>
+                    );
+                  })}
                 </div>
-              );
-            })()
-          )}
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  {prevIdx >= 0 && (
+                    <button
+                      type="button"
+                      onClick={() => go(prevIdx)}
+                      className="btn btn--ghost btn--sm"
+                    >
+                      Back
+                    </button>
+                  )}
+                  {nextIdx >= 0 && (
+                    <button
+                      type="button"
+                      disabled={!curAnswered}
+                      onClick={() => go(nextIdx)}
+                      // Secondary once every question has a pick, when
+                      // checking is the main thing left to do.
+                      className={cn("btn", showCheck ? "btn--ghost btn--sm" : "btn--ink")}
+                    >
+                      Next question
+                      <Arrow />
+                    </button>
+                  )}
+                  {showCheck && (
+                    <button
+                      type="button"
+                      disabled={!allAnswered || pending || !ready || waiting}
+                      aria-busy={pending}
+                      onClick={onSubmitQuiz}
+                      className="btn btn--go"
+                    >
+                      {pending
+                        ? "Checking…"
+                        : waiting
+                          ? `Check again in ${shortWait(secondsLeft)}`
+                          : "Check my answers"}
+                    </button>
+                  )}
+                  <span className="label ml-auto max-sm:ml-0 max-sm:basis-full">
+                    {!allAnswered && nextIdx < 0
+                      ? "Answer every question to check them."
+                      : progressText}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
         </section>
         {stickyCta}
       </>

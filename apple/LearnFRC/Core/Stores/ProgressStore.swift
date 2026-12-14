@@ -38,7 +38,9 @@ struct QueuedAction: Codable, Hashable, Sendable, Identifiable {
     let id: UUID
     let kind: Kind
     let lessonID: UUID
-    /// Quiz answers for a completion; the server re-grades them.
+    /// Quiz answers for a completion. This app queues only lessons with no quiz (`[]`); a
+    /// completion queued by a version that graded on the phone carries its answers, and the
+    /// server grades them when it's sent.
     let answers: [Int]?
     let owner: Owner
     let createdAt: Date
@@ -57,13 +59,16 @@ struct QueuedAction: Codable, Hashable, Sendable, Identifiable {
 
 /// Completions, bookmarks, XP, the weekly rhythm and badges.
 ///
-/// - Signed in: the server is the authority. Completions go to
+/// - A quiz is checked on the server (`checkQuiz`, `POST /api/app/quiz/check`), never
+///   graded here, and a pass completes the lesson in that same call. A check needs a
+///   connection and is never queued.
+/// - Signed in: the server is the authority. A lesson with no quiz is completed through
 ///   `POST /api/app/progress/complete`; rhythm and copy are shown exactly as the
-///   server computed them (UTC). Offline or busy, a completion is queued with its
-///   answers and the lesson shows "saved, will sync" (`isPending`).
-/// - Guest: completions go to the site's `POST /api/guest-progress` with this
-///   device's visitor id and are kept on device; the weekly strip is computed here
-///   with the same rules (`RhythmCalculator`), labelled as on this device.
+///   server computed them (UTC). Offline or busy, that completion is queued and the
+///   lesson shows "saved, will sync" (`isPending`).
+/// - Guest: a lesson with no quiz goes to the site's `POST /api/guest-progress` with
+///   this device's visitor id; every completion is kept on device. The weekly strip is
+///   computed here with the same rules (`RhythmCalculator`), labelled as on this device.
 ///
 /// Writes `WidgetSnapshot` after every change.
 @Observable
@@ -251,20 +256,81 @@ final class ProgressStore {
 
     // MARK: Writes
 
-    /// Completes a lesson after a passed quiz.
+    /// "Check my answers": the server grades the quiz (`POST /api/app/quiz/check`) and a pass
+    /// completes the lesson in the same call. `answers` are original option indexes, one per
+    /// question in order, however the options were shuffled on screen.
+    ///
+    /// - Passed, signed in: the response carries the same fields as a confirmed
+    ///   `complete`, applied the same way (XP, level, count, rhythm, badges). Nothing more is
+    ///   sent.
+    /// - Passed, guest: the server already wrote the verified guest row; the completion is
+    ///   kept on this device as a guest completion always is. Nothing more is sent.
+    /// - Missed, or too soon: handed back for the quiz card to show. Nothing changes here.
+    ///
+    /// Never queued: offline it throws `.network` without sending anything.
+    func checkQuiz(lessonID: UUID, answers: [Int]) async throws -> QuizCheckOutcome {
+        guard connectivity.isOnline, let api else { throw APIError.network }
+        switch mode {
+        case .account(let userID):
+            let reply = try await api.checkQuiz(lessonID: lessonID, answers: answers, visitorID: nil)
+            switch reply {
+            case .passed(let completion, let explanations):
+                // The pass already completed the lesson on the server. Should its completion
+                // fields be missing, count it with what's known here; the refresh below brings
+                // the real XP and level.
+                var result = completion ?? CompletionResult(
+                    xpAwarded: 0, xp: xp, level: level,
+                    completedCount: completedTotal + (isCompleted(lessonID) ? 0 : 1),
+                    rhythm: rhythm, rhythmCopy: rhythmCopy, delivery: .server
+                )
+                result.delivery = .server
+                // A not-done still waiting to be sent was made before this pass, and would
+                // undo it on the server.
+                removeQueued(.uncomplete, lessonID: lessonID, owner: .account(userID))
+                applyConfirmedCompletion(result, lessonID: lessonID, userID: userID)
+                lastError = nil
+                Task { await self.refresh(force: true) }
+                return .passed(result, explanations: explanations)
+            case .missed(let correct, let total, let message, let retryAfter):
+                return .missed(correct: correct, total: total, message: message, retryAfter: retryAfter)
+            case .wait(let message, let retryAfter):
+                return .wait(message: message, retryAfter: retryAfter)
+            }
+
+        case .guest:
+            let visitor = VisitorIdentity.current()
+            let reply = try await api.checkQuiz(lessonID: lessonID, answers: answers, visitorID: visitor)
+            switch reply {
+            case .passed(_, let explanations):
+                // The pass wrote the verified row; any queued write for this lesson is older.
+                removeQueued(.uncomplete, lessonID: lessonID, owner: .guest(visitor))
+                removeQueued(.complete, lessonID: lessonID, owner: .guest(visitor))
+                persistQueue()
+                recordGuestCompletion(lessonID)
+                recompute()
+                let result = CompletionResult(
+                    xpAwarded: 0, xp: 0, level: 1, completedCount: completedTotal,
+                    rhythm: rhythm, rhythmCopy: rhythmCopy, delivery: .guest
+                )
+                return .passed(result, explanations: explanations)
+            case .missed(let correct, let total, let message, let retryAfter):
+                return .missed(correct: correct, total: total, message: message, retryAfter: retryAfter)
+            case .wait(let message, let retryAfter):
+                return .wait(message: message, retryAfter: retryAfter)
+            }
+        }
+    }
+
+    /// Completes a lesson that has no quiz ("Mark complete"). A lesson with a quiz is
+    /// completed by passing `checkQuiz` instead.
     ///
     /// - Signed in and online: `POST /api/app/progress/complete`; the result carries the
     ///   real XP and any new badges (`delivery == .server`).
     /// - Guest: the site's guest route plus this device (`delivery == .guest`, no XP).
     /// - Offline or the site is busy: saved on device and queued (`delivery == .queued`).
-    ///
-    /// Throws `.validation` when the answers don't pass (the server's rule: every question right).
     @discardableResult
-    func complete(lessonID: UUID, answers: [Int]) async throws -> CompletionResult {
-        if let body = catalog.lessonBody(lessonID), !body.quiz.isEmpty, !body.passes(answers) {
-            throw APIError.validation("Answer every quiz question correctly to complete this lesson.")
-        }
-
+    func complete(lessonID: UUID) async throws -> CompletionResult {
+        let answers: [Int] = []
         switch mode {
         case .account(let userID):
             if !connectivity.isOnline || api == nil {
@@ -294,7 +360,7 @@ final class ProgressStore {
             }
             do {
                 guard let api else { throw APIError.network }
-                try await api.guestComplete(visitorID: visitor, lessonID: lessonID, answers: answers)
+                try await api.guestComplete(visitorID: visitor, lessonID: lessonID, answers: nil)
                 recordGuestCompletion(lessonID)
                 return CompletionResult(
                     xpAwarded: 0, xp: 0, level: 1, completedCount: completedTotal,
@@ -859,7 +925,9 @@ final class ProgressStore {
             try await supabase.removeBookmark(lessonID: item.lessonID)
             applyConfirmedBookmark(item.lessonID, added: false, userID: userID)
         case (.guest(let visitor), .complete):
-            try await api.guestComplete(visitorID: visitor, lessonID: item.lessonID, answers: item.answers)
+            // This app queues only lessons with no quiz, which need no answers.
+            let answers = item.answers.flatMap { $0.isEmpty ? nil : $0 }
+            try await api.guestComplete(visitorID: visitor, lessonID: item.lessonID, answers: answers)
         case (.guest(let visitor), .uncomplete):
             try await api.guestUncomplete(visitorID: visitor, lessonID: item.lessonID)
         case (.guest, .bookmarkAdd), (.guest, .bookmarkRemove):

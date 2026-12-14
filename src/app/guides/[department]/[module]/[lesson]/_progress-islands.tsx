@@ -6,7 +6,7 @@ import { LessonComplete } from "@/components/lesson/lesson-complete";
 import { SuggestEdit } from "@/components/lesson/suggest-edit";
 import { useMyProgress } from "@/components/progress/my-progress";
 import { sendFunnelEvent } from "@/lib/funnel-client";
-import type { QuizQuestion } from "@/lib/types";
+import type { QuizPrompt } from "@/lib/types";
 import { Led } from "@/components/ui/led";
 import { ReadingRail, type RailLesson } from "./_reading-rail";
 
@@ -168,7 +168,7 @@ export function LessonCompleteIsland({
   lessonId: string;
   deptSlug: string;
   lessonPath: string;
-  quiz: QuizQuestion[];
+  quiz: QuizPrompt[];
   nextHref?: string | null;
 }) {
   const { loaded, authed, completed, username, subscribed, setCompleted } =
@@ -186,8 +186,9 @@ export function LessonCompleteIsland({
       alreadySubscribed={subscribed}
       // Lifetime completions, so the sign-off can count toward the five-lesson
       // threshold that actually predicts retention. It already includes this
-      // lesson by the time the completed panel renders: persist() pushes the
-      // completion into this store in the same batch that flips `completed`.
+      // lesson by the time the completed panel renders: a passed check (or
+      // persist() for a lesson with no quiz) pushes the completion into this
+      // store in the same batch that flips `completed`.
       completedCount={completed.size}
       ready={loaded}
       onCompletedChange={(done) => setCompleted(lessonId, done)}

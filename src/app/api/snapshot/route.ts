@@ -363,6 +363,10 @@ export async function GET(req: Request) {
     vercelReachable: months !== null,
   };
 
+  // The quiz check log is kept 90 days (privacy page, "Keeping and deleting
+  // your data"). Never fails the snapshot.
+  const { data: quizChecksPruned } = await supabase.rpc("prune_quiz_checks");
+
   const { error: snapErr } = await supabase.from("stats_snapshots").upsert(
     { captured_on: today, traffic, database_counts: database },
     { onConflict: "captured_on" }
@@ -376,6 +380,7 @@ export async function GET(req: Request) {
     reconciliationGaps: checks.length,
     skippedFinal: skipped,
     monthsOnRecord: (ledger ?? []).length,
+    quizChecksPruned: quizChecksPruned ?? 0,
     allTime,
     database,
     ...(monthErrors.length ? { monthErrors } : {}),

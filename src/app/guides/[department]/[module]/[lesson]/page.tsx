@@ -9,7 +9,7 @@ import {
 } from "@/lib/queries";
 import { Markdown, extractHeadings } from "@/components/markdown";
 import { JsonLd } from "@/components/json-ld";
-import type { Resource, QuizQuestion } from "@/lib/types";
+import type { Resource, QuizQuestion, QuizPrompt } from "@/lib/types";
 import { MyProgressProvider } from "@/components/progress/my-progress";
 import {
   LessonOpenBeacon,
@@ -169,7 +169,12 @@ export default async function LessonPage({
   const content = body?.content ?? "";
   const takeaways = (body?.key_takeaways ?? []) as string[];
   const resources = (body?.resources ?? []) as Resource[];
-  const quiz = (body?.quiz ?? []) as QuizQuestion[];
+  // Only the questions and options reach the browser. The right answers and
+  // explanations stay on the server, which grades every check.
+  const quiz: QuizPrompt[] = ((body?.quiz ?? []) as QuizQuestion[]).map((q) => ({
+    question: q.question,
+    options: q.options,
+  }));
   const nextHref = next
     ? `/guides/${dept.slug}/${next.moduleSlug}/${next.slug}`
     : `/guides/${dept.slug}`;

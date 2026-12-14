@@ -136,7 +136,10 @@ final class APIClient: Sendable {
         try await send("GET", "/api/app/me/progress")
     }
 
-    /// `POST /api/app/progress/complete`. The server re-grades the answers.
+    /// `POST /api/app/progress/complete`. The app sends `answers: []` for a lesson with no quiz
+    /// ("Mark complete"); a quiz is passed through `checkQuiz` instead. Queued completions from
+    /// app versions that graded on the phone still carry their answers, and the server grades
+    /// those (and can answer 429 while the wait after a miss runs).
     func complete(lessonID: UUID, answers: [Int]) async throws -> CompletionResult {
         struct Body: Encodable { let lessonId: String; let answers: [Int] }
         var result: CompletionResult = try await send(
@@ -150,6 +153,92 @@ final class APIClient: Sendable {
     /// `DELETE /api/app/progress/complete?lessonId=`
     func uncomplete(lessonID: UUID) async throws -> UncompleteResult {
         try await send("DELETE", "/api/app/progress/complete", query: ["lessonId": lessonID.uuidString.lowercased()])
+    }
+
+    // MARK: Quiz check (signed in or not)
+
+    /// `POST /api/app/quiz/check { lessonId, answers, visitorId? }`: "Check my answers".
+    ///
+    /// The server grades against the lesson's quiz (the right answers never come to the app),
+    /// logs the check, and on a pass completes the lesson in the same call. `answers` are
+    /// ORIGINAL option indexes, one per question in order, however the options were shuffled
+    /// on screen. `visitorID` nil sends the session's token (signed in); otherwise the request
+    /// goes without one, as this device's visitor. A 429 comes back as `.wait` with the
+    /// server's sentence and seconds (the body's `retryAfter`, else the `Retry-After` header);
+    /// every other failure is thrown as `APIError` with the site's sentence.
+    func checkQuiz(lessonID: UUID, answers: [Int], visitorID: String?) async throws -> QuizCheckReply {
+        struct Body: Encodable { let lessonId: String; let answers: [Int]; let visitorId: String? }
+        let path = "/api/app/quiz/check"
+        let (data, response, authenticated) = try await exchange(
+            "POST", path,
+            body: Body(lessonId: lessonID.uuidString.lowercased(), answers: answers, visitorId: visitorID),
+            auth: visitorID == nil ? .bearer : .anonymous
+        )
+
+        if response.statusCode == 429 {
+            let body = try? JSONCoding.decoder().decode(QuizCheckBody.self, from: data)
+            let seconds = body?.retryAfter
+                ?? APIError.retryAfter(from: response).map { Int($0.rounded(.up)) }
+                ?? 60
+            let sentence = body?.error ?? ""
+            let message = sentence.isEmpty ? APIError.rateLimited(retryAfter: TimeInterval(seconds)).message : sentence
+            return .wait(message: message, retryAfter: max(1, seconds))
+        }
+        guard (200..<300).contains(response.statusCode) else {
+            throw failure("POST", path, data: data, response: response, authenticated: authenticated)
+        }
+
+        let body: QuizCheckBody
+        do {
+            body = try JSONCoding.decode(QuizCheckBody.self, from: data, context: "POST \(path)")
+        } catch {
+            throw APIError.server
+        }
+        switch body.result {
+        case "passed":
+            var completion = body.completion
+            completion?.delivery = .server
+            return .passed(completion: completion, explanations: body.explanations)
+        case "missed":
+            let correct = body.correct ?? 0
+            let total = body.total ?? answers.count
+            return .missed(
+                correct: correct,
+                total: total,
+                message: body.message.isEmpty ? "\(correct) of \(total) right. Look back over the lesson and try again." : body.message,
+                retryAfter: max(0, body.retryAfter ?? 10)
+            )
+        default:
+            throw APIError.server
+        }
+    }
+
+    /// Every shape `POST /api/app/quiz/check` answers with: a pass, a miss, or a 429.
+    private struct QuizCheckBody: Decodable {
+        let result: String
+        let correct: Int?
+        let total: Int?
+        let explanations: [String]
+        let retryAfter: Int?
+        let message: String
+        /// The 429's sentence.
+        let error: String
+        /// Signed in, a pass also carries the completion fields of `/api/app/progress/complete`.
+        let completion: CompletionResult?
+
+        init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: AnyCodingKey.self)
+            result = c.flexibleString(forKey: AnyCodingKey("result")) ?? ""
+            correct = c.flexibleInt(forKey: AnyCodingKey("correct"))
+            total = c.flexibleInt(forKey: AnyCodingKey("total"))
+            // Kept one per question, in order: a null becomes "" rather than shifting the rest.
+            explanations = ((try? c.decodeIfPresent([String?].self, forKey: AnyCodingKey("explanations"))) ?? nil)?
+                .map { $0 ?? "" } ?? []
+            retryAfter = c.flexibleInt(forKey: AnyCodingKey("retryAfter"))
+            message = c.flexibleString(forKey: AnyCodingKey("message")) ?? ""
+            error = c.flexibleString(forKey: AnyCodingKey("error"))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            completion = c.contains(AnyCodingKey("xp")) ? try? CompletionResult(from: decoder) : nil
+        }
     }
 
     /// `PATCH /api/app/profile`
@@ -228,7 +317,10 @@ final class APIClient: Sendable {
 
     // MARK: Guest progress (the site's existing anonymous route)
 
-    /// `POST /api/guest-progress` with `complete: true`. The server re-grades the quiz.
+    /// `POST /api/guest-progress` with `complete: true`. The app sends no answers (a lesson
+    /// with no quiz); a guest passes a quiz through `checkQuiz`, which writes the verified row
+    /// itself. Queued completions from app versions that graded on the phone still carry their
+    /// answers, and the server grades those.
     func guestComplete(visitorID: String, lessonID: UUID, answers: [Int]?) async throws {
         struct Body: Encodable { let visitorId: String; let lessonId: String; let complete: Bool; let answers: [Int]? }
         let _: OKResponse = try await send(
@@ -300,6 +392,33 @@ final class APIClient: Sendable {
         auth: Auth = .bearer,
         notFoundIsNil: Bool = false
     ) async throws -> Response {
+        let (data, response, authenticated) = try await exchange(method, path, query: query, body: body, auth: auth)
+
+        guard (200..<300).contains(response.statusCode) else {
+            if notFoundIsNil, response.statusCode == 404 { throw NotFound() }
+            throw failure(method, path, data: data, response: response, authenticated: authenticated)
+        }
+
+        if Response.self == OKResponse.self || data.isEmpty {
+            if let empty = try? JSONCoding.decoder().decode(Response.self, from: Data("{}".utf8)) { return empty }
+        }
+        do {
+            return try JSONCoding.decode(Response.self, from: data, context: "\(method) \(path)")
+        } catch {
+            throw APIError.server
+        }
+    }
+
+    /// Sends one request, with the session's token as `auth` says, and retries once with a
+    /// freshly refreshed token after a 401. Hands back the answer whatever its status, and
+    /// whether it went with a token.
+    private func exchange<Body: Encodable>(
+        _ method: String,
+        _ path: String,
+        query: [String: String] = [:],
+        body: Body?,
+        auth: Auth
+    ) async throws -> (data: Data, response: HTTPURLResponse, authenticated: Bool) {
         var token: String?
         switch auth {
         case .anonymous: break
@@ -318,24 +437,16 @@ final class APIClient: Sendable {
             }
             (data, response) = try await perform(method, path, query: query, body: body, token: token)
         }
+        return (data, response, token != nil)
+    }
 
-        guard (200..<300).contains(response.statusCode) else {
-            if notFoundIsNil, response.statusCode == 404 { throw NotFound() }
-            let error = APIError.from(status: response.statusCode, data: data, headers: response, authenticated: token != nil)
-            if error != .unauthorized {
-                Log.network.error("\(method, privacy: .public) \(path, privacy: .public) -> \(response.statusCode): \(error.message, privacy: .public)")
-            }
-            throw error
+    /// The site's error for an answer that isn't a 2xx, logged unless it's a sign-out.
+    private func failure(_ method: String, _ path: String, data: Data, response: HTTPURLResponse, authenticated: Bool) -> APIError {
+        let error = APIError.from(status: response.statusCode, data: data, headers: response, authenticated: authenticated)
+        if error != .unauthorized {
+            Log.network.error("\(method, privacy: .public) \(path, privacy: .public) -> \(response.statusCode): \(error.message, privacy: .public)")
         }
-
-        if Response.self == OKResponse.self || data.isEmpty {
-            if let empty = try? JSONCoding.decoder().decode(Response.self, from: Data("{}".utf8)) { return empty }
-        }
-        do {
-            return try JSONCoding.decode(Response.self, from: data, context: "\(method) \(path)")
-        } catch {
-            throw APIError.server
-        }
+        return error
     }
 
     private func perform<Body: Encodable>(

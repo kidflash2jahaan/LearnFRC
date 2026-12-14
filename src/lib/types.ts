@@ -10,6 +10,16 @@ export interface QuizQuestion {
   explanation?: string;
 }
 
+/**
+ * A quiz question as the browser gets it: the question and its options, with
+ * no right answer and no explanation. Answers are graded on the server
+ * (src/lib/app/quiz.ts), and the explanations come back with a pass.
+ */
+export interface QuizPrompt {
+  question: string;
+  options: string[];
+}
+
 export interface Lesson {
   id: string;
   module_id: string;

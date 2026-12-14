@@ -6,7 +6,8 @@ import SwiftUI
 /// haptic), "That one is done", when it was done and what it earned, then one clear next
 /// action, with "Mark it not done again" quiet under it. The XP, badges and counts are the
 /// real ones from the completion response; a lesson finished in an earlier session shows the
-/// XP it was awarded then.
+/// XP it was awarded then. A pass made just now also folds away the reasoning behind each
+/// answer, as the server sent it with the pass.
 struct QuizSignOffCard: View {
     /// Everything the card shows, worked out by `QuizView`.
     struct Content {
@@ -27,7 +28,11 @@ struct QuizSignOffCard: View {
         var momentumBadge: String
         var nextTitle: String?
         var hasContinue: Bool
+        /// The questions, for the recap's headings.
         var quiz: [QuizQuestion]
+        /// Why each answer was right, one per question in order ("" when a question has
+        /// none), from the server's pass. Empty unless the quiz was passed on this screen.
+        var explanations: [String]
         var milestone: LessonMilestone?
         var username: String?
         var isSaving: Bool
@@ -118,7 +123,7 @@ struct QuizSignOffCard: View {
                 LessonMilestoneCard(milestone: milestone, username: username, onDismiss: onDismissMilestone)
                     .padding(.top, 20)
             }
-            if content.justPassed, content.quiz.contains(where: { !$0.explanation.isEmpty }) {
+            if content.justPassed, !recap.isEmpty {
                 reasons
                     .padding(.top, 16)
             }
@@ -267,6 +272,14 @@ struct QuizSignOffCard: View {
         }
     }
 
+    /// Each question with its explanation from the server's pass, skipping the ones that have
+    /// none.
+    private var recap: [(question: String, explanation: String)] {
+        zip(content.quiz, content.explanations)
+            .filter { !$0.1.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .map { (question: $0.0.question, explanation: $0.1) }
+    }
+
     /// The reward for passing: the reasoning behind every question. Folded away, below the
     /// primary action, so it informs without standing between the reader and the next lesson.
     private var reasons: some View {
@@ -277,18 +290,16 @@ struct QuizSignOffCard: View {
 
             if showReasons {
                 VStack(alignment: .leading, spacing: 16) {
-                    ForEach(Array(content.quiz.enumerated()), id: \.offset) { _, question in
-                        if !question.explanation.isEmpty {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(LessonText.inline(question.question, size: 15, weight: .medium, relativeTo: .subheadline))
-                                    .foregroundStyle(LF.Palette.ink)
-                                Text(LessonText.inline(question.explanation, size: 15, relativeTo: .subheadline))
-                                    .foregroundStyle(LF.Palette.muted)
-                                    .lineSpacing(15 * 0.35)
-                            }
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityElement(children: .combine)
+                    ForEach(Array(recap.enumerated()), id: \.offset) { _, item in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(LessonText.inline(item.question, size: 15, weight: .medium, relativeTo: .subheadline))
+                                .foregroundStyle(LF.Palette.ink)
+                            Text(LessonText.inline(item.explanation, size: 15, relativeTo: .subheadline))
+                                .foregroundStyle(LF.Palette.muted)
+                                .lineSpacing(15 * 0.35)
                         }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityElement(children: .combine)
                     }
                 }
                 .padding(.top, 14)

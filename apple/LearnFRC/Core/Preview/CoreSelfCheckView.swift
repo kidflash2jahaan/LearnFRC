@@ -226,8 +226,20 @@ struct CoreSelfCheckView: View {
         add("Modules prerequisite-first", flags.first == true && flags.dropFirst().allSatisfy { !$0 }, PreviewData.department.modules.map(\.slug).joined(separator: ", "))
         add("Levels and tiers", XPRules.level(forXP: 0) == 1 && XPRules.level(forXP: 199) == 2 && XPRules.tier(forLevel: 8) == "Veteran" && XPRules.tier(forLevel: 25) == "Champion",
             "245 XP is level \(XPRules.level(forXP: 245)), \(XPRules.xpToNextLevel(245)) to next")
-        add("Quiz gate", PreviewData.lessonBody.passes(PreviewData.lessonBody.quiz.map(\.answer)) && !PreviewData.lessonBody.passes([]),
-            "\(PreviewData.lessonBody.quiz.count) questions")
+        // The quiz is graded on the server; on device the sheet only keeps picks by original
+        // option index through the reshuffle after a miss, and runs the wait.
+        var sheet = QuizSheet(quiz: PreviewData.lessonBody.quiz)
+        let picks = sheet.optionCounts.map { $0 - 1 }
+        for (question, option) in picks.enumerated() { sheet.select(option, for: question) }
+        let shown = sheet.options(for: 0)
+        let checkedAt = Date.now
+        sheet.recordMiss(correct: 1, total: sheet.count, message: "1 of \(sheet.count) right.", retryAfter: 10, at: checkedAt)
+        let quizSheetHolds = sheet.submission == picks
+            && sheet.options(for: 0) != shown
+            && sheet.options(for: 0).sorted() == Array(0..<sheet.optionCounts[0])
+            && sheet.secondsLeft(at: checkedAt) == 10
+            && !sheet.isWaiting(at: checkedAt.addingTimeInterval(10))
+        add("Quiz sheet", quizSheetHolds, "\(sheet.count) questions, picks kept through a reshuffle")
         add("App Group container", true, AppGroup.containerURL.map { "available: \($0.lastPathComponent)" } ?? "not available in this build (widgets show sample data)")
         return results
     }

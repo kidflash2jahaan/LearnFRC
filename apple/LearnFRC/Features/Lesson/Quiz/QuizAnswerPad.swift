@@ -6,8 +6,9 @@ import SwiftUI
 // half is the one under your thumbs. The lesson keeps the quiz card where it always is, in
 // the page in the top half, scrolled to the question being answered, and puts that question's
 // options in the bottom half as well, on the pad. Both show the one `QuizSheet` that
-// `QuizView` keeps: a pick on either side shows on the other, and the sheet's rules (banked
-// answers, the explanation after two misses, the right option never shown) are untouched.
+// `QuizView` keeps, in the same shuffled order: a pick on either side shows on the other, and
+// the sheet's rules (the server grades, a miss says only how many were right, the wait before
+// the next check) are untouched.
 //
 // `QuizView` hands the pad up as a preference while the lesson asks for it
 // (`\.lessonQuizPadRequested`); `LessonFlexDeck` shows it.
@@ -26,26 +27,36 @@ struct QuizPadModel {
     var index: Int
     var count: Int
     var sheet: QuizSheet
+    /// A check (or "Mark complete") is on its way.
     var isSaving: Bool
     var ready: Bool
-    var message: String?
-    /// "1 of 3 banked. Just 2 to go, the rest stay saved." after a submit with misses.
-    var gradedStatus: AttributedString
-    /// "Retry those 2", "Retry that one", "Try again".
-    var retryLabel: String
-    /// Picks an option for the question on the pad.
+    /// No connection: a check can't be sent.
+    var offline: Bool
+    /// Seconds left before the next check is allowed; nil when it's allowed now.
+    var waitSeconds: Int?
+    /// What the last check said: "2 of 3 right. Look back over the lesson and try again.", or
+    /// the server's sentence when a check came too soon. nil before the first check.
+    var status: String?
+    /// The error box: its heading ("Couldn't check your answers") and the server's sentence.
+    var notice: QuizNotice?
+    /// Picks an option (by original index) for the question on the pad.
     var select: @MainActor (Int) -> Void
     /// Shows another question on the pad (and scrolls the page to it).
     var show: @MainActor (Int) -> Void
     var submit: @MainActor () -> Void
-    var retry: @MainActor () -> Void
     var markComplete: @MainActor () -> Void
 
-    /// The questions still open (not banked), in order: the ones the pad steps through.
-    var openQuestions: [Int] { (0..<count).filter { !sheet.isLocked($0) } }
+    var previous: Int? { index > 0 ? index - 1 : nil }
+    var next: Int? { index + 1 < count ? index + 1 : nil }
 
-    var previous: Int? { openQuestions.last { $0 < index } }
-    var next: Int? { openQuestions.first { $0 > index } }
+    /// "Check my answers" can be tapped.
+    var canCheck: Bool { ready && !isSaving && !offline && waitSeconds == nil && sheet.allAnswered }
+}
+
+/// An error under the quiz's button: a heading and the server's sentence.
+struct QuizNotice: Hashable, Sendable {
+    var title: String
+    var message: String
 }
 
 /// Carries the pad from `QuizView`, inside the lesson's scrolling page, up to the lesson.
@@ -64,8 +75,8 @@ extension EnvironmentValues {
 }
 
 /// The pad: which question this is, its options as big targets, and the quiz's own check
-/// and retry controls with the same words (`QuizPadFooter`, which the deck pins at its foot so
-/// it's in reach however far the options run; pass `showsFooter: false` then).
+/// control with the same words (`QuizPadFooter`, which the deck pins at its foot so it's in
+/// reach however far the options run; pass `showsFooter: false` then).
 struct QuizAnswerPad: View {
     let model: QuizPadModel
     var showsFooter = true
@@ -75,7 +86,14 @@ struct QuizAnswerPad: View {
             switch model.content {
             case .questions(let question):
                 header
-                options(question)
+                QuizOptionList(
+                    question: question,
+                    index: model.index,
+                    sheet: model.sheet,
+                    enabled: !model.isSaving
+                ) { option in
+                    model.select(option)
+                }
                 if showsFooter {
                     QuizPadFooter(model: model)
                         .padding(.top, 4)
@@ -114,25 +132,6 @@ struct QuizAnswerPad: View {
         .accessibilityLabel(title)
     }
 
-    private func options(_ question: QuizQuestion) -> some View {
-        let index = model.index
-        return VStack(spacing: 8) {
-            ForEach(Array(question.options.enumerated()), id: \.offset) { option, text in
-                QuizOptionButton(
-                    letter: QuizQuestionView.letter(option),
-                    text: text,
-                    state: QuizQuestionView.optionState(sheet: model.sheet, question: index, option: option, revealed: true),
-                    raw: model.sheet.state(question: index, option: option),
-                    enabled: model.sheet.canSelect(index)
-                ) {
-                    model.select(option)
-                }
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Question \(index + 1) options")
-    }
-
     // MARK: No quiz
 
     private var markComplete: some View {
@@ -147,72 +146,80 @@ struct QuizAnswerPad: View {
                 .buttonStyle(.ink)
                 .disabled(model.isSaving || !model.ready)
                 .padding(.top, 6)
-            if let message = model.message {
-                QuizPadErrorLine(message: message)
+            if let notice = model.notice {
+                QuizPadErrorLine(notice: notice)
             }
         }
     }
 }
 
-/// The quiz's check, or after misses its status and retry, with the quiz card's words. Ink
-/// buttons: the card's green one is on the page above. Nothing for a lesson with no quiz (its
-/// pad has its own "Mark complete").
+/// The quiz's check, with the quiz card's words: what the last check said, then "Check my
+/// answers" (counting down while the wait after a miss runs). An ink button: the card's green
+/// one is on the page above. Nothing for a lesson with no quiz (its pad has its own "Mark
+/// complete").
 struct QuizPadFooter: View {
     let model: QuizPadModel
 
     /// There's something to show.
     static func shows(_ model: QuizPadModel) -> Bool {
         guard case .questions = model.content else { return false }
-        let sheet = model.sheet
-        return (sheet.graded && !sheet.passed) || !sheet.graded || model.isSaving
+        return true
     }
 
     var body: some View {
-        let sheet = model.sheet
         if case .questions = model.content {
-            if sheet.graded && !sheet.passed {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(model.gradedStatus)
+            VStack(alignment: .leading, spacing: 10) {
+                if let status = model.status {
+                    Text(status)
                         .font(LF.Fonts.body(15, relativeTo: .subheadline))
-                        .foregroundStyle(LF.Palette.muted)
+                        .foregroundStyle(LF.Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(model.retryLabel) { model.retry() }
-                        .buttonStyle(.ink)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if !sheet.graded || model.isSaving {
-                VStack(alignment: .leading, spacing: 10) {
-                    Button {
-                        model.submit()
-                    } label: {
-                        Text(model.isSaving ? "Saving…" : "Check my answers")
-                    }
-                    .buttonStyle(.ink)
-                    .disabled(!sheet.allAnswered || model.isSaving || !model.ready)
-                    .accessibilityHint(sheet.allAnswered ? "Marks every answer. All right completes the lesson." : "Answer every question first.")
-                    if !sheet.allAnswered {
-                        Text("Answer every question to check them.")
-                            .lfText(.small)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if let message = model.message {
-                        QuizPadErrorLine(message: message)
-                    }
+                Button {
+                    model.submit()
+                } label: {
+                    Text(QuizView.checkLabel(isChecking: model.isSaving, waitSeconds: model.waitSeconds))
+                        .monospacedDigit()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .buttonStyle(.ink)
+                .disabled(!model.canCheck)
+                .accessibilityLabel("Check my answers")
+                .accessibilityValue(model.waitSeconds.map { "Available in \(QuizView.spokenWait($0))" } ?? "")
+                .accessibilityHint(QuizView.checkHint(allAnswered: model.sheet.allAnswered))
+                if !model.sheet.allAnswered {
+                    Text("Answer every question to check them.")
+                        .lfText(.small)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if model.offline {
+                    QuizOfflineNote()
+                }
+                if let notice = model.notice {
+                    QuizPadErrorLine(notice: notice)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
-/// "Couldn't save" under a pad's button: the error box with the server's words.
+/// "You're offline. Connect to check your answers.": a check needs the server.
+struct QuizOfflineNote: View {
+    var body: some View {
+        PitNotice(kind: .offline, title: "You're offline", message: "Connect to check your answers.")
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(QuizView.offlineLine)
+    }
+}
+
+/// The error box under a pad's button, with the server's words.
 private struct QuizPadErrorLine: View {
-    let message: String
+    let notice: QuizNotice
 
     var body: some View {
-        PitNotice(kind: .error, title: "Couldn't save", message: message)
+        PitNotice(kind: .error, title: notice.title, message: notice.message)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("Couldn't save. \(message)")
+            .accessibilityLabel("\(notice.title). \(notice.message)")
     }
 }
 
@@ -221,7 +228,7 @@ private struct QuizPadErrorLine: View {
 #if DEBUG
 @MainActor
 private enum QuizPadPreview {
-    static func model(_ sheet: QuizSheet, index: Int = 1) -> QuizPadModel {
+    static func model(_ sheet: QuizSheet, index: Int = 1, waitSeconds: Int? = nil, status: String? = nil) -> QuizPadModel {
         let quiz = PreviewData.lessonBody.quiz
         return QuizPadModel(
             content: .questions(quiz[index]),
@@ -230,10 +237,11 @@ private enum QuizPadPreview {
             sheet: sheet,
             isSaving: false,
             ready: true,
-            message: nil,
-            gradedStatus: AttributedString("1 of 3 banked. Just 2 to go, the rest stay saved."),
-            retryLabel: "Retry those 2",
-            select: { _ in }, show: { _ in }, submit: {}, retry: {}, markComplete: {}
+            offline: false,
+            waitSeconds: waitSeconds,
+            status: status,
+            notice: nil,
+            select: { _ in }, show: { _ in }, submit: {}, markComplete: {}
         )
     }
 }
@@ -244,6 +252,19 @@ private enum QuizPadPreview {
     sheet.select(1, for: 1)
     return ScrollView {
         QuizAnswerPad(model: QuizPadPreview.model(sheet))
+            .padding(26)
+    }
+    .groundBackground()
+}
+
+#Preview("Answer pad, waiting after a miss", traits: .fixedLayout(width: 669, height: 420)) {
+    var sheet = QuizSheet(quiz: PreviewData.lessonBody.quiz)
+    sheet.select(2, for: 0)
+    sheet.select(1, for: 1)
+    sheet.select(0, for: 2)
+    sheet.recordMiss(correct: 2, total: 3, message: "2 of 3 right. Look back over the lesson and try again.", retryAfter: 10, at: .now)
+    return ScrollView {
+        QuizAnswerPad(model: QuizPadPreview.model(sheet, waitSeconds: 8, status: sheet.lastMiss?.message))
             .padding(26)
     }
     .groundBackground()

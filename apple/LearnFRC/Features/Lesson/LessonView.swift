@@ -57,7 +57,7 @@ struct LessonView: View {
     /// ...and back to one column only below this, so a width hovering at the line (a resize,
     /// a bar appearing) can't flip the layout back and forth.
     static let narrowBelow: CGFloat = 920
-    /// Space kept above a block the page scrolls to (the quiz, a question to redo).
+    /// Space kept above a block the page scrolls to (the quiz, the question on the answer pad).
     static let scrollHeadroom: CGFloat = 16
     /// The marker a rebuilt page scrolls back to (`LessonResumeAnchor`).
     static let resumeAnchor = "lesson-resume"
