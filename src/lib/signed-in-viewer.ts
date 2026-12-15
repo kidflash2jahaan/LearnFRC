@@ -40,3 +40,25 @@ export function useViewerSignedIn(): boolean {
     () => false
   );
 }
+
+/**
+ * Whether the same /api/me answer marked this reader as the site owner
+ * (ownerAgent, only ever in the owner's own answer). Only the Hermes launcher
+ * reads it, to skip its own request for everyone else; its API does the real
+ * check.
+ */
+let ownerAgent = false;
+
+export function setViewerOwnerAgent(value: boolean) {
+  if (value === ownerAgent) return;
+  ownerAgent = value;
+  listeners.forEach((l) => l());
+}
+
+export function useViewerOwnerAgent(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => ownerAgent,
+    () => false
+  );
+}

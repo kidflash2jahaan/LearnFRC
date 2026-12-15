@@ -21,7 +21,7 @@ import { useSignOut } from "@/components/auth/sign-out-button";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
 import { usernameStepHref } from "@/lib/usernames";
-import { setViewerSignedIn } from "@/lib/signed-in-viewer";
+import { setViewerOwnerAgent, setViewerSignedIn } from "@/lib/signed-in-viewer";
 import { signedInHref } from "@/lib/signed-in-routes";
 import { EmailChoicePrompt } from "@/components/settings/email-choice-prompt";
 
@@ -124,6 +124,8 @@ type Me = {
   isSuperAdmin: boolean;
   /** Ask about reminder emails: signed in and hasn't answered yet. */
   emailPrompt?: boolean;
+  /** Only in the site owner's answer: show his Hermes button. */
+  ownerAgent?: boolean;
 };
 
 /**
@@ -231,9 +233,12 @@ export function Navbar({ classesVisible = false }: { classesVisible?: boolean } 
 
   // Tell the rest of the chrome (the logo, the footer) who is reading, so
   // they can point at the signed-in pages without asking the server again.
+  const ownerAgent = authed && me.ownerAgent === true;
   React.useEffect(() => {
-    if (loaded) setViewerSignedIn(authed);
-  }, [loaded, authed]);
+    if (!loaded) return;
+    setViewerSignedIn(authed);
+    setViewerOwnerAgent(ownerAgent);
+  }, [loaded, authed, ownerAgent]);
 
   const signOut = useSignOut();
   const openSearch = () => window.dispatchEvent(new Event("open-search"));

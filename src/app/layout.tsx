@@ -9,6 +9,7 @@ import { JsonLd } from "@/components/json-ld";
 import { PresenceBeacon } from "@/components/presence-beacon";
 import { SourceCapture } from "@/components/source-capture";
 import { SiteAnalytics } from "@/components/site-analytics";
+import { OwnerAgentLauncher } from "@/components/owner-agent/launcher";
 import { getOverviewStats } from "@/lib/queries";
 import { classesVisibleOnStaticPages } from "@/lib/classes/static-pages";
 
@@ -202,6 +203,10 @@ export default async function RootLayout({
             {children}
           </main>
           <Footer classesVisible={classesVisible} />
+          {/* The owner's Hermes button. Renders nothing for anyone else and
+              makes no request until /api/me marks the owner; the drawer is
+              its own chunk, loaded on first use. */}
+          <OwnerAgentLauncher />
         </Providers>
         {/* Vercel Web Analytics and Speed Insights. A client component so it
             can hand both a `beforeSend` that strips the private part of any

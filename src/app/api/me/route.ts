@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { shouldAskAboutEmail } from "@/lib/app/profile";
+import { isOwner } from "@/lib/owner-agent";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,9 @@ export async function GET() {
       // box, Settings, the prompt, or an unsubscribe link). Not while they're
       // still on the username step. Shared with the app's GET /api/app/me.
       emailPrompt: shouldAskAboutEmail(profile),
+      // Only in the owner's answer: show the Hermes button. Nobody else's
+      // answer has the key, and the page code names no account.
+      ...(isOwner(user) ? { ownerAgent: true } : {}),
     },
     { headers: { "Cache-Control": "no-store" } }
   );
