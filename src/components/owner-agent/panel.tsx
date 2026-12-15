@@ -5,23 +5,26 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { usePathname } from "next/navigation";
 import { CloseIcon } from "@/components/ui/icons";
 import { Led } from "@/components/ui/led";
-import { EmptyState } from "@/components/ui/empty-state";
 import { Field } from "@/components/ui/field";
 import { ReplyMarkdown } from "./reply-markdown";
 import {
   MAX_BODY,
   POLL_IDLE_MS,
   POLL_OPEN_MS,
-  agoText,
+  chatBusy,
   cleanPagePath,
+  draftAfterSend,
   failReason,
+  isNearBottom,
   mergeMessages,
   nextCursor,
   repliedTo,
+  splitAt,
   statusLine,
   workerText,
   type AgentMessage,
   type AgentThread,
+  type CancelResponse,
   type MessagesResponse,
   type OwnerAgentMe,
   type ThreadsResponse,
@@ -29,20 +32,25 @@ import {
 } from "@/lib/owner-agent-shared";
 
 /**
- * The owner's Hermes drawer: a chat with Hermes, his always-on agent on the
- * Pi. The site only queues his messages and reads the replies back
- * (src/app/api/owner-agent/*); the Pi's bridge hands each message to Hermes
- * itself, so this chat and his texts reach the same agent. Whatever Hermes
- * changes goes straight to main and live, so there is no preview or approval
- * step here.
+ * The owner's Hermes drawer: one permanent chat with Hermes, his always-on
+ * agent on the Pi, like his text thread with it. There is no chat list and
+ * no "New chat": the drawer shows the one thread the server calls the chat,
+ * and every message goes there (the server picks it on each send, so a tab
+ * can't drift to another one). The site only queues his messages and reads
+ * the replies back (src/app/api/owner-agent/*); the Pi's bridge hands each
+ * message to Hermes itself, so this chat and his texts reach the same agent.
+ * Whatever Hermes changes goes straight to main and live, so there is no
+ * preview or approval step here.
+ *
+ * He can send while Hermes is busy: the message shows "Queued" and runs after
+ * the current one. Stop ends the running turn and marks the rest of the queue
+ * "Not sent". It opens on the newest 80 messages, and "Show earlier messages"
+ * pages back.
  *
  * It polls every 2 s while open on a visible tab and every 15 s otherwise
  * (closed, or the tab hidden), so the launcher's light still follows a
  * running job.
  */
-
-/** The chat this browser had open last. */
-const STORED_CHAT = "lf-hermes-chat";
 
 type Failure = { ok: false; status: number; code: string | null; error: string | null };
 type Result<T> = { ok: true; data: T } | Failure;
@@ -76,23 +84,9 @@ async function call<T>(url: string, method: "GET" | "POST" = "GET", body?: unkno
   }
 }
 
-// the stored chat id
-function readStoredChat(): string | null {
-  try {
-    return window.localStorage.getItem(STORED_CHAT);
-  } catch {
-    return null;
-  }
-}
-
-// remember or forget the open chat
-function writeStoredChat(id: string | null): void {
-  try {
-    if (id) window.localStorage.setItem(STORED_CHAT, id);
-    else window.localStorage.removeItem(STORED_CHAT);
-  } catch {
-    // private mode: just don't remember
-  }
+// the messages URL for a chat
+function messagesUrl(id: string, query = ""): string {
+  return `/api/owner-agent/threads/${encodeURIComponent(id)}/messages${query}`;
 }
 
 // tab visibility changes
@@ -118,7 +112,7 @@ function hasFinePointer(): boolean {
 // why an owner message failed, unless its reply row below already says
 function ownerFailure(m: AgentMessage, replied: boolean): string | null {
   if (m.status !== "failed" || replied) return null;
-  // the Pi's own reason: it knows whether Hermes ever started it
+  // the Pi's own reason, or "Not sent: you pressed Stop." from the site
   return failReason(m.meta) ?? "Hermes didn't finish this";
 }
 
@@ -208,11 +202,16 @@ export function OwnerAgentPanel({
   const [unlocked, setUnlocked] = React.useState(initialMe.unlocked);
   const [gone, setGone] = React.useState(false);
   const [worker, setWorker] = React.useState<WorkerStatus | null>(initialMe.worker);
-  const [threads, setThreads] = React.useState<AgentThread[] | null>(null);
-  const [activeId, setActiveId] = React.useState<string | null>(readStoredChat);
+  // the one chat, once known
+  const [threadId, setThreadId] = React.useState<string | null>(null);
   const [thread, setThread] = React.useState<AgentThread | null>(null);
   const [messages, setMessages] = React.useState<AgentMessage[]>([]);
-  const [view, setView] = React.useState<"chat" | "list">("chat");
+  // the first id of the first read: pages from "Show earlier messages" sit below it
+  const [liveFrom, setLiveFrom] = React.useState(0);
+  const [hasEarlier, setHasEarlier] = React.useState(false);
+  const [loadingEarlier, setLoadingEarlier] = React.useState(false);
+  // the first read is in, or there's no chat yet
+  const [ready, setReady] = React.useState(false);
   const [draft, setDraft] = React.useState("");
   const [sending, setSending] = React.useState(false);
   const [stopping, setStopping] = React.useState(false);
@@ -223,46 +222,72 @@ export function OwnerAgentPanel({
   const [now, setNow] = React.useState(() => Date.now());
 
   // what async results check against, so a late answer can't land in the wrong chat
-  const activeRef = React.useRef<string | null>(activeId);
+  const threadRef = React.useRef<string | null>(null);
   const messagesRef = React.useRef<AgentMessage[]>([]);
+  const liveFromRef = React.useRef(0);
+  // the chat whose first read is in
   const loadedRef = React.useRef<string | null>(null);
-  const messagePollRef = React.useRef(0);
-  const threadPollRef = React.useRef(0);
+  // bumps on every poll, and when a send or Stop lands, so an older poll's answer is dropped
+  const pollRef = React.useRef(0);
+  // the highest id a server read of this chat returned: polls never read from above it
+  const seenTopRef = React.useRef(0);
+  const earlierBusyRef = React.useRef(false);
   // polls in a row that came back as the bare 404 (signed out, or an auth blip)
   const missRef = React.useRef(0);
   // scrolling and focus
-  const listRef = React.useRef<HTMLDivElement>(null);
+  const listRef = React.useRef<HTMLDivElement | null>(null);
   const stickRef = React.useRef(true);
+  // a row's place on screen before older messages go in above it
+  const anchorRef = React.useRef<{ node: Element; top: number } | null>(null);
+  const earlierRef = React.useRef<HTMLButtonElement>(null);
   const inputRef = React.useRef<HTMLTextAreaElement>(null);
   const passwordRef = React.useRef<HTMLInputElement>(null);
 
-  // replace the open chat's messages
+  // replace the chat's messages
   const setChatMessages = (list: AgentMessage[]) => {
     messagesRef.current = list;
     setMessages(list);
   };
 
-  // open a chat, or a blank one for null
-  const showChat = (id: string | null, known: AgentThread | null = null) => {
-    activeRef.current = id;
-    loadedRef.current = id;
-    setActiveId(id);
-    writeStoredChat(id);
-    setThread(known);
-    setChatMessages([]);
-    setView("chat");
-    setNotice(null);
+  // where the live part of the list starts
+  const setLive = (from: number) => {
+    liveFromRef.current = from;
+    setLiveFrom(from);
+  };
+
+  // show this chat; `first` is the message just sent to it
+  const adopt = (t: AgentThread, first: AgentMessage | null = null) => {
+    setThread(t);
+    if (threadRef.current === t.id) return;
+    threadRef.current = t.id;
+    loadedRef.current = null;
+    seenTopRef.current = 0;
+    setThreadId(t.id);
+    setChatMessages(first ? [first] : []);
+    setLive(0);
+    setHasEarlier(false);
+    setReady(first !== null);
     stickRef.current = true;
+  };
+
+  // forget the chat, so the next poll looks up the newest again
+  const forgetChat = () => {
+    threadRef.current = null;
+    loadedRef.current = null;
+    seenTopRef.current = 0;
+    setThreadId(null);
+    setThread(null);
+    setChatMessages([]);
+    setLive(0);
+    setHasEarlier(false);
+    setReady(false);
   };
 
   // forget everything read while unlocked
   const lockLocally = () => {
     setUnlocked(false);
-    setThreads(null);
-    setThread(null);
     setWorker(null);
-    loadedRef.current = null;
-    setChatMessages([]);
+    forgetChat();
   };
 
   // a failed call: locked, signed out, a missing chat, or a message to show
@@ -274,8 +299,9 @@ export function OwnerAgentPanel({
       return setGone(true);
     }
     if (r.status === 404 && r.code === "not_found") {
-      showChat(null);
-      setNotice("That chat isn't there anymore.");
+      // the chat's row is gone: the next poll finds the newest one
+      forgetChat();
+      if (!quiet) setNotice("That chat isn't there anymore. Try again.");
       return;
     }
     if (quiet) return;
@@ -285,42 +311,51 @@ export function OwnerAgentPanel({
     );
   };
 
-  // the chat list and the Pi's heartbeat
-  const loadThreads = async () => {
-    const seq = ++threadPollRef.current;
+  // the newest chat and the Pi's heartbeat, before a chat is known
+  const loadNewest = async () => {
+    const seq = ++pollRef.current;
     const r = await call<ThreadsResponse>("/api/owner-agent/threads");
-    if (seq !== threadPollRef.current) return;
+    if (seq !== pollRef.current || threadRef.current !== null) return;
     if (!r.ok) return onFailure(r, true);
     missRef.current = 0;
-    setThreads(r.data.threads);
     setWorker(r.data.worker);
+    if (r.data.thread) adopt(r.data.thread);
+    else setReady(true);
   };
 
-  // new and changed messages in a chat
+  // the chat's newest page on the first read, then whatever changed since
   const loadMessages = async (id: string) => {
-    const seq = ++messagePollRef.current;
+    const seq = ++pollRef.current;
     const fresh = loadedRef.current !== id;
-    const after = fresh ? 0 : nextCursor(messagesRef.current);
-    const r = await call<MessagesResponse>(
-      `/api/owner-agent/threads/${encodeURIComponent(id)}/messages?after=${after}`
-    );
-    if (seq !== messagePollRef.current || activeRef.current !== id) return;
+    const after = fresh ? 0 : nextCursor(messagesRef.current, liveFromRef.current, seenTopRef.current);
+    const r = await call<MessagesResponse>(messagesUrl(id, fresh ? "" : `?after=${after}`));
+    if (seq !== pollRef.current || threadRef.current !== id) return;
     if (!r.ok) return onFailure(r, true);
     const { thread: t, messages: incoming, worker: w } = r.data;
     missRef.current = 0;
-    loadedRef.current = id;
-    // with the cursor, so a reply the Pi deleted drops out too
-    setChatMessages(fresh ? mergeMessages([], incoming) : mergeMessages(messagesRef.current, incoming, after));
+    const top = incoming.reduce((n, m) => Math.max(n, m.id), 0);
+    if (fresh) {
+      // a message sent while this read was out is newer than all of it
+      loadedRef.current = id;
+      seenTopRef.current = top;
+      setChatMessages(mergeMessages(incoming, messagesRef.current.filter((m) => m.id > top)));
+      setLive(incoming[0]?.id ?? 0);
+      setHasEarlier(r.data.hasEarlier === true);
+      setReady(true);
+    } else {
+      // with the cursor, so a reply the Pi deleted drops out too
+      setChatMessages(mergeMessages(messagesRef.current, incoming, after));
+      seenTopRef.current = Math.max(seenTopRef.current, top);
+    }
     setThread(t);
     setWorker(w);
-    setThreads((prev) => (prev ? prev.map((x) => (x.id === t.id ? t : x)) : prev));
   };
 
   // one poll
   const tick = React.useEffectEvent(async () => {
-    const id = activeRef.current;
-    if (open && view === "chat" && id) await loadMessages(id);
-    else await loadThreads();
+    const id = threadRef.current;
+    if (id) await loadMessages(id);
+    else await loadNewest();
     setNow(Date.now());
   });
 
@@ -339,98 +374,128 @@ export function OwnerAgentPanel({
       alive = false;
       if (timer) clearTimeout(timer);
     };
-  }, [unlocked, gone, fast, activeId, view]);
+  }, [unlocked, gone, fast, threadId]);
 
   // the launcher's light
-  const working = thread?.state === "working" || (threads ?? []).some((t) => t.state === "working");
+  const working = thread?.state === "working";
   React.useEffect(() => {
     onWorkingChange(working);
   }, [working, onWorkingChange]);
 
-  // follow the newest message unless the owner scrolled up to read
+  // the scroll box opens at the bottom each time the drawer does
+  const setListEl = React.useCallback((el: HTMLDivElement | null) => {
+    listRef.current = el;
+    if (!el) return;
+    stickRef.current = true;
+    el.scrollTop = el.scrollHeight;
+  }, []);
+
+  // older messages going in above don't move what's on screen; otherwise
+  // follow the newest message, unless the owner scrolled up to read
   React.useLayoutEffect(() => {
     const el = listRef.current;
-    if (el && stickRef.current) el.scrollTop = el.scrollHeight;
-  }, [messages, view, open, activeId]);
+    const anchor = anchorRef.current;
+    anchorRef.current = null;
+    if (!el) return;
+    if (anchor) {
+      if (anchor.node.isConnected) el.scrollTop += anchor.node.getBoundingClientRect().top - anchor.top;
+      return;
+    }
+    if (stickRef.current) el.scrollTop = el.scrollHeight;
+  }, [messages, ready, hasEarlier]);
 
   const onScroll = () => {
     const el = listRef.current;
-    if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (el) stickRef.current = isNearBottom(el);
   };
 
-  const queued = messages.some((m) => m.role === "owner" && m.kind === "text" && m.status === "queued");
-  const stopPending = messages.some(
+  // older pages aren't polled, so only the live part decides Stop
+  const [earlier, live] = splitAt(messages, liveFrom);
+  const stopPending = live.some(
     (m) => m.role === "owner" && m.kind === "cancel" && (m.status === "queued" || m.status === "running")
   );
-  const busy = thread?.state === "working" || queued;
-  const replying = messages.some((m) => m.role === "agent" && m.status === "running");
+  const busy = chatBusy(thread?.state, live);
+  const replying = live.some((m) => m.role === "agent" && m.status === "running");
   const workerOnline = worker?.online === true;
   const replied = repliedTo(messages);
   // the page as it's sent with a message
   const sentPath = cleanPagePath(pathname);
 
-  // send the draft, starting a chat if none is open
+  // send the draft; it queues behind anything Hermes is still on
   const send = async () => {
-    const text = draft.trim();
-    if (!text || sending || busy) return;
+    const sent = draft;
+    const text = sent.trim();
+    if (!text || sending) return;
     if (text.length > MAX_BODY) {
       setNotice(`Keep it under ${MAX_BODY.toLocaleString()} characters.`);
       return;
     }
     setSending(true);
     setNotice(null);
-    const pagePath = sentPath;
-    const id = activeRef.current;
-    if (id) {
-      const r = await call<{ message: AgentMessage }>(
-        `/api/owner-agent/threads/${encodeURIComponent(id)}/messages`,
-        "POST",
-        { body: text, pagePath }
-      );
-      if (r.ok) {
-        if (activeRef.current === id) setChatMessages(mergeMessages(messagesRef.current, [r.data.message]));
-        setDraft("");
-        stickRef.current = true;
-      } else {
-        onFailure(r, false);
-      }
+    // the server puts it in the one chat (or starts it) and says which that is
+    const r = await call<{ thread: AgentThread; message: AgentMessage }>("/api/owner-agent/threads", "POST", {
+      body: text,
+      pagePath: sentPath,
+    });
+    if (r.ok) {
+      const { thread: t, message } = r.data;
+      // a poll that read before this landed would put the old rows back
+      ++pollRef.current;
+      if (threadRef.current === t.id) setChatMessages(mergeMessages(messagesRef.current, [message]));
+      else adopt(t, message);
+      // keep only what was typed while it was sending
+      setDraft((d) => draftAfterSend(d, sent));
+      stickRef.current = true;
     } else {
-      const r = await call<{ thread: AgentThread; message: AgentMessage }>("/api/owner-agent/threads", "POST", {
-        body: text,
-        pagePath,
-      });
-      if (r.ok) {
-        const t = r.data.thread;
-        showChat(t.id, t);
-        setChatMessages([r.data.message]);
-        setThreads((prev) => [t, ...(prev ?? []).filter((x) => x.id !== t.id)]);
-        setDraft("");
-      } else {
-        onFailure(r, false);
-      }
+      onFailure(r, false);
     }
     setSending(false);
   };
 
-  // ask the Pi to stop this chat
+  // stop the running turn; the server marks the rest of the queue not sent
   const stop = async () => {
-    const id = activeRef.current;
+    const id = threadRef.current;
     if (!id || stopping) return;
     setStopping(true);
     setNotice(null);
-    const r = await call<{ message?: AgentMessage; pending?: boolean }>(
-      `/api/owner-agent/threads/${encodeURIComponent(id)}/cancel`,
-      "POST"
-    );
+    const r = await call<CancelResponse>(`/api/owner-agent/threads/${encodeURIComponent(id)}/cancel`, "POST");
     if (r.ok) {
-      if (r.data.message && activeRef.current === id) {
-        setChatMessages(mergeMessages(messagesRef.current, [r.data.message]));
+      const changed = [...(r.data.failed ?? []), ...(r.data.message ? [r.data.message] : [])];
+      if (changed.length && threadRef.current === id) {
+        // a poll that read before the Stop would put "Queued" back
+        ++pollRef.current;
+        setChatMessages(mergeMessages(messagesRef.current, changed));
       }
     } else if (r.status !== 409) {
       // 409: it already finished, which the next poll shows
       onFailure(r, false);
     }
     setStopping(false);
+  };
+
+  // the page of messages before the oldest one shown
+  const loadEarlier = async () => {
+    const id = threadRef.current;
+    const oldest = messagesRef.current[0]?.id;
+    if (!id || !oldest || earlierBusyRef.current) return;
+    earlierBusyRef.current = true;
+    setLoadingEarlier(true);
+    const r = await call<MessagesResponse>(messagesUrl(id, `?before=${oldest}`));
+    earlierBusyRef.current = false;
+    setLoadingEarlier(false);
+    if (threadRef.current !== id) return;
+    if (!r.ok) return onFailure(r, false);
+    const el = listRef.current;
+    if (r.data.messages.length > 0) {
+      // the top row now, to put it back in the same place once older ones are above it
+      const node = el?.querySelector("li") ?? null;
+      anchorRef.current = node ? { node, top: node.getBoundingClientRect().top } : null;
+      setChatMessages(mergeMessages(messagesRef.current, r.data.messages));
+    }
+    const more = r.data.hasEarlier === true;
+    setHasEarlier(more);
+    // the button goes away with the last page, so keep focus in the chat
+    if (!more && el && document.activeElement === earlierRef.current) el.focus({ preventScroll: true });
   };
 
   // check the password and open the drawer for 12 hours
@@ -462,22 +527,17 @@ export function OwnerAgentPanel({
     setTimeout(() => passwordRef.current?.focus(), 0);
   };
 
-  // Chats toggles the list, and loads it fresh
-  const toggleList = () => {
-    if (view === "list") {
-      setView("chat");
-      return;
-    }
-    setView("list");
-    void loadThreads();
-  };
-
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     if (!hasFinePointer() && !(e.metaKey || e.ctrlKey)) return;
     e.preventDefault();
     void send();
   };
+
+  // one message in the list
+  const row = (m: AgentMessage) => (
+    <MessageRow key={m.id} m={m} workerOnline={workerOnline} replied={replied.has(m.id)} />
+  );
 
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
@@ -520,25 +580,10 @@ export function OwnerAgentPanel({
               </div>
             </div>
             {unlocked && !gone && (
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                <p className="label flex min-w-0 items-center gap-2">
-                  <Led on={worker !== null} pulse={worker?.busy === true} tone={workerOnline || !worker ? "go" : "stop"} size="sm" />
-                  <span className="truncate">{workerText(worker, now)}</span>
-                </p>
-                <div className="flex flex-none gap-2">
-                  <button
-                    type="button"
-                    className="btn btn--line btn--sm"
-                    aria-pressed={view === "list"}
-                    onClick={toggleList}
-                  >
-                    Chats
-                  </button>
-                  <button type="button" className="btn btn--line btn--sm" onClick={() => showChat(null)}>
-                    New chat
-                  </button>
-                </div>
-              </div>
+              <p className="label mt-3 flex min-w-0 items-center gap-2">
+                <Led on={worker !== null} pulse={worker?.busy === true} tone={workerOnline || !worker ? "go" : "stop"} size="sm" />
+                <span className="truncate">{workerText(worker, now)}</span>
+              </p>
             )}
           </header>
 
@@ -567,78 +612,62 @@ export function OwnerAgentPanel({
                 {unlocking ? "Checking" : "Unlock"}
               </button>
             </form>
-          ) : view === "list" ? (
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-              {threads === null ? (
-                <p className="small px-5 py-6">Loading chats</p>
-              ) : threads.length === 0 ? (
-                <div className="p-5">
-                  <EmptyState title="No chats yet">Send a message to start one.</EmptyState>
-                </div>
-              ) : (
-                <ul aria-label="Chats" className="divide-y divide-line">
-                  {threads.map((t) => (
-                    <li key={t.id}>
-                      <button
-                        type="button"
-                        onClick={() => showChat(t.id, t)}
-                        className="flex min-h-14 w-full items-center gap-3 px-5 py-2.5 text-left transition-colors duration-[var(--m-out)] hover:bg-sunk focus-visible:bg-sunk"
-                      >
-                        <Led
-                          on={t.state !== "idle"}
-                          pulse={t.state === "working"}
-                          tone={t.state === "error" ? "stop" : "go"}
-                          size="sm"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-medium">{t.title}</span>
-                          <span className="label block">
-                            {t.state === "working" ? "Working · " : t.state === "error" ? "Hit an error · " : ""}
-                            {agoText(t.updatedAt, now)}
-                            {t.id === activeId ? " · Open" : ""}
-                          </span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
           ) : (
             <div
-              ref={listRef}
+              ref={setListEl}
               onScroll={onScroll}
               tabIndex={0}
-              role="log"
+              role="region"
               aria-label="Chat with Hermes"
+              aria-busy={!ready || loadingEarlier}
               className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
             >
-              {!activeId ? (
+              {!ready ? (
+                <p className="small">Loading messages</p>
+              ) : messages.length === 0 ? (
                 <div className="grid h-full place-content-center px-4 text-center">
                   <p className="font-display text-[20px] font-medium">Message Hermes</p>
                   <p className="small mx-auto mt-2 max-w-[34ch]">
-                    It&apos;s the same Hermes you text. Each message tells it which page you&apos;re on.
+                    It&apos;s the same Hermes you text, and it knows which page you&apos;re on.
                   </p>
                 </div>
               ) : (
                 <>
-                  {thread && <p className="label mb-4 truncate">{thread.title}</p>}
-                  <ol className="grid gap-5">
-                    {messages.map((m) => (
-                      <MessageRow key={m.id} m={m} workerOnline={workerOnline} replied={replied.has(m.id)} />
-                    ))}
-                  </ol>
-                  {thread?.state === "working" && !replying && (
-                    <p className="label mt-5 flex items-center gap-2">
-                      <Led on pulse size="sm" />
-                      Hermes is working
-                    </p>
+                  {hasEarlier && (
+                    <div className="mb-5 flex justify-center">
+                      <button
+                        ref={earlierRef}
+                        type="button"
+                        className="btn btn--line btn--sm"
+                        aria-disabled={loadingEarlier}
+                        onClick={() => void loadEarlier()}
+                      >
+                        {loadingEarlier ? "Loading earlier messages" : "Show earlier messages"}
+                      </button>
+                    </div>
                   )}
-                  {thread?.state === "error" && (
-                    <p className="mt-5 text-[13.5px] text-[var(--stop-text)]">
-                      Hermes hit an error. It may have done part of the work, so check before asking again.
-                    </p>
+                  {earlier.length > 0 && (
+                    // outside the live log, so a page of old messages isn't read out as new
+                    <ol aria-label="Earlier messages" className="mb-5 grid gap-5">
+                      {earlier.map(row)}
+                    </ol>
                   )}
+                  {/* remade when the first read lands (liveFrom moves), so the history it
+                      brings in under a message sent before it isn't read out as new */}
+                  <div key={liveFrom} role="log" aria-label="Messages">
+                    <ol className="grid gap-5">{live.map(row)}</ol>
+                    {thread?.state === "working" && !replying && (
+                      <p className="label mt-5 flex items-center gap-2">
+                        <Led on pulse size="sm" />
+                        Hermes is working
+                      </p>
+                    )}
+                    {thread?.state === "error" && (
+                      <p className="mt-5 text-[13.5px] text-[var(--stop-text)]">
+                        Hermes hit an error. It may have done part of the work, so check before asking again.
+                      </p>
+                    )}
+                  </div>
                 </>
               )}
             </div>
@@ -650,7 +679,7 @@ export function OwnerAgentPanel({
             </p>
           )}
 
-          {unlocked && !gone && view === "chat" && (
+          {unlocked && !gone && (
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -674,20 +703,21 @@ export function OwnerAgentPanel({
               />
               <div className="mt-2.5 flex items-center justify-between gap-3">
                 <p className="label min-w-0 truncate">{sentPath ? `On ${sentPath}` : null}</p>
-                {busy ? (
-                  <button
-                    type="button"
-                    className="btn btn--danger btn--sm"
-                    onClick={() => void stop()}
-                    disabled={stopping || stopPending}
-                  >
-                    {stopPending ? "Stopping" : "Stop"}
-                  </button>
-                ) : (
+                <div className="flex flex-none items-center gap-2">
+                  {busy && (
+                    <button
+                      type="button"
+                      className="btn btn--danger btn--sm"
+                      onClick={() => void stop()}
+                      disabled={stopping || stopPending}
+                    >
+                      {stopPending ? "Stopping" : "Stop"}
+                    </button>
+                  )}
                   <button type="submit" className="btn btn--go btn--sm" disabled={sending || !draft.trim()}>
                     Send
                   </button>
-                )}
+                </div>
               </div>
             </form>
           )}

@@ -6,8 +6,13 @@
  * The panel is a window into Hermes, the owner's always-on agent on his
  * Raspberry Pi. The site never runs the agent: it only talks to the Pi
  * through three tables (supabase/migrations/20261214120000_owner_agent.sql).
- * The site writes owner rows and creates chats; the bridge on the Pi claims
+ * The site writes owner rows and creates the chat; the bridge on the Pi claims
  * them, hands them to Hermes and writes the reply and status rows back.
+ *
+ * The panel has one permanent chat, like a text thread: the most recently
+ * created agent_threads row. Every message goes to it, and a new row is only
+ * made when there is none. Older rows from before (2026-12-14) stay in the
+ * table, and the API refuses new messages to them.
  */
 
 /** A chat's state as the panel sees it. Older values fold into these. */
@@ -55,11 +60,27 @@ export type OwnerAgentMe = {
   worker: WorkerStatus | null;
 };
 
-/** GET /api/owner-agent/threads. */
-export type ThreadsResponse = { threads: AgentThread[]; worker: WorkerStatus };
+/** GET /api/owner-agent/threads: the one chat (the newest), or null before the first message. */
+export type ThreadsResponse = { thread: AgentThread | null; worker: WorkerStatus };
 
 /** GET /api/owner-agent/threads/{id}/messages. */
-export type MessagesResponse = { thread: AgentThread; messages: AgentMessage[]; worker: WorkerStatus };
+export type MessagesResponse = {
+  thread: AgentThread;
+  messages: AgentMessage[];
+  worker: WorkerStatus;
+  /** On a page read (no `after`): whether older messages exist. */
+  hasEarlier?: boolean;
+};
+
+/** POST /api/owner-agent/threads/{id}/cancel. */
+export type CancelResponse = {
+  /** The stop row, when something was running. */
+  message?: AgentMessage;
+  /** A stop was already on its way, so none was added. */
+  pending?: boolean;
+  /** Queued messages marked failed ("Not sent") so they never run. */
+  failed: AgentMessage[];
+};
 
 /** A status row drawn as one short line. */
 export type StatusLine = {
@@ -80,8 +101,14 @@ const MAX_PATH_SEGMENTS = 6;
 const PATH_SEGMENT = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,79}$/;
 /** The bridge refreshes its heartbeat every 30 s; past this it's offline. */
 export const WORKER_ONLINE_MS = 90_000;
-/** Most messages one read returns. */
+/** Most messages one poll (`after`) returns. */
 export const MESSAGE_PAGE = 500;
+/** Messages per page on the first read and each "Show earlier messages". */
+export const HISTORY_PAGE = 80;
+/** Why a queued message never ran: the owner pressed Stop first. */
+export const STOP_UNSENT_ERROR = "Not sent: you pressed Stop.";
+/** Within this many pixels of the bottom, new messages keep the view pinned there. */
+export const NEAR_BOTTOM_PX = 80;
 /** Poll every 2 s while the drawer is open and the tab is visible. */
 export const POLL_OPEN_MS = 2_000;
 /** Poll every 15 s otherwise. */
@@ -174,10 +201,19 @@ export function shortCommit(v: unknown): string | null {
   return v.slice(0, 7).toLowerCase();
 }
 
-/** A message id cursor from a query string: a whole number, 0 by default. */
-export function parseAfter(v: string | null | undefined): number {
+/** A message id cursor from a query string (after= or before=): a whole number, 0 by default. */
+export function parseCursor(v: string | null | undefined): number {
   if (!v || !/^\d{1,15}$/.test(v)) return 0;
   return Number(v);
+}
+
+/**
+ * One page from rows read newest first with a limit of size + 1: the newest
+ * `size` of them, oldest first, and whether the extra row showed there are
+ * older ones.
+ */
+export function pageFromNewest<T>(rows: readonly T[], size: number): { items: T[]; hasEarlier: boolean } {
+  return { items: rows.slice(0, size).reverse(), hasEarlier: rows.length > size };
 }
 
 /** Online, last seen and busy from the heartbeat row (null when it never ran). */
@@ -227,24 +263,72 @@ export function toMessage(row: Record<string, unknown>): AgentMessage {
   };
 }
 
-/** Whether new messages have to wait: Hermes is on this chat right now. */
+/** Whether Hermes is on this chat right now. */
 export function isBusy(state: ThreadState): boolean {
   return state === "working";
+}
+
+/**
+ * Whether Stop has anything to stop: Hermes is on the chat, or one of the
+ * owner's messages is still queued or being taken.
+ */
+export function chatBusy(
+  state: ThreadState | null | undefined,
+  messages: readonly Pick<AgentMessage, "role" | "kind" | "status">[]
+): boolean {
+  if (state === "working") return true;
+  return messages.some(
+    (m) => m.role === "owner" && m.kind === "text" && (m.status === "queued" || m.status === "running")
+  );
 }
 
 /**
  * The cursor for the next poll: just before the oldest message that can still
  * change (queued or running), so a streaming reply keeps coming back until it
  * settles; otherwise the newest id.
+ *
+ * Messages below `from` (pages loaded with "Show earlier messages") are left
+ * out, so an old row stuck at running can't drag every poll back to it.
+ *
+ * Never past `seen`, the highest id a server read has returned. The panel adds
+ * the owner's own rows (a sent message, a stop) before any read has, and a row
+ * the Pi wrote just below one of them still has to be read.
  */
-export function nextCursor(messages: readonly Pick<AgentMessage, "id" | "status">[]): number {
+export function nextCursor(
+  messages: readonly Pick<AgentMessage, "id" | "status">[],
+  from = 0,
+  seen = Infinity
+): number {
   let newest = 0;
   let open = Infinity;
   for (const m of messages) {
     if (m.id > newest) newest = m.id;
-    if ((m.status === "queued" || m.status === "running") && m.id < open) open = m.id;
+    if (m.id >= from && (m.status === "queued" || m.status === "running") && m.id < open) open = m.id;
   }
-  return open === Infinity ? newest : open - 1;
+  return Math.min(open === Infinity ? newest : open - 1, seen);
+}
+
+/**
+ * What stays in the composer once `sent` (the draft as it was sent) goes
+ * through: only what was typed after it while it was sending. A draft changed
+ * some other way is kept whole, so nothing typed is lost.
+ */
+export function draftAfterSend(current: string, sent: string): string {
+  if (current.startsWith(sent)) return current.slice(sent.length).trimStart();
+  return current.trim() === sent.trim() ? "" : current;
+}
+
+/** The list split at `from`: older pages first, then the live part polls keep fresh. */
+export function splitAt<T extends Pick<AgentMessage, "id">>(messages: readonly T[], from: number): [T[], T[]] {
+  const earlier: T[] = [];
+  const live: T[] = [];
+  for (const m of messages) (m.id < from ? earlier : live).push(m);
+  return [earlier, live];
+}
+
+/** Whether a scroll box sits close enough to the bottom to follow new messages. */
+export function isNearBottom(box: { scrollHeight: number; scrollTop: number; clientHeight: number }): boolean {
+  return box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM_PX;
 }
 
 /**

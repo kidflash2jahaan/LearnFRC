@@ -1,14 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  HISTORY_PAGE,
+  STOP_UNSENT_ERROR,
+  chatBusy,
   cleanBody,
+  draftAfterSend,
   cleanPagePath,
   failReason,
+  isNearBottom,
   liveSiteUrl,
   mergeMessages,
   nextCursor,
+  pageFromNewest,
+  parseCursor,
   repliedTo,
   shortCommit,
+  splitAt,
   statusLine,
   threadState,
   threadTitle,
@@ -20,8 +28,14 @@ import {
 } from "./owner-agent-shared.ts";
 
 // a message row for the merge tests
-function row(id: number, role: AgentMessage["role"], status: AgentMessage["status"], body = ""): AgentMessage {
-  return { id, threadId: "t", role, kind: "text", body, pagePath: null, status, meta: {}, createdAt: "", updatedAt: "" };
+function row(
+  id: number,
+  role: AgentMessage["role"],
+  status: AgentMessage["status"],
+  body = "",
+  kind: AgentMessage["kind"] = "text"
+): AgentMessage {
+  return { id, threadId: "t", role, kind, body, pagePath: null, status, meta: {}, createdAt: "", updatedAt: "" };
 }
 
 test("status rows read as one short line", () => {
@@ -116,6 +130,87 @@ test("the poll cursor stays behind anything still changing", () => {
   assert.equal(nextCursor([]), 0);
   assert.equal(nextCursor([{ id: 3, status: "done" }, { id: 5, status: "done" }]), 5);
   assert.equal(nextCursor([{ id: 3, status: "done" }, { id: 4, status: "running" }, { id: 6, status: "queued" }]), 3);
+  // several queued follow-ups: the oldest one holds the cursor
+  assert.equal(nextCursor([{ id: 8, status: "running" }, { id: 9, status: "queued" }, { id: 12, status: "queued" }]), 7);
+});
+
+test("a message the panel added can't make the poll skip a row the Pi wrote before it", () => {
+  // the last read saw up to 119; the Pi wrote 120, then the owner's 121 went in locally
+  const list = [{ id: 119, status: "done" as const }, { id: 121, status: "queued" as const }];
+  assert.equal(nextCursor(list, 0), 120);
+  assert.equal(nextCursor(list, 0, 119), 119);
+  // a Stop row added locally, everything else settled
+  assert.equal(nextCursor([{ id: 119, status: "done" as const }, { id: 122, status: "done" as const }], 0, 119), 119);
+  // still behind a row that can change, when that's lower
+  assert.equal(nextCursor([{ id: 110, status: "running" as const }, { id: 119, status: "done" as const }], 0, 119), 109);
+});
+
+test("the composer keeps only what was typed while a message was sending", () => {
+  assert.equal(draftAfterSend("fix the footer", "fix the footer"), "");
+  assert.equal(draftAfterSend("fix the footer and header", "fix the footer"), "and header");
+  assert.equal(draftAfterSend("fix the footer\nalso the header", "fix the footer"), "also the header");
+  assert.equal(draftAfterSend("  fix the footer  ", "fix the footer"), "");
+  // changed some other way: nothing typed is thrown away
+  assert.equal(draftAfterSend("fix the header", "fix the footer"), "fix the header");
+  assert.equal(draftAfterSend("", "fix the footer"), "");
+});
+
+test("an old page from Show earlier messages can't drag the poll back", () => {
+  // row 2 is stuck at running in a page loaded from before the first read (which started at 50)
+  const list = [{ id: 2, status: "running" as const }, { id: 50, status: "done" as const }, { id: 60, status: "done" as const }];
+  assert.equal(nextCursor(list, 50), 60);
+  assert.equal(nextCursor(list), 1);
+  assert.equal(nextCursor([...list, { id: 61, status: "queued" as const }], 50), 60);
+  const [earlier, live] = splitAt(list, 50);
+  assert.deepEqual(earlier.map((m) => m.id), [2]);
+  assert.deepEqual(live.map((m) => m.id), [50, 60]);
+  assert.deepEqual(splitAt(list, 0)[0], []);
+});
+
+test("query cursors are whole numbers or 0", () => {
+  assert.equal(parseCursor("42"), 42);
+  assert.equal(parseCursor(null), 0);
+  assert.equal(parseCursor(""), 0);
+  for (const bad of ["-1", "1.5", "1e3", "abc", "1".repeat(16), " 7"]) assert.equal(parseCursor(bad), 0, bad);
+});
+
+test("a page read newest first comes back oldest first, with whether there's more", () => {
+  const rows = [9, 8, 7, 6];
+  assert.deepEqual(pageFromNewest(rows, 3), { items: [7, 8, 9], hasEarlier: true });
+  assert.deepEqual(pageFromNewest(rows, 4), { items: [6, 7, 8, 9], hasEarlier: false });
+  assert.deepEqual(pageFromNewest([], 80), { items: [], hasEarlier: false });
+  assert.equal(HISTORY_PAGE, 80);
+  // the input isn't touched
+  assert.deepEqual(rows, [9, 8, 7, 6]);
+});
+
+test("Stop shows while Hermes is on it or a message is waiting", () => {
+  assert.equal(chatBusy("working", []), true);
+  assert.equal(chatBusy("idle", []), false);
+  assert.equal(chatBusy(null, []), false);
+  assert.equal(chatBusy("idle", [row(1, "owner", "queued", "next")]), true);
+  assert.equal(chatBusy("idle", [row(1, "owner", "running", "go")]), true);
+  assert.equal(chatBusy("error", [row(1, "owner", "failed", "x"), row(2, "agent", "running")]), false);
+  // a pending Stop on its own isn't something to stop
+  assert.equal(chatBusy("idle", [row(3, "owner", "queued", "Stop", "cancel")]), false);
+});
+
+test("messages Stop kept from running read as not sent", () => {
+  assert.equal(STOP_UNSENT_ERROR, "Not sent: you pressed Stop.");
+  assert.equal(failReason({ error: STOP_UNSENT_ERROR }), "Not sent: you pressed Stop.");
+  // the poll merges the failed rows over the queued ones
+  const before = [row(8, "owner", "running", "a"), row(9, "agent", "running"), row(10, "owner", "queued", "b")];
+  const failed = { ...row(10, "owner", "failed", "b"), meta: { error: STOP_UNSENT_ERROR } };
+  const after = mergeMessages(before, [failed]);
+  assert.equal(after.find((m) => m.id === 10)?.status, "failed");
+  assert.equal(chatBusy("idle", after.filter((m) => m.id !== 8)), false);
+});
+
+test("new messages follow the bottom only when the view is near it", () => {
+  assert.equal(isNearBottom({ scrollHeight: 1000, scrollTop: 600, clientHeight: 400 }), true);
+  assert.equal(isNearBottom({ scrollHeight: 1000, scrollTop: 530, clientHeight: 400 }), true);
+  assert.equal(isNearBottom({ scrollHeight: 1000, scrollTop: 520, clientHeight: 400 }), false);
+  assert.equal(isNearBottom({ scrollHeight: 300, scrollTop: 0, clientHeight: 400 }), true);
 });
 
 test("message text and page paths are checked", () => {
