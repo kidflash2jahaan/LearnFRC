@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPathBySlug, getAllPathSlugs } from "@/lib/paths-data";
+import { getPathBySlug, getAllPathSlugs, isLessonPath, stepHref } from "@/lib/paths-data";
 import { getDepartmentBySlug } from "@/lib/queries";
 import { JsonLd } from "@/components/json-ld";
 import { EnterTitle } from "@/components/motion/primitives";
@@ -39,6 +39,11 @@ const SEO_META: Record<string, { title: string; description: string }> = {
     title: "How to Win the FIRST Impact Award: Free Path",
     description:
       "A guided route to a winning FIRST Impact Award entry: team sustainability, funding, outreach and media, then the essay and presentation. Free, no login.",
+  },
+  "systemcore-first-program": {
+    title: "Systemcore for FRC: Your First Program, Free Path",
+    description:
+      "Six free lessons for the 2027 Systemcore: what changes from the roboRIO, wiring, WPILib setup, deploying, then command-based code. No login needed.",
   },
   "game-day-ready": {
     title: "How to Prepare for an FRC Competition: Free Path",
@@ -119,7 +124,31 @@ export default async function PathPage({
       ),
     0,
   );
-  const workloadHours = Math.max(1, Math.ceil(totalMinutes / 60));
+  // A path made of single lessons is only as long as those lessons, not the
+  // departments they sit in.
+  const lessonPath = isLessonPath(path);
+  const stepHrefs = new Set(path.steps.map(stepHref));
+  const lessonMinutes = routeDepts.reduce(
+    (sum, d) =>
+      sum +
+      (d?.modules ?? []).reduce(
+        (mAcc, mod) =>
+          mAcc +
+          (mod.lessons ?? []).reduce(
+            (lAcc, lesson) =>
+              stepHrefs.has(`/guides/${d?.slug}/${mod.slug}/${lesson.slug}`)
+                ? lAcc + (lesson.estimated_minutes ?? 0)
+                : lAcc,
+            0,
+          ),
+        0,
+      ),
+    0,
+  );
+  const workloadHours = Math.max(
+    1,
+    Math.ceil((lessonPath ? lessonMinutes : totalMinutes) / 60),
+  );
 
   const firstStep = path.steps[0];
   const lastStep = path.steps[path.steps.length - 1];
@@ -221,7 +250,7 @@ export default async function PathPage({
 
             <div className="mt-9 flex flex-wrap gap-3" data-enter-item="3">
               {firstStep && (
-                <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
+                <Link href={stepHref(firstStep)} className="btn btn--go">
                   Start step 1
                   <Arrow />
                 </Link>
@@ -241,9 +270,9 @@ export default async function PathPage({
             The order to read it in
           </h2>
           <p className="lead">
-            Every step is a department guide you can also open on its own. Skip
-            one you already do all season. Nothing is locked, and nothing needs
-            an account.
+            {lessonPath
+              ? "Every step is one lesson you can also open on its own. Skip one you already know. Nothing is locked, and nothing needs an account."
+              : "Every step is a department guide you can also open on its own. Skip one you already do all season. Nothing is locked, and nothing needs an account."}
           </p>
         </div>
 
@@ -257,6 +286,7 @@ export default async function PathPage({
               deptName={nameBySlug.get(step.deptSlug) ?? step.label}
               label={undash(step.label)}
               note={undash(step.note)}
+              href={stepHref(step)}
             />
           ))}
         </ol>
@@ -312,11 +342,12 @@ export default async function PathPage({
               {/* Step one's own note is already on its card above, so the
                   band says where the path goes instead of repeating it. */}
               <p className="lead">
-                {path.steps.length} steps, ending in {lastName}. Stop at any
-                step and stay in that department for the rest of the season.
+                {lessonPath
+                  ? `${path.steps.length} lessons, ending in ${lastName}. Each one stands on its own, so you can stop after any of them.`
+                  : `${path.steps.length} steps, ending in ${lastName}. Stop at any step and stay in that department for the rest of the season.`}
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link href={`/guides/${firstStep.deptSlug}`} className="btn btn--go">
+                <Link href={stepHref(firstStep)} className="btn btn--go">
                   Start step 1
                   <Arrow />
                 </Link>

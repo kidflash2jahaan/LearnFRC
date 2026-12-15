@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getArticleBridge } from "@/lib/article-bridge";
+import { getArticleBridge, type BridgeLesson } from "@/lib/article-bridge";
 import { Arrow } from "@/components/ui/icons";
 
 /**
@@ -54,30 +54,7 @@ export function ArticleNextStep({ slug }: { slug: string }) {
         </div>
 
         <div className="split__ui">
-          <ol className="border-t border-line">
-            {lessons.map((l) => (
-              <li key={l.href}>
-                <Link
-                  href={l.href}
-                  className="group flex items-start justify-between gap-6 border-b border-line py-4 text-[var(--text)] no-underline"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-[17px] font-medium leading-snug">
-                      <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
-                        {l.title}
-                      </span>
-                    </span>
-                    {l.summary ? (
-                      <span className="mt-1 block text-[15px] leading-[1.5] text-muted">
-                        {l.summary}
-                      </span>
-                    ) : null}
-                  </span>
-                  <Arrow className="mt-1 text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
-                </Link>
-              </li>
-            ))}
-          </ol>
+          <LessonRows lessons={lessons} />
           <Link href={`/guides/${dept}`} className="btn btn--go mt-9">
             Open all {deptCount} lessons
             <Arrow />
@@ -85,5 +62,56 @@ export function ArticleNextStep({ slug }: { slug: string }) {
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The lesson list above, on its own: one ruled row per lesson, the title with
+ * the drawn underline on hover, its summary under it, an arrow on the right.
+ * Also used by the Systemcore path card in the two Systemcore articles and on
+ * /kickoff, so a lesson list looks the same wherever an article hands off.
+ *
+ * `numbered` prints each row's position, for a list that is an order to read
+ * in. `summaries={false}` keeps it to titles, for a list inside an article.
+ */
+export function LessonRows({
+  lessons,
+  numbered = false,
+  summaries = true,
+}: {
+  lessons: BridgeLesson[];
+  numbered?: boolean;
+  summaries?: boolean;
+}) {
+  return (
+    <ol className="border-t border-line">
+      {lessons.map((l, i) => (
+        <li key={l.href}>
+          <Link
+            href={l.href}
+            className="group flex items-start justify-between gap-6 border-b border-line py-4 text-[var(--text)] no-underline"
+          >
+            <span className="flex min-w-0 items-baseline gap-3">
+              {numbered ? (
+                <span className="num w-5 shrink-0 text-[15px] text-muted">{i + 1}</span>
+              ) : null}
+              <span className="min-w-0">
+                <span className="block text-[17px] font-medium leading-snug">
+                  <span className="uline group-hover:[background-position:left_100%] group-hover:[background-size:100%_1.5px]">
+                    {l.title}
+                  </span>
+                </span>
+                {summaries && l.summary ? (
+                  <span className="mt-1 block text-[15px] leading-[1.5] text-muted">
+                    {l.summary}
+                  </span>
+                ) : null}
+              </span>
+            </span>
+            <Arrow className="mt-1 shrink-0 text-muted group-hover:[transform:translateX(3px)] group-hover:text-[var(--text)]" />
+          </Link>
+        </li>
+      ))}
+    </ol>
   );
 }

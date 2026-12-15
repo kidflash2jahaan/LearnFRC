@@ -446,3 +446,61 @@ export async function recoverUnmigratedGuestLessons(ids: string[]): Promise<{
   if (changed) writeMap(UNMIGRATED_KEY, attempts);
   return { requeued, blocked, deferred };
 }
+
+/* ---- The "save them to an account" sheet ------------------------------ */
+
+/** Guest lessons it takes before the done panel offers the save sheet. */
+export const SAVE_SHEET_AT = 3;
+/** Once the sheet has been shown or dismissed, it stays away this long. */
+export const SAVE_SHEET_QUIET_DAYS = 14;
+const SAVE_SHEET_KEY = "lf_save_sheet";
+const DAY_MS = 86_400_000;
+
+/** When this browser last saw the sheet, and last closed it without signing
+ *  up. Epoch milliseconds. */
+export type SaveSheetMemory = { shownAt?: number; dismissedAt?: number };
+
+/**
+ * Whether a guest with `count` lessons should get the sheet now. Pure, so it
+ * is tested on its own (guest-progress.test.ts).
+ *
+ * It needs SAVE_SHEET_AT lessons, and nothing in the last SAVE_SHEET_QUIET_DAYS:
+ * no showing (so it really is one sheet, not one per lesson) and no
+ * dismissal. A time in the future, from a clock that moved back, counts as
+ * recent, so a wrong clock keeps it quiet rather than showing it every lesson.
+ */
+export function saveSheetDue(
+  count: number,
+  memory: SaveSheetMemory,
+  now: number
+): boolean {
+  if (!(count >= SAVE_SHEET_AT)) return false;
+  const quiet = SAVE_SHEET_QUIET_DAYS * DAY_MS;
+  for (const at of [memory.shownAt, memory.dismissedAt]) {
+    if (typeof at === "number" && Number.isFinite(at) && now - at < quiet) return false;
+  }
+  return true;
+}
+
+/** Read the sheet's memory. Blocked storage reads as "never shown", which is
+ *  safe: with storage blocked the guest count is 0 too, so it never shows. */
+export function readSaveSheetMemory(): SaveSheetMemory {
+  const out: SaveSheetMemory = {};
+  try {
+    const raw = localStorage.getItem(SAVE_SHEET_KEY);
+    if (!raw) return out;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return out;
+    const o = parsed as Record<string, unknown>;
+    if (typeof o.shownAt === "number") out.shownAt = o.shownAt;
+    if (typeof o.dismissedAt === "number") out.dismissedAt = o.dismissedAt;
+  } catch {
+    /* blocked or corrupt */
+  }
+  return out;
+}
+
+/** Stamp the sheet as shown, or as dismissed, now. */
+export function rememberSaveSheet(what: keyof SaveSheetMemory): void {
+  writeMap(SAVE_SHEET_KEY, { ...readSaveSheetMemory(), [what]: Date.now() });
+}

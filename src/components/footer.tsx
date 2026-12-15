@@ -26,6 +26,7 @@ import { DISCORD_URL, GITHUB_URL } from "@/lib/community";
 const LEARN = [
   { label: "Guides", href: "/guides" },
   { label: "Articles", href: "/blog" },
+  { label: "2027 Kickoff", href: "/kickoff" },
   { label: "Learning paths", href: "/paths" },
   { label: "Glossary", href: "/glossary" },
   { label: "Tools and calculators", href: "/tools" },

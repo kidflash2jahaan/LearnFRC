@@ -211,7 +211,7 @@ Response 200, about 110 KB:
 }
 ```
 
-GlossaryTerm: `term`, `category`, `definition`, `slug` are always present. `abbr`, `link`, `internalLink` (a site path like `/blog/frc-can-bus`), `inMatch`, `alsoCalled`, `lessonCues`, `related` (other terms' `term` values) are optional; a missing key means none. LearningPath: `slug`, `title`, `description`, `icon` (lucide name), `color` (hex), `outcomes` [String], `steps` [{ `deptSlug`, `label`, `note` }]. `lessonBridge` maps a lesson id to article slugs (`/blog/{slug}`) in display order; lessons with no good match are absent. StartGoal: `id`, `label`, `blurb`, `iconName` (lucide), `pathSlug`.
+GlossaryTerm: `term`, `category`, `definition`, `slug` are always present. `abbr`, `link`, `internalLink` (a site path like `/blog/frc-can-bus`), `inMatch`, `alsoCalled`, `lessonCues`, `related` (other terms' `term` values) are optional; a missing key means none. LearningPath: `slug`, `title`, `description`, `icon` (lucide name), `color` (hex), `outcomes` [String], `steps` [{ `deptSlug`, `label`, `note` }]. Every step here is a whole department. The site also has paths whose steps are single lessons (each step adds `lessonHref`, a site path `/guides/{departmentSlug}/{moduleSlug}/{slug}`), like `/paths/systemcore-first-program`; those are left out of this list (`APP_PATHS` in `src/lib/paths-data.ts`) until an app build reads `lessonHref`, since today's builds would show each step as its whole department. `lessonBridge` maps a lesson id to article slugs (`/blog/{slug}`) in display order; lessons with no good match are absent. StartGoal: `id`, `label`, `blurb`, `iconName` (lucide), `pathSlug`.
 
 ### GET /api/app/start-plan?goal={goalId}
 

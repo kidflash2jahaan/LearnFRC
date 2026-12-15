@@ -7,9 +7,11 @@ import type { AppUser } from "@/lib/app/result";
 /**
  * Carries a guest's lesson completions into the account they just made or
  * signed in to: insert the missing lesson_progress rows, keeping the dates they
- * actually earned, award the achievements those lessons unlock, and clear the
- * guest rows. Shared by the website's POST /api/migrate-guest and the app's
- * POST /api/app/migrate-guest.
+ * actually earned, award the achievements those lessons unlock, log the
+ * conversion (guest_conversions, see recordConversion), and clear the guest
+ * rows. Shared by the website's POST /api/migrate-guest and the app's
+ * POST /api/app/migrate-guest. The return shape is what both routes send, so
+ * it only ever gains fields.
  *
  * Two things this deliberately does NOT do.
  *
@@ -42,6 +44,31 @@ export type GuestMigration =
   | { status: "ok"; migrated: number; xp: number; lessonIds: string[] }
   | { status: "rate_limited" }
   | { status: "error" };
+
+/**
+ * Log one guest-to-account conversion in guest_conversions (migration
+ * 20261214220000): the account, how many lessons the server held and how many
+ * this pass moved. It is how a conversion gets counted at all, since the guest
+ * rows are deleted right after.
+ *
+ * Never the visitor id. Stored next to the account it would link the account
+ * to its pre-signup browsing (funnel_events rule 3), and a count doesn't need
+ * it.
+ *
+ * Best effort. A failed write is logged and never fails the migration: the
+ * reader's lessons matter more than our count of them.
+ */
+async function recordConversion(
+  admin: ReturnType<typeof createAdminClient>,
+  row: { user_id: string; guest_lessons: number; lessons_moved: number }
+): Promise<void> {
+  try {
+    const { error } = await admin.from("guest_conversions").insert(row);
+    if (error) console.error("guest_conversions insert:", error.message);
+  } catch (err) {
+    console.error("guest_conversions insert:", err);
+  }
+}
 
 /** Reduce an untrusted visitor id to what the guest tables store, or "". */
 export function normalizeVisitorId(raw: unknown): string {
@@ -132,6 +159,13 @@ export async function migrateGuestProgress(
 
     await awardAchievements(admin, user.id);
   }
+
+  // Counted before the guest rows go, while the totals are still known.
+  await recordConversion(admin, {
+    user_id: user.id,
+    guest_lessons: lessonIds.length,
+    lessons_moved: migrated,
+  });
 
   // The guest rows are redundant now, the account owns this progress. The
   // guest's quiz check log goes too, so nothing stays keyed to the old id.

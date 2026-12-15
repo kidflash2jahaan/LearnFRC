@@ -79,6 +79,182 @@ export interface Correction {
  */
 export const CORRECTIONS: Correction[] = [
   {
+    id: "systemcore-motor-disable-removed-on-main",
+    date: "2026-12-14",
+    status: "corrected",
+    summary:
+      "The SystemCore guide told programmers to swap stopMotor() for disable(), which WPILib has since removed",
+    affects: [
+      {
+        title: "SystemCore: FRC's New 2027 Control System Explained",
+        path: "/blog/frc-systemcore",
+      },
+    ],
+    raised:
+      "The list of 2027 API changes said MotorController.stopMotor() becomes disable(). That matched WPILib's alpha-5 change, but in mid-November 2026, after alpha-8, WPILib's main branch removed disable() from the MotorController interface and made stopMotor() protected, so code ported to disable() stops building once that change ships.",
+    outcome:
+      "The guide now says alpha-5 replaced stopMotor() with disable(), that the main branch removed disable() in mid-November 2026, and that you stop a motor with setThrottle(0) instead.",
+    quote:
+      "in mid-November 2026 (pull request #9673), after alpha-8, so stop a motor with",
+    sources: [
+      {
+        title: "WPILib: New for 2027",
+        url:
+          "https://docs.wpilib.org/en/2027/docs/yearly-overview/yearly-changelog.html",
+      },
+      {
+        title:
+          "WPILib on GitHub: Shrink public MotorSafety interface (pull request #9673)",
+        url: "https://github.com/wpilibsuite/allwpilib/pull/9673",
+      },
+      {
+        title: "WPILib on GitHub: MotorController.java (main branch)",
+        url:
+          "https://github.com/wpilibsuite/allwpilib/blob/main/wpilibj/src/main/java/org/wpilib/hardware/motor/MotorController.java",
+      },
+    ],
+  },
+  {
+    id: "choreolib-2026-url-serves-2027-alpha",
+    date: "2026-12-14",
+    status: "corrected",
+    summary:
+      "The Choreo vs PathPlanner guide gave a current season ChoreoLib URL that now installs a 2027 alpha build",
+    affects: [
+      {
+        title: "Choreo vs PathPlanner: Planning FRC Autonomous Trajectories",
+        path: "/blog/frc-choreo-vs-pathplanner",
+      },
+    ],
+    raised:
+      "The guide called https://choreo.autos/lib/ChoreoLib2026.json the vendor dependency URL for the current season. The 2026 season is over, and since Choreo's September 2026 Systemcore transitional release that file installs ChoreoLib 2027.0.0-alpha-3, which is built for WPILib 2027 alpha 7, not WPILib 2026.",
+    outcome:
+      "The guide now says to install ChoreoLib 2026.0.3 from the WPILib Dependency Manager in VS Code for 2026 code, and gives Choreo's ChoreoLib2027Alpha.json URL for 2027 Systemcore code, noting it's still an alpha as of December 2026.",
+    quote:
+      "For WPILib 2026 code, install ChoreoLib 2026.0.3 from the WPILib Dependency Manager in VS Code",
+    sources: [
+      {
+        title:
+          "Choreo on GitHub: Systemcore transitional release (pull request #1514)",
+        url: "https://github.com/SleipnirGroup/Choreo/pull/1514",
+      },
+      {
+        title: "Choreo: ChoreoLib getting started",
+        url: "https://choreo.autos/choreolib/getting-started/",
+      },
+      {
+        title: "WPILib on GitHub: vendor JSON repository, 2026 libraries",
+        url: "https://github.com/wpilibsuite/vendor-json-repo/tree/main/2026",
+      },
+      {
+        title: "WPILib: 3rd Party Libraries",
+        url:
+          "https://docs.wpilib.org/en/stable/docs/software/vscode-overview/3rd-party-libraries.html",
+      },
+    ],
+  },
+  {
+    id: "programming-tools-shuffleboard-removed-2027",
+    date: "2026-12-14",
+    status: "corrected",
+    summary:
+      "The programming department's tools list showed Shuffleboard with no sign that WPILib 2027 removes it",
+    affects: [
+      {
+        title: "Programming, Controls & Sensors",
+        path: "/guides/programming-software",
+      },
+    ],
+    raised:
+      "The tools list named Shuffleboard twice, as a dashboard next to Elastic, Glass and AdvantageScope and as a telemetry and tuning tool. WPILib's New for 2027 page says Shuffleboard has been removed for 2027, and 2027 robots run WPILib 2027 on Systemcore.",
+    outcome:
+      "The dashboard entry now lists Elastic, Glass and AdvantageScope first and says Shuffleboard is only for 2026 code because WPILib 2027 removes it. The telemetry and tuning entry now notes that WPILib 2027 drops Shuffleboard.",
+    quote: "plus Shuffleboard for 2026 code (WPILib 2027 removes it)",
+    sources: [
+      {
+        title: "WPILib: New for 2027",
+        url:
+          "https://docs.wpilib.org/en/2027/docs/yearly-overview/yearly-changelog.html",
+      },
+    ],
+  },
+  {
+    id: "drive-team-tools-shuffleboard-removed-2027",
+    date: "2026-12-14",
+    status: "corrected",
+    summary:
+      "The drive team's tools list showed Shuffleboard with no sign that WPILib 2027 removes it",
+    affects: [
+      {
+        title: "Drive Team",
+        path: "/guides/drive-team",
+      },
+    ],
+    raised:
+      "The tools list said WPILib comes with VS Code, Shuffleboard and the Elastic and AdvantageScope dashboards. WPILib's New for 2027 page says Shuffleboard has been removed for 2027, so a drive team planning a 2027 Systemcore robot's dashboard around it would find it missing. The programming page had already been fixed, so the two pages disagreed.",
+    outcome:
+      "The entry now lists VS Code and the Elastic and AdvantageScope dashboards, and says Shuffleboard is only for 2026 code because WPILib 2027 removes it, matching the programming page.",
+    quote:
+      "WPILib (VS Code, Elastic/AdvantageScope dashboards), plus Shuffleboard for 2026 code (WPILib 2027 removes it)",
+    sources: [
+      {
+        title: "WPILib: New for 2027",
+        url:
+          "https://docs.wpilib.org/en/2027/docs/yearly-overview/yearly-changelog.html",
+      },
+    ],
+  },
+  {
+    id: "offseason-bunnybots-dec-12-passed",
+    date: "2026-12-14",
+    status: "corrected",
+    summary:
+      "The offseason events guide still described a December 12, 2026 Bunnybots event as upcoming",
+    affects: [
+      {
+        title: "FRC Offseason Events Fall 2026: The Full Calendar",
+        path: "/blog/frc-offseason-events",
+      },
+    ],
+    raised:
+      "The FAQ said a Bunnybots event in Maryland \"has been set for December 12, 2026\", which read as an event still to come after that date had passed.",
+    outcome:
+      "The FAQ now says the event was scheduled for December 12, 2026 and that the date has passed.",
+    quote:
+      "a Bunnybots event in Maryland was scheduled for December 12, 2026, and that date has now passed",
+  },
+  {
+    id: "a301-pricing-still-finalizing-ftc-legacy",
+    date: "2026-12-14",
+    status: "corrected",
+    summary:
+      "The BIOCORE guide still promised A301 pricing during the 2026 offseason and applied an FTC legacy promise to FRC",
+    affects: [
+      {
+        title: "FRC 2027 BIOCORE: Everything We Know Before Kickoff",
+        path: "/blog/frc-2027-biocore",
+      },
+    ],
+    raised:
+      "The A301 paragraph said pricing would be shared during the 2026 offseason, which reads as an unkept promise now that the offseason is nearly over, and it said legacy motors remain legal in legacy configurations through at least the 2030-31 season. FIRST's September 23, 2026 pricing post said A301 pricing and availability were still being finalized, and the 2030-31 promise in FIRST's A301 announcement is about FTC's legacy and hybrid control system configurations.",
+    outcome:
+      "The paragraph now says FIRST planned to share pricing during the 2026 offseason but its September 23, 2026 post said pricing was still being finalized, that the A301 is available and legal for FRC use from 2027 rather than required, and that the 2030-31 promise covers FTC. The update log has a December 14 entry.",
+    quote:
+      "FIRST's promise to allow legacy configurations until at least the 2030-31 season is about FTC.",
+    sources: [
+      {
+        title: "FIRST blog: Introducing the FIRST A301",
+        url:
+          "https://www.firstinspires.org/community-blog/introducing-the-first-a301",
+      },
+      {
+        title: "FIRST blog: 2026 Systemcore pricing and availability",
+        url:
+          "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability",
+      },
+    ],
+  },
+  {
     id: "pneumatics-troubleshooting-koff-compressor-can-id",
     date: "2026-12-09",
     status: "corrected",

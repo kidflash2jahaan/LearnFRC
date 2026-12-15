@@ -34,6 +34,7 @@ import { getTeacher } from "@/lib/app/class-teachers";
 import { DashboardClasses } from "@/components/classes/dashboard-classes";
 import { ProgressLedger, type NextCertificate } from "./_instrument-panel";
 import { WhatsNew } from "./_whats-new";
+import { KickoffEmailCard } from "./_kickoff-email";
 
 /**
  * The dashboard, the page a learner works from. It answers two questions in
@@ -64,6 +65,20 @@ export const metadata: Metadata = {
 };
 
 const XP_PER_LEVEL = 100;
+
+/** The 2027 game reveal. The Kickoff email card shows up to and including
+ *  this day (Pacific), then retires. */
+const KICKOFF_DAY = "2027-01-09";
+
+/** Today's date in Pacific time as YYYY-MM-DD, the form KICKOFF_DAY uses. */
+function pacificToday(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Los_Angeles",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
 
 /** Consecutive local calendar days of activity, counted back from today. */
 function streakFromDates(timestamps: string[]): number {
@@ -231,6 +246,17 @@ export default async function DashboardPage() {
   const levelPct = clampPct((xpIntoLevel / XP_PER_LEVEL) * 100);
   const xpToNext = XP_PER_LEVEL - xpIntoLevel;
   const nextLevel = level + 1;
+
+  // ── Kickoff email ask ─────────────────────────────────────────
+  // Only for an account that has never answered the email question. Anyone
+  // who said no (Settings, the corner prompt, an unsubscribe link, or the box
+  // left unticked at signup) has email_choice_at set and is never asked here.
+  // The card itself is rendered for the whole window, asking or not, so it
+  // stays mounted through the refresh its own answer causes (see
+  // _kickoff-email.tsx).
+  const today = pacificToday();
+  const kickoffWindow = !!profile && today <= KICKOFF_DAY;
+  const kickoffAsk = kickoffWindow && !profile?.email_choice_at;
 
   const displayName =
     profile?.full_name || profile?.username || user.email?.split("@")[0] || "there";
@@ -436,6 +462,12 @@ export default async function DashboardPage() {
     <div className="pb-[clamp(64px,8vw,120px)]">
       {/* Migrate any guest (pre-signup) progress into this account, once. */}
       <GuestMigration />
+
+      {/* The one card above the greeting, and only until Kickoff. It brings
+          its own spacing and draws nothing when it isn't asking. */}
+      {kickoffWindow && (
+        <KickoffEmailCard ask={kickoffAsk} kickoffToday={today === KICKOFF_DAY} />
+      )}
 
       {/* ===================== HERO ===================== */}
       <section className="wrap page enter pb-0" aria-labelledby="dash-h">

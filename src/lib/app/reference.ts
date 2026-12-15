@@ -6,7 +6,7 @@ import {
   glossarySlug,
   type GlossaryTerm,
 } from "@/lib/glossary-data";
-import { PATHS, type LearningPath } from "@/lib/paths-data";
+import { APP_PATHS, type LearningPath } from "@/lib/paths-data";
 import { LESSON_BRIDGE } from "@/lib/lesson-bridge";
 import { START_GOALS, type StartGoal } from "@/lib/recommend";
 
@@ -22,6 +22,7 @@ export type ReferencePayload = {
   /** The site's glossary terms, each with the slug its /glossary page uses. */
   glossary: (GlossaryTerm & { slug: string })[];
   glossaryCategories: string[];
+  /** Department-step paths only: see APP_PATHS in @/lib/paths-data. */
   paths: LearningPath[];
   /** Lesson id to the slugs of the articles worth reading next, in order. */
   lessonBridge: Record<string, string[]>;
@@ -47,7 +48,7 @@ export function buildReference(): ReferencePayload {
   const body = {
     glossary: GLOSSARY.map((t) => ({ ...t, slug: glossarySlug(t.term) })),
     glossaryCategories: [...GLOSSARY_CATEGORIES],
-    paths: PATHS,
+    paths: APP_PATHS,
     lessonBridge,
     startGoals: START_GOALS,
   };

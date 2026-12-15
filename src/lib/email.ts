@@ -1,4 +1,5 @@
 import "server-only";
+import { leaveUrl, oneClickUrl } from "@/lib/newsletter";
 
 const FROM = process.env.EMAIL_FROM || "LearnFRC <onboarding@resend.dev>";
 
@@ -91,6 +92,9 @@ const SEND_TIMEOUT_MS = 15_000;
  * A Resend call that hasn't answered in SEND_TIMEOUT_MS comes back as
  * `{ ok: false }`, so a stalled request can't hold a caller (the 5-minute
  * class sweep, say) until its function is killed.
+ *
+ * `headers` (optional) are extra headers on the message itself, like the
+ * newsletter's List-Unsubscribe pair (listUnsubscribeHeaders).
  */
 export async function sendEmail({
   to,
@@ -98,12 +102,14 @@ export async function sendEmail({
   html,
   replyTo,
   idempotencyKey,
+  headers,
 }: {
   to: string | string[];
   subject: string;
   html: string;
   replyTo?: string;
   idempotencyKey?: string;
+  headers?: Record<string, string>;
 }): Promise<{ ok: boolean; error?: string }> {
   const outbox = devOutbox();
   if (outbox) return writeToOutbox(outbox, { to, subject, html, replyTo: replyToFor(replyTo) });
@@ -124,6 +130,7 @@ export async function sendEmail({
         subject,
         html,
         reply_to: replyToFor(replyTo),
+        ...(headers ? { headers } : {}),
       }),
     });
     if (!res.ok) {
@@ -625,17 +632,65 @@ export function feedbackReplyHtml({
   `);
 }
 
-export function subscribeEmailHtml() {
-  return emailShell(`
-    <p style="margin:0 0 16px">Thanks for joining the LearnFRC list! 🤖</p>
-    <p style="margin:0">We'll send the occasional update on new departments, lessons, and features. In the meantime, dive in:</p>
-    ${emailButtonRowHtml(
-      emailButtonHtml(
-        "Explore the guides",
-        `${process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com"}/guides`
-      )
+/* ── The newsletter list ──────────────────────────────────────────── */
+
+const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
+
+/**
+ * The frame for every email to the newsletter list: why this address is
+ * getting it, and a one-click way off (the privacy policy promises the link
+ * in every issue). The link opens /unsubscribe/list, which asks before it
+ * removes anything, so a mail scanner that opens links can't take anyone off.
+ */
+const listShell = (inner: string, token: string) =>
+  emailFrame(
+    inner,
+    `You're getting this because this address was added to the LearnFRC list on learnfrc.com.
+      <a href="${leaveUrl(siteUrl(), token)}" style="color:${T.goInk};text-decoration:underline">Take me off the list</a>.`
+  );
+
+/**
+ * List-Unsubscribe headers (RFC 8058), so mail apps can show their own
+ * unsubscribe button. A one-click POST to the URL removes the address.
+ */
+export function listUnsubscribeHeaders(token: string): Record<string, string> {
+  return {
+    "List-Unsubscribe": `<${oneClickUrl(siteUrl(), token)}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
+}
+
+/**
+ * The newsletter confirmation, sent once, to a new address only. Sign-up is
+ * one step (typing an address and pressing the button), so anyone can type
+ * someone else's: the "not you?" line and the footer link let that person
+ * leave in one click. Before Kickoff it names the BIOCORE lessons, with no
+ * date, because they go out when they're up.
+ */
+export function subscribeEmailHtml(kickoffAhead: boolean, token: string) {
+  const next = kickoffAhead
+    ? "You'll get one email when the BIOCORE lessons for the 2027 game are up, then a short note when new lessons go up. Nothing else."
+    : "You'll get a short email when new lessons go up, and nothing else.";
+  return listShell(
+    `
+    <p style="margin:0 0 16px">Thanks for joining the LearnFRC list.</p>
+    <p style="margin:0">${next} In the meantime, dive in:</p>
+    ${emailButtonRowHtml(emailButtonHtml("Explore the guides", `${siteUrl()}/guides`))}
+    ${emailNoteHtml(
+      `Didn't sign up? Someone typed in your address. <a href="${leaveUrl(siteUrl(), token)}" style="color:${T.goInk};text-decoration:underline">Take it off the list</a> and you won't hear from us again.`,
+      12
     )}
-  `);
+  `,
+    token
+  );
+}
+
+/**
+ * One issue to the list (POST /api/newsletter/send). `inner` is the issue's
+ * body HTML, written by the owner; the frame adds the leave link.
+ */
+export function newsletterIssueHtml(inner: string, token: string) {
+  return listShell(inner, token);
 }
 
 /* ── Old applications ─────────────────────────────────────────────── */

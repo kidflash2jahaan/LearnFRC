@@ -20,10 +20,15 @@ import {
 } from "@/components/lesson/lesson-milestone-share";
 import { LessonNewsletter } from "@/components/lesson/lesson-newsletter";
 import { LessonStickyCta } from "@/components/lesson/lesson-sticky-cta";
+import { SaveProgressSheet } from "@/components/lesson/save-progress-sheet";
 import {
   getVisitorId,
+  guestLessonCount,
   readGuestLessons,
+  readSaveSheetMemory,
+  rememberSaveSheet,
   saveGuestLesson,
+  saveSheetDue,
   subscribeGuestProgress,
 } from "@/lib/guest-progress";
 import { sendFunnelEvent } from "@/lib/funnel-client";
@@ -63,6 +68,10 @@ import type { QuizPrompt } from "@/lib/types";
  * for the instant local copy, plus a server row keyed to the anonymous visitor
  * id (lf_vid), which is the copy that migrates into a real account at signup.
  * A guest's pass writes that verified row during the check itself.
+ *
+ * A guest's third lesson also opens <SaveProgressSheet/> over the done panel,
+ * once, then not again for 14 days (saveSheetDue in guest-progress.ts). Never
+ * for a signed-in reader, and never for one who just got signed out.
  */
 
 /**
@@ -77,6 +86,16 @@ import type { QuizPrompt } from "@/lib/types";
  * on its own predicts nothing.
  */
 const MOMENTUM_TARGET = 5;
+
+/** How long the done panel shows on its own before the save sheet rises over
+ *  it: long enough to see the lesson land, short enough to come before the
+ *  reader moves on. */
+const SAVE_SHEET_DELAY_MS = 1200;
+
+/** The in-lesson conversion-hook token (src/lib/signup-source.ts). The done
+ *  panel used to send `ref=lesson-complete`, which isn't one, so every signup
+ *  from it was filed as a "Referral" from a username nobody owns. */
+const HOOK_REF = "lesson-hook";
 
 /** 0 to n-1 in a random order. */
 function shuffled(n: number): number[] {
@@ -201,6 +220,18 @@ export function LessonComplete({
   const fallbackVisitor = React.useRef("");
   const staticMotion = useStaticMotion();
   const prevCompleted = React.useRef(initialCompleted);
+  // The save sheet: the guest count it opened with (0 while closed), and the
+  // short wait before it opens.
+  const [saveSheetCount, setSaveSheetCount] = React.useState(0);
+  const saveSheetTimer = React.useRef<number | null>(null);
+  // An offer is checked again after the guest save's round trip and after the
+  // wait, because by then the reader may have left the page (mountedRef) or
+  // undone the lesson (sheetEpoch moves on, which makes the offer stale).
+  const mountedRef = React.useRef(false);
+  const sheetEpoch = React.useRef(0);
+  // Where focus goes when the sheet closes.
+  const nextLinkRef = React.useRef<HTMLAnchorElement>(null);
+  const doneHeadingRef = React.useRef<HTMLHeadingElement>(null);
 
   // Referral ask, spent only on a one-time milestone (first lesson ever, or
   // reaching 10 lifetime lessons), see lesson-milestone-share.tsx for why it is
@@ -238,7 +269,11 @@ export function LessonComplete({
   if (syncedInitial !== initialCompleted) {
     setSyncedInitial(initialCompleted);
     setCompleted(initialCompleted);
-    if (!initialCompleted) resetQuiz();
+    if (!initialCompleted) {
+      resetQuiz();
+      // An open save sheet goes with the done panel, and a re-pass starts over.
+      setSaveSheetCount(0);
+    }
   }
 
   // When a quiz is passed the tall answer sheet collapses into a short panel,
@@ -300,6 +335,57 @@ export function LessonComplete({
     return subscribeGuestProgress(read);
   }, [ready, onAccount, lessonId]);
 
+  // A sheet still waiting to open doesn't outlive the page.
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (saveSheetTimer.current !== null) window.clearTimeout(saveSheetTimer.current);
+      saveSheetTimer.current = null;
+    };
+  }, []);
+
+  // Nor a lesson that went back to not done, from the undo line or the
+  // header's Completed button: any offer made before that is stale now.
+  React.useEffect(() => {
+    if (completed) return;
+    sheetEpoch.current += 1;
+    if (saveSheetTimer.current !== null) window.clearTimeout(saveSheetTimer.current);
+    saveSheetTimer.current = null;
+  }, [completed]);
+
+  /** Open the save sheet if this guest has just reached it: their third lesson
+      or later, and not shown or dismissed in the last 14 days. Counted after
+      the save, which writes localStorage before it posts. `epoch` is
+      sheetEpoch when the lesson was finished. Checked here and again when the
+      wait ends, and stamped as shown only when it actually opens, so leaving
+      or undoing during the save or the wait doesn't spend it. */
+  const offerSaveSheet = (epoch: number) => {
+    const stale = () => !mountedRef.current || sheetEpoch.current !== epoch;
+    if (stale()) return;
+    const count = guestLessonCount();
+    if (!saveSheetDue(count, readSaveSheetMemory(), Date.now())) return;
+    if (saveSheetTimer.current !== null) window.clearTimeout(saveSheetTimer.current);
+    saveSheetTimer.current = window.setTimeout(
+      () => {
+        saveSheetTimer.current = null;
+        if (stale()) return;
+        rememberSaveSheet("shownAt");
+        setSaveSheetCount(count);
+      },
+      staticMotion ? 0 : SAVE_SHEET_DELAY_MS
+    );
+  };
+
+  const cancelSaveSheet = () => {
+    sheetEpoch.current += 1;
+    if (saveSheetTimer.current !== null) {
+      window.clearTimeout(saveSheetTimer.current);
+      saveSheetTimer.current = null;
+    }
+    setSaveSheetCount(0);
+  };
+
   /** Speak `text` through the live region, even when it repeats the last one. */
   const say = (text: string) =>
     setAnnounce((prev) => (prev === text ? `${text} ` : text));
@@ -335,6 +421,8 @@ export function LessonComplete({
    * for a reader this page still thought was signed in.
    */
   const finishGuest = (onServer: boolean, signedOut = false) => {
+    // Which finish this is, so the save sheet below can tell if it went stale.
+    const epoch = sheetEpoch.current;
     void saveGuestLesson(lessonId, true).then((saved) => {
       const synced = saved || onServer;
       if (synced) {
@@ -350,6 +438,9 @@ export function LessonComplete({
         // lesson that just landed.
         if (readGuestLessons().size >= 2) sendFunnelEvent("second_lesson_completed");
       }
+      // Someone who was signed in a moment ago already has an account; the
+      // toast below tells them to sign back in instead.
+      if (!signedOut) offerSaveSheet(epoch);
       toast.success(
         signedOut
           ? "Lesson complete, saved in this browser. You're signed out, so sign in again to add it to your account."
@@ -515,6 +606,7 @@ export function LessonComplete({
    * picks, a new shuffle, no leftover score or countdown.
    */
   const markIncomplete = () => {
+    cancelSaveSheet();
     resetQuiz();
     persist(false);
   };
@@ -569,7 +661,12 @@ export function LessonComplete({
                 and sits full when the lesson was already done. */}
             <DoneRing animate={justPassed && !staticMotion} />
             <div className="min-w-0">
-              <h2 id="lesson-done-h" className="h3 text-[24px]">
+              <h2
+                id="lesson-done-h"
+                ref={doneHeadingRef}
+                tabIndex={-1}
+                className="h3 text-[24px] outline-none"
+              >
                 That one is done
               </h2>
               <p className="small mt-1 text-[15px]">
@@ -624,7 +721,7 @@ export function LessonComplete({
                   your progress follows you onto any device from then on.
                 </p>
                 <Link
-                  href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=lesson-complete`}
+                  href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=${HOOK_REF}`}
                   className="btn btn--ink btn--sm mt-3.5"
                 >
                   Claim my {guestDone} lessons
@@ -634,7 +731,7 @@ export function LessonComplete({
               <p className="small mt-5 text-[15px]">
                 Keep going, there&rsquo;s nothing to sign up for.{" "}
                 <Link
-                  href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=lesson-complete`}
+                  href={`/signup?next=${encodeURIComponent(lessonPath)}&ref=${HOOK_REF}`}
                   className="link"
                 >
                   Or make it permanent
@@ -645,7 +742,11 @@ export function LessonComplete({
 
           {/* ONE clear next action. Undo is a quiet line underneath it. */}
           {nextHref && (
-            <Link href={nextHref} className="btn btn--go btn--lg btn--full mt-6">
+            <Link
+              ref={nextLinkRef}
+              href={nextHref}
+              className="btn btn--go btn--lg btn--full mt-6"
+            >
               Next lesson
               <Arrow />
             </Link>
@@ -703,6 +804,18 @@ export function LessonComplete({
           <LessonNewsletter alreadySubscribed={alreadySubscribed} />
         </section>
         {stickyCta}
+        {!onAccount && (
+          <SaveProgressSheet
+            open={saveSheetCount > 0}
+            count={saveSheetCount}
+            lessonPath={lessonPath}
+            onDismiss={() => {
+              rememberSaveSheet("dismissedAt");
+              setSaveSheetCount(0);
+            }}
+            onClosed={() => (nextLinkRef.current ?? doneHeadingRef.current)?.focus()}
+          />
+        )}
       </>
     );
   }

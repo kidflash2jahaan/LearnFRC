@@ -11,6 +11,16 @@ import { parseFaqs } from "@/lib/faq";
 import { ShareButton } from "@/components/share-button";
 import { ArticleSignupHook } from "@/components/blog/article-signup-hook";
 import { ArticleNextStep } from "@/components/blog/article-next-step";
+import {
+  SYSTEMCORE_PATH_HREF,
+  SystemcorePathCta,
+  SystemcoreStartHere,
+  isSystemcorePathArticle,
+  splitAfterFirstSection,
+  systemcorePathLessons,
+} from "@/components/blog/systemcore-path";
+import { SystemcorePathBar } from "@/components/blog/systemcore-path-bar";
+import { articleModified, getArticleUpdatedAt } from "@/lib/article-dates";
 import { EnterTitle } from "@/components/motion/primitives";
 import { Arrow, ArrowBack } from "@/components/ui/icons";
 import { ReadingRail } from "./_reading-rail";
@@ -31,6 +41,7 @@ export async function generateMetadata({
   const a = (await getArticles()).find((x) => x.slug === slug);
   if (!a) return { title: "Article not found" };
   const url = `${SITE}/blog/${a.slug}`;
+  const modified = articleModified(a.date, (await getArticleUpdatedAt())[a.slug]);
   // No `images` override here on purpose: the per-article
   // `blog/[slug]/opengraph-image.tsx` file convention supplies og:image, and
   // Next auto-fills twitter:image from it as long as neither sets `images`.
@@ -45,6 +56,7 @@ export async function generateMetadata({
       url,
       type: "article",
       publishedTime: a.date,
+      modifiedTime: modified.toISOString(),
     },
     twitter: {
       card: "summary_large_image",
@@ -67,6 +79,20 @@ export default async function ArticlePage({
   const url = `${SITE}/blog/${a.slug}`;
   const related = getRelated(articles, a.slug, 3);
 
+  // The real last edit (articles.updated_at), never earlier than the publish
+  // date. It used to be the publish date, so a corrected article still said
+  // it hadn't changed since summer.
+  const modified = articleModified(a.date, (await getArticleUpdatedAt())[a.slug]);
+  const published = new Date(`${a.date}T12:00:00`);
+  // Shown only when it's a different day from the publish date.
+  const showUpdated = modified.getTime() - published.getTime() > 24 * 60 * 60 * 1000;
+
+  // The two Systemcore articles hand readers to the Systemcore path: a card
+  // after the first section, a phone bar, and the path where the signup hook
+  // was. If the article can't be split cleanly, the card goes above the text.
+  const systemcorePath = isSystemcorePathArticle(a.slug);
+  const bodyParts = systemcorePath ? splitAfterFirstSection(a.content) : null;
+
   // The contents list comes from the SAME function that stamps the ids onto
   // the rendered headings, so every anchor in the rail is guaranteed to exist.
   // The page's old local `buildToc` had its own slug rules and its own
@@ -88,7 +114,7 @@ export default async function ArticlePage({
     headline: a.title,
     description: a.description,
     datePublished: a.date,
-    dateModified: a.date,
+    dateModified: modified.toISOString(),
     author: { "@type": "Person", name: "Jahaan Pardhanani", url: SITE },
     publisher: { "@type": "Organization", name: "LearnFRC", url: SITE },
     mainEntityOfPage: url,
@@ -159,6 +185,19 @@ export default async function ArticlePage({
               >
                 <p className="flex flex-wrap gap-x-5 gap-y-1 text-[15px] text-muted">
                   <time dateTime={a.date}>{formattedDate}</time>
+                  {showUpdated && (
+                    <span>
+                      Updated{" "}
+                      <time dateTime={modified.toISOString()}>
+                        {modified.toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "long",
+                          day: "numeric",
+                          timeZone: "America/Los_Angeles",
+                        })}
+                      </time>
+                    </span>
+                  )}
                   <span>{a.readMins} min read</span>
                   <span>{wordCount.toLocaleString()} words</span>
                   <span>
@@ -181,7 +220,21 @@ export default async function ArticlePage({
                 grows past a phone's width; with it the table scrolls inside its
                 own scroller. */}
             <div data-article-body className="mt-12 min-w-0">
-              <Markdown content={a.content} />
+              {bodyParts ? (
+                <>
+                  <Markdown content={bodyParts[0]} />
+                  <SystemcoreStartHere slug={a.slug} />
+                  {/* Glossary links are a first-mention-only set per
+                      document. The first half already took them, so the
+                      second half doesn't link the same terms again. */}
+                  <Markdown content={bodyParts[1]} glossaryLinks={false} />
+                </>
+              ) : (
+                <>
+                  {systemcorePath && <SystemcoreStartHere slug={a.slug} />}
+                  <Markdown content={a.content} />
+                </>
+              )}
 
               {/* Articles have no `resources` column the way lessons do, so the
                   reference list is the set of external links the prose itself
@@ -220,8 +273,13 @@ export default async function ArticlePage({
           after the article should be more of what they came for. */}
       <ArticleNextStep slug={a.slug} />
 
-      {/* Signed-out ask, matched to what brought them here. */}
-      <ArticleSignupHook lessonCount={siteStats.lessonCount} slug={a.slug} />
+      {/* Signed-out ask, matched to what brought them here. On the two
+          Systemcore articles it's the path instead: no account needed. */}
+      {systemcorePath ? (
+        <SystemcorePathCta />
+      ) : (
+        <ArticleSignupHook lessonCount={siteStats.lessonCount} slug={a.slug} />
+      )}
 
       {/* ===================== READ NEXT ===================== */}
       {related.length > 0 && (
@@ -270,6 +328,13 @@ export default async function ArticlePage({
           across {siteStats.deptCount} departments.
         </p>
       </section>
+
+      {systemcorePath && (
+        <SystemcorePathBar
+          href={SYSTEMCORE_PATH_HREF}
+          lessonCount={systemcorePathLessons().length}
+        />
+      )}
     </article>
   );
 }

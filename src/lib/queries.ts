@@ -877,9 +877,13 @@ export async function getReferralCount(userId: string): Promise<number> {
  * Is this email already on the newsletter list? Uncached, head/count-only
  * (no rows fetched) so egress stays tiny — used to skip the post-lesson
  * newsletter prompt for people who already subscribed.
+ *
+ * Service-role: `subscribers` has no grants for the public roles, and it never
+ * had a SELECT policy, so the old anon/user client always counted 0. Callers
+ * pass the signed-in user's own email (/api/me/progress), never a typed one.
  */
 export async function isEmailSubscribed(email: string): Promise<boolean> {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { count } = await supabase
     .from("subscribers")
     .select("email", { count: "exact", head: true })

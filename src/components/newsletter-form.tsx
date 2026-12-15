@@ -16,6 +16,10 @@ export function NewsletterForm({
   className,
   compact = false,
   onSuccess,
+  submitLabel = "Join",
+  // No "check your inbox": the action answers the same whether or not a
+  // confirmation went out (src/app/actions/subscribe.ts).
+  successNote = "Every email has a one-click way off it.",
 }: {
   className?: string;
   /** Slim variant for tight rows (e.g. the post-lesson prompt). */
@@ -23,6 +27,10 @@ export function NewsletterForm({
   /** Fired exactly once when a subscribe succeeds, letting callers persist a
    *  "don't nag again" flag without owning the form's action state. */
   onSuccess?: () => void;
+  /** The button's words. */
+  submitLabel?: string;
+  /** The line under "Subscribed". */
+  successNote?: string;
 }) {
   const [state, action, pending] = useActionState(subscribe, undefined);
   const uid = React.useId();
@@ -42,7 +50,7 @@ export function NewsletterForm({
       <p role="status" className={cn("well", className)}>
         <span className="block font-medium">Subscribed</span>
         <span className="mt-1 block text-[15px]">
-          You&rsquo;re on the list. Check your inbox for the confirmation.
+          You&rsquo;re on the list. {successNote}
         </span>
       </p>
     );
@@ -75,7 +83,7 @@ export function NewsletterForm({
             aria-busy={pending}
             className="btn btn--go min-h-12 shrink-0"
           >
-            {pending ? "Sending" : "Join"}
+            {pending ? "Sending" : submitLabel}
           </button>
         </div>
         {!compact && (

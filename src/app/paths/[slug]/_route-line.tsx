@@ -19,6 +19,7 @@ export function RouteStopRow({
   deptName,
   label,
   note,
+  href,
 }: {
   /** Zero-based position on the path. Printed one-based. */
   index: number;
@@ -30,6 +31,9 @@ export function RouteStopRow({
   deptName: string;
   label: string;
   note: string;
+  /** Where the card goes. Defaults to the department; a lesson-level step
+      passes its lesson. */
+  href?: string;
 }) {
   return (
     <li className="relative grid grid-cols-[12px_minmax(0,1fr)] gap-x-4 sm:gap-x-6">
@@ -42,7 +46,7 @@ export function RouteStopRow({
       </span>
 
       <Link
-        href={`/guides/${deptSlug}`}
+        href={href ?? `/guides/${deptSlug}`}
         aria-label={`Step ${index + 1}, ${label}, in ${deptName}`}
         className="tile grid gap-x-8 gap-y-2 p-[var(--card-pad)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)_18px] lg:items-start"
       >

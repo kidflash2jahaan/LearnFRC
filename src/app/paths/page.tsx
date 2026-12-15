@@ -28,19 +28,26 @@ export const metadata: Metadata = {
   },
 };
 
+/** The ink tile's span: the rest of its row at 2 and 3 columns. Written out
+    in full so Tailwind sees every class. */
+const INK_SPAN = [
+  PATHS.length % 2 === 0 ? "md:col-span-2" : "md:col-span-1",
+  ["lg:col-span-3", "lg:col-span-2", "lg:col-span-1"][PATHS.length % 3],
+].join(" ");
+
 /** Department names by slug, from the static catalog (no fetch), so a step
     can say where it goes in words instead of printing its slug. */
 const DEPT_NAME = new Map(DEPT_CATALOG.map((d) => [d.slug, d.name]));
 
 /**
- * /paths: the five guided paths, side by side.
+ * /paths: every guided path, side by side.
  *
  * A person arrives here knowing roughly what job they want on the team and
  * not knowing which of eleven departments to open first. So the page answers
  * that and nothing else: a short hero with the wide field beside it, then
  * every path as a card with all of its steps showing on a lane, so the choice
- * is made by reading the steps rather than clicking through five pages. The
- * sixth cell is the way out for someone none of them fits. The close is the
+ * is made by reading the steps rather than clicking through each page. The
+ * last cell is the way out for someone none of them fits. The close is the
  * one dark band, for the person setting this up for a whole team.
  *
  * Server Component. Every path is static data; nothing here is per-user
@@ -98,8 +105,9 @@ export default function PathsPage() {
           <div className="herohead__body">
             <p className="lead mt-6" data-enter-item="1">
               {PATHS.length} paths, {totalStops} steps in all. Each step is a
-              whole department, in the order that makes the next one easier.
-              Nothing is locked, and none of it needs an account.
+              whole department or a single lesson, in the order that makes the
+              next one easier. Nothing is locked, and none of it needs an
+              account.
             </p>
             <div className="mt-9 flex flex-wrap gap-3" data-enter-item="2">
               {first && (
@@ -119,8 +127,9 @@ export default function PathsPage() {
       </section>
 
       {/* ===================== THE PATHS =====================
-          Five cards and an ink sixth, so the grid fills 3x2 and 2x3 without a
-          hole. The ink tile is for the reader none of the five fits. */}
+          The path cards and an ink tile last. The ink tile spans whatever is
+          left of its row (INK_SPAN), so the grid never ends on a hole. It's
+          for the reader none of the paths fits. */}
       <section className="wrap pb-[var(--padb)]" aria-labelledby="all-paths">
         <div className="sechead">
           <h2 id="all-paths" className="h2">
@@ -128,7 +137,7 @@ export default function PathsPage() {
           </h2>
           <p className="lead">
             Pick by the steps, not the title. You can leave a path at any step
-            and stay in that department for the rest of the season.
+            and keep going in that step&rsquo;s department.
           </p>
         </div>
 
@@ -147,7 +156,7 @@ export default function PathsPage() {
               />
             </li>
           ))}
-          <li className="flex">
+          <li className={`flex ${INK_SPAN}`}>
             <Link
               href="/guides"
               className="tile tile--ink w-full min-h-[240px] p-[var(--card-pad)]"

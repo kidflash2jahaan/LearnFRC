@@ -17,7 +17,16 @@ export type LearningPath = {
   icon: string; // key into ICONS map (icon-map.tsx)
   color: string; // hex accent
   outcomes: string[];
-  steps: { deptSlug: string; label: string; note: string }[];
+  steps: {
+    deptSlug: string;
+    label: string;
+    note: string;
+    /** Optional: the one lesson this step is, as a site path
+        (/guides/{dept}/{module}/{lesson}). Without it a step is the whole
+        department at /guides/{deptSlug}. Added Dec 2026. No app build reads
+        it yet, so paths that use it stay on the site (see APP_PATHS). */
+    lessonHref?: string;
+  }[];
 };
 
 export const PATHS: LearningPath[] = [
@@ -216,7 +225,87 @@ export const PATHS: LearningPath[] = [
       },
     ],
   },
+  {
+    slug: "systemcore-first-program",
+    title: "Your First Systemcore Program",
+    description:
+      "Systemcore replaces the roboRIO for the 2027 season. Six lessons, in order: what changes, how it's wired and powered, setting up WPILib, then a first command-based program.",
+    icon: "Cpu",
+    color: "#0ea5e9",
+    outcomes: [
+      "Explain what Systemcore replaces and what's different from the roboRIO",
+      "Follow the robot's power and CAN wiring, controller included",
+      "Install WPILib and the 2027 Driver Station, then set up a Systemcore",
+      "Create, build and deploy a robot project from VS Code",
+      "Structure code as subsystems and commands, and know what Commands v3 changes",
+    ],
+    steps: [
+      {
+        deptSlug: "electrical-wiring",
+        label: "See what changes from the roboRIO",
+        note: "Start with the hardware: Systemcore's ports, CAN buses and power input next to the roboRIO it replaces, and the roboRIO details that still matter on 2026 and older robots.",
+        lessonHref: "/guides/electrical-wiring/control-system-components/the-roborio",
+      },
+      {
+        deptSlug: "electrical-wiring",
+        label: "Wire the whole robot",
+        note: "Follow power from the battery to the controller, the radio and the motors, plus the CAN bus, with the Systemcore and roboRIO steps side by side.",
+        lessonHref: "/guides/electrical-wiring/connections-rules-troubleshooting/full-robot-wiring-walkthrough",
+      },
+      {
+        deptSlug: "programming-software",
+        label: "Install WPILib and set up the Systemcore",
+        note: "Two installers, WPILib and the 2027 FIRST Driver Station, then updating and configuring a Systemcore from its own web page.",
+        lessonHref: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain",
+      },
+      {
+        deptSlug: "programming-software",
+        label: "Create and deploy your first project",
+        note: "Make a project from a template, build it, and deploy it to the robot controller with the WPILib extension in VS Code.",
+        lessonHref: "/guides/programming-software/foundations-tools-and-first-program/vscode-and-deploying",
+      },
+      {
+        deptSlug: "programming-software",
+        label: "Learn subsystems and the scheduler",
+        note: "Why command-based code scales: subsystems own the hardware, and the scheduler decides which command gets it.",
+        lessonHref: "/guides/programming-software/robot-program-and-command-based/command-based-subsystems",
+      },
+      {
+        deptSlug: "programming-software",
+        label: "Write commands, and see what v3 changes",
+        note: "Build commands from factories and compose them into sequences. The lesson's 2027 note covers the Commands v2 package move and how Commands v3 differs.",
+        lessonHref: "/guides/programming-software/robot-program-and-command-based/writing-commands",
+      },
+    ],
+  },
 ];
+
+/** The Systemcore path, linked from the Systemcore and BIOCORE articles and /kickoff. */
+export const SYSTEMCORE_PATH_SLUG = "systemcore-first-program";
+
+/** True when every step is a single lesson rather than a whole department. */
+export function isLessonPath(path: LearningPath): boolean {
+  return path.steps.every((s) => !!s.lessonHref);
+}
+
+/**
+ * The paths the iPhone, iPad and Mac app gets from /api/app/reference.
+ *
+ * Every app build so far treats a step as its whole department: it adds up
+ * the departments' minutes, opens the department, and resumes at the first
+ * unfinished lesson in it. A path with single-lesson steps would show there
+ * with the departments' hours, progress and resume point instead of its own
+ * lessons' (the Systemcore path read as 44 hours, not 4), so those paths stay
+ * on the site until the app reads `lessonHref`.
+ */
+export const APP_PATHS: LearningPath[] = PATHS.filter(
+  (p) => !p.steps.some((s) => s.lessonHref),
+);
+
+/** Where a step goes: its lesson when it names one, else its department. */
+export function stepHref(step: LearningPath["steps"][number]): string {
+  return step.lessonHref ?? `/guides/${step.deptSlug}`;
+}
 
 export function getPathBySlug(slug: string): LearningPath | undefined {
   return PATHS.find((p) => p.slug === slug);

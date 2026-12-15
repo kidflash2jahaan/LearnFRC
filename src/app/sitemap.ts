@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import type { DeptWithModules, ModuleRow } from "@/lib/queries";
 import { getAllDepartmentSlugs, getDepartmentBySlug } from "@/lib/queries";
 import { getArticles } from "@/lib/queries";
+import { articleModified, getArticleUpdatedAt } from "@/lib/article-dates";
 import { PATHS } from "@/lib/paths-data";
 import { correctionsLastUpdated } from "@/lib/corrections";
 import { GLOSSARY, glossarySlug, hasGlossaryDepth } from "@/lib/glossary-data";
@@ -38,6 +39,16 @@ const STATIC_UPDATED = new Date("2026-08-03T00:00:00Z");
 // stay.
 const TOOLS_UPDATED = new Date("2026-10-17T00:00:00Z");
 const PATHS_UPDATED = new Date("2026-08-03T00:00:00Z");
+/** Paths added or changed after PATHS_UPDATED, by slug. /paths itself takes
+    the newest, since it lists every path. */
+const PATH_UPDATED: Record<string, Date> = {
+  "systemcore-first-program": new Date("2026-12-14T00:00:00Z"),
+};
+const PATHS_INDEX_UPDATED = new Date(
+  Math.max(PATHS_UPDATED.getTime(), ...Object.values(PATH_UPDATED).map((d) => d.getTime()))
+);
+/** /kickoff: the countdown page, written Dec 14. Bump when the reveal is filled in. */
+const KICKOFF_UPDATED = new Date("2026-12-14T00:00:00Z");
 const GLOSSARY_UPDATED = new Date("2026-08-03T00:00:00Z");
 /** The privacy policy and terms: rewritten for the 1.0 release, the marketing clause taken out Nov 9, accounts 13+ and the video and cookie sentences fixed Nov 23, saved calculator scenarios and students confirming a parent knows (instead of a parent's email) added Dec 1. */
 const LEGAL_UPDATED = new Date("2026-12-01T00:00:00Z");
@@ -83,7 +94,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "", lastModified: STATIC_UPDATED },
     { path: "/guides", lastModified: STATIC_UPDATED },
     { path: "/videos", lastModified: STATIC_UPDATED },
-    { path: "/paths", lastModified: PATHS_UPDATED },
+    { path: "/paths", lastModified: PATHS_INDEX_UPDATED },
+    { path: "/kickoff", lastModified: KICKOFF_UPDATED },
     { path: "/glossary", lastModified: GLOSSARY_UPDATED },
     { path: "/resources", lastModified: STATIC_UPDATED },
     { path: "/tools", lastModified: TOOLS_UPDATED },
@@ -127,14 +139,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     );
   }
 
+  // An article's lastmod is its last real edit (articles.updated_at, which
+  // only moves when the text, title, description or keywords change), never
+  // earlier than its publish date.
+  const articleUpdated = await getArticleUpdatedAt();
   const blogRoutes: MetadataRoute.Sitemap = (await getArticles()).map((a) => ({
     url: `${SITE}/blog/${a.slug}`,
-    lastModified: new Date(`${a.date}T12:00:00`),
+    lastModified: articleModified(a.date, articleUpdated[a.slug]),
   }));
 
   const pathRoutes: MetadataRoute.Sitemap = PATHS.map((p) => ({
     url: `${SITE}/paths/${p.slug}`,
-    lastModified: PATHS_UPDATED,
+    lastModified: PATH_UPDATED[p.slug] ?? PATHS_UPDATED,
   }));
 
   // One indexable URL per defined glossary term.
