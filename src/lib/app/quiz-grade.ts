@@ -5,19 +5,24 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * Grading a lesson quiz, on the server only.
  *
  * Every graded attempt goes through the grade_quiz_check() database function
- * (supabase/migrations/20261213120000_quiz_checks.sql). It grades against
- * lessons.quiz, logs the attempt in quiz_checks, and refuses a new check while
- * the wait after a miss is still running: 10 seconds after the first miss, 20
- * after the second, 30 after every miss after that, reset by a pass. It takes a
- * lock per person per lesson, so firing every answer combination at once still
- * grades only one of them. Guests also share a wait per network (a salted hash of
- * the address, see networkKey): five misses in a row on one lesson from one
- * network within 10 minutes start a short one (10 then 20 seconds), so minting
- * new visitor ids doesn't skip the wait, while a classroom of real guests
- * rarely notices it.
+ * (latest version: supabase/migrations/20261215190000_quiz_hide_count.sql). It
+ * grades against lessons.quiz, logs the attempt in quiz_checks, and refuses a
+ * new check while the wait after a miss is still running. The wait grows with
+ * each miss in a row on the lesson: 10 seconds, 20 seconds, 2 minutes, 5
+ * minutes, then 15 minutes. A pass, or 24 hours without a miss, resets it. It
+ * takes a lock per person per lesson, so firing every answer combination at
+ * once still grades only one of them. Guests also share a wait per network (a
+ * salted hash of the address, see networkKey): five misses in a row on one
+ * lesson from one network within 10 minutes start a short one (10 then 20
+ * seconds), so minting new visitor ids doesn't skip the wait, while a classroom
+ * of real guests rarely notices it.
  *
- * A miss reports how many answers were right, never which ones.
+ * A miss reports how many answers were right, never which ones, and only for
+ * the first two misses in a row. From the third on `correct` is null (for
+ * guests, also after three misses in a row from one network within an hour).
  */
+
+export { missMessage, waitMessage } from "@/lib/app/quiz-copy";
 
 /** Where a check came from, stored on the log row. */
 export type QuizCheckSource =
@@ -30,7 +35,13 @@ export type QuizCheckSource =
 
 export type QuizGrade =
   | { status: "passed"; correct: number; total: number; explanations: string[] }
-  | { status: "missed"; correct: number; total: number; retryAfter: number }
+  | {
+      status: "missed";
+      /** Null once the count is hidden (the third miss in a row on, see above). */
+      correct: number | null;
+      total: number;
+      retryAfter: number;
+    }
   | { status: "wait"; total: number; retryAfter: number }
   | { status: "no_quiz" }
   | { status: "invalid"; total: number }
@@ -91,7 +102,7 @@ export async function gradeQuizCheck(
     const row = (Array.isArray(data) ? data[0] : data) as
       | {
           status: string;
-          correct: number;
+          correct: number | null;
           total: number;
           retry_after: number;
           explanations: unknown;
@@ -102,7 +113,7 @@ export async function gradeQuizCheck(
       case "passed":
         return {
           status: "passed",
-          correct: row.correct,
+          correct: row.total,
           total: row.total,
           explanations: Array.isArray(row.explanations)
             ? row.explanations.map((e) => (typeof e === "string" ? e : ""))
@@ -111,7 +122,7 @@ export async function gradeQuizCheck(
       case "missed":
         return {
           status: "missed",
-          correct: row.correct,
+          correct: typeof row.correct === "number" ? row.correct : null,
           total: row.total,
           retryAfter: row.retry_after,
         };
@@ -157,14 +168,4 @@ async function hashNetwork(): Promise<string | null> {
   if (!salt) return null;
   const { createHmac } = await import("node:crypto");
   return createHmac("sha256", salt).update(ip).digest("hex").slice(0, 32);
-}
-
-/** The sentence shown while the wait after a miss is running. */
-export function waitMessage(seconds: number): string {
-  return `Take ${seconds} second${seconds === 1 ? "" : "s"} to look back over the lesson, then check again.`;
-}
-
-/** The sentence for a miss: how many were right, never which. */
-export function missMessage(correct: number, total: number): string {
-  return `${correct} of ${total} right. Look back over the lesson and try again.`;
 }

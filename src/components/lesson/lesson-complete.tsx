@@ -34,6 +34,7 @@ import {
 import { sendFunnelEvent } from "@/lib/funnel-client";
 import { cn } from "@/lib/utils";
 import { undash } from "@/components/guides/undash";
+import { waitMessage } from "@/lib/app/quiz-copy";
 import type { QuizPrompt } from "@/lib/types";
 
 /**
@@ -46,12 +47,14 @@ import type { QuizPrompt } from "@/lib/types";
  * the right answers or the explanations: the lesson page only passes the
  * questions and their options.
  *
- * A MISS says how many were right ("2 of 3 right") and never which. So nothing
- * on this card marks a question or an option right or wrong; that would hand
- * the answer over. The reader's picks stay, the options are shuffled into a new
- * order, and "Check my answers" counts down the short wait the server sets
- * after a miss (10 seconds, then longer if the misses keep coming). The server
- * enforces the wait; the countdown only shows it.
+ * A MISS says how many were right ("2 of 3 right") and never which, and only
+ * for the first two misses in a row; after that it just says "Not quite yet".
+ * So nothing on this card marks a question or an option right or wrong; that
+ * would hand the answer over. The reader's picks stay, the options are
+ * shuffled into a new order, and "Check my answers" counts down the wait the
+ * server sets after a miss (10 s, 20 s, 2 min, 5 min, then 15 min for each
+ * miss in a row). The server enforces the wait; the countdown only shows it,
+ * and it's kept in sessionStorage so a reload doesn't hide it.
  *
  * A PASS completes the lesson on the server in the same call, signed in or
  * not, and brings back the explanations for the recap. The card then follows
@@ -145,8 +148,33 @@ function longWait(s: number): string {
   return `${m} minute${m === 1 ? "" : "s"}`;
 }
 
-/** What the card says after a check that didn't pass. `score` only for a miss. */
-type Notice = { text: string; score?: { correct: number; total: number } };
+/** Where a running wait is kept for this tab, so a reload still shows it. */
+const waitKey = (lessonId: string) => `lf_quiz_wait:${lessonId}`;
+
+/** Remember (or forget, with null) when this lesson's wait ends. */
+function rememberWait(lessonId: string, until: number | null) {
+  try {
+    if (until === null) sessionStorage.removeItem(waitKey(lessonId));
+    else sessionStorage.setItem(waitKey(lessonId), String(until));
+  } catch {
+    // No storage (private mode, blocked): the server still enforces the wait.
+  }
+}
+
+/** When this lesson's remembered wait ends, if it's still running. */
+function rememberedWait(lessonId: string): number | null {
+  try {
+    const until = Number(sessionStorage.getItem(waitKey(lessonId)));
+    return Number.isFinite(until) && until > Date.now() ? until : null;
+  } catch {
+    return null;
+  }
+}
+
+/** What the card says after a check that didn't pass. `missed` for a graded
+    miss; `score` only while the count is still shown (the first two misses in
+    a row). */
+type Notice = { text: string; missed?: boolean; score?: { correct: number; total: number } };
 
 export function LessonComplete({
   lessonId,
@@ -257,6 +285,7 @@ export function LessonComplete({
     setOrder((prev) => shuffleAll(quiz, prev));
     setNotice(null);
     setWaitUntil(null);
+    rememberWait(lessonId, null);
     setAnnounce("");
     setExplanations([]);
     setJustPassed(false);
@@ -293,6 +322,21 @@ export function LessonComplete({
     document.getElementById(`quiz-q-${focusQuestion.current}`)?.focus();
     focusQuestion.current = null;
   });
+
+  // A wait that was running when the page was reloaded: show it again, so the
+  // reader isn't asked to answer everything before hearing about it.
+  // sessionStorage is read in an effect, never during render (hydration).
+  React.useEffect(() => {
+    const restore = () => {
+      const until = rememberedWait(lessonId);
+      if (until === null) return;
+      const t = Date.now();
+      setNow(t);
+      setWaitUntil(until);
+      setNotice({ text: waitMessage((until - t) / 1000) });
+    };
+    restore();
+  }, [lessonId]);
 
   // The countdown. Worked out from the deadline, not by counting ticks, so a
   // throttled background tab still shows the right number when it comes back.
@@ -395,11 +439,13 @@ export function LessonComplete({
     const s = Math.max(0, Math.ceil(seconds));
     if (s === 0) {
       setWaitUntil(null);
+      rememberWait(lessonId, null);
       return;
     }
     const t = Date.now();
     setNow(t);
     setWaitUntil(t + s * 1000);
+    rememberWait(lessonId, t + s * 1000);
   };
 
   /** Who a guest's check belongs to: lf_vid, or a page-only id without storage. */
@@ -565,7 +611,11 @@ export function LessonComplete({
         // How many, never which. Picks stay; the options move; the reader goes
         // back to the first question to look again.
         const s = Math.max(0, Math.ceil(r.retryAfter));
-        setNotice({ text: r.message, score: { correct: r.correct, total: r.total } });
+        setNotice({
+          text: r.message,
+          missed: true,
+          score: r.correct === null ? undefined : { correct: r.correct, total: r.total },
+        });
         startWait(s);
         setOrder((prev) => shuffleAll(quiz, prev));
         say(s > 0 ? `${r.message} You can check again in ${longWait(s)}.` : r.message);
@@ -581,6 +631,7 @@ export function LessonComplete({
       // reader's lesson in this browser's guest bucket.
       setNotice(null);
       setWaitUntil(null);
+      rememberWait(lessonId, null);
       setExplanations(r.explanations);
       setJustPassed(true);
       setBurst((b) => b + 1);
@@ -864,13 +915,14 @@ export function LessonComplete({
           </div>
           <p className="small mt-2 max-w-[58ch]">
             {n === 1
-              ? "Get it right to finish the lesson. Miss it and you can try again after a short wait."
-              : `Get all ${n} right to finish the lesson. Miss any and you'll see how many you got right, then you can try again after a short wait.`}
+              ? "Get it right to finish the lesson. Miss it and you can try again after a wait, which gets longer with each miss in a row."
+              : `Get all ${n} right to finish the lesson. Miss any and you can try again after a wait, which gets longer with each miss in a row.`}
           </p>
 
           {/* The last check that didn't pass: how many were right, never
-              which. It stays up until the next check so the number is there
-              while the reader looks back over the lesson. */}
+              which, for the first two misses in a row, then no count. It
+              stays up until the next check so it's there while the reader
+              looks back over the lesson. */}
           {notice && (
             <div className="well mt-6 flex items-center gap-4">
               {notice.score && (
@@ -886,7 +938,7 @@ export function LessonComplete({
                 <p className="text-[16px] font-medium leading-snug text-ink">
                   {notice.text}
                 </p>
-                {notice.score && (
+                {notice.missed && (
                   <p className="small mt-1">
                     Your picks are still selected. The options are in a new order.
                   </p>

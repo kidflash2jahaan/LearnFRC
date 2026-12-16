@@ -47,7 +47,15 @@ export type QuizCheckResponse =
       /** Guest only: the verified row is on the server. */
       guestSaved?: boolean;
     }
-  | { result: "missed"; correct: number; total: number; retryAfter: number; message: string }
+  | {
+      result: "missed";
+      /** Null from the third miss in a row on (`countHidden`). */
+      correct: number | null;
+      total: number;
+      countHidden: boolean;
+      retryAfter: number;
+      message: string;
+    }
   | { error: string; code: string; retryAfter?: number };
 
 /**
@@ -95,6 +103,7 @@ export async function checkLessonQuiz(
       result: "missed",
       correct: r.correct,
       total: r.total,
+      countHidden: r.countHidden,
       retryAfter: r.retryAfter,
       message: r.message,
     };

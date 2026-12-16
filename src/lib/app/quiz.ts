@@ -20,8 +20,10 @@ import { fail, type AppClients, type AppUser, type Result } from "@/lib/app/resu
  * and the website never sends the right answers to the browser. (They are still
  * readable in lessons.quiz through the public API, because app builds before
  * 1.2 grade on the phone; they come out once those builds are retired, see
- * apple/docs/API.md.) A miss says how many
- * were right, not which, and starts a short wait before the next check. A pass
+ * apple/docs/API.md.) The first two misses in a row say how many were right,
+ * not which; from the third on the count is hidden (`countHidden`). Every miss
+ * starts a wait before the next check that grows with each miss in a row
+ * (quiz-grade.ts has the numbers). A pass
  * completes the lesson in the same call: recordCompletion for a signed-in
  * learner, a verified guest_progress row for a guest (the row that migrates
  * into an account at sign-up).
@@ -41,11 +43,15 @@ export type QuizCheckOutcome =
     }
   | {
       result: "missed";
-      correct: number;
+      /** How many were right, or null once the count is hidden. */
+      correct: number | null;
       total: number;
+      /** True when `correct` is null: the third miss in a row or later. */
+      countHidden: boolean;
       /** Seconds until the next check is allowed. */
       retryAfter: number;
-      /** "2 of 3 right. Look back over the lesson and try again." */
+      /** "2 of 3 right. Look back over the lesson and try again.", or
+          "Not quite yet. ..." when the count is hidden. */
       message: string;
     };
 
@@ -106,6 +112,7 @@ export async function checkQuiz(
         result: "missed",
         correct: grade.correct,
         total: grade.total,
+        countHidden: grade.correct === null,
         retryAfter: grade.retryAfter,
         message: missMessage(grade.correct, grade.total),
       };

@@ -182,6 +182,18 @@ final class APIClient: Sendable {
                 ?? 60
             let sentence = body?.error ?? ""
             let message = sentence.isEmpty ? APIError.rateLimited(retryAfter: TimeInterval(seconds)).message : sentence
+            // Since 2026-12-15 a graded miss with the count hidden (the third in a row on) comes
+            // as a 429 so app 1.2 shows it as a wait. It's still a miss: no ring, new shuffle.
+            // `message` is the plain miss sentence; `error` is worded for 1.2, which shows it
+            // next to the earlier ring.
+            if let body, body.result == "missed", body.countHidden {
+                return .missed(
+                    correct: nil,
+                    total: body.total ?? answers.count,
+                    message: body.message.isEmpty ? "Not quite yet. Look back over the lesson and try again." : body.message,
+                    retryAfter: max(1, seconds)
+                )
+            }
             return .wait(message: message, retryAfter: max(1, seconds))
         }
         guard (200..<300).contains(response.statusCode) else {
@@ -221,6 +233,8 @@ final class APIClient: Sendable {
         let explanations: [String]
         let retryAfter: Int?
         let message: String
+        /// True on a 429 miss whose count the server hid.
+        let countHidden: Bool
         /// The 429's sentence.
         let error: String
         /// Signed in, a pass also carries the completion fields of `/api/app/progress/complete`.
@@ -236,6 +250,7 @@ final class APIClient: Sendable {
                 .map { $0 ?? "" } ?? []
             retryAfter = c.flexibleInt(forKey: AnyCodingKey("retryAfter"))
             message = c.flexibleString(forKey: AnyCodingKey("message")) ?? ""
+            countHidden = ((try? c.decodeIfPresent(Bool.self, forKey: AnyCodingKey("countHidden"))) ?? nil) ?? false
             error = c.flexibleString(forKey: AnyCodingKey("error"))?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             completion = c.contains(AnyCodingKey("xp")) ? try? CompletionResult(from: decoder) : nil
         }

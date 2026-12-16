@@ -104,8 +104,8 @@ export async function migrateGuestProgress(
   }
   if (!guest.length) {
     // Nothing to move, but a guest who only ever missed still has quiz check
-    // rows under this id. They go too, so nothing stays keyed to the old id.
-    await admin.from("quiz_checks").delete().eq("visitor", visitorId).is("user_id", null);
+    // rows under this id. They move to the account (moveQuizChecks).
+    await moveQuizChecks(admin, visitorId, user.id);
     return { status: "ok", migrated: 0, xp: 0, lessonIds: [] };
   }
 
@@ -168,9 +168,29 @@ export async function migrateGuestProgress(
   });
 
   // The guest rows are redundant now, the account owns this progress. The
-  // guest's quiz check log goes too, so nothing stays keyed to the old id.
+  // guest's quiz check log moves to the account (moveQuizChecks).
   await admin.from("guest_progress").delete().eq("visitor", visitorId);
-  await admin.from("quiz_checks").delete().eq("visitor", visitorId).is("user_id", null);
+  await moveQuizChecks(admin, visitorId, user.id);
 
   return { status: "ok", migrated, xp, lessonIds: [...seen] };
+}
+
+/**
+ * Hand a guest's quiz check log to the account, so nothing stays keyed to the
+ * old id. Moved, not deleted: the misses keep counting toward the wait and the
+ * hidden count (grade_quiz_check), so signing in can't wipe a run of misses,
+ * and the network hash stays so they still count for that network too. The
+ * rows are pruned after 90 days like any other.
+ */
+async function moveQuizChecks(
+  admin: ReturnType<typeof createAdminClient>,
+  visitorId: string,
+  userId: string
+) {
+  const { error } = await admin
+    .from("quiz_checks")
+    .update({ user_id: userId, visitor: null })
+    .eq("visitor", visitorId)
+    .is("user_id", null);
+  if (error) console.error("migrate-guest quiz_checks:", error.message);
 }

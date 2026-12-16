@@ -47,11 +47,17 @@ export function publicOk(body: unknown, sMaxAge: number, swr = sMaxAge * 5): Nex
 export function apiError(
   code: AppErrorCode,
   error: string,
-  opts: { status?: number; retryAfter?: number; field?: string } = {}
+  opts: {
+    status?: number;
+    retryAfter?: number;
+    field?: string;
+    /** More fields for the body. They never replace `error`, `code` or `retryAfter`. */
+    extra?: Record<string, unknown>;
+  } = {}
 ): NextResponse {
   const headers: Record<string, string> = { ...NO_STORE };
   if (code === "rate_limited") headers["Retry-After"] = String(opts.retryAfter ?? 60);
-  const body: Record<string, unknown> = { error, code };
+  const body: Record<string, unknown> = { ...(opts.extra ?? {}), error, code };
   if (opts.field) body.field = opts.field;
   // Added with the quiz check (2026-12): a rate-limited answer also says how
   // many seconds to wait in the body, the same number as Retry-After.

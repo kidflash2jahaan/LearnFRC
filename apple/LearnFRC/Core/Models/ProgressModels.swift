@@ -478,8 +478,9 @@ enum QuizCheckReply: Hashable, Sendable {
     /// `explanations` has one entry per question, in order, and an entry can be "".
     case passed(completion: CompletionResult?, explanations: [String])
     /// Not every answer right: how many were (never which), the server's sentence, and the
-    /// seconds before the next check is allowed.
-    case missed(correct: Int, total: Int, message: String, retryAfter: Int)
+    /// seconds before the next check is allowed. `correct` is nil from the third miss in a row
+    /// on, when the server hides the count.
+    case missed(correct: Int?, total: Int, message: String, retryAfter: Int)
     /// The check came too soon (429 `rate_limited`): nothing was graded. The server's sentence
     /// and the seconds still to wait.
     case wait(message: String, retryAfter: Int)
@@ -490,7 +491,7 @@ enum QuizCheckOutcome: Hashable, Sendable {
     /// Passed, and the completion is recorded on this device: `.server` signed in (the real XP
     /// and badges), `.guest` signed out. `explanations` as in `QuizCheckReply.passed`.
     case passed(CompletionResult, explanations: [String])
-    case missed(correct: Int, total: Int, message: String, retryAfter: Int)
+    case missed(correct: Int?, total: Int, message: String, retryAfter: Int)
     case wait(message: String, retryAfter: Int)
 }
 

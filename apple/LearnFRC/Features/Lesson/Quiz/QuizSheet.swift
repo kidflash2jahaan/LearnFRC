@@ -16,9 +16,10 @@ import Foundation
 /// A value type with no UI in it, so the rules can be checked on their own.
 struct QuizSheet: Hashable, Sendable {
     /// What the last check said when it missed: how many were right out of how many, and the
-    /// server's sentence ("2 of 3 right. Look back over the lesson and try again.").
+    /// server's sentence ("2 of 3 right. Look back over the lesson and try again."). `correct`
+    /// is nil once the server hides the count (the third miss in a row on).
     struct Miss: Hashable, Sendable {
-        let correct: Int
+        let correct: Int?
         let total: Int
         let message: String
     }
@@ -95,7 +96,7 @@ struct QuizSheet: Hashable, Sendable {
 
     /// The server graded a check and it missed: keep the picks, start the wait, and shuffle
     /// every question's options for the next attempt.
-    mutating func recordMiss(correct: Int, total: Int, message: String, retryAfter: Int, at now: Date) {
+    mutating func recordMiss(correct: Int?, total: Int, message: String, retryAfter: Int, at now: Date) {
         attempts += 1
         lastMiss = Miss(correct: correct, total: total, message: message)
         waitNote = nil

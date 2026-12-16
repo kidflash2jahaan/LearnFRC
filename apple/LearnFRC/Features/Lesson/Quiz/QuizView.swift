@@ -401,21 +401,24 @@ struct QuizView: View {
     }
 
     /// The miss: a ring with how many were right and the server's sentence. Which ones were
-    /// right is never shown.
+    /// right is never shown, and once the server hides the count there's no ring, just the
+    /// sentence.
     private func missStatus(_ miss: QuizSheet.Miss) -> some View {
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .center, spacing: 16))
         return layout {
-            PitRing(
-                value: Double(miss.correct),
-                max: Double(max(1, miss.total)),
-                size: 56,
-                label: "\(miss.correct) of \(miss.total) right"
-            ) {
-                Text("\(miss.correct)")
-                    .font(LF.Fonts.display(18, relativeTo: .title3).monospacedDigit())
-                    .foregroundStyle(LF.Palette.ink)
+            if let correct = miss.correct {
+                PitRing(
+                    value: Double(correct),
+                    max: Double(max(1, miss.total)),
+                    size: 56,
+                    label: "\(correct) of \(miss.total) right"
+                ) {
+                    Text("\(correct)")
+                        .font(LF.Fonts.display(18, relativeTo: .title3).monospacedDigit())
+                        .foregroundStyle(LF.Palette.ink)
+                }
             }
             Text(miss.message)
                 .font(LF.Fonts.body(15, relativeTo: .subheadline))
