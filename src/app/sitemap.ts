@@ -47,6 +47,9 @@ const PATH_UPDATED: Record<string, Date> = {
 const PATHS_INDEX_UPDATED = new Date(
   Math.max(PATHS_UPDATED.getTime(), ...Object.values(PATH_UPDATED).map((d) => d.getTime()))
 );
+/** /answers: the videos' question page, written Dec 24. */
+const ANSWERS_UPDATED = new Date("2026-12-24");
+
 /** /kickoff: the countdown page, written Dec 14. Bump when the reveal is filled in. */
 const KICKOFF_UPDATED = new Date("2026-12-14T00:00:00Z");
 const GLOSSARY_UPDATED = new Date("2026-08-03T00:00:00Z");
@@ -96,6 +99,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/videos", lastModified: STATIC_UPDATED },
     { path: "/paths", lastModified: PATHS_INDEX_UPDATED },
     { path: "/kickoff", lastModified: KICKOFF_UPDATED },
+    { path: "/answers", lastModified: ANSWERS_UPDATED },
     { path: "/glossary", lastModified: GLOSSARY_UPDATED },
     { path: "/resources", lastModified: STATIC_UPDATED },
     { path: "/tools", lastModified: TOOLS_UPDATED },
