@@ -17,7 +17,7 @@ const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://learnfrc.com";
 
 const TITLE = "FRC 2027 Kickoff Countdown: BIOCORE Reveal, Jan 9";
 const DESCRIPTION =
-  "Countdown to the 2027 FRC Kickoff on January 9 at 12:00 p.m. ET: what FIRST has confirmed about BIOCORE and Systemcore, plus free lessons to start now.";
+  "The 2027 FRC Kickoff is January 9 at 12:00 p.m. ET: what FIRST has confirmed, a checklist for Kickoff weekend, and how to get your Systemcore ready.";
 
 export const metadata: Metadata = {
   // Already a full title tag, so skip the " · LearnFRC" template.
@@ -44,10 +44,13 @@ const FIRST_SYSTEMCORE =
   "https://www.firstinspires.org/community-blog/2026-systemcore-pricing-and-availability";
 const WPILIB_2027 = "https://docs.wpilib.org/en/2027/docs/yearly-overview/yearly-changelog.html";
 const WPILIB_RELEASES = "https://github.com/wpilibsuite/allwpilib/releases";
+const FIRST_KIT = "https://www.firstinspires.org/resources/library/frc/kit-of-parts";
+const WPILIB_DOCS = "https://docs.wpilib.org/en/latest/docs";
+const WPILIB_RETURNING = `${WPILIB_DOCS}/yearly-overview/returning-quickstart.html`;
 
 /**
  * What's on record before the reveal. Each line is something FIRST or WPILib
- * has published, with the page that says it. Checked Dec 14, 2026. Nothing
+ * has published, with the page that says it. Checked Dec 25, 2026. Nothing
  * here is a guess about the game itself.
  */
 const CONFIRMED: {
@@ -79,8 +82,111 @@ const CONFIRMED: {
     title: "WPILib 2027 is still a prerelease",
     titleAfter: "WPILib 2027 was a prerelease in December",
     detail:
-      "On December 14, WPILib's 2027 software, the first built for Systemcore, was still in testing: the newest release on GitHub was 2027.0.0 Alpha 8.",
+      "WPILib's 2027 software, the first built for Systemcore, went into beta on December 19. On December 25 that first beta was still the newest release on GitHub.",
     source: { label: "WPILib, releases on GitHub", href: WPILIB_RELEASES },
+  },
+];
+
+/**
+ * Kickoff weekend, in order. The advice is our Kickoff article's; the two kit
+ * deadlines are FIRST's (Kit of Parts page, checked Dec 25, 2026). The
+ * Kickoff-day Shorts send people here (#checklist), so keep the section.
+ */
+const CHECKLIST: { title: string; detail: string; link?: { label: string; href: string } }[] = [
+  {
+    title: "Pick a rules expert before the stream",
+    detail:
+      "One person owns the game manual and every Team Update for the rest of the season. Everyone still reads it.",
+  },
+  {
+    title: "Watch the reveal twice",
+    detail:
+      "It starts Saturday at 12:00 p.m. ET. The second time through, pause it and write down every scoring action.",
+  },
+  {
+    title: "Read the whole manual as a team",
+    detail:
+      "Split it up if you have to, but everyone reads the game rules and the scoring section, not just the summary.",
+  },
+  {
+    title: "List every way to score",
+    detail: "Next to each one, write what it's worth and how hard it looks.",
+    link: { label: "Scouting and strategy lessons", href: "/guides/scouting-strategy" },
+  },
+  {
+    title: "Decide what the robot has to do",
+    detail: "Choose two or three scoring jobs before anyone draws a mechanism.",
+  },
+  {
+    title: "Count everything in your Kickoff Kit",
+    detail:
+      "FIRST takes one request per team for missing or damaged parts. Send it within five business days of getting your kit, and before noon ET on January 16.",
+    link: { label: "FIRST, Kit of Parts", href: FIRST_KIT },
+  },
+  {
+    title: "Rank your FIRST Choice parts",
+    detail:
+      "FIRST Choice is where your team spends its parts credits. The priority list closes at noon ET on January 18.",
+    link: { label: "FIRST, Kit of Parts", href: FIRST_KIT },
+  },
+  {
+    title: "Prototype before you lock a design",
+    detail:
+      "Most teams don't settle on a robot that weekend. Build rough versions the week after and let them decide.",
+  },
+];
+
+/**
+ * WPILib's own order for returning teams, checked Dec 25, 2026. The third
+ * Kickoff-day Short sends people here (#systemcore-ready).
+ */
+const SYSTEMCORE_READY: { title: string; detail: string; link?: { label: string; href: string } }[] = [
+  {
+    title: "Install the FIRST Driver Station",
+    detail: "2027 has a new Driver Station made for Systemcore.",
+    link: {
+      label: "Our install lesson",
+      href: "/guides/programming-software/foundations-tools-and-first-program/installing-the-toolchain",
+    },
+  },
+  {
+    title: "Install the newest WPILib 2027 build",
+    detail: "This is for Java and C++ teams. Python teams set up RobotPy instead.",
+    link: { label: "WPILib, installation guide", href: `${WPILIB_DOCS}/zero-to-motion/wpilib-setup.html` },
+  },
+  {
+    title: "Update your vendor libraries",
+    detail: "Motor controller and sensor libraries from 2026 don't carry over, so get each one's 2027 version.",
+    link: {
+      label: "WPILib, 3rd party libraries",
+      href: `${WPILIB_DOCS}/software/vscode-overview/3rd-party-libraries.html`,
+    },
+  },
+  {
+    title: "Reimage the Systemcore",
+    detail: "You load the new image from the Systemcore's own web page.",
+    link: {
+      label: "WPILib, imaging your Systemcore",
+      href: `${WPILIB_DOCS}/zero-to-motion/imaging-your-systemcore.html`,
+    },
+  },
+  {
+    title: "Update your radio, then program it",
+    detail: "Put the latest firmware on the VH-109 first, then set it up with your team number.",
+  },
+  {
+    title: "Import last year's project",
+    detail:
+      "2026 Java and C++ projects have to be imported before they'll work in 2027, and so do ones you made with a 2027 alpha.",
+    link: {
+      label: "WPILib, importing last year's robot code",
+      href: `${WPILIB_DOCS}/software/vscode-overview/importing-last-years-robot-code.html`,
+    },
+  },
+  {
+    title: "Pick a new dashboard if you used an old one",
+    detail: "Shuffleboard and SmartDashboard are both removed for 2027.",
+    link: { label: "WPILib, choosing a dashboard", href: `${WPILIB_DOCS}/software/dashboards/dashboard-intro.html` },
   },
 ];
 
@@ -222,6 +328,20 @@ export default async function KickoffPage() {
         </div>
       </section>
 
+      {/* ===================== KICKOFF WEEKEND ===================== */}
+      <section id="checklist" className="wrap pb-[var(--padb)]" aria-labelledby="checklist-h">
+        <div className="sechead">
+          <h2 id="checklist-h" className="h2">
+            Kickoff weekend, in order
+          </h2>
+          <p className="lead">
+            Spend the first two days understanding the game, not drawing a robot
+            for it.
+          </p>
+        </div>
+        <StepList steps={CHECKLIST} />
+      </section>
+
       {/* ===================== CONFIRMED ===================== */}
       <section className="wrap pb-[var(--padb)]" aria-labelledby="confirmed-h">
         <div className="sechead">
@@ -284,8 +404,29 @@ export default async function KickoffPage() {
           <a href={WPILIB_2027} target="_blank" rel="noopener noreferrer" className="link">
             its 2027 docs
           </a>
-          . Checked December 14, 2026.
+          . Checked December 25, 2026.
         </p>
+      </section>
+
+      {/* ===================== SYSTEMCORE, STEP BY STEP ===================== */}
+      <section
+        id="systemcore-ready"
+        className="wrap pb-[var(--padb)]"
+        aria-labelledby="ready-h"
+      >
+        <div className="sechead">
+          <h2 id="ready-h" className="h2">
+            Get your Systemcore ready
+          </h2>
+          <p className="lead">
+            Did your team compete in 2026? This is{" "}
+            <a href={WPILIB_RETURNING} target="_blank" rel="noopener noreferrer" className="link">
+              WPILib&rsquo;s order for returning teams
+            </a>
+            .
+          </p>
+        </div>
+        <StepList steps={SYSTEMCORE_READY} />
       </section>
 
       {/* ===================== THE SYSTEMCORE PATH ===================== */}
@@ -450,6 +591,51 @@ export default async function KickoffPage() {
         </PhotoBand>
       )}
     </>
+  );
+}
+
+/** Numbered steps in the same rows as the confirmed facts. */
+function StepList({
+  steps,
+}: {
+  steps: { title: string; detail: string; link?: { label: string; href: string } }[];
+}) {
+  return (
+    <ol className="border-t border-line">
+      {steps.map((s, i) => (
+        <li
+          key={s.title}
+          className="grid gap-x-8 gap-y-2 border-b border-line py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+        >
+          <h3 className="h4 grid grid-cols-[1.6em_minmax(0,1fr)]">
+            <span aria-hidden className="tabular-nums text-muted">
+              {i + 1}
+            </span>
+            <span>{s.title}</span>
+          </h3>
+          <div className="min-w-0">
+            <p className="max-w-[62ch] text-[16px] leading-[1.55] text-muted">{s.detail}</p>
+            {s.link &&
+              (s.link.href.startsWith("/") ? (
+                <Link href={s.link.href} className="tlink tlink--go mt-2">
+                  <span>{s.link.label}</span>
+                  <Arrow />
+                </Link>
+              ) : (
+                <a
+                  href={s.link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tlink tlink--go mt-2"
+                >
+                  <span>{s.link.label}</span>
+                  <ArrowOut />
+                </a>
+              ))}
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
 
