@@ -105,11 +105,11 @@ export const ANSWERS: Answer[] = [
     href: "/guides/programming-software/foundations-tools-and-first-program/choosing-a-language#bottom-line",
   },
   {
-    id: "d23-s3",
+    id: "d34-s3",
     postsAt: "2026-12-26T19:00:00-08:00",
-    question: "What 3 feelings make rookies quit an FRC team?",
-    lesson: "Recruitment and Retention",
-    href: "/guides/business-operations/sustainability-documentation-business-plan/recruitment-and-retention#the-retention-problem",
+    question: "Which three shooter gains should you never guess?",
+    lesson: "Closed-Loop Control: PID + Feedforward for a Consistent Shot",
+    href: "/guides/getting-started/advanced-techniques-case-studies/pid-feedforward-shooter",
   },
   {
     id: "d25-s1",
@@ -252,11 +252,11 @@ export const ANSWERS: Answer[] = [
     href: "/guides/programming-software/motors-and-control/revlib-spark#closed-loop-control",
   },
   {
-    id: "d34-s3",
+    id: "d23-s3",
     postsAt: "2027-01-02T19:00:00-08:00",
-    question: "Which three shooter gains should you never guess?",
-    lesson: "Closed-Loop Control: PID + Feedforward for a Consistent Shot",
-    href: "/guides/getting-started/advanced-techniques-case-studies/pid-feedforward-shooter",
+    question: "What 3 feelings make rookies quit an FRC team?",
+    lesson: "Recruitment and Retention",
+    href: "/guides/business-operations/sustainability-documentation-business-plan/recruitment-and-retention#the-retention-problem",
   },
   {
     id: "d35-s1",
