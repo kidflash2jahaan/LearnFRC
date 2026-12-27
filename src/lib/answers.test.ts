@@ -7,7 +7,7 @@ test("every video on /answers has a question, a lesson link and a cover", () => 
   for (const a of ANSWERS) {
     assert.match(a.question, /\?$/, a.id);
     assert.ok(a.question.length <= 62, `${a.id}: the question is too long for the video's end card`);
-    assert.match(a.href, /^\/guides\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+(#[a-z0-9-]+)?$/, a.id);
+    assert.match(a.href, /^(\/guides\/[a-z0-9-]+\/[a-z0-9-]+\/[a-z0-9-]+|\/kickoff)(#[a-z0-9-]+)?$/, a.id);
     assert.ok(!Number.isNaN(Date.parse(a.postsAt)), a.id);
     assert.ok(existsSync(`public/answers/${a.id}.webp`), `${a.id}: no cover in public/answers`);
   }
