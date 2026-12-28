@@ -567,6 +567,13 @@ export const ANSWERS: Answer[] = [
     href: "/guides/mechanical-build/pneumatics-fundamentals/what-is-pneumatics#the-catch",
   },
   {
+    id: "d50-s3",
+    postsAt: "2027-01-17T19:00:00-08:00",
+    question: "Which FLL division is already gone this season?",
+    lesson: "The FIRST Progression: FLL, FTC, and FRC",
+    href: "/guides/getting-started/what-first-and-frc-are/first-progression-fll-ftc-frc#first-lego-league-fll",
+  },
+  {
     id: "d51-s1",
     postsAt: "2027-01-18T12:00:00-08:00",
     question: "How does an arm know its angle at power-up?",
@@ -586,6 +593,13 @@ export const ANSWERS: Answer[] = [
     question: "Which tasks make the whole robot late if they slip?",
     lesson: "Gantt Charts and Build Schedules",
     href: "/guides/business-operations/project-management-build-season/gantt-charts-build-schedules#dependencies-and-the-critical-path",
+  },
+  {
+    id: "d52-s2",
+    postsAt: "2027-01-19T16:00:00-08:00",
+    question: "Which CAN ID should a new SPARK MAX never keep?",
+    lesson: "Project 1: Make a NEO Spin with the REV Hardware Client",
+    href: "/guides/getting-started/worked-examples-mini-projects/make-a-neo-spin",
   },
   {
     id: "d41-s1",
